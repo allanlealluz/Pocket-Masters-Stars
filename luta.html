@@ -2,56 +2,215 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Online: Colisão Crítica</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Arena RPG Mobile v3</title>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <style>
-        :root { --bg: #121212; --panel: #1e1e1e; --accent: #ffcc00; --bar-bg: #333; --energy: #00e5ff; --hp: #ff4757; }
-        body { background: var(--bg); color: white; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 20px; display: flex; flex-direction: column; min-height: 95vh; }
-        
-        /* CONEXÃO */
-        #connectionPanel { background: #2d3436; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid var(--accent); text-align: center; }
-        .conn-btn { padding: 10px 20px; font-weight: bold; cursor: pointer; border: none; border-radius: 4px; }
-        .btn-host { background: var(--accent); color: black; }
-        .btn-join { background: #00cec9; color: black; }
-        input.id-input { padding: 10px; width: 200px; text-align: center; }
-        .status-dot { height: 10px; width: 10px; background-color: red; border-radius: 50%; display: inline-block; margin-right: 5px; }
-        .status-online { background-color: lime; }
+        :root { 
+            --bg: #121214; 
+            --card-bg: #202024; 
+            --accent: #8257e5; 
+            --hp-color: #e55039; 
+            --energy-color: #00d2d3;
+            --text: #e1e1e6;
+        }
 
-        /* SETUP */
-        #setupScreen { display: block; max-width: 1000px; margin: 0 auto; }
-        .setup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-        textarea { width: 100%; height: 80px; background: #222; color: #aaa; border: 1px solid #444; border-radius: 5px; font-size: 0.8em; margin-bottom: 5px; }
-        
-        /* ARENA */
-        #arenaScreen { display: none; height: 100%; flex-direction: column; }
-        .arena-container { display: flex; justify-content: space-between; gap: 20px; flex: 1; }
-        
-        .team-col { width: 25%; display: flex; flex-direction: column; gap: 10px; }
-        .combat-zone { width: 48%; display: flex; flex-direction: column; }
-        
-        .fighter-card { background: #2a2a2a; padding: 15px; border-radius: 10px; border: 2px solid #444; margin-bottom: 15px; transition: 0.2s; }
-        .fighter-card.active-p1 { border-color: #3742fa; box-shadow: 0 0 10px rgba(55, 66, 250, 0.3); }
-        .fighter-card.active-p2 { border-color: #ff4757; box-shadow: 0 0 10px rgba(255, 71, 87, 0.3); }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-        .bar-container { background: var(--bar-bg); height: 20px; border-radius: 10px; margin: 5px 0; position: relative; overflow: hidden; }
-        .hp-fill { background: var(--hp); height: 100%; width: 100%; transition: width 0.3s; }
-        .energy-fill { background: var(--energy); height: 100%; width: 0%; transition: width 0.2s linear; }
+        body { 
+            background: var(--bg); 
+            color: var(--text); 
+            font-family: 'Roboto', sans-serif; 
+            margin: 0; 
+            padding: 10px; 
+            display: flex; 
+            flex-direction: column; 
+            min-height: 100vh;
+        }
 
-        .skill-marker { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,0.5); z-index: 2; }
-        .skill-marker-lbl { position: absolute; top: 2px; font-size: 9px; color: black; background: rgba(255,255,255,0.7); padding: 0 2px; }
+        /* --- TELA DE CONEXÃO --- */
+        #connectionPanel {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            border: 1px solid #333;
+            margin-bottom: 20px;
+        }
+        .btn-connect {
+            width: 100%;
+            padding: 15px;
+            margin: 5px 0;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        .host { background: var(--accent); color: white; }
+        .join { background: #00cec9; color: black; }
+        input.id-input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border: 1px solid #444;
+            background: #121214;
+            color: white;
+            text-align: center;
+        }
 
-        .skills-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; margin-top: 10px; }
-        .skill-btn { background: #444; border: 1px solid #555; color: #888; padding: 8px; cursor: not-allowed; border-radius: 5px; font-size: 0.8em; }
-        .skill-btn.ready { background: var(--accent); color: black; cursor: pointer; font-weight: bold; box-shadow: 0 0 5px var(--accent); }
+        /* --- SETUP (Só Mestre) --- */
+        #setupScreen { display: none; }
+        textarea {
+            width: 100%;
+            height: 60px;
+            background: #121214;
+            color: #ccc;
+            border: 1px solid #333;
+            border-radius: 6px;
+            margin-bottom: 5px;
+            font-size: 0.8rem;
+        }
+
+        /* --- ARENA DE BATALHA --- */
+        #arenaScreen { display: none; flex-direction: column; gap: 15px; }
+
+        /* No PC: Lado a Lado / No Mobile: Coluna */
+        .battle-layout {
+            display: flex;
+            flex-direction: row; /* Padrão PC */
+            gap: 15px;
+        }
+
+        .fighter-col { flex: 1; }
         
-        #battleLog { height: 150px; background: black; overflow-y: scroll; padding: 10px; font-family: monospace; color: #00d2d3; border: 1px solid #444; margin-top: auto; }
-        .log-entry { margin-bottom: 4px; border-bottom: 1px solid #222; font-size: 0.9em; }
+        .fighter-card {
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px solid #333;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            position: relative;
+        }
+        
+        /* Borda colorida para identificar times */
+        .team-a { border-top: 4px solid #3498db; }
+        .team-b { border-top: 4px solid #e74c3c; }
 
-        /* Controles do Mestre */
-        .gm-only { border: 1px dashed red; padding: 5px; margin-top: 5px; display: none; }
-        .gm-controls { display: flex; gap: 5px; }
-        button { cursor: pointer; }
+        h3 { margin: 0 0 5px 0; font-size: 1.2rem; }
+        .stats-row { font-size: 0.8rem; color: #888; margin-bottom: 10px; display: flex; justify-content: space-between; }
+
+        /* BARRAS */
+        .bar-container {
+            height: 24px;
+            background: #333;
+            border-radius: 4px;
+            margin: 8px 0;
+            position: relative;
+            overflow: hidden;
+        }
+        .fill { height: 100%; transition: width 0.2s; }
+        .hp-fill { background: var(--hp-color); }
+        .en-fill { background: var(--energy-color); width: 0%; transition: width 0.1s linear; }
+        
+        .bar-text {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            top: 2px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px black;
+            z-index: 5;
+            color: white;
+        }
+
+        /* Marcadores de Skill na Barra */
+        .marker {
+            position: absolute; top:0; bottom:0; width:2px; background:rgba(255,255,255,0.4); z-index:3;
+        }
+        .marker-lbl {
+            position: absolute; top:0; font-size:9px; color:black; background:rgba(255,255,255,0.8); padding:0 2px;
+        }
+
+        /* BOTÕES DE HP (Só Mestre) */
+        .hp-controls {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+            margin-top: 5px;
+        }
+        .hp-btn {
+            background: #333;
+            color: white;
+            border: none;
+            padding: 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .hp-btn.minus { color: #ff6b6b; }
+        .hp-btn.plus { color: #1dd1a1; }
+        .hp-btn:active { transform: scale(0.95); }
+
+        /* BOTÕES DE HABILIDADE */
+        .skills-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            margin-top: 15px;
+        }
+        .skill-btn {
+            background: #2d3436;
+            color: #636e72;
+            border: 1px solid #444;
+            padding: 10px 5px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            cursor: not-allowed;
+            position: relative;
+            height: 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        .skill-btn.ready {
+            background: var(--energy-color);
+            color: #000;
+            border-color: #00cec9;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(0, 210, 211, 0.4);
+            animation: pulse 2s infinite;
+        }
+        .skill-btn:active { transform: translateY(2px); }
+
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(0, 210, 211, 0.7); } 70% { box-shadow: 0 0 0 6px rgba(0, 210, 211, 0); } 100% { box-shadow: 0 0 0 0 rgba(0, 210, 211, 0); } }
+
+        /* LOG */
+        #battleLog {
+            background: #000;
+            height: 100px;
+            overflow-y: scroll;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: #ffeaa7;
+            border-radius: 8px;
+            border: 1px solid #444;
+            margin-top: 10px;
+        }
+        .log-line { margin-bottom: 4px; border-bottom: 1px solid #222; padding-bottom: 2px; }
+
+        /* CSS MOBILE ESPECÍFICO */
+        @media (max-width: 768px) {
+            .battle-layout { flex-direction: column; }
+            .fighter-col { width: 100%; }
+            /* Inverter ordem: Inimigo em cima (B), Você embaixo (A) se quiser, ou padrão */
+            .fighter-card { padding: 10px; }
+            h3 { font-size: 1rem; }
+        }
 
         .hidden { display: none !important; }
     </style>
@@ -59,334 +218,298 @@
 <body>
 
     <div id="connectionPanel">
-        <h3>📡 Conexão Multiplayer</h3>
-        <div id="statusIndicator"><span class="status-dot"></span><span id="statusText">Offline</span></div>
-        <br>
+        <h2 style="margin-top:0">⚔️ Colisão Crítica</h2>
+        <div id="statusMsg" style="color: orange; margin-bottom: 10px;">Offline</div>
+        
         <div id="modeSelect">
-            <button class="conn-btn btn-host" onclick="setupHost()">SOU O MESTRE (CRIAR)</button>
-            <span style="margin: 0 15px;">OU</span>
-            <input type="text" id="joinInput" class="id-input" placeholder="ID da Sala (Cole aqui)">
-            <button class="conn-btn btn-join" onclick="joinGame()">SOU JOGADOR (ENTRAR)</button>
+            <button class="btn-connect host" onclick="setupHost()">CRIAR SALA (Sou Mestre)</button>
+            <div style="margin:10px; opacity:0.5">- OU -</div>
+            <input type="text" id="joinId" class="id-input" placeholder="Cole o ID da Sala aqui">
+            <button class="btn-connect join" onclick="joinGame()">ENTRAR NA SALA</button>
         </div>
-        <div id="hostInfo" class="hidden">
-            <p>Seu ID de Sala: <b id="myIdDisplay" style="font-size: 1.2em; color: var(--accent); user-select: all;">...</b></p>
-            <p><small>Copie esse ID e mande para o jogador.</small></p>
+
+        <div id="hostArea" class="hidden">
+            <p>Copie este ID e mande para o jogador:</p>
+            <div id="myId" style="font-size: 1.5rem; color: var(--accent); font-weight: bold; user-select: all; background:#111; padding:10px; border-radius:8px;">Gerando...</div>
+            <p style="font-size:0.8rem">Aguardando conexão...</p>
         </div>
     </div>
 
     <div id="setupScreen">
-        <h2 style="color:var(--accent)">⚙️ Configurar Times (Apenas Mestre)</h2>
-        <div class="setup-grid">
+        <h3>Configurar Times</h3>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap:10px;">
             <div>
-                <h3>🔵 Time Azul</h3>
+                <small>Time Azul (Player 1)</small>
                 <textarea id="p1_c1" placeholder="Ficha 1"></textarea>
-                <textarea id="p1_c2" placeholder="Ficha 2"></textarea>
-                <textarea id="p1_c3" placeholder="Ficha 3"></textarea>
             </div>
             <div>
-                <h3>🔴 Time Vermelho</h3>
+                <small>Time Vermelho (Player 2)</small>
                 <textarea id="p2_c1" placeholder="Ficha 1"></textarea>
-                <textarea id="p2_c2" placeholder="Ficha 2"></textarea>
-                <textarea id="p2_c3" placeholder="Ficha 3"></textarea>
             </div>
         </div>
-        <button class="conn-btn btn-host" style="width:100%; margin-top:20px;" onclick="iniciarBatalhaLocal()">INICIAR COMBATE</button>
+        <button class="btn-connect host" onclick="iniciarCombate()">INICIAR COMBATE</button>
     </div>
 
     <div id="arenaScreen">
-        <div class="arena-container">
-            <div class="team-col" id="colA">
-                <div id="fighterA" class="fighter-card active-p1"></div>
+        <div class="battle-layout">
+            <div class="fighter-col">
+                <div id="cardA" class="fighter-card team-a"></div>
             </div>
 
-            <div class="combat-zone">
-                <div style="text-align: center; font-weight: bold; color: #555; margin: 10px;">VS</div>
-                <div id="battleLog"></div>
-            </div>
-
-            <div class="team-col" id="colB">
-                <div id="fighterB" class="fighter-card active-p2"></div>
+            <div class="fighter-col">
+                <div id="cardB" class="fighter-card team-b"></div>
             </div>
         </div>
+        
+        <div id="battleLog"></div>
     </div>
 
 <script>
-    // --- VARIÁVEIS GLOBAIS ---
+    // --- ESTADO GLOBAL ---
     let isHost = false;
     let peer = null;
-    let conn = null; // Conexão ativa
-    
-    // Estado do Jogo
-    let gameState = {
-        timeA: [],
-        timeB: [],
-        activeA: null, // Índice no array
-        activeB: null, // Índice no array
-        logHtml: ""
+    let conn = null;
+    let gameLoop = null;
+
+    // Dados do jogo
+    let state = {
+        charA: null,
+        charB: null,
+        log: []
     };
 
-    // --- SISTEMA P2P (PEERJS) ---
+    // --- P2P / CONEXÃO ---
     function setupHost() {
         isHost = true;
         document.getElementById('modeSelect').classList.add('hidden');
-        document.getElementById('hostInfo').classList.remove('hidden');
-        
-        peer = new Peer(); // Cria ID aleatório
+        document.getElementById('hostArea').classList.remove('hidden');
+        document.getElementById('statusMsg').innerText = "Iniciando Servidor...";
+
+        peer = new Peer();
         
         peer.on('open', (id) => {
-            document.getElementById('myIdDisplay').innerText = id;
-            updateStatus("Aguardando Jogador...", "orange");
+            document.getElementById('myId').innerText = id;
+            document.getElementById('statusMsg').innerText = "Aguardando Jogador...";
         });
 
         peer.on('connection', (c) => {
             conn = c;
-            updateStatus("Jogador Conectado!", "lime");
-            setupConnectionEvents();
-            // Se já tiver jogo rodando, envia estado atual
-            if(gameState.activeA !== null) enviarEstado();
+            conn.on('open', () => {
+                document.getElementById('statusMsg').innerText = "🟢 Jogador Conectado!";
+                document.getElementById('statusMsg').style.color = "#00cec9";
+                document.getElementById('connectionPanel').classList.add('hidden');
+                document.getElementById('setupScreen').style.display = 'block';
+            });
         });
     }
 
     function joinGame() {
-        isHost = false;
-        const hostId = document.getElementById('joinInput').value;
-        if(!hostId) return alert("Cole o ID da sala!");
-
-        document.getElementById('modeSelect').classList.add('hidden');
-        updateStatus("Conectando...", "orange");
-
+        const id = document.getElementById('joinId').value;
+        if(!id) return alert("Cole o ID!");
+        
+        document.getElementById('statusMsg').innerText = "Conectando...";
         peer = new Peer();
+        
         peer.on('open', () => {
-            conn = peer.connect(hostId);
+            conn = peer.connect(id);
             conn.on('open', () => {
-                updateStatus("Conectado ao Mestre!", "lime");
-                document.getElementById('setupScreen').classList.add('hidden'); // Jogador não vê setup
+                document.getElementById('statusMsg').innerText = "🟢 Conectado!";
+                document.getElementById('connectionPanel').classList.add('hidden');
                 document.getElementById('arenaScreen').style.display = 'flex';
-                setupConnectionEvents();
+                
+                // Escuta atualizações do Mestre
+                conn.on('data', (data) => {
+                    if(data.type === 'UPDATE') {
+                        state = data.payload;
+                        renderArena();
+                    }
+                });
             });
         });
     }
 
-    function updateStatus(msg, color) {
-        document.getElementById('statusText').innerText = msg;
-        document.querySelector('.status-dot').style.backgroundColor = color;
-    }
-
-    function setupConnectionEvents() {
-        conn.on('data', (data) => {
-            if(!isHost) {
-                // Jogador: Recebe estado e desenha tela
-                if(data.type === 'UPDATE_STATE') {
-                    gameState = data.payload;
-                    renderArena();
-                }
-            }
-        });
-    }
-
-    function enviarEstado() {
-        if(isHost && conn) {
-            conn.send({
-                type: 'UPDATE_STATE',
-                payload: gameState
-            });
-        }
-    }
-
-    // --- LÓGICA DO JOGO (APENAS MESTRE EXECUTA) ---
+    // --- LÓGICA DO JOGO (Só Mestre processa) ---
 
     function lerFicha(texto) {
-        if(!texto || texto.trim() === "") return null;
-        const nome = texto.match(/Nome:\s*(.*)/i)?.[1].trim() || "NPC";
+        if(!texto) return null;
+        const nome = texto.match(/Nome:\s*(.*)/i)?.[1] || "Sem Nome";
         const vida = parseInt(texto.match(/Vida:\s*(\d+)/i)?.[1]) || 50;
-        const ataque = parseInt(texto.match(/Ataque:\s*(\d+)/i)?.[1]) || 5;
-        const esquiva = parseInt(texto.match(/Esquiva:\s*(\d+)/i)?.[1]) || 1;
-        const critico = parseInt(texto.match(/Crítico:\s*(\d+)/i)?.[1]) || 1;
+        const habs = [];
         
-        // Habilidades
-        let habilidades = [];
+        // Extrair Habilidades e Custos
         const linhas = texto.split('\n');
-        for(let i=0; i<linhas.length; i++){
-            if(linhas[i].includes("Gasta:")) {
-                let custo = parseInt(linhas[i].match(/(\d+)/)[0]);
+        linhas.forEach((l, i) => {
+            if(l.includes('Gasta:')) {
+                const custo = parseInt(l.match(/(\d+)/)[0]);
+                // Tenta achar o nome 1 ou 2 linhas acima
                 let nomeHab = "Hab";
-                if(i > 0 && linhas[i-1].includes("Efeito")) {
-                    if(i > 1) nomeHab = linhas[i-2].replace(':','').trim();
-                }
-                habilidades.push({ nome: nomeHab, custo: custo });
+                if(i > 0 && linhas[i-1].includes('Efeito')) nomeHab = linhas[i-2];
+                else nomeHab = "Hab " + (habs.length+1);
+                
+                habs.push({nome: nomeHab.replace(':','').trim(), custo: custo});
             }
-        }
-        while(habilidades.length < 3) habilidades.push({nome: "-", custo: 999});
+        });
+        // Completa 3 slots
+        while(habs.length < 3) habs.push({nome: "-", custo: 999});
 
-        return { nome, vidaMax: vida, vida, ataque, esquiva, critico, energia: 0, habilidades };
+        return {
+            nome, vidaMax: vida, vida, energia: 0, habs
+        };
     }
 
-    function iniciarBatalhaLocal() {
-        if(!isHost) return;
+    function iniciarCombate() {
+        const t1 = document.getElementById('p1_c1').value;
+        const t2 = document.getElementById('p2_c1').value;
 
-        // Montar Times
-        gameState.timeA = [
-            lerFicha(document.getElementById('p1_c1').value),
-            lerFicha(document.getElementById('p1_c2').value),
-            lerFicha(document.getElementById('p1_c3').value)
-        ].filter(x => x);
+        if(!t1 || !t2) return alert("Cole as fichas!");
 
-        gameState.timeB = [
-            lerFicha(document.getElementById('p2_c1').value),
-            lerFicha(document.getElementById('p2_c2').value),
-            lerFicha(document.getElementById('p2_c3').value)
-        ].filter(x => x);
+        state.charA = lerFicha(t1);
+        state.charB = lerFicha(t2);
+        state.log.push("⚡ COMBATE INICIADO!");
 
-        if(gameState.timeA.length === 0 || gameState.timeB.length === 0) return alert("Fichas faltando!");
-
-        gameState.activeA = 0;
-        gameState.activeB = 0;
-        
         document.getElementById('setupScreen').style.display = 'none';
         document.getElementById('arenaScreen').style.display = 'flex';
-        
-        log("BATALHA INICIADA!");
-        renderArena();
-        enviarEstado();
 
-        // Loop de Energia (Só o Mestre roda)
-        setInterval(() => {
-            tickEnergia();
+        enviarUpdate();
+        
+        // Loop de Energia (Aumenta 0.2 a cada 100ms = 2 por seg)
+        if(gameLoop) clearInterval(gameLoop);
+        gameLoop = setInterval(() => {
+            let changed = false;
+            if(state.charA.energia < 100 && state.charA.vida > 0) { state.charA.energia += 0.2; changed = true; }
+            if(state.charB.energia < 100 && state.charB.vida > 0) { state.charB.energia += 0.2; changed = true; }
+            
+            if(state.charA.energia > 100) state.charA.energia = 100;
+            if(state.charB.energia > 100) state.charB.energia = 100;
+
+            if(changed) {
+                renderArena(); // Renderiza local (suave)
+                // Opcional: Enviar sempre ou a cada X frames. 
+                // PeerJS local aguenta enviar sempre em LAN/Wifi bom.
+                enviarUpdate(); 
+            }
         }, 100);
     }
 
-    function tickEnergia() {
-        if(!isHost) return; // Segurança
+    function enviarUpdate() {
+        if(isHost && conn) {
+            conn.send({ type: 'UPDATE', payload: state });
+        }
+        renderArena();
+    }
+
+    // --- CONTROLES (HP E SKILL) ---
+
+    // Função Global chamada pelos botões de HP
+    window.modHP = function(lado, valor) {
+        if(!isHost) return;
+        const char = lado === 'A' ? state.charA : state.charB;
         
-        let mudou = false;
-        // Time A
-        const charA = gameState.timeA[gameState.activeA];
-        if(charA && charA.vida > 0 && charA.energia < 100) {
-            charA.energia += 0.2; // 2 por segundo
-            if(charA.energia > 100) charA.energia = 100;
-            mudou = true;
-        }
-        // Time B
-        const charB = gameState.timeB[gameState.activeB];
-        if(charB && charB.vida > 0 && charB.energia < 100) {
-            charB.energia += 0.2;
-            if(charB.energia > 100) charB.energia = 100;
-            mudou = true;
-        }
+        char.vida += valor;
+        if(char.vida > char.vidaMax) char.vida = char.vidaMax;
+        if(char.vida < 0) char.vida = 0;
 
-        if(mudou) {
-            renderArena(); // Atualiza local
-            // Envia para o player a cada tick? Pode pesar. 
-            // Vamos enviar a cada 5 ticks ou se houver ação.
-            // Para simplificar: Envia sempre (PeerJS aguenta texto pequeno em LAN/WAN rápida)
-            enviarEstado();
+        addLog(`🩹 ${char.nome} HP ${valor > 0 ? '+' : ''}${valor}`);
+        enviarUpdate();
+    }
+
+    // Função Global chamada pelos botões de Skill
+    window.usarSkill = function(lado, index) {
+        if(!isHost) return;
+        const char = lado === 'A' ? state.charA : state.charB;
+        const hab = char.habs[index];
+
+        if(char.vida <= 0) return;
+
+        // VERIFICAÇÃO CRÍTICA DA BARRA
+        if(char.energia >= hab.custo) {
+            // GASTA
+            char.energia -= hab.custo;
+            
+            // LOG
+            addLog(`⚔️ ${char.nome} usou ${hab.nome}!`);
+            
+            // Envia imediatamente para atualizar a barra gasta
+            enviarUpdate();
         }
     }
 
-    // --- AÇÕES (MESTRE) ---
-    function usarHabilidade(lado, slotIndex) {
-        if(!isHost) return; // Jogador não clica
-
-        const atacante = lado === 'A' ? gameState.timeA[gameState.activeA] : gameState.timeB[gameState.activeB];
-        const defensor = lado === 'A' ? gameState.timeB[gameState.activeB] : gameState.timeA[gameState.activeA];
-        const hab = atacante.habilidades[slotIndex];
-
-        if(atacante.energia >= hab.custo && atacante.vida > 0 && defensor.vida > 0) {
-            atacante.energia -= hab.custo;
-            
-            log(`⚡ ${atacante.nome} usou ${hab.nome}!`);
-            
-            // Pergunta de Dano
-            let dano = prompt(`Dano de ${hab.nome}? (0 se for buff)`, "0");
-            dano = parseInt(dano) || 0;
-
-            if(dano > 0) {
-                // Checa Crítico/Esquiva (Simples)
-                const rollEsq = Math.random() * 100;
-                if(rollEsq < defensor.esquiva) {
-                    log(`💨 ${defensor.nome} ESQUIVOU!`);
-                } else {
-                    const rollCrit = Math.random() * 100;
-                    if(rollCrit < atacante.critico) {
-                        dano *= 2;
-                        log(`💥 CRÍTICO! Dano dobrado!`);
-                    }
-                    defensor.vida -= dano;
-                    if(defensor.vida < 0) defensor.vida = 0;
-                    log(`🩸 ${defensor.nome} sofreu ${dano} de dano.`);
-                    
-                    if(defensor.vida === 0) log(`💀 ${defensor.nome} caiu!`);
-                }
-            } else {
-                log(`ℹ️ Efeito aplicado.`);
-            }
-            renderArena();
-            enviarEstado();
-        }
+    function addLog(msg) {
+        state.log.push(msg);
+        if(state.log.length > 20) state.log.shift();
     }
 
-    // --- RENDERIZAÇÃO (AMBOS) ---
+    // --- RENDERIZAÇÃO ---
     function renderArena() {
-        // Renderiza Time A
-        const charA = gameState.timeA[gameState.activeA];
-        document.getElementById('fighterA').innerHTML = renderCardHtml(charA, 'A');
-
-        // Renderiza Time B
-        const charB = gameState.timeB[gameState.activeB];
-        document.getElementById('fighterB').innerHTML = renderCardHtml(charB, 'B');
-
+        renderCard('cardA', state.charA, 'A');
+        renderCard('cardB', state.charB, 'B');
+        
         // Log
-        document.getElementById('battleLog').innerHTML = gameState.logHtml;
-        // Scroll log
         const logDiv = document.getElementById('battleLog');
+        logDiv.innerHTML = state.log.map(l => `<div class="log-line">${l}</div>`).join('');
         logDiv.scrollTop = logDiv.scrollHeight;
     }
 
-    function renderCardHtml(char, lado) {
-        if(!char) return "Vazio";
+    function renderCard(elementId, char, lado) {
+        if(!char) return;
+        const el = document.getElementById(elementId);
         
         const hpPct = (char.vida / char.vidaMax) * 100;
         
-        // Marcadores
+        // Renderiza Botões de HP apenas se for Host
+        let hpButtons = "";
+        if(isHost) {
+            hpButtons = `
+            <div class="hp-controls">
+                <button class="hp-btn minus" onclick="modHP('${lado}', -5)">-5</button>
+                <button class="hp-btn minus" onclick="modHP('${lado}', -1)">-1</button>
+                <button class="hp-btn plus" onclick="modHP('${lado}', 1)">+1</button>
+                <button class="hp-btn plus" onclick="modHP('${lado}', 5)">+5</button>
+            </div>`;
+        }
+
+        // Renderiza Marcadores de Energia
         let markers = "";
-        char.habilidades.forEach(h => {
-            if(h.custo <= 100) markers += `<div class="skill-marker" style="left:${h.custo}%"><span class="skill-marker-lbl">${h.custo}</span></div>`;
+        char.habs.forEach(h => {
+            if(h.custo <= 100) markers += `<div class="marker" style="left:${h.custo}%"><span class="marker-lbl">${h.custo}</span></div>`;
         });
 
-        // Botões (Só habilitados se for Host)
-        let btns = "";
-        char.habilidades.forEach((h, idx) => {
-            const ready = (char.energia >= h.custo && char.vida > 0 && isHost) ? "ready" : "";
-            const clickAction = isHost ? `onclick="usarHabilidade('${lado}', ${idx})"` : "";
-            btns += `<div class="skill-btn ${ready}" ${clickAction}>${h.nome}<br><small>${h.custo}</small></div>`;
-        });
-
-        return `
-            <div style="display:flex; justify-content:space-between;">
-                <h3>${char.nome}</h3>
-                <small>ATK: ${char.ataque}</small>
-            </div>
+        // Renderiza Botões de Skill
+        let skillsHtml = "";
+        char.habs.forEach((h, idx) => {
+            const readyClass = (char.energia >= h.custo && char.vida > 0) ? 'ready' : '';
+            // Se for Host, adiciona onclick. Se for jogador, sem onclick.
+            const clickAttr = isHost ? `onclick="usarSkill('${lado}', ${idx})"` : '';
             
-            <small>Vida: ${Math.ceil(char.vida)}/${char.vidaMax}</small>
-            <div class="bar-container" style="border-color:var(--hp)">
-                <div class="hp-fill" style="width:${hpPct}%"></div>
-            </div>
+            skillsHtml += `
+                <div class="skill-btn ${readyClass}" ${clickAttr}>
+                    <div style="font-weight:bold">${h.nome}</div>
+                    <div style="font-size:0.7rem; margin-top:4px;">${h.custo} EN</div>
+                </div>
+            `;
+        });
 
-            <small>Energia: ${Math.floor(char.energia)}</small>
+        el.innerHTML = `
+            <h3>${char.nome}</h3>
+            
             <div class="bar-container">
+                <div class="bar-text">${Math.ceil(char.vida)} / ${char.vidaMax}</div>
+                <div class="fill hp-fill" style="width: ${hpPct}%"></div>
+            </div>
+            ${hpButtons}
+
+            <div style="margin-top:15px; font-size:0.8rem; color:#ccc;">Energia: ${Math.floor(char.energia)}</div>
+            <div class="bar-container" style="border:1px solid #00cec9;">
                 ${markers}
-                <div class="energy-fill" style="width:${char.energia}%"></div>
+                <div class="fill en-fill" style="width: ${char.energia}%"></div>
             </div>
 
-            <div class="skills-grid">${btns}</div>
+            <div class="skills-container">
+                ${skillsHtml}
+            </div>
         `;
     }
-
-    function log(msg) {
-        const time = new Date().toLocaleTimeString();
-        gameState.logHtml += `<div class="log-entry">[${time}] ${msg}</div>`;
-    }
-
 </script>
+
 </body>
 </html>
