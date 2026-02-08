@@ -124,9 +124,9 @@
             <label>Raridade</label>
             <select id="raridade" onchange="atualizarRegras()">
                 <option value="Comum">Comum (10 pts | Max Lv 20)</option>
-                <option value="Raro">Raro (15 pts | Max Lv 15)</option>
-                <option value="Epico">Épico (20 pts | Max Lv 10)</option>
-                <option value="Lendario">Lendário (25 pts | Max Lv 5)</option>
+                <option value="Raro">Raro (20 pts | Max Lv 15)</option>
+                <option value="Epico">Épico (30 pts | Max Lv 10)</option>
+                <option value="Lendario">Lendário (40 pts | Max Lv 5)</option>
             </select>
         </div>
         <div class="col">
@@ -250,9 +250,9 @@
 <script>
     const regras = {
         Comum:    { pts: 10, maxLv: 20 },
-        Raro:     { pts: 15, maxLv: 15 },
-        Epico:    { pts: 20, maxLv: 10 },
-        Lendario: { pts: 25, maxLv: 5 }
+        Raro:     { pts: 20, maxLv: 15 },
+        Epico:    { pts: 30, maxLv: 10 },
+        Lendario: { pts: 40, maxLv: 5 }
     };
 
     function toggleEspec() {
