@@ -259,24 +259,26 @@ const TYPE_ADVANTAGE = {
         // 1. Gasta Energia
         actor.energy -= skill.cost;
 
-        // 2. Aplica Buffs/Debuffs (Se a skill tiver efeitos)
+        // 2. Aplica Efeitos (Buffs/Debuffs)
         if(skill.effect) {
             let ef = skill.effect;
             let affKey = ef.target === 'self' ? pKey : targetKey;
             let aff = state[affKey];
 
-            // Garante que buffs existem
+            // Garante inicialização
             if(!aff.buffs) aff.buffs = { atk: 0, crit: 0, eva: 0 };
 
             if(ef.type === 'stat') {
                 aff.buffs[ef.stat] += ef.val;
                 
                 let verb = ef.val > 0 ? "Aumentou" : "Reduziu";
+                // Texto adaptado para refletir que é Dano e não Atributo, se for atk
+                let statName = ef.stat === 'atk' ? "DANO EXTRA" : ef.stat.toUpperCase();
                 let color = ef.val > 0 ? "l-buff" : "l-dmg";
-                log(`${actor.name} ${verb} ${ef.stat.toUpperCase()} de ${aff.name} em ${Math.abs(ef.val)}!`, color);
+                
+                log(`${actor.name} ${verb} ${statName} de ${aff.name} em ${Math.abs(ef.val)}!`, color);
 
                 if(ef.duration > 0) {
-                    // Temporário (segundos)
                     setTimeout(() => {
                         if(state.running) {
                             let currentAff = state[affKey];
@@ -288,7 +290,6 @@ const TYPE_ADVANTAGE = {
                         }
                     }, ef.duration);
                 } else {
-                    // Próximo Ataque
                     if(!aff.consumables) aff.consumables = [];
                     aff.consumables.push({ stat: ef.stat, val: ef.val });
                 }
@@ -306,31 +307,43 @@ const TYPE_ADVANTAGE = {
                 }, ef.duration || 5000);
             }
             
-            // Se for puramente buff/debuff sem dano, para aqui
             if(skill.type === 'buff' || skill.type === 'debuff') { sendSync(); render(); return; }
         }
 
-        // --- CÁLCULO BLINDADO DE COMBATE ---
+        // --- CÁLCULO NOVO (Buff direto no Dano) ---
         
-        // Usa getStat para garantir a soma Base + Buff
-        let totalAtk = getStat(actor, 'atk');
-        let totalCrit = getStat(actor, 'crit');
-        let targetEva = getStat(target, 'eva');
-
-        // Cálculo do Dano Base
+        // 1. Pega apenas o atributo BASE do personagem (sem somar o buff aqui)
+        let baseAtk = parseInt(actor.atk) || 0;
+        
+        // 2. Pega o valor do buff separado
+        let damageBonus = parseInt(actor.buffs.atk) || 0;
+        
         let totalBase = 0;
+        
         if(skill.mult > 0) {
-            totalBase = Math.floor(totalAtk * skill.mult) * skill.hits;
+            // Regra: (Base * Multiplicador) + Bônus
+            // Exemplo: (10 atk * 150%) + 5 buff = 15 + 5 = 20 dano
+            
+            let skillDmg = Math.floor(baseAtk * skill.mult);
+            
+            // Soma o bônus ao dano calculado. 
+            // Multiplica pelos hits (se a skill bate 3x, o bônus aplica 3x)
+            totalBase = (skillDmg + damageBonus) * skill.hits;
         }
+
+        // Garante que não cure o inimigo se o buff for negativo (debuff de ataque forte)
+        if(totalBase < 1 && skill.type === 'dmg') totalBase = 1;
+
+        // O resto segue normal...
+        let targetEva = getStat(target, 'eva'); // Esquiva continua somando normal
+        let totalCrit = getStat(actor, 'crit'); // Crítico continua somando normal
 
         let typeMult = calcTypeMult(actor.types, target.types);
         
-        // Cálculo de Crítico
         let finalCritChance = (totalCrit + skill.critBonus) * skill.critMult;
         let roll = Math.floor(Math.random() * 100) + 1;
         let isCrit = roll <= finalCritChance;
 
-        // Cálculo de Esquiva
         let dodgeRoll = Math.floor(Math.random() * 100) + 1;
         let isDodge = dodgeRoll <= targetEva;
 
