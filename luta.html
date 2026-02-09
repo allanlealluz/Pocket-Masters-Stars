@@ -3,513 +3,632 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Arena RPG Mobile v3</title>
+    <title>Pocket Masters Stars</title>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
-    <style>
-        :root { 
-            --bg: #121214; 
-            --card-bg: #202024; 
-            --accent: #8257e5; 
-            --hp-color: #e55039; 
-            --energy-color: #00d2d3;
-            --text: #e1e1e6;
-        }
-
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
-        body { 
-            background: var(--bg); 
-            color: var(--text); 
-            font-family: 'Roboto', sans-serif; 
-            margin: 0; 
-            padding: 10px; 
-            display: flex; 
-            flex-direction: column; 
-            min-height: 100vh;
-        }
-
-        /* --- TELA DE CONEXÃO --- */
-        #connectionPanel {
-            background: var(--card-bg);
-            padding: 20px;
-            border-radius: 12px;
-            text-align: center;
-            border: 1px solid #333;
-            margin-bottom: 20px;
-        }
-        .btn-connect {
-            width: 100%;
-            padding: 15px;
-            margin: 5px 0;
-            border: none;
-            border-radius: 8px;
-            font-weight: bold;
-            font-size: 1rem;
-            cursor: pointer;
-        }
-        .host { background: var(--accent); color: white; }
-        .join { background: #00cec9; color: black; }
-        input.id-input {
-            width: 100%;
-            padding: 12px;
-            margin-bottom: 10px;
-            border-radius: 8px;
-            border: 1px solid #444;
-            background: #121214;
-            color: white;
-            text-align: center;
-        }
-
-        /* --- SETUP (Só Mestre) --- */
-        #setupScreen { display: none; }
-        textarea {
-            width: 100%;
-            height: 60px;
-            background: #121214;
-            color: #ccc;
-            border: 1px solid #333;
-            border-radius: 6px;
-            margin-bottom: 5px;
-            font-size: 0.8rem;
-        }
-
-        /* --- ARENA DE BATALHA --- */
-        #arenaScreen { display: none; flex-direction: column; gap: 15px; }
-
-        /* No PC: Lado a Lado / No Mobile: Coluna */
-        .battle-layout {
-            display: flex;
-            flex-direction: row; /* Padrão PC */
-            gap: 15px;
-        }
-
-        .fighter-col { flex: 1; }
-        
-        .fighter-card {
-            background: var(--card-bg);
-            padding: 15px;
-            border-radius: 12px;
-            border: 1px solid #333;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-            position: relative;
-        }
-        
-        /* Borda colorida para identificar times */
-        .team-a { border-top: 4px solid #3498db; }
-        .team-b { border-top: 4px solid #e74c3c; }
-
-        h3 { margin: 0 0 5px 0; font-size: 1.2rem; }
-        .stats-row { font-size: 0.8rem; color: #888; margin-bottom: 10px; display: flex; justify-content: space-between; }
-
-        /* BARRAS */
-        .bar-container {
-            height: 24px;
-            background: #333;
-            border-radius: 4px;
-            margin: 8px 0;
-            position: relative;
-            overflow: hidden;
-        }
-        .fill { height: 100%; transition: width 0.2s; }
-        .hp-fill { background: var(--hp-color); }
-        .en-fill { background: var(--energy-color); width: 0%; transition: width 0.1s linear; }
-        
-        .bar-text {
-            position: absolute;
-            width: 100%;
-            text-align: center;
-            top: 2px;
-            font-size: 0.8rem;
-            font-weight: bold;
-            text-shadow: 1px 1px 2px black;
-            z-index: 5;
-            color: white;
-        }
-
-        /* Marcadores de Skill na Barra */
-        .marker {
-            position: absolute; top:0; bottom:0; width:2px; background:rgba(255,255,255,0.4); z-index:3;
-        }
-        .marker-lbl {
-            position: absolute; top:0; font-size:9px; color:black; background:rgba(255,255,255,0.8); padding:0 2px;
-        }
-
-        /* BOTÕES DE HP (Só Mestre) */
-        .hp-controls {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 5px;
-            margin-top: 5px;
-        }
-        .hp-btn {
-            background: #333;
-            color: white;
-            border: none;
-            padding: 8px;
-            border-radius: 4px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-        .hp-btn.minus { color: #ff6b6b; }
-        .hp-btn.plus { color: #1dd1a1; }
-        .hp-btn:active { transform: scale(0.95); }
-
-        /* BOTÕES DE HABILIDADE */
-        .skills-container {
-            display: grid;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 8px;
-            margin-top: 15px;
-        }
-        .skill-btn {
-            background: #2d3436;
-            color: #636e72;
-            border: 1px solid #444;
-            padding: 10px 5px;
-            border-radius: 6px;
-            font-size: 0.75rem;
-            cursor: not-allowed;
-            position: relative;
-            height: 60px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-        }
-        .skill-btn.ready {
-            background: var(--energy-color);
-            color: #000;
-            border-color: #00cec9;
-            cursor: pointer;
-            box-shadow: 0 0 8px rgba(0, 210, 211, 0.4);
-            animation: pulse 2s infinite;
-        }
-        .skill-btn:active { transform: translateY(2px); }
-
-        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(0, 210, 211, 0.7); } 70% { box-shadow: 0 0 0 6px rgba(0, 210, 211, 0); } 100% { box-shadow: 0 0 0 0 rgba(0, 210, 211, 0); } }
-
-        /* LOG */
-        #battleLog {
-            background: #000;
-            height: 100px;
-            overflow-y: scroll;
-            padding: 10px;
-            font-family: monospace;
-            font-size: 0.8rem;
-            color: #ffeaa7;
-            border-radius: 8px;
-            border: 1px solid #444;
-            margin-top: 10px;
-        }
-        .log-line { margin-bottom: 4px; border-bottom: 1px solid #222; padding-bottom: 2px; }
-
-        /* CSS MOBILE ESPECÍFICO */
-        @media (max-width: 768px) {
-            .battle-layout { flex-direction: column; }
-            .fighter-col { width: 100%; }
-            /* Inverter ordem: Inimigo em cima (B), Você embaixo (A) se quiser, ou padrão */
-            .fighter-card { padding: 10px; }
-            h3 { font-size: 1rem; }
-        }
-
-        .hidden { display: none !important; }
-    </style>
+    <link rel="stylesheet" href="CSS/luta.css">
 </head>
-<body>
+<body style="margin:0; padding:0; overflow:hidden; background:#111; color:#eee; font-family:sans-serif; display:flex; flex-direction:column; height:100vh;">
 
-    <div id="connectionPanel">
-        <h2 style="margin-top:0">⚔️ Colisão Crítica</h2>
-        <div id="statusMsg" style="color: orange; margin-bottom: 10px;">Offline</div>
-        
-        <div id="modeSelect">
-            <button class="btn-connect host" onclick="setupHost()">CRIAR SALA (Sou Mestre)</button>
-            <div style="margin:10px; opacity:0.5">- OU -</div>
-            <input type="text" id="joinId" class="id-input" placeholder="Cole o ID da Sala aqui">
-            <button class="btn-connect join" onclick="joinGame()">ENTRAR NA SALA</button>
+    <!-- TELA 1: CONEXÃO -->
+    <div id="screen-connect" style="display:flex; flex-direction:column; justify-content:center; align-items:center; height:100%; gap:15px; padding:20px;">
+        <h2 style="color:#00d2d3; margin:0;">Pocket Masters Stars</h2>
+        <input type="text" id="room-id" placeholder="Nome da Sala" style="padding:12px; width:100%; max-width:300px; border-radius:6px; border:1px solid #333; background:#222; color:white;">
+        <div style="display:flex; gap:10px; width:100%; max-width:300px;">
+            <button onclick="initNet('host')" style="padding:14px; flex:1; background:#8257e6; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">CRIAR</button>
+            <button onclick="initNet('join')" style="padding:14px; flex:1; background:#00d2d3; color:black; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">ENTRAR</button>
         </div>
-
-        <div id="hostArea" class="hidden">
-            <p>Copie este ID e mande para o jogador:</p>
-            <div id="myId" style="font-size: 1.5rem; color: var(--accent); font-weight: bold; user-select: all; background:#111; padding:10px; border-radius:8px;">Gerando...</div>
-            <p style="font-size:0.8rem">Aguardando conexão...</p>
-        </div>
+        <div id="status" style="color:orange; font-size:0.9rem;"></div>
     </div>
 
-    <div id="setupScreen">
-        <h3>Configurar Times</h3>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap:10px;">
-            <div>
-                <small>Time Azul (Player 1)</small>
-                <textarea id="p1_c1" placeholder="Ficha 1"></textarea>
-            </div>
-            <div>
-                <small>Time Vermelho (Player 2)</small>
-                <textarea id="p2_c1" placeholder="Ficha 1"></textarea>
-            </div>
+    <!-- TELA 2: SETUP -->
+    <div id="screen-setup" style="display:none; flex-direction:column; height:100%; padding:20px; overflow-y:auto;">
+        <div style="padding-bottom:10px; border-bottom:1px solid #333; margin-bottom:10px;">
+            <h3 style="color:#8257e6; margin:0;">Configuração</h3>
+            <small style="color:#777">Cole a ficha completa abaixo</small>
         </div>
-        <button class="btn-connect host" onclick="iniciarCombate()">INICIAR COMBATE</button>
+        <small>JOGADOR 1 (AZUL/HOST)</small>
+        <textarea id="p1-input" style="height:150px; background:#222; border:1px solid #333; color:white; width:100%; padding:10px; font-family:monospace;" placeholder="Cole a ficha..."></textarea>
+        <br>
+        <small>JOGADOR 2 (VERMELHO)</small>
+        <textarea id="p2-input" style="height:150px; background:#222; border:1px solid #333; color:white; width:100%; padding:10px; font-family:monospace;" placeholder="Cole a ficha..."></textarea>
+        <button onclick="startGame()" style="padding:15px; margin-top:15px; background:#27ae60; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">INICIAR BATALHA</button>
     </div>
 
-    <div id="arenaScreen">
-        <div class="battle-layout">
-            <div class="fighter-col">
-                <div id="cardA" class="fighter-card team-a"></div>
-            </div>
-
-            <div class="fighter-col">
-                <div id="cardB" class="fighter-card team-b"></div>
-            </div>
+    <!-- TELA 3: ARENA -->
+    <div id="screen-arena" style="display:none; flex-direction:column; height:100%; padding:10px; background:#000; position:relative;">
+        <div class="battle-container" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:15px;">
+            <div id="card-p1" style="background:#202024; border-radius:8px; padding:10px; border:1px solid #333; border-left:4px solid #8257e6;"></div>
+            <div id="card-p2" style="background:#202024; border-radius:8px; padding:10px; border:1px solid #333; border-left:4px solid #e55039;"></div>
         </div>
         
-        <div id="battleLog"></div>
+        <!-- LOG AREA -->
+        <div id="log-area" style="height:100px; background:#050505; border-top:1px solid #333; overflow-y:scroll; padding:5px; font-family:monospace; font-size:0.75rem;"></div>
+        
+        <!-- MODAL CÁLCULO -->
+        <div id="calc-modal" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:100; align-items:center; justify-content:center;">
+            <div style="background:#222; padding:20px; border-radius:10px; width:90%; max-width:320px; border:1px solid #444;">
+                <div id="modal-title" style="color:white; font-weight:bold; margin-bottom:15px; text-align:center; font-size:1.1rem;">Cálculo</div>
+                
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px; color:#ccc; border-bottom:1px solid #333;">
+                    <span>Base (<span id="calc-hits">1</span>x hits):</span>
+                    <span id="calc-base">0</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px; color:#ccc; border-bottom:1px solid #333;">
+                    <span>Modificadores:</span>
+                    <span id="calc-mod">--</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px; color:#ccc; border-bottom:1px solid #333;">
+                    <span>Tipos:</span>
+                    <span id="calc-type">--</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px; color:#ccc; border-bottom:1px solid #333;">
+                    <span>Crítico (<span id="calc-crit-rate">0</span>%):</span>
+                    <span id="calc-crit">--</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:8px; color:#ccc; border-bottom:1px solid #333;">
+                    <span>Esquiva Inimiga:</span>
+                    <span id="calc-dodge">--</span>
+                </div>
+                
+                <div style="font-size:1.4rem; font-weight:bold; color:#e55039; text-align:right; margin-top:10px;">
+                    TOTAL: <span id="calc-total">0</span>
+                </div>
+
+                <div style="display:flex; gap:10px; margin-top:20px;">
+                    <button onclick="closeModal()" style="flex:1; padding:10px; background:#444; color:white; border:none; border-radius:4px; cursor:pointer;">Cancelar</button>
+                    <button onclick="confirmAction()" style="flex:1; padding:10px; background:#00d2d3; color:black; border:none; border-radius:4px; cursor:pointer; font-weight:bold;">APLICAR</button>
+                </div>
+            </div>
+        </div>
     </div>
 
 <script>
-    // --- ESTADO GLOBAL ---
-    let isHost = false;
-    let peer = null;
-    let conn = null;
-    let gameLoop = null;
-
-    // Dados do jogo
-    let state = {
-        charA: null,
-        charB: null,
-        log: []
+    /** LÓGICA DE JOGO POCKET MASTERS STARS */
+    
+const TYPE_ADVANTAGE = {
+        // --- ARQUÉTIPOS ---
+        'herói':    ['selvagem', 'lutador'],
+        'heroi':    ['selvagem', 'lutador'],
+        
+        'mágico':   ['herói', 'heroi', 'fofo'],
+        'selvagem': ['mágico', 'magico', 'mecânico', 'mecanico'],
+        'fofo':     ['selvagem', 'herói', 'heroi'],
+        'lutador':  ['fofo', 'mecânico', 'mecanico'],
+        'mecânico': ['herói', 'heroi', 'mágico', 'magico'],
+        'mecanico': ['herói', 'heroi', 'mágico', 'magico'],
+        'fogo':     ['planta', 'vento'],     
+        'água':     ['fogo', 'terra'],
+        'agua':     ['fogo', 'terra'],    
+        'planta':   ['água', 'agua', 'elétrico', 'eletrico'],    
+        'elétrico': ['água', 'agua', 'vento'],
+        'eletrico': ['água', 'agua', 'vento'],      
+        'vento':    ['terra', 'planta'],    
+        'terra':    ['fogo', 'elétrico', 'eletrico']
     };
+    let state = { running: false, p1: null, p2: null, logs: [] };
+    let tempAction = null;
+    let myRole = null;
+    let peer, conn, loop;
 
-    // --- P2P / CONEXÃO ---
-    function setupHost() {
-        isHost = true;
-        document.getElementById('modeSelect').classList.add('hidden');
-        document.getElementById('hostArea').classList.remove('hidden');
-        document.getElementById('statusMsg').innerText = "Iniciando Servidor...";
-
-        peer = new Peer();
-        
-        peer.on('open', (id) => {
-            document.getElementById('myId').innerText = id;
-            document.getElementById('statusMsg').innerText = "Aguardando Jogador...";
-        });
-
-        peer.on('connection', (c) => {
-            conn = c;
-            conn.on('open', () => {
-                document.getElementById('statusMsg').innerText = "🟢 Jogador Conectado!";
-                document.getElementById('statusMsg').style.color = "#00cec9";
-                document.getElementById('connectionPanel').classList.add('hidden');
-                document.getElementById('setupScreen').style.display = 'block';
-            });
-        });
-    }
-
-    function joinGame() {
-        const id = document.getElementById('joinId').value;
-        if(!id) return alert("Cole o ID!");
-        
-        document.getElementById('statusMsg').innerText = "Conectando...";
-        peer = new Peer();
-        
-        peer.on('open', () => {
-            conn = peer.connect(id);
-            conn.on('open', () => {
-                document.getElementById('statusMsg').innerText = "🟢 Conectado!";
-                document.getElementById('connectionPanel').classList.add('hidden');
-                document.getElementById('arenaScreen').style.display = 'flex';
-                
-                // Escuta atualizações do Mestre
-                conn.on('data', (data) => {
-                    if(data.type === 'UPDATE') {
-                        state = data.payload;
-                        renderArena();
-                    }
-                });
-            });
-        });
-    }
-
-    // --- LÓGICA DO JOGO (Só Mestre processa) ---
-
-    function lerFicha(texto) {
-        if(!texto) return null;
-        const nome = texto.match(/Nome:\s*(.*)/i)?.[1] || "Sem Nome";
-        const vida = parseInt(texto.match(/Vida:\s*(\d+)/i)?.[1]) || 50;
-        const habs = [];
-        
-        // Extrair Habilidades e Custos
-        const linhas = texto.split('\n');
-        linhas.forEach((l, i) => {
-            if(l.includes('Gasta:')) {
-                const custo = parseInt(l.match(/(\d+)/)[0]);
-                // Tenta achar o nome 1 ou 2 linhas acima
-                let nomeHab = "Hab";
-                if(i > 0 && linhas[i-1].includes('Efeito')) nomeHab = linhas[i-2];
-                else nomeHab = "Hab " + (habs.length+1);
-                
-                habs.push({nome: nomeHab.replace(':','').trim(), custo: custo});
-            }
-        });
-        // Completa 3 slots
-        while(habs.length < 3) habs.push({nome: "-", custo: 999});
-
-        return {
-            nome, vidaMax: vida, vida, energia: 0, habs
+    // --- PARSER AVANÇADO ---
+// --- PARSER AVANÇADO (CORRIGIDO) ---
+    function parseFicha(text) {
+        let char = {
+           name: 'Desconhecido', types: [], hp: 50, maxHp: 50, energy: 0,
+            atk: 0, crit: 0, eva: 0, skills: [],
+            buffs: { atk: 0, crit: 0, eva: 0 },
+            consumables: [], // Lista de buffs temporários
+            energyFrozen: false,
         };
-    }
 
-    function iniciarCombate() {
-        const t1 = document.getElementById('p1_c1').value;
-        const t2 = document.getElementById('p2_c1').value;
+        if(!text) return char;
+        const lines = text.split('\n');
 
-        if(!t1 || !t2) return alert("Cole as fichas!");
-
-        state.charA = lerFicha(t1);
-        state.charB = lerFicha(t2);
-        state.log.push("⚡ COMBATE INICIADO!");
-
-        document.getElementById('setupScreen').style.display = 'none';
-        document.getElementById('arenaScreen').style.display = 'flex';
-
-        enviarUpdate();
-        
-        // Loop de Energia (Aumenta 0.2 a cada 100ms = 2 por seg)
-        if(gameLoop) clearInterval(gameLoop);
-        gameLoop = setInterval(() => {
-            let changed = false;
-            if(state.charA.energia < 100 && state.charA.vida > 0) { state.charA.energia += 0.2; changed = true; }
-            if(state.charB.energia < 100 && state.charB.vida > 0) { state.charB.energia += 0.2; changed = true; }
+        // 1. LÊ STATUS E TIPOS
+        lines.forEach(line => {
+            let l = line.toLowerCase().trim();
+            if(l.startsWith('nome:')) char.name = line.split(':')[1].trim();
             
-            if(state.charA.energia > 100) state.charA.energia = 100;
-            if(state.charB.energia > 100) state.charB.energia = 100;
-
-            if(changed) {
-                renderArena(); // Renderiza local (suave)
-                // Opcional: Enviar sempre ou a cada X frames. 
-                // PeerJS local aguenta enviar sempre em LAN/Wifi bom.
-                enviarUpdate(); 
+            // Correção de segurança para parseInt (evita NaN se não achar número)
+            if(l.startsWith('vida:')) { let m = line.match(/\d+/); char.hp = m ? parseInt(m[0]) : 50; char.maxHp = char.hp; }
+            if(l.startsWith('ataque:')) { let m = line.match(/\d+/); char.atk = m ? parseInt(m[0]) : 0; }
+            if(l.startsWith('crítico:') || l.startsWith('critico:')) { let m = line.match(/\d+/); char.crit = m ? parseInt(m[0]) : 0; }
+            if(l.startsWith('esquiva:')) { let m = line.match(/\d+/); char.eva = m ? parseInt(m[0]) : 0; }
+            
+            if(l.startsWith('função:') || l.startsWith('funcao:') || l.startsWith('elemento:')) {
+                let t = line.split(':')[1].trim().toLowerCase();
+                if(t === 'mago' || t === 'feiticeiro') t = 'mágico';
+                if(t === 'guerreiro') t = 'lutador';
+                if(t === 'eletrico') t = 'elétrico';
+                if(t === 'agua') t = 'água';
+                char.types.push(t); 
             }
-        }, 100);
-    }
+        });
 
-    function enviarUpdate() {
-        if(isHost && conn) {
-            conn.send({ type: 'UPDATE', payload: state });
+        // 2. LÊ HABILIDADES
+        for(let i=0; i<lines.length; i++) {
+            if(lines[i].toLowerCase().includes('gasta:')) {
+                let costMatch = lines[i].match(/\d+/);
+                let cost = costMatch ? parseInt(costMatch[0]) : 0;
+
+                let rawName = (i>=2) ? lines[i-2].trim() : "Skill";
+                let name = rawName.replace(/:$/, '');
+
+                let rawDesc = (i>=1) ? lines[i-1].trim() : "";
+                let desc = rawDesc.replace(/^efeito\/dano:\s*/i, '');
+
+                let skill = { 
+                    name, cost, desc, type: 'dmg', mult: 0, hits: 1, 
+                    critBonus: 0, critMult: 1, 
+                    effect: null 
+                };
+                
+                // Dano Base %
+                let pctMatch = desc.match(/(\d+)%\s*(do|da)\s*(ataque|força|forca)/i);
+                if(pctMatch) skill.mult = parseInt(pctMatch[1]) / 100;
+
+                // Multi-Hits
+                if(desc.match(/duas\s*vezes|2\s*vezes/i)) skill.hits = 2;
+                if(desc.match(/três\s*vezes|3\s*vezes/i)) skill.hits = 3;
+
+                // Críticos
+                if(desc.match(/critico dobrado|crítico dobrado/i)) skill.critMult = 2;
+                let critFlat = desc.match(/\+(\d+)\s*de\s*critico/i);
+                if(critFlat) skill.critBonus = parseInt(critFlat[1]);
+
+                // BUFFS / DEBUFFS
+                let isDebuff = desc.match(/oponente|inimigo|adversário/i);
+                let targetScope = isDebuff ? 'enemy' : 'self';
+
+                let stat = null;
+                if(desc.match(/esquiva/i)) stat = 'eva';
+                else if(desc.match(/ataque|força|forca/i)) stat = 'atk';
+                else if(desc.match(/crítico|critico/i)) stat = 'crit';
+
+                // --- DETECÇÃO DE VALOR CORRIGIDA ---
+                let val = 0;
+                let matchType1 = desc.match(/(aumenta|ganha|reduz|diminui).*em\s*(\d+)/i);
+                let matchType2 = desc.match(/(\d+)\s*de\s*(ataque|força|forca|esquiva|critico)/i);
+
+                if (matchType1) val = parseInt(matchType1[2]);
+                else if (matchType2) val = parseInt(matchType2[1]);
+                
+                if(desc.match(/reduz|diminui/i)) val = -Math.abs(val);
+                // -----------------------------------
+
+                // Duração
+                let durMatch = desc.match(/(dura|por)\s*(\d+)\s*(seg|s)/i);
+                let duration = durMatch ? parseInt(durMatch[2]) * 1000 : 0;
+
+                // Aplica Efeito Stat
+                if(stat && val !== 0) {
+                    skill.effect = { type: 'stat', stat: stat, val: val, duration: duration, target: targetScope };
+                    if(skill.mult === 0) skill.type = 'buff';
+                }
+
+                // Stun de Energia
+                if(desc.match(/impede.*ganhar.*barra/i)) {
+                    skill.effect = { type: 'freeze_energy', duration: duration || 5000, target: 'enemy' };
+                    skill.type = 'debuff';
+                }
+
+                if(desc.match(/cura|recupera/i)) skill.type = 'heal';
+
+                char.skills.push(skill);
+            }
         }
-        renderArena();
-    }
-
-    // --- CONTROLES (HP E SKILL) ---
-
-    // Função Global chamada pelos botões de HP
-    window.modHP = function(lado, valor) {
-        if(!isHost) return;
-        const char = lado === 'A' ? state.charA : state.charB;
         
-        char.vida += valor;
-        if(char.vida > char.vidaMax) char.vida = char.vidaMax;
-        if(char.vida < 0) char.vida = 0;
-
-        addLog(`🩹 ${char.nome} HP ${valor > 0 ? '+' : ''}${valor}`);
-        enviarUpdate();
+        while(char.skills.length < 3) char.skills.push({ name: '-', cost: 999, type: 'neutral' });
+        
+        return char;
+    }
+    // --- CÁLCULO DE VANTAGEM ---
+    function calcTypeMult(atkTypes, defTypes) {
+        let mult = 1.0;
+        atkTypes.forEach(a => {
+            let at = a.toLowerCase();
+            defTypes.forEach(d => {
+                let dt = d.toLowerCase();
+                if(TYPE_ADVANTAGE[at]?.includes(dt)) mult *= 1.5;
+                if(TYPE_ADVANTAGE[dt]?.includes(at)) mult *= 0.5;
+            });
+        });
+        return mult;
+    }
+    function getStat(char, statName) {
+        if (!char) return 0;
+        let base = parseInt(char[statName]) || 0;
+        
+        // Garante que o objeto buffs existe
+        if (!char.buffs) char.buffs = { atk: 0, crit: 0, eva: 0 };
+        
+        let bonus = parseInt(char.buffs[statName]) || 0;
+        
+        return base + bonus;
     }
 
-    // Função Global chamada pelos botões de Skill
-    window.usarSkill = function(lado, index) {
-        if(!isHost) return;
-        const char = lado === 'A' ? state.charA : state.charB;
-        const hab = char.habs[index];
+    // --- INTERAÇÕES ---
+  function clickSkill(pKey, idx) {
+        let actor = state[pKey];
+        let skill = actor.skills[idx];
+        let targetKey = pKey === 'p1' ? 'p2' : 'p1';
+        let target = state[targetKey];
 
-        if(char.vida <= 0) return;
+        if(actor.hp <= 0 || actor.energy < skill.cost) return;
 
-        // VERIFICAÇÃO CRÍTICA DA BARRA
-        if(char.energia >= hab.custo) {
-            // GASTA
-            char.energia -= hab.custo;
+        // 1. Gasta Energia
+        actor.energy -= skill.cost;
+
+        // 2. Aplica Buffs/Debuffs (Se a skill tiver efeitos)
+        if(skill.effect) {
+            let ef = skill.effect;
+            let affKey = ef.target === 'self' ? pKey : targetKey;
+            let aff = state[affKey];
+
+            // Garante que buffs existem
+            if(!aff.buffs) aff.buffs = { atk: 0, crit: 0, eva: 0 };
+
+            if(ef.type === 'stat') {
+                aff.buffs[ef.stat] += ef.val;
+                
+                let verb = ef.val > 0 ? "Aumentou" : "Reduziu";
+                let color = ef.val > 0 ? "l-buff" : "l-dmg";
+                log(`${actor.name} ${verb} ${ef.stat.toUpperCase()} de ${aff.name} em ${Math.abs(ef.val)}!`, color);
+
+                if(ef.duration > 0) {
+                    // Temporário (segundos)
+                    setTimeout(() => {
+                        if(state.running) {
+                            let currentAff = state[affKey];
+                            if(currentAff && currentAff.buffs) {
+                                currentAff.buffs[ef.stat] -= ef.val;
+                                log(`Efeito em ${currentAff.name} expirou.`, 'text-dim');
+                                sendSync(); render();
+                            }
+                        }
+                    }, ef.duration);
+                } else {
+                    // Próximo Ataque
+                    if(!aff.consumables) aff.consumables = [];
+                    aff.consumables.push({ stat: ef.stat, val: ef.val });
+                }
+            }
+            else if(ef.type === 'freeze_energy') {
+                aff.energyFrozen = true;
+                log(`${aff.name} teve a energia congelada!`, 'l-dmg');
+                setTimeout(() => {
+                    if(state.running) {
+                        let currentAff = state[affKey];
+                        currentAff.energyFrozen = false;
+                        log(`${currentAff.name} descongelou.`, 'text-energy');
+                        sendSync(); render();
+                    }
+                }, ef.duration || 5000);
+            }
             
-            // LOG
-            addLog(`⚔️ ${char.nome} usou ${hab.nome}!`);
-            
-            // Envia imediatamente para atualizar a barra gasta
-            enviarUpdate();
+            // Se for puramente buff/debuff sem dano, para aqui
+            if(skill.type === 'buff' || skill.type === 'debuff') { sendSync(); render(); return; }
+        }
+
+        // --- CÁLCULO BLINDADO DE COMBATE ---
+        
+        // Usa getStat para garantir a soma Base + Buff
+        let totalAtk = getStat(actor, 'atk');
+        let totalCrit = getStat(actor, 'crit');
+        let targetEva = getStat(target, 'eva');
+
+        // Cálculo do Dano Base
+        let totalBase = 0;
+        if(skill.mult > 0) {
+            totalBase = Math.floor(totalAtk * skill.mult) * skill.hits;
+        }
+
+        let typeMult = calcTypeMult(actor.types, target.types);
+        
+        // Cálculo de Crítico
+        let finalCritChance = (totalCrit + skill.critBonus) * skill.critMult;
+        let roll = Math.floor(Math.random() * 100) + 1;
+        let isCrit = roll <= finalCritChance;
+
+        // Cálculo de Esquiva
+        let dodgeRoll = Math.floor(Math.random() * 100) + 1;
+        let isDodge = dodgeRoll <= targetEva;
+
+        tempAction = {
+            actor: pKey, target: targetKey,
+            skillName: skill.name, skillType: skill.type,
+            totalBase: totalBase, hits: skill.hits,
+            typeMult: typeMult,
+            isCrit: isCrit, critChance: finalCritChance,
+            isDodge: isDodge, dodgeChance: targetEva
+        };
+
+        openModal();
+    }
+    function openModal() {
+        let d = tempAction;
+        document.getElementById('calc-modal').style.display = 'flex';
+        document.getElementById('modal-title').innerText = d.skillName;
+        
+        document.getElementById('calc-base').innerText = d.totalBase;
+        document.getElementById('calc-hits').innerText = d.hits;
+        
+        document.getElementById('calc-mod').innerText = d.buffVal !== 0 ? (d.buffVal>0?`+${d.buffVal}`:d.buffVal) : '0';
+        document.getElementById('calc-type').innerText = `x${d.typeMult.toFixed(1)}`;
+        
+        document.getElementById('calc-crit').innerText = d.isCrit ? "CRÍTICO!" : "Normal";
+        document.getElementById('calc-crit').style.color = d.isCrit ? '#f1c40f' : '#ccc';
+        document.getElementById('calc-crit-rate').innerText = d.critChance;
+        
+        document.getElementById('calc-dodge').innerText = d.isDodge ? "ESQUIVOU!" : "Acertou";
+        document.getElementById('calc-dodge').style.color = d.isDodge ? '#a55eea' : '#ccc';
+
+        let total = Math.floor(d.totalBase * d.typeMult);
+        if(d.isCrit) total = Math.floor(total * 1.5);
+        if(d.isDodge && d.skillType === 'dmg') total = 0;
+
+        document.getElementById('calc-total').innerText = d.isDodge ? "MISS" : total;
+    }
+
+    function closeModal() { document.getElementById('calc-modal').style.display = 'none'; tempAction = null; }
+
+   function confirmAction() {
+        if(!tempAction) return;
+        let val = parseInt(document.getElementById('calc-total').innerText) || 0;
+        let isMiss = document.getElementById('calc-total').innerText === "MISS";
+        
+        // Pega os objetos MAIS ATUAIS do estado
+        let actor = state[tempAction.actor];
+        let target = state[tempAction.target];
+
+        // Dano Minimo 1
+        if(tempAction.skillType === 'dmg' && !isMiss && val < 1) val = 1;
+
+        if(tempAction.skillType === 'heal') {
+            actor.hp = Math.min(actor.maxHp, actor.hp + val);
+            log(`${actor.name} recuperou ${val} HP!`, 'l-heal');
+        } else {
+            if(isMiss) {
+                log(`${actor.name} errou o ataque em ${target.name}!`, 'text-dim');
+            } else {
+                target.hp = Math.max(0, target.hp - val);
+                let extra = tempAction.isCrit ? " (CRIT)" : "";
+                if(tempAction.typeMult > 1) extra += " (Efetivo)";
+                log(`${actor.name} causou ${val}${extra} em ${target.name}!`, 'l-dmg');
+            }
+        }
+
+        // --- CORREÇÃO: REMOVER BUFFS DE "PRÓXIMO ATAQUE" ---
+        
+        // Função auxiliar para limpar buffs
+        const cleanBuffs = (char, statsToRemove) => {
+            if(!char.consumables) return;
+            // Cria nova lista mantendo apenas o que NÃO foi usado
+            let remaining = [];
+            char.consumables.forEach(c => {
+                if(statsToRemove.includes(c.stat)) {
+                    // Remove o efeito do status atual
+                    char.buffs[c.stat] -= c.val;
+                    // Log opcional para debug
+                    // console.log(`Removendo buff ${c.stat} de ${c.val}`);
+                } else {
+                    remaining.push(c);
+                }
+            });
+            char.consumables = remaining;
+        };
+
+        // 1. O Atacante perde buffs de Ataque e Crítico
+        cleanBuffs(actor, ['atk', 'crit']);
+
+        // 2. O Alvo perde buffs de Esquiva (pois foi atacado)
+        cleanBuffs(target, ['eva']);
+
+        sendSync(); render(); closeModal();
+    }
+
+    // --- REDE ---
+  function initNet(role) {
+        let room = document.getElementById('room-id').value;
+        if(!room) return alert("Sala?");
+        myRole = role;
+        let id = role==='host' ? `host-${room}` : `p2-${room}-${Date.now()}`;
+        
+        // CONFIGURAÇÃO DE BAIXA LATÊNCIA
+        let peerOpts = {
+            debug: 1,
+            config: { 'iceServers': [ { urls: 'stun:stun.l.google.com:19302' } ] } 
+        };
+
+        peer = new Peer(id, peerOpts);
+        
+        peer.on('open', uid => {
+            document.getElementById('status').innerText = "Aguardando...";
+            if(role === 'host') { 
+                peer.on('connection', c => { 
+                    conn = c; 
+                    ready(); 
+                }); 
+            }
+            else { 
+                // Conecta com serialização JSON (mais rápido para texto)
+                conn = peer.connect(`host-${room}`, { serialization: 'json', reliable: true }); 
+                conn.on('open', ready); 
+            }
+        });
+    }
+
+    function ready() {
+        document.getElementById('screen-connect').style.display = 'none';
+        if(myRole === 'host') document.getElementById('screen-setup').style.display = 'flex';
+        else { document.getElementById('screen-arena').style.display = 'flex'; log("Conectado!", 'text-energy'); }
+        conn.on('data', d => {
+            if(d.type === 'SYNC') {
+                state = d.state;
+                if(state.running) {
+                    document.getElementById('screen-setup').style.display = 'none';
+                    document.getElementById('screen-arena').style.display = 'flex';
+                    render();
+                }
+            }
+        });
+    }
+    function sendSync() { 
+        if(conn && conn.open) {
+            conn.send({ type: 'SYNC', state: state }); 
         }
     }
 
-    function addLog(msg) {
-        state.log.push(msg);
-        if(state.log.length > 20) state.log.shift();
+    // --- LOOP ---
+    function startGame() {
+        state.p1 = parseFicha(document.getElementById('p1-input').value);
+        state.p2 = parseFicha(document.getElementById('p2-input').value);
+        state.running = true;
+        sendSync(); startLoop(); render();
+    }
+let tickCount = 0;
+
+    function startLoop() {
+        document.getElementById('screen-setup').style.display = 'none';
+        document.getElementById('screen-arena').style.display = 'flex';
+        
+        if(loop) clearInterval(loop);
+        
+        // Loop mais rápido (33ms = ~30 FPS)
+        loop = setInterval(() => {
+            if(!state.running) return;
+            
+            // Regen Energia (0.2 por tick de 33ms ~= 0.6 por 100ms, mantendo a velocidade original mas mais fluida)
+            let energyChanged = false;
+            
+            if(state.p1.hp > 0 && !state.p1.energyFrozen && state.p1.energy < 100) {
+                state.p1.energy = Math.min(100, state.p1.energy + 0.2);
+                energyChanged = true;
+            }
+            if(state.p2.hp > 0 && !state.p2.energyFrozen && state.p2.energy < 100) {
+                state.p2.energy = Math.min(100, state.p2.energy + 0.2);
+                energyChanged = true;
+            }
+
+            render();
+            
+            // LÓGICA DE SINCRONIA OTIMIZADA
+            // Se eu sou o host, envio os dados para o cliente.
+            if(myRole === 'host') {
+                tickCount++;
+                // Envia sincronia se houve mudança crítica OU a cada 3 frames (aprox 100ms) para garantir estabilidade
+                if(energyChanged || tickCount % 3 === 0) {
+                    sendSync();
+                }
+            }
+            
+        }, 33); // 33ms de intervalo
     }
 
-    // --- RENDERIZAÇÃO ---
-    function renderArena() {
-        renderCard('cardA', state.charA, 'A');
-        renderCard('cardB', state.charB, 'B');
-        
-        // Log
-        const logDiv = document.getElementById('battleLog');
-        logDiv.innerHTML = state.log.map(l => `<div class="log-line">${l}</div>`).join('');
-        logDiv.scrollTop = logDiv.scrollHeight;
+    // --- RENDER ---
+    function log(msg, cls) {
+        let c = cls === 'l-dmg' ? '#ff7675' : cls === 'l-heal' ? '#55efc4' : cls === 'l-buff' ? '#f6b93b' : '#aaa';
+        state.logs.unshift({t: new Date().toLocaleTimeString(), m: msg, c: c});
+        if(state.logs.length > 20) state.logs.pop();
+        let html = state.logs.map(l => `<div style="border-bottom:1px solid #222; margin-bottom:2px; color:${l.c}">[${l.t}] ${l.m}</div>`).join('');
+        document.getElementById('log-area').innerHTML = html;
     }
 
-    function renderCard(elementId, char, lado) {
-        if(!char) return;
-        const el = document.getElementById(elementId);
+    function render() {
+        if(!state.running) return;
+        renderCard('card-p1', 'p1', state.p1);
+        renderCard('card-p2', 'p2', state.p2);
+    }
+
+   function renderCard(elId, key, char) {
+        let el = document.getElementById(elId);
         
-        const hpPct = (char.vida / char.vidaMax) * 100;
+        // Render Tags
+        let tags = char.types.map(t => `<span style="background:#333; padding:2px 6px; border-radius:4px; font-size:0.7rem; color:#ccc; margin-right:4px;">${t}</span>`).join('');
         
-        // Renderiza Botões de HP apenas se for Host
-        let hpButtons = "";
-        if(isHost) {
-            hpButtons = `
-            <div class="hp-controls">
-                <button class="hp-btn minus" onclick="modHP('${lado}', -5)">-5</button>
-                <button class="hp-btn minus" onclick="modHP('${lado}', -1)">-1</button>
-                <button class="hp-btn plus" onclick="modHP('${lado}', 1)">+1</button>
-                <button class="hp-btn plus" onclick="modHP('${lado}', 5)">+5</button>
+        // Buffs/Debuffs
+        let buffTags = "";
+        ['atk', 'crit', 'eva'].forEach(st => {
+            let val = char.buffs[st];
+            if(val !== 0) {
+                let color = val > 0 ? (st==='atk'?'#f6b93b':st==='crit'?'#f1c40f':'#a55eea') : '#ff5e57';
+                let icon = st==='atk'?'⚔️':st==='crit'?'🎯':'💨';
+                buffTags += `<span style="color:${color}; font-weight:bold; font-size:0.7rem; margin-left:4px;">${icon}${val>0?'+':''}${val}</span>`;
+            }
+        });
+
+        if(char.energyFrozen) buffTags += `<span style="color:#00d2d3; font-weight:bold; font-size:0.7rem; margin-left:4px;">❄️FROZEN</span>`;
+
+        // Skills
+        let skills = char.skills.map((s, i) => {
+            if(s.cost > 100) return `<div style="background:#222; border-radius:6px; min-height:55px;"></div>`;
+            let rdy = char.energy >= s.cost && char.hp > 0 && !char.energyFrozen;
+            let bg = rdy ? 'rgba(0, 210, 211, 0.1)' : '#2d3436';
+            let color = rdy ? '#00d2d3' : '#636e72';
+            let border = rdy ? '#00d2d3' : '#333';
+            
+            let effIcon = "";
+            if(s.effect) {
+                effIcon = s.effect.target === 'self' ? 
+                    '<div style="position:absolute; top:2px; right:2px; font-size:0.6rem;">🆙</div>' : 
+                    '<div style="position:absolute; top:2px; right:2px; font-size:0.6rem;">💀</div>';
+            }
+
+            return `
+            <div onmousedown="clickSkill('${key}', ${i})" ontouchstart="clickSkill('${key}', ${i})"
+                 style="background:${bg}; border:1px solid ${border}; color:${color}; border-radius:6px; padding:5px; min-height:55px; text-align:center; cursor:pointer; display:flex; flex-direction:column; justify-content:center; position:relative;">
+                <div style="font-size:0.65rem; font-weight:bold; pointer-events:none;">${s.name}</div>
+                <div style="font-size:0.6rem; pointer-events:none;">${s.cost}</div>
+                ${effIcon}
+            </div>`;
+        }).join('');
+
+        // --- CORREÇÃO AQUI: Definindo a variável gm ---
+        let gm = "";
+        if(myRole === 'host') {
+            gm = `
+            <div style="margin-top:5px; display:flex; gap:5px; justify-content:center; opacity:0.5;">
+                <button onclick="gmMod('${key}', -5)" style="font-size:0.6rem; background:#d63031; border:none; color:white; border-radius:3px;">-5 HP</button>
+                <button onclick="gmMod('${key}', 5)" style="font-size:0.6rem; background:#00b894; border:none; color:white; border-radius:3px;">+5 HP</button>
             </div>`;
         }
-
-        // Renderiza Marcadores de Energia
-        let markers = "";
-        char.habs.forEach(h => {
-            if(h.custo <= 100) markers += `<div class="marker" style="left:${h.custo}%"><span class="marker-lbl">${h.custo}</span></div>`;
-        });
-
-        // Renderiza Botões de Skill
-        let skillsHtml = "";
-        char.habs.forEach((h, idx) => {
-            const readyClass = (char.energia >= h.custo && char.vida > 0) ? 'ready' : '';
-            // Se for Host, adiciona onclick. Se for jogador, sem onclick.
-            const clickAttr = isHost ? `onclick="usarSkill('${lado}', ${idx})"` : '';
-            
-            skillsHtml += `
-                <div class="skill-btn ${readyClass}" ${clickAttr}>
-                    <div style="font-weight:bold">${h.nome}</div>
-                    <div style="font-size:0.7rem; margin-top:4px;">${h.custo} EN</div>
-                </div>
-            `;
-        });
+        // ----------------------------------------------
 
         el.innerHTML = `
-            <h3>${char.nome}</h3>
+            <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+                <div>
+                    <div style="font-size:1.1rem; font-weight:bold; color:white;">${char.name}</div>
+                    <div style="margin-top:2px;">${tags}${buffTags}</div>
+                </div>
+                <div style="text-align:right;">
+                    <div style="font-size:1.1rem; font-weight:bold; color:#ff7675;">${Math.ceil(char.hp)}</div>
+                    <small style="color:#777">/${char.maxHp}</small>
+                </div>
+            </div>
             
-            <div class="bar-container">
-                <div class="bar-text">${Math.ceil(char.vida)} / ${char.vidaMax}</div>
-                <div class="fill hp-fill" style="width: ${hpPct}%"></div>
-            </div>
-            ${hpButtons}
-
-            <div style="margin-top:15px; font-size:0.8rem; color:#ccc;">Energia: ${Math.floor(char.energia)}</div>
-            <div class="bar-container" style="border:1px solid #00cec9;">
-                ${markers}
-                <div class="fill en-fill" style="width: ${char.energia}%"></div>
+            <div style="display:flex; gap:10px; font-size:0.8rem; background:rgba(0,0,0,0.3); padding:5px; border-radius:4px; margin-bottom:5px; color:#aaa;">
+                <div>⚔️ <span style="color:white; font-weight:bold;">${char.atk + (char.buffs.atk||0)}</span></div>
+                <div>🎯 <span style="color:white; font-weight:bold;">${char.crit + (char.buffs.crit||0)}</span></div>
+                <div>💨 <span style="color:white; font-weight:bold;">${char.eva + (char.buffs.eva||0)}</span></div>
             </div>
 
-            <div class="skills-container">
-                ${skillsHtml}
+            <div style="height:16px; background:#111; border-radius:3px; margin-bottom:6px; border:1px solid #333; overflow:hidden;">
+                <div style="height:100%; width:${(char.hp/char.maxHp)*100}%; background:linear-gradient(90deg, #c0392b, #e74c3c); transition:width 0.2s;"></div>
             </div>
+            <div style="height:16px; background:#111; border-radius:3px; margin-bottom:6px; border:1px solid #333; overflow:hidden; position:relative;">
+                <div style="position:absolute; top:0; bottom:0; width:1px; background:rgba(255,255,255,0.3); left:20%;"></div>
+                <div style="position:absolute; top:0; bottom:0; width:1px; background:rgba(255,255,255,0.3); left:40%;"></div>
+                <div style="position:absolute; top:0; bottom:0; width:1px; background:rgba(255,255,255,0.3); left:60%;"></div>
+                <div style="position:absolute; top:0; bottom:0; width:1px; background:rgba(255,255,255,0.3); left:80%;"></div>
+                <div style="height:100%; width:${char.energy}%; background:${char.energyFrozen ? '#555' : 'linear-gradient(90deg, #00cec9, #00d2d3)'}; transition:width 0.2s;"></div>
+            </div>
+            
+            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:5px;">${skills}</div>
+            ${gm}
         `;
     }
-</script>
 
+    window.gmMod = (k, v) => { state[k].hp = Math.min(state[k].maxHp, Math.max(0, state[k].hp + v)); sendSync(); render(); };
+</script>
 </body>
 </html>
