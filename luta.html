@@ -3,13 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pocket Masters Stars</title>
+    <title>Pocket Masters Stars - Advanced</title>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <link rel="stylesheet" href="CSS/luta.css">
 </head>
 <body style="margin:0; padding:0; overflow:hidden; background:#111; color:#eee; font-family:sans-serif; display:flex; flex-direction:column; height:100vh;">
 
-    <!-- TELA 1: CONEXÃO -->
     <div id="screen-connect" style="display:flex; flex-direction:column; justify-content:center; align-items:center; height:100%; gap:15px; padding:20px;">
         <h2 style="color:#00d2d3; margin:0;">Pocket Masters Stars</h2>
         <input type="text" id="room-id" placeholder="Nome da Sala" style="padding:12px; width:100%; max-width:300px; border-radius:6px; border:1px solid #333; background:#222; color:white;">
@@ -20,7 +19,6 @@
         <div id="status" style="color:orange; font-size:0.9rem;"></div>
     </div>
 
-    <!-- TELA 2: SETUP -->
     <div id="screen-setup" style="display:none; flex-direction:column; height:100%; padding:20px; overflow-y:auto;">
         <div style="padding-bottom:10px; border-bottom:1px solid #333; margin-bottom:10px;">
             <h3 style="color:#8257e6; margin:0;">Configuração</h3>
@@ -34,17 +32,14 @@
         <button onclick="startGame()" style="padding:15px; margin-top:15px; background:#27ae60; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">INICIAR BATALHA</button>
     </div>
 
-    <!-- TELA 3: ARENA -->
     <div id="screen-arena" style="display:none; flex-direction:column; height:100%; padding:10px; background:#000; position:relative;">
         <div class="battle-container" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:15px;">
             <div id="card-p1" style="background:#202024; border-radius:8px; padding:10px; border:1px solid #333; border-left:4px solid #8257e6;"></div>
             <div id="card-p2" style="background:#202024; border-radius:8px; padding:10px; border:1px solid #333; border-left:4px solid #e55039;"></div>
         </div>
         
-        <!-- LOG AREA -->
         <div id="log-area" style="height:100px; background:#050505; border-top:1px solid #333; overflow-y:scroll; padding:5px; font-family:monospace; font-size:0.75rem;"></div>
         
-        <!-- MODAL CÁLCULO -->
         <div id="calc-modal" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:100; align-items:center; justify-content:center;">
             <div style="background:#222; padding:20px; border-radius:10px; width:90%; max-width:320px; border:1px solid #444;">
                 <div id="modal-title" style="color:white; font-weight:bold; margin-bottom:15px; text-align:center; font-size:1.1rem;">Cálculo</div>
@@ -86,11 +81,10 @@
     /** LÓGICA DE JOGO POCKET MASTERS STARS */
     
 const TYPE_ADVANTAGE = {
-        // --- ARQUÉTIPOS ---
         'herói':    ['selvagem', 'lutador'],
         'heroi':    ['selvagem', 'lutador'],
-        
         'mágico':   ['herói', 'heroi', 'fofo'],
+        'magico':   ['herói', 'heroi', 'fofo'],
         'selvagem': ['mágico', 'magico', 'mecânico', 'mecanico'],
         'fofo':     ['selvagem', 'herói', 'heroi'],
         'lutador':  ['fofo', 'mecânico', 'mecanico'],
@@ -103,22 +97,26 @@ const TYPE_ADVANTAGE = {
         'elétrico': ['água', 'agua', 'vento'],
         'eletrico': ['água', 'agua', 'vento'],      
         'vento':    ['terra', 'planta'],    
-        'terra':    ['fogo', 'elétrico', 'eletrico']
+        'terra':    ['fogo', 'elétrico', 'eletrico'],
+        "trevas" : ["luz"],
+        "luz" : ["neutro"],
+        "neutro" : ["trevas"]
     };
+
     let state = { running: false, p1: null, p2: null, logs: [] };
     let tempAction = null;
     let myRole = null;
     let peer, conn, loop;
 
     // --- PARSER AVANÇADO ---
-// --- PARSER AVANÇADO (CORRIGIDO) ---
     function parseFicha(text) {
         let char = {
-           name: 'Desconhecido', types: [], hp: 50, maxHp: 50, energy: 0,
-            atk: 0, crit: 0, eva: 0, skills: [],
-            buffs: { atk: 0, crit: 0, eva: 0 },
-            consumables: [], // Lista de buffs temporários
-            energyFrozen: false,
+           name: 'Desconhecido', types: [], hp: 20, maxHp: 20, energy: 0,
+           atk: 0, crit: 0, eva: 0, skills: [],
+           buffs: { atk: 0, crit: 0, eva: 0 },
+           // NOVO SISTEMA DE STATUS
+           status: { stunned: false, cursed: false, vulnerable: false, weak: 0 }, 
+           consumables: [] 
         };
 
         if(!text) return char;
@@ -129,8 +127,7 @@ const TYPE_ADVANTAGE = {
             let l = line.toLowerCase().trim();
             if(l.startsWith('nome:')) char.name = line.split(':')[1].trim();
             
-            // Correção de segurança para parseInt (evita NaN se não achar número)
-            if(l.startsWith('vida:')) { let m = line.match(/\d+/); char.hp = m ? parseInt(m[0]) : 50; char.maxHp = char.hp; }
+            if(l.startsWith('vida:')) { let m = line.match(/\d+/); char.hp = m ? parseInt(m[0]) : 20; char.maxHp = char.hp; }
             if(l.startsWith('ataque:')) { let m = line.match(/\d+/); char.atk = m ? parseInt(m[0]) : 0; }
             if(l.startsWith('crítico:') || l.startsWith('critico:')) { let m = line.match(/\d+/); char.crit = m ? parseInt(m[0]) : 0; }
             if(l.startsWith('esquiva:')) { let m = line.match(/\d+/); char.eva = m ? parseInt(m[0]) : 0; }
@@ -150,12 +147,11 @@ const TYPE_ADVANTAGE = {
             if(lines[i].toLowerCase().includes('gasta:')) {
                 let costMatch = lines[i].match(/\d+/);
                 let cost = costMatch ? parseInt(costMatch[0]) : 0;
-
                 let rawName = (i>=2) ? lines[i-2].trim() : "Skill";
                 let name = rawName.replace(/:$/, '');
-
                 let rawDesc = (i>=1) ? lines[i-1].trim() : "";
                 let desc = rawDesc.replace(/^efeito\/dano:\s*/i, '');
+                let descLower = desc.toLowerCase();
 
                 let skill = { 
                     name, cost, desc, type: 'dmg', mult: 0, hits: 1, 
@@ -167,61 +163,88 @@ const TYPE_ADVANTAGE = {
                 let pctMatch = desc.match(/(\d+)%\s*(do|da)\s*(ataque|força|forca)/i);
                 if(pctMatch) skill.mult = parseInt(pctMatch[1]) / 100;
 
-                // Multi-Hits
-                if(desc.match(/duas\s*vezes|2\s*vezes/i)) skill.hits = 2;
-                if(desc.match(/três\s*vezes|3\s*vezes/i)) skill.hits = 3;
+                const hitWords = ['uma','duas','três','quatro','cinco','seis','sete','oito','nove','dez'];
+                const hitMatch = desc.match(/(\w+)\s*vezes|(\d+)\s*vezes/i);
+                if (hitMatch) {
+                    const word = hitMatch[1]?.toLowerCase();
+                    const num  = hitMatch[2];
+                    if (num) {
+                        skill.hits = parseInt(num);
+                    } else if (word && hitWords.includes(word)) {
+                        skill.hits = hitWords.indexOf(word) + 1;
+                    }
+                }
 
                 // Críticos
                 if(desc.match(/critico dobrado|crítico dobrado/i)) skill.critMult = 2;
                 let critFlat = desc.match(/\+(\d+)\s*de\s*critico/i);
                 if(critFlat) skill.critBonus = parseInt(critFlat[1]);
 
-                // BUFFS / DEBUFFS
-                let isDebuff = desc.match(/oponente|inimigo|adversário/i);
-                let targetScope = isDebuff ? 'enemy' : 'self';
-
-                let stat = null;
-                if(desc.match(/esquiva/i)) stat = 'eva';
-                else if(desc.match(/ataque|força|forca/i)) stat = 'atk';
-                else if(desc.match(/crítico|critico/i)) stat = 'crit';
-
-                // --- DETECÇÃO DE VALOR CORRIGIDA ---
-                let val = 0;
-                let matchType1 = desc.match(/(aumenta|ganha|reduz|diminui).*em\s*(\d+)/i);
-                let matchType2 = desc.match(/(\d+)\s*de\s*(ataque|força|forca|esquiva|critico)/i);
-
-                if (matchType1) val = parseInt(matchType1[2]);
-                else if (matchType2) val = parseInt(matchType2[1]);
+                // --- DETECÇÃO DE DEBUFFS NOVOS ---
                 
-                if(desc.match(/reduz|diminui/i)) val = -Math.abs(val);
-                // -----------------------------------
-
-                // Duração
+                // Duração padrão
                 let durMatch = desc.match(/(dura|por)\s*(\d+)\s*(seg|s)/i);
-                let duration = durMatch ? parseInt(durMatch[2]) * 1000 : 0;
+                let duration = durMatch ? parseInt(durMatch[2]) * 1000 : 5000; // Default 5s
+                
+                // Alvo (se é debuff, alvo é inimigo)
+                let targetScope = (descLower.includes('oponente') || descLower.includes('inimigo') || descLower.includes('adversário')) ? 'enemy' : 'self';
 
-                // Aplica Efeito Stat
-                if(stat && val !== 0) {
-                    skill.effect = { type: 'stat', stat: stat, val: val, duration: duration, target: targetScope };
-                    if(skill.mult === 0) skill.type = 'buff';
-                }
-
-                // Stun de Energia
-                if(desc.match(/impede.*ganhar.*barra/i)) {
-                    skill.effect = { type: 'freeze_energy', duration: duration || 5000, target: 'enemy' };
+                // 1. ATORDOAR (STUN)
+                if(descLower.includes('atordoa')) {
+                    skill.effect = { type: 'status_set', status: 'stunned', val: true, duration: duration, target: 'enemy' };
                     skill.type = 'debuff';
+                }
+                // 2. MALDIÇÃO (CURSE)
+                else if(descLower.includes('maldicao') || descLower.includes('maldição')) {
+                    skill.effect = { type: 'status_set', status: 'cursed', val: true, duration: duration, target: 'enemy' };
+                    skill.type = 'debuff';
+                }
+                // 3. VULNERÁVEL (VULNERABLE)
+                else if(descLower.includes('vulneravel') || descLower.includes('vulnerável')) {
+                    skill.effect = { type: 'status_set', status: 'vulnerable', val: true, duration: duration, target: 'enemy' };
+                    skill.type = 'debuff';
+                }
+                // 4. FRAQUEZA (WEAK)
+                else if(descLower.includes('fraqueza')) {
+                    let weakVal = 2; // Default
+                    let wMatch = descLower.match(/fraqueza\s*de\s*(\d+)/);
+                    if(wMatch) weakVal = parseInt(wMatch[1]);
+                    skill.effect = { type: 'status_set', status: 'weak', val: weakVal, duration: duration, target: 'enemy' };
+                    skill.type = 'debuff';
+                }
+                // 5. BUFFS DE STATUS ANTIGOS (ATK/EVA/CRIT)
+                else {
+                    let stat = null;
+                    if(descLower.includes('esquiva')) stat = 'eva';
+                    else if(descLower.includes('ataque') || descLower.includes('forca')) stat = 'atk';
+                    else if(descLower.includes('crítico') || descLower.includes('critico')) stat = 'crit';
+
+                    if(stat) {
+                        let val = 0;
+                        let matchType1 = desc.match(/(aumenta|ganha|reduz|diminui).*em\s*(\d+)/i);
+                        let matchType2 = desc.match(/(\d+)\s*de\s*(ataque|força|forca|esquiva|critico)/i);
+
+                        if (matchType1) val = parseInt(matchType1[2]);
+                        else if (matchType2) val = parseInt(matchType2[1]);
+                        
+                        if(desc.match(/reduz|diminui/i)) val = -Math.abs(val);
+
+                        if(val !== 0) {
+                            skill.effect = { type: 'stat_mod', stat: stat, val: val, duration: duration, target: targetScope };
+                            if(skill.mult === 0) skill.type = 'buff';
+                        }
+                    }
                 }
 
                 if(desc.match(/cura|recupera/i)) skill.type = 'heal';
-
                 char.skills.push(skill);
             }
         }
         
         while(char.skills.length < 3) char.skills.push({ name: '-', cost: 999, type: 'neutral' });
-        
         return char;
     }
+
     // --- CÁLCULO DE VANTAGEM ---
     function calcTypeMult(atkTypes, defTypes) {
         let mult = 1.0;
@@ -229,27 +252,78 @@ const TYPE_ADVANTAGE = {
             let at = a.toLowerCase();
             defTypes.forEach(d => {
                 let dt = d.toLowerCase();
-                if(TYPE_ADVANTAGE[at]?.includes(dt)) mult *= 1.5;
-                if(TYPE_ADVANTAGE[dt]?.includes(at)) mult *= 0.5;
+                if(TYPE_ADVANTAGE[at]?.includes(dt)) mult += 1.5;
+                if(TYPE_ADVANTAGE[dt]?.includes(at)) mult += 0.5;
             });
         });
         return mult;
     }
-    function getStat(char, statName) {
-        if (!char) return 0;
-        let base = parseInt(char[statName]) || 0;
-        
-        // Garante que o objeto buffs existe
-        if (!char.buffs) char.buffs = { atk: 0, crit: 0, eva: 0 };
-        
-        let bonus = parseInt(char.buffs[statName]) || 0;
-        
-        return base + bonus;
+    
+    // --- LÓGICA DE APLICAÇÃO DE EFEITOS ---
+    function applyEffect(skillEffect, pKey, targetKey) {
+        let affKey = skillEffect.target === 'self' ? pKey : targetKey;
+        let aff = state[affKey];
+        let ef = skillEffect;
+
+        // TIPO 1: Modificar Status Numérico (ATK/EVA/CRIT)
+        if(ef.type === 'stat_mod') {
+            aff.buffs[ef.stat] += ef.val;
+            let verb = ef.val > 0 ? "Aumentou" : "Reduziu";
+            let color = ef.val > 0 ? "l-buff" : "l-dmg";
+            log(`${verb} ${ef.stat.toUpperCase()} de ${aff.name} em ${Math.abs(ef.val)}!`, color);
+            
+            // Timeout para remover
+            if(ef.duration > 0) {
+                setTimeout(() => {
+                    if(state.running) {
+                        state[affKey].buffs[ef.stat] -= ef.val;
+                        log(`Buff/Debuff de ${state[affKey].name} expirou.`, 'text-dim');
+                        sendSync(); render();
+                    }
+                }, ef.duration);
+            } else {
+                // Next hit only
+                if(!aff.consumables) aff.consumables = [];
+                aff.consumables.push({ stat: ef.stat, val: ef.val });
+            }
+        }
+        // TIPO 2: Definir Status Booleano/Valor (STUN, CURSE, WEAK, VULN)
+        else if(ef.type === 'status_set') {
+            // Aplica o status
+            let oldVal = aff.status[ef.status];
+            aff.status[ef.status] = ef.val; // Ex: cursed = true, ou weak = 5
+
+            let msgMap = {
+                'stunned': 'está ATORDOADO ⛔!',
+                'cursed': 'foi AMALDIÇOADO ☠️!',
+                'vulnerable': 'está VULNERÁVEL 💔!',
+                'weak': `está com FRAQUEZA (${ef.val}) 📉!`
+            };
+            log(`${aff.name} ${msgMap[ef.status]}`, 'l-dmg');
+
+            // Timeout para limpar
+            setTimeout(() => {
+                if(state.running) {
+                    // Retorna ao estado original (false ou 0)
+                    // Para weak, volta a 0. Para bools, volta a false.
+                    state[affKey].status[ef.status] = (typeof ef.val === 'number') ? 0 : false;
+                    log(`Efeito ${ef.status} em ${state[affKey].name} acabou.`, 'text-heal');
+                    sendSync(); render();
+                }
+            }, ef.duration);
+        }
     }
 
     // --- INTERAÇÕES ---
-  function clickSkill(pKey, idx) {
+    function clickSkill(pKey, idx) {
         let actor = state[pKey];
+        
+        // --- CHECK: ATORDOADO (STUN) ---
+        if(actor.status.stunned) {
+            log(`${actor.name} está atordoado e não pode agir!`, 'text-dim');
+            return;
+        }
+
         let skill = actor.skills[idx];
         let targetKey = pKey === 'p1' ? 'p2' : 'p1';
         let target = state[targetKey];
@@ -259,114 +333,72 @@ const TYPE_ADVANTAGE = {
         // 1. Gasta Energia
         actor.energy -= skill.cost;
 
-        // 2. Aplica Efeitos (Buffs/Debuffs)
-        if(skill.effect) {
-            let ef = skill.effect;
-            let affKey = ef.target === 'self' ? pKey : targetKey;
-            let aff = state[affKey];
-
-            // Garante inicialização
-            if(!aff.buffs) aff.buffs = { atk: 0, crit: 0, eva: 0 };
-
-            if(ef.type === 'stat') {
-                aff.buffs[ef.stat] += ef.val;
-                
-                let verb = ef.val > 0 ? "Aumentou" : "Reduziu";
-                // Texto adaptado para refletir que é Dano e não Atributo, se for atk
-                let statName = ef.stat === 'atk' ? "DANO EXTRA" : ef.stat.toUpperCase();
-                let color = ef.val > 0 ? "l-buff" : "l-dmg";
-                
-                log(`${actor.name} ${verb} ${statName} de ${aff.name} em ${Math.abs(ef.val)}!`, color);
-
-                if(ef.duration > 0) {
-                    setTimeout(() => {
-                        if(state.running) {
-                            let currentAff = state[affKey];
-                            if(currentAff && currentAff.buffs) {
-                                currentAff.buffs[ef.stat] -= ef.val;
-                                log(`Efeito em ${currentAff.name} expirou.`, 'text-dim');
-                                sendSync(); render();
-                            }
-                        }
-                    }, ef.duration);
-                } else {
-                    if(!aff.consumables) aff.consumables = [];
-                    aff.consumables.push({ stat: ef.stat, val: ef.val });
-                }
-            }
-            else if(ef.type === 'freeze_energy') {
-                aff.energyFrozen = true;
-                log(`${aff.name} teve a energia congelada!`, 'l-dmg');
-                setTimeout(() => {
-                    if(state.running) {
-                        let currentAff = state[affKey];
-                        currentAff.energyFrozen = false;
-                        log(`${currentAff.name} descongelou.`, 'text-energy');
-                        sendSync(); render();
-                    }
-                }, ef.duration || 5000);
-            }
-            
-            if(skill.type === 'buff' || skill.type === 'debuff') { sendSync(); render(); return; }
+        // 2. Aplica Efeitos Imediatos (Buffs/Debuffs puros)
+        if(skill.effect && (skill.type === 'buff' || skill.type === 'debuff')) {
+            applyEffect(skill.effect, pKey, targetKey);
+            sendSync(); render(); 
+            return;
         }
 
-        // --- CÁLCULO NOVO (Buff direto no Dano) ---
-        
-        // 1. Pega apenas o atributo BASE do personagem (sem somar o buff aqui)
-        let baseAtk = parseInt(actor.atk) || 0;
-        
-        // 2. Pega o valor do buff separado
-        let damageBonus = parseInt(actor.buffs.atk) || 0;
-        
+        // 3. Prepara Combate (Dano)
         let totalBase = 0;
+        let effectiveAtk = actor.atk + (actor.buffs.atk || 0);
         
         if(skill.mult > 0) {
-            // Regra: (Base * Multiplicador) + Bônus
-            // Exemplo: (10 atk * 150%) + 5 buff = 15 + 5 = 20 dano
+            totalBase = Math.floor(effectiveAtk * skill.mult);
             
-            let skillDmg = Math.floor(baseAtk * skill.mult);
+            // --- CHECK: FRAQUEZA (WEAK) ---
+            if(actor.status.weak > 0) {
+                totalBase = Math.max(0, totalBase - actor.status.weak);
+            }
             
-            // Soma o bônus ao dano calculado. 
-            // Multiplica pelos hits (se a skill bate 3x, o bônus aplica 3x)
-            totalBase = (skillDmg + damageBonus) * skill.hits;
+            totalBase = totalBase * skill.hits;
         }
-
-        // Garante que não cure o inimigo se o buff for negativo (debuff de ataque forte)
-        if(totalBase < 1 && skill.type === 'dmg') totalBase = 1;
-
-        // O resto segue normal...
-        let targetEva = getStat(target, 'eva'); // Esquiva continua somando normal
-        let totalCrit = getStat(actor, 'crit'); // Crítico continua somando normal
 
         let typeMult = calcTypeMult(actor.types, target.types);
         
-        let finalCritChance = (totalCrit + skill.critBonus) * skill.critMult;
+        let totalCritChance = (actor.crit + (actor.buffs.crit || 0) + skill.critBonus) * skill.critMult;
         let roll = Math.floor(Math.random() * 100) + 1;
-        let isCrit = roll <= finalCritChance;
+        let isCrit = roll <= totalCritChance;
+
+        let totalDodgeChance = target.eva + (target.buffs.eva || 0);
+        
+        // --- CHECK: ATORDOADO NO ALVO (ALVO STUNNADO NÃO ESQUIVA) ---
+        if(target.status.stunned) totalDodgeChance = 0;
 
         let dodgeRoll = Math.floor(Math.random() * 100) + 1;
-        let isDodge = dodgeRoll <= targetEva;
+        let isDodge = dodgeRoll <= totalDodgeChance;
 
         tempAction = {
             actor: pKey, target: targetKey,
             skillName: skill.name, skillType: skill.type,
             totalBase: totalBase, hits: skill.hits,
             typeMult: typeMult,
-            isCrit: isCrit, critChance: finalCritChance,
-            isDodge: isDodge, dodgeChance: targetEva
+            isCrit: isCrit, critChance: totalCritChance,
+            isDodge: isDodge, dodgeChance: totalDodgeChance,
+            effect: skill.effect // Passa efeito para aplicar no confirm
         };
 
         openModal();
     }
+
     function openModal() {
         let d = tempAction;
+        let actor = state[d.actor];
+        let target = state[d.target];
+
         document.getElementById('calc-modal').style.display = 'flex';
         document.getElementById('modal-title').innerText = d.skillName;
         
         document.getElementById('calc-base').innerText = d.totalBase;
         document.getElementById('calc-hits').innerText = d.hits;
         
-        document.getElementById('calc-mod').innerText = d.buffVal !== 0 ? (d.buffVal>0?`+${d.buffVal}`:d.buffVal) : '0';
+        // Mostra modificadores de Fraqueza/Vulneravel visualmente
+        let mods = "";
+        if(actor.status.weak > 0) mods += `Fraco(-${actor.status.weak}) `;
+        if(target.status.vulnerable) mods += `Vuln(x1.5) `;
+        document.getElementById('calc-mod').innerText = mods || "--";
+        
         document.getElementById('calc-type').innerText = `x${d.typeMult.toFixed(1)}`;
         
         document.getElementById('calc-crit').innerText = d.isCrit ? "CRÍTICO!" : "Normal";
@@ -375,8 +407,17 @@ const TYPE_ADVANTAGE = {
         
         document.getElementById('calc-dodge').innerText = d.isDodge ? "ESQUIVOU!" : "Acertou";
         document.getElementById('calc-dodge').style.color = d.isDodge ? '#a55eea' : '#ccc';
+        if(target.status.stunned) document.getElementById('calc-dodge').innerText += " (Stun)";
 
+        // CÁLCULO FINAL DE PREVISÃO
         let total = Math.floor(d.totalBase * d.typeMult);
+        
+        // --- CHECK: VULNERÁVEL (VULNERABLE) ---
+        // Aplica antes do critico (conforme pedido: after def/types, before crit)
+        if(target.status.vulnerable) {
+            total = Math.floor(total * 1.5);
+        }
+
         if(d.isCrit) total = Math.floor(total * 1.5);
         if(d.isDodge && d.skillType === 'dmg') total = 0;
 
@@ -385,16 +426,14 @@ const TYPE_ADVANTAGE = {
 
     function closeModal() { document.getElementById('calc-modal').style.display = 'none'; tempAction = null; }
 
-   function confirmAction() {
+    function confirmAction() {
         if(!tempAction) return;
         let val = parseInt(document.getElementById('calc-total').innerText) || 0;
         let isMiss = document.getElementById('calc-total').innerText === "MISS";
         
-        // Pega os objetos MAIS ATUAIS do estado
         let actor = state[tempAction.actor];
         let target = state[tempAction.target];
 
-        // Dano Minimo 1
         if(tempAction.skillType === 'dmg' && !isMiss && val < 1) val = 1;
 
         if(tempAction.skillType === 'heal') {
@@ -407,23 +446,23 @@ const TYPE_ADVANTAGE = {
                 target.hp = Math.max(0, target.hp - val);
                 let extra = tempAction.isCrit ? " (CRIT)" : "";
                 if(tempAction.typeMult > 1) extra += " (Efetivo)";
+                if(target.status.vulnerable) extra += " (Vuln)";
                 log(`${actor.name} causou ${val}${extra} em ${target.name}!`, 'l-dmg');
+                
+                // Aplica efeito secundário de skills de dano (se houver)
+                if(tempAction.effect) {
+                    applyEffect(tempAction.effect, tempAction.actor, tempAction.target);
+                }
             }
         }
 
-        // --- CORREÇÃO: REMOVER BUFFS DE "PRÓXIMO ATAQUE" ---
-        
-        // Função auxiliar para limpar buffs
+        // Remove buffs de "próximo ataque"
         const cleanBuffs = (char, statsToRemove) => {
             if(!char.consumables) return;
-            // Cria nova lista mantendo apenas o que NÃO foi usado
             let remaining = [];
             char.consumables.forEach(c => {
                 if(statsToRemove.includes(c.stat)) {
-                    // Remove o efeito do status atual
                     char.buffs[c.stat] -= c.val;
-                    // Log opcional para debug
-                    // console.log(`Removendo buff ${c.stat} de ${c.val}`);
                 } else {
                     remaining.push(c);
                 }
@@ -431,23 +470,19 @@ const TYPE_ADVANTAGE = {
             char.consumables = remaining;
         };
 
-        // 1. O Atacante perde buffs de Ataque e Crítico
         cleanBuffs(actor, ['atk', 'crit']);
-
-        // 2. O Alvo perde buffs de Esquiva (pois foi atacado)
         cleanBuffs(target, ['eva']);
 
         sendSync(); render(); closeModal();
     }
 
     // --- REDE ---
-  function initNet(role) {
+    function initNet(role) {
         let room = document.getElementById('room-id').value;
         if(!room) return alert("Sala?");
         myRole = role;
         let id = role==='host' ? `host-${room}` : `p2-${room}-${Date.now()}`;
         
-        // CONFIGURAÇÃO DE BAIXA LATÊNCIA
         let peerOpts = {
             debug: 1,
             config: { 'iceServers': [ { urls: 'stun:stun.l.google.com:19302' } ] } 
@@ -464,7 +499,6 @@ const TYPE_ADVANTAGE = {
                 }); 
             }
             else { 
-                // Conecta com serialização JSON (mais rápido para texto)
                 conn = peer.connect(`host-${room}`, { serialization: 'json', reliable: true }); 
                 conn.on('open', ready); 
             }
@@ -499,7 +533,7 @@ const TYPE_ADVANTAGE = {
         state.running = true;
         sendSync(); startLoop(); render();
     }
-let tickCount = 0;
+    let tickCount = 0;
 
     function startLoop() {
         document.getElementById('screen-setup').style.display = 'none';
@@ -507,35 +541,40 @@ let tickCount = 0;
         
         if(loop) clearInterval(loop);
         
-        // Loop mais rápido (33ms = ~30 FPS)
         loop = setInterval(() => {
             if(!state.running) return;
             
-            // Regen Energia (0.2 por tick de 33ms ~= 0.6 por 100ms, mantendo a velocidade original mas mais fluida)
             let energyChanged = false;
             
-            if(state.p1.hp > 0 && !state.p1.energyFrozen && state.p1.energy < 100) {
-                state.p1.energy = Math.min(100, state.p1.energy + 0.2);
-                energyChanged = true;
-            }
-            if(state.p2.hp > 0 && !state.p2.energyFrozen && state.p2.energy < 100) {
-                state.p2.energy = Math.min(100, state.p2.energy + 0.2);
-                energyChanged = true;
-            }
+            // LÓGICA DE REGENERAÇÃO DE ENERGIA COM STATUS
+            const regenEnergy = (char) => {
+                if(char.hp <= 0) return false;
+                if(char.energy >= 100) return false;
+
+                // ⛔ Stun: Não ganha energia
+                if(char.status.stunned) return false;
+
+                let amount = 0.2; // Base
+                // ☠️ Maldição: Metade da energia
+                if(char.status.cursed) amount = 0.1;
+
+                char.energy = Math.min(100, char.energy + amount);
+                return true;
+            };
+
+            if(regenEnergy(state.p1)) energyChanged = true;
+            if(regenEnergy(state.p2)) energyChanged = true;
 
             render();
             
-            // LÓGICA DE SINCRONIA OTIMIZADA
-            // Se eu sou o host, envio os dados para o cliente.
             if(myRole === 'host') {
                 tickCount++;
-                // Envia sincronia se houve mudança crítica OU a cada 3 frames (aprox 100ms) para garantir estabilidade
                 if(energyChanged || tickCount % 3 === 0) {
                     sendSync();
                 }
             }
             
-        }, 33); // 33ms de intervalo
+        }, 33);
     }
 
     // --- RENDER ---
@@ -553,13 +592,11 @@ let tickCount = 0;
         renderCard('card-p2', 'p2', state.p2);
     }
 
-   function renderCard(elId, key, char) {
+    function renderCard(elId, key, char) {
         let el = document.getElementById(elId);
         
-        // Render Tags
         let tags = char.types.map(t => `<span style="background:#333; padding:2px 6px; border-radius:4px; font-size:0.7rem; color:#ccc; margin-right:4px;">${t}</span>`).join('');
         
-        // Buffs/Debuffs
         let buffTags = "";
         ['atk', 'crit', 'eva'].forEach(st => {
             let val = char.buffs[st];
@@ -570,21 +607,29 @@ let tickCount = 0;
             }
         });
 
-        if(char.energyFrozen) buffTags += `<span style="color:#00d2d3; font-weight:bold; font-size:0.7rem; margin-left:4px;">❄️FROZEN</span>`;
+        // NOVOS ÍCONES DE STATUS
+        if(char.status.stunned) buffTags += `<span style="color:#b2bec3; font-weight:bold; font-size:0.7rem; margin-left:4px;">⛔STUN</span>`;
+        if(char.status.cursed) buffTags += `<span style="color:#a29bfe; font-weight:bold; font-size:0.7rem; margin-left:4px;">☠️CURSE</span>`;
+        if(char.status.vulnerable) buffTags += `<span style="color:#ff7675; font-weight:bold; font-size:0.7rem; margin-left:4px;">💔VULN</span>`;
+        if(char.status.weak > 0) buffTags += `<span style="color:#fab1a0; font-weight:bold; font-size:0.7rem; margin-left:4px;">📉WEAK</span>`;
 
-        // Skills
+        // Render Skills
         let skills = char.skills.map((s, i) => {
             if(s.cost > 100) return `<div style="background:#222; border-radius:6px; min-height:55px;"></div>`;
-            let rdy = char.energy >= s.cost && char.hp > 0 && !char.energyFrozen;
+            
+            // Stun bloqueia uso
+            let rdy = char.energy >= s.cost && char.hp > 0 && !char.status.stunned;
+            
             let bg = rdy ? 'rgba(0, 210, 211, 0.1)' : '#2d3436';
             let color = rdy ? '#00d2d3' : '#636e72';
             let border = rdy ? '#00d2d3' : '#333';
             
+            // Ícone do efeito
             let effIcon = "";
             if(s.effect) {
-                effIcon = s.effect.target === 'self' ? 
-                    '<div style="position:absolute; top:2px; right:2px; font-size:0.6rem;">🆙</div>' : 
-                    '<div style="position:absolute; top:2px; right:2px; font-size:0.6rem;">💀</div>';
+                if(s.effect.status) effIcon = '<div style="position:absolute; top:2px; right:2px; font-size:0.6rem;">📜</div>'; // Debuff especial
+                else effIcon = s.effect.target === 'self' ? '🆙' : '💀';
+                if(effIcon.length < 5) effIcon = `<div style="position:absolute; top:2px; right:2px; font-size:0.6rem;">${effIcon}</div>`;
             }
 
             return `
@@ -596,7 +641,6 @@ let tickCount = 0;
             </div>`;
         }).join('');
 
-        // --- CORREÇÃO AQUI: Definindo a variável gm ---
         let gm = "";
         if(myRole === 'host') {
             gm = `
@@ -605,7 +649,11 @@ let tickCount = 0;
                 <button onclick="gmMod('${key}', 5)" style="font-size:0.6rem; background:#00b894; border:none; color:white; border-radius:3px;">+5 HP</button>
             </div>`;
         }
-        // ----------------------------------------------
+
+        // COR DA BARRA DE ENERGIA
+        let energyColor = 'linear-gradient(90deg, #00cec9, #00d2d3)';
+        if(char.status.stunned) energyColor = '#636e72'; // Cinza (travado)
+        else if(char.status.cursed) energyColor = 'linear-gradient(90deg, #6c5ce7, #a29bfe)'; // Roxo (lento)
 
         el.innerHTML = `
             <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
@@ -633,7 +681,7 @@ let tickCount = 0;
                 <div style="position:absolute; top:0; bottom:0; width:1px; background:rgba(255,255,255,0.3); left:40%;"></div>
                 <div style="position:absolute; top:0; bottom:0; width:1px; background:rgba(255,255,255,0.3); left:60%;"></div>
                 <div style="position:absolute; top:0; bottom:0; width:1px; background:rgba(255,255,255,0.3); left:80%;"></div>
-                <div style="height:100%; width:${char.energy}%; background:${char.energyFrozen ? '#555' : 'linear-gradient(90deg, #00cec9, #00d2d3)'}; transition:width 0.2s;"></div>
+                <div style="height:100%; width:${char.energy}%; background:${energyColor}; transition:width 0.2s;"></div>
             </div>
             
             <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:5px;">${skills}</div>
