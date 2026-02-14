@@ -6,18 +6,41 @@
     <title>Pocket Masters Stars - Advanced</title>
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <link rel="stylesheet" href="CSS/luta.css">
+    <link rel="shortcut icon" href="logo_pocket_masters_sem_fundo.png" type="image/x-icon">
 </head>
 <body style="margin:0; padding:0; overflow:hidden; background:#111; color:#eee; font-family:sans-serif; display:flex; flex-direction:column; height:100vh;">
 
-    <div id="screen-connect" style="display:flex; flex-direction:column; justify-content:center; align-items:center; height:100%; gap:15px; padding:20px;">
-        <h2 style="color:#00d2d3; margin:0;">Pocket Masters Stars</h2>
-        <input type="text" id="room-id" placeholder="Nome da Sala" style="padding:12px; width:100%; max-width:300px; border-radius:6px; border:1px solid #333; background:#222; color:white;">
-        <div style="display:flex; gap:10px; width:100%; max-width:300px;">
-            <button onclick="initNet('host')" style="padding:14px; flex:1; background:#8257e6; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">CRIAR</button>
-            <button onclick="initNet('join')" style="padding:14px; flex:1; background:#00d2d3; color:black; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">ENTRAR</button>
-        </div>
-        <div id="status" style="color:orange; font-size:0.9rem;"></div>
+   <div id="screen-connect" style="
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+    gap: 15px;
+    padding: 20px;
+    background-image: url('logo_pocket_masters_sem_fundo.png');
+    background-repeat: no-repeat;
+    background-position: center center;
+    background-size: contain;
+    position: relative;
+">
+    <!-- Overlay escuro para não ofuscar os controles -->
+    <div style="
+        position: absolute; inset: 0;
+        background: rgba(0, 0, 0, 0.60);
+        z-index: 0;
+        border-radius: inherit;
+    "></div>
+
+    <!-- Conteúdo acima do overlay -->
+    <h2 style="color:#00d2d3; margin:0; position:relative; z-index:1;">Pocket Masters Stars</h2>
+    <input type="text" id="room-id" placeholder="Nome da Sala" style="padding:12px; width:100%; max-width:300px; border-radius:6px; border:1px solid #333; background:#222; color:white; position:relative; z-index:1;">
+    <div style="display:flex; gap:10px; width:100%; max-width:300px; position:relative; z-index:1;">
+        <button onclick="initNet('host')" style="padding:14px; flex:1; background:#8257e6; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">CRIAR</button>
+        <button onclick="initNet('join')" style="padding:14px; flex:1; background:#00d2d3; color:black; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">ENTRAR</button>
     </div>
+    <div id="status" style="color:orange; font-size:0.9rem; position:relative; z-index:1;"></div>
+</div>
 
     <div id="screen-setup" style="display:none; flex-direction:column; height:100%; padding:20px; overflow-y:auto;">
         <div style="padding-bottom:10px; border-bottom:1px solid #333; margin-bottom:10px;">
@@ -156,7 +179,7 @@ const TYPE_ADVANTAGE = {
                 let skill = { 
                     name, cost, desc, type: 'dmg', mult: 0, hits: 1, 
                     critBonus: 0, critMult: 1, 
-                    effect: null 
+                    effects: []
                 };
                 
                 // Dano Base %
@@ -191,13 +214,13 @@ const TYPE_ADVANTAGE = {
 
                 // 1. ATORDOAR (STUN)
                 if(descLower.includes('atordoa')) {
-                    skill.effect = { type: 'status_set', status: 'stunned', val: true, duration: duration, target: 'enemy' };
-                    skill.type = 'debuff';
+                    skill.effects.push({ type: 'status_set', status: 'stunned', val: true, duration: duration, target: 'enemy' });
+                    if(skill.mult === 0) skill.type = 'debuff'; // Só muda o tipo se a habilidade NÃO der dano
                 }
                 // 2. MALDIÇÃO (CURSE)
                 else if(descLower.includes('maldicao') || descLower.includes('maldição')) {
-                    skill.effect = { type: 'status_set', status: 'cursed', val: true, duration: duration, target: 'enemy' };
-                    skill.type = 'debuff';
+                    skill.effects.push({ type: 'status_set', status: 'cursed', val: true, duration: duration, target: 'enemy' });
+                    if(skill.mult === 0) skill.type = 'debuff';
                 }
                 // 3. VULNERÁVEL (VULNERABLE)
                 else if(descLower.includes('vulneravel') || descLower.includes('vulnerável')) {
@@ -247,16 +270,34 @@ const TYPE_ADVANTAGE = {
 
     // --- CÁLCULO DE VANTAGEM ---
     function calcTypeMult(atkTypes, defTypes) {
-        let mult = 1.0;
-        atkTypes.forEach(a => {
-            let at = a.toLowerCase();
-            defTypes.forEach(d => {
-                let dt = d.toLowerCase();
-                if(TYPE_ADVANTAGE[at]?.includes(dt)) mult += 1.5;
-                if(TYPE_ADVANTAGE[dt]?.includes(at)) mult += 0.5;
-            });
-        });
-        return mult;
+        let vantagens = 0;
+        let desvantagens = 0;
+
+        // Percorre cada tipo do atacante contra cada tipo do defensor
+        for (let aType of atkTypes) {
+            let atkLower = aType.toLowerCase().trim();
+            
+            for (let dType of defTypes) {
+                let defLower = dType.toLowerCase().trim();
+
+                // 1. Checa VANTAGEM: O tipo do atacante é forte contra o do defensor?
+                if (TYPE_ADVANTAGE[atkLower] && TYPE_ADVANTAGE[atkLower].includes(defLower)) {
+                    vantagens++;
+                }
+                
+                // 2. Checa DESVANTAGEM: O tipo do defensor é forte contra o atacante?
+                // (Ou seja, o atacante bate "fraco" nele)
+                if (TYPE_ADVANTAGE[defLower] && TYPE_ADVANTAGE[defLower].includes(atkLower)) {
+                    desvantagens++;
+                }
+            }
+        }
+
+        // Aplica a sua lógica matemática (Base 1.0 + 0.5 por vantagem - 0.25 por desvantagem)
+        let mult = 1.0 + (vantagens * 0.5) - (desvantagens * 0.25);
+
+        // Math.max garante que o multiplicador nunca fique negativo (caso acumule muitas desvantagens)
+        return Math.max(0, mult);
     }
     
     // --- LÓGICA DE APLICAÇÃO DE EFEITOS ---
@@ -333,11 +374,13 @@ const TYPE_ADVANTAGE = {
         // 1. Gasta Energia
         actor.energy -= skill.cost;
 
-        // 2. Aplica Efeitos Imediatos (Buffs/Debuffs puros)
-        if(skill.effect && (skill.type === 'buff' || skill.type === 'debuff')) {
-            applyEffect(skill.effect, pKey, targetKey);
+        // 2. Aplica Efeitos Imediatos (Apenas se for Buff/Debuff PURO, sem multiplicador de dano)
+        if(skill.mult === 0 && skill.type !== 'heal') {
+            if(skill.effects && skill.effects.length > 0) {
+                skill.effects.forEach(ef => applyEffect(ef, pKey, targetKey));
+            }
             sendSync(); render(); 
-            return;
+            return; // Retorna aqui porque não tem cálculo de dano pra fazer
         }
 
         // 3. Prepara Combate (Dano)
@@ -376,12 +419,11 @@ const TYPE_ADVANTAGE = {
             typeMult: typeMult,
             isCrit: isCrit, critChance: totalCritChance,
             isDodge: isDodge, dodgeChance: totalDodgeChance,
-            effect: skill.effect // Passa efeito para aplicar no confirm
+            effects: skill.effects // Passa o array inteiro de efeitos para o confirm
         };
 
         openModal();
     }
-
     function openModal() {
         let d = tempAction;
         let actor = state[d.actor];
@@ -427,55 +469,54 @@ const TYPE_ADVANTAGE = {
     function closeModal() { document.getElementById('calc-modal').style.display = 'none'; tempAction = null; }
 
     function confirmAction() {
-        if(!tempAction) return;
-        let val = parseInt(document.getElementById('calc-total').innerText) || 0;
-        let isMiss = document.getElementById('calc-total').innerText === "MISS";
-        
-        let actor = state[tempAction.actor];
-        let target = state[tempAction.target];
+    if(!tempAction) return;
+    let val = parseInt(document.getElementById('calc-total').innerText) || 0;
+    let isMiss = document.getElementById('calc-total').innerText === "MISS";
+    
+    let actor = state[tempAction.actor];
+    let target = state[tempAction.target];
 
-        if(tempAction.skillType === 'dmg' && !isMiss && val < 1) val = 1;
+    if(tempAction.skillType === 'dmg' && !isMiss && val < 1) val = 1;
 
-        if(tempAction.skillType === 'heal') {
-            actor.hp = Math.min(actor.maxHp, actor.hp + val);
-            log(`${actor.name} recuperou ${val} HP!`, 'l-heal');
+    if(tempAction.skillType === 'heal') {
+        actor.hp = Math.min(actor.maxHp, actor.hp + val);
+        log(`${actor.name} recuperou ${val} HP!`, 'l-heal');
+    } else {
+        if(isMiss) {
+            log(`${actor.name} errou o ataque em ${target.name}!`, 'text-dim');
         } else {
-            if(isMiss) {
-                log(`${actor.name} errou o ataque em ${target.name}!`, 'text-dim');
-            } else {
-                target.hp = Math.max(0, target.hp - val);
-                let extra = tempAction.isCrit ? " (CRIT)" : "";
-                if(tempAction.typeMult > 1) extra += " (Efetivo)";
-                if(target.status.vulnerable) extra += " (Vuln)";
-                log(`${actor.name} causou ${val}${extra} em ${target.name}!`, 'l-dmg');
-                
-                // Aplica efeito secundário de skills de dano (se houver)
-                if(tempAction.effect) {
-                    applyEffect(tempAction.effect, tempAction.actor, tempAction.target);
-                }
+            target.hp = Math.max(0, target.hp - val);
+            let extra = tempAction.isCrit ? " (CRIT)" : "";
+            if(tempAction.typeMult > 1) extra += " (Efetivo)";
+            if(target.status.vulnerable) extra += " (Vuln)";
+            log(`${actor.name} causou ${val}${extra} em ${target.name}!`, 'l-dmg');
+            
+            // Aplica TODOS os efeitos secundários de skills de dano
+            if(tempAction.effects && tempAction.effects.length > 0) {
+                tempAction.effects.forEach(ef => applyEffect(ef, tempAction.actor, tempAction.target));
             }
         }
-
-        // Remove buffs de "próximo ataque"
-        const cleanBuffs = (char, statsToRemove) => {
-            if(!char.consumables) return;
-            let remaining = [];
-            char.consumables.forEach(c => {
-                if(statsToRemove.includes(c.stat)) {
-                    char.buffs[c.stat] -= c.val;
-                } else {
-                    remaining.push(c);
-                }
-            });
-            char.consumables = remaining;
-        };
-
-        cleanBuffs(actor, ['atk', 'crit']);
-        cleanBuffs(target, ['eva']);
-
-        sendSync(); render(); closeModal();
     }
 
+    // Remove buffs de "próximo ataque"
+    const cleanBuffs = (char, statsToRemove) => {
+        if(!char.consumables) return;
+        let remaining = [];
+        char.consumables.forEach(c => {
+            if(statsToRemove.includes(c.stat)) {
+                char.buffs[c.stat] -= c.val;
+            } else {
+                remaining.push(c);
+            }
+        });
+        char.consumables = remaining;
+    };
+
+    cleanBuffs(actor, ['atk', 'crit']);
+    cleanBuffs(target, ['eva']);
+
+    sendSync(); render(); closeModal();
+}
     // --- REDE ---
     function initNet(role) {
         let room = document.getElementById('room-id').value;
