@@ -103,6 +103,7 @@
     };
 
     let tempAction = null;
+    let actionLock = false;
     let myRole = null;
     let peer, conn, loop;
     let tickCount = 0;
@@ -352,6 +353,7 @@
     // Usar Habilidade
     function clickSkill(pKey, skillIdx) {
         if (pKey !== (myRole === 'host' ? 'p1' : 'p2')) return;
+        if(actionLock) return;
 
         let actorPlayer = state[pKey];
         let actorChar = actorPlayer.team[actorPlayer.activeIdx];
@@ -372,6 +374,8 @@
             return;
         }
 
+        actionLock = true;
+
         // 1. Gasta Energia
         actorPlayer.energy = Math.max(0, actorPlayer.energy - skillCost);
 
@@ -391,6 +395,7 @@
             actorChar.hp = Math.min(actorChar.maxHp, actorChar.hp + healVal);
             log(`${actorChar.name} recuperou ${healVal} HP!`, 'l-heal');
             sendSync(); render();
+            actionLock = false;
             return;
         }
 
@@ -399,7 +404,7 @@
             if(skill.effects && skill.effects.length > 0) {
                 skill.effects.forEach(ef => applyEffect(ef, pKey, targetKey));
             }
-            sendSync(); render(); return;
+            sendSync(); render(); actionLock = false; return;
         }
 
         // 4. Prepara Dano
@@ -463,10 +468,10 @@
         document.getElementById('calc-total').innerText = d.isDodge ? "MISS" : total;
     }
 
-    function closeModal() { document.getElementById('calc-modal').style.display = 'none'; tempAction = null; }
+    function closeModal() { document.getElementById('calc-modal').style.display = 'none'; tempAction = null; actionLock = false; }
 
     function confirmAction() {
-        if(!tempAction) return;
+        if(!tempAction) { actionLock = false; return; }
         let val = parseInt(document.getElementById('calc-total').innerText) || 0;
         let isMiss = document.getElementById('calc-total').innerText === "MISS";
         
@@ -659,7 +664,7 @@
             let color = rdy ? '#00d2d3' : '#636e72';
             let border = rdy ? '#00d2d3' : '#333';
             let cursor = isMyTurn ? 'cursor:pointer;' : 'cursor:not-allowed; opacity: 0.7;';
-            let clickEvt = isMyTurn ? `onmousedown="clickSkill('${key}', ${i})" ontouchstart="clickSkill('${key}', ${i})"` : "";
+            let clickEvt = isMyTurn ? `onclick="clickSkill('${key}', ${i})"` : "";
 
             let effIcon = "";
             if(s.effects && s.effects.length > 0) {
