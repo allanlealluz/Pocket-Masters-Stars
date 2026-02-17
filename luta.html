@@ -103,7 +103,6 @@
     };
 
     let tempAction = null;
-    let actionLock = false;
     let myRole = null;
     let peer, conn, loop;
     let tickCount = 0;
@@ -327,6 +326,10 @@
         let player = state[pKey];
         let targetChar = player.team[idx];
 
+        if(player.status.stunned) {
+            log(`Equipe atordoada, impossível trocar!`, 'text-dim');
+            return;
+        }
         if(targetChar.hp <= 0) {
             log(`${targetChar.name} está desmaiado!`, 'text-dim');
             return;
@@ -341,7 +344,6 @@
     // Usar Habilidade
     function clickSkill(pKey, skillIdx) {
         if (pKey !== (myRole === 'host' ? 'p1' : 'p2')) return;
-        if(actionLock) return;
 
         let actorPlayer = state[pKey];
         let actorChar = actorPlayer.team[actorPlayer.activeIdx];
@@ -355,37 +357,10 @@
         let targetPlayer = state[targetKey];
         let targetChar = targetPlayer.team[targetPlayer.activeIdx];
 
-        const skillCost = Math.max(0, Number(skill.cost) || 0);
-        if(actorChar.hp <= 0) return;
-        if(actorPlayer.energy < skillCost) {
-            log(`Energia insuficiente para usar ${skill.name}!`, 'text-dim');
-            return;
-        }
-
-        actionLock = true;
+        if(actorChar.hp <= 0 || actorPlayer.energy < skill.cost) return;
 
         // 1. Gasta Energia
-        actorPlayer.energy = Math.max(0, actorPlayer.energy - skillCost);
-
-        // 2. Cura (habilidades de suporte/heal)
-        if(skill.type === 'heal') {
-            let healVal = 0;
-            let effectiveAtk = actorChar.atk + (actorPlayer.buffs.atk || 0);
-            if(skill.mult > 0) healVal += Math.floor(effectiveAtk * skill.mult) * (skill.hits || 1);
-
-            if(skill.effects && skill.effects.length > 0) {
-                skill.effects.forEach(ef => {
-                    if(ef.type === 'heal') healVal += Number(ef.value ?? ef.val ?? 0);
-                    else applyEffect(ef, pKey, targetKey);
-                });
-            }
-
-            actorChar.hp = Math.min(actorChar.maxHp, actorChar.hp + healVal);
-            log(`${actorChar.name} recuperou ${healVal} HP!`, 'l-heal');
-            sendSync(); render();
-            actionLock = false;
-            return;
-        }
+        actorPlayer.energy -= skill.cost;
 
         // 2. Cura (habilidades de suporte/heal)
         if(skill.type === 'heal') {
@@ -411,7 +386,7 @@
             if(skill.effects && skill.effects.length > 0) {
                 skill.effects.forEach(ef => applyEffect(ef, pKey, targetKey));
             }
-            sendSync(); render(); actionLock = false; return;
+            sendSync(); render(); return;
         }
 
         // 4. Prepara Dano
@@ -475,10 +450,10 @@
         document.getElementById('calc-total').innerText = d.isDodge ? "MISS" : total;
     }
 
-    function closeModal() { document.getElementById('calc-modal').style.display = 'none'; tempAction = null; actionLock = false; }
+    function closeModal() { document.getElementById('calc-modal').style.display = 'none'; tempAction = null; }
 
     function confirmAction() {
-        if(!tempAction) { actionLock = false; return; }
+        if(!tempAction) return;
         let val = parseInt(document.getElementById('calc-total').innerText) || 0;
         let isMiss = document.getElementById('calc-total').innerText === "MISS";
         
@@ -665,13 +640,12 @@
         let isMyTurn = key === (myRole === 'host' ? 'p1' : 'p2');
 
         let skills = activeChar.skills.map((s, i) => {
-            let skillCost = Math.max(0, Number(s.cost) || 0);
-            let rdy = playerState.energy >= skillCost && activeChar.hp > 0 && !playerState.status.stunned;
+            let rdy = playerState.energy >= s.cost && activeChar.hp > 0 && !playerState.status.stunned;
             let bg = rdy ? 'rgba(0, 210, 211, 0.1)' : '#2d3436';
             let color = rdy ? '#00d2d3' : '#636e72';
             let border = rdy ? '#00d2d3' : '#333';
             let cursor = isMyTurn ? 'cursor:pointer;' : 'cursor:not-allowed; opacity: 0.7;';
-            let clickEvt = isMyTurn ? `onclick="clickSkill('${key}', ${i})"` : "";
+            let clickEvt = isMyTurn ? `onmousedown="clickSkill('${key}', ${i})" ontouchstart="clickSkill('${key}', ${i})"` : "";
 
             let effIcon = "";
             if(s.effects && s.effects.length > 0) {
@@ -684,7 +658,7 @@
             return `
             <div ${clickEvt} style="background:${bg}; border:1px solid ${border}; color:${color}; border-radius:6px; padding:5px; min-height:55px; text-align:center; ${cursor} display:flex; flex-direction:column; justify-content:center; position:relative;">
                 <div style="font-size:0.65rem; font-weight:bold; pointer-events:none;">${s.name}</div>
-                <div style="font-size:0.6rem; pointer-events:none;">${skillCost}</div>
+                <div style="font-size:0.6rem; pointer-events:none;">${s.cost}</div>
                 ${effIcon}
             </div>`;
         }).join('');
