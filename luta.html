@@ -264,22 +264,12 @@
 
     // Efeitos agora se aplicam no JOGADOR (State), afetando quem estiver na arena
     function applyEffect(ef, actorKey, targetKey) {
-        const legacyDurationMs = (raw) => {
-            if (raw === 0) return 0;
-            const n = Number(raw);
-            if (!Number.isFinite(n) || n <= 0) return 5000;
-            return n <= 10 ? n * 1000 : n; // aceita segundos curtos ou ms já prontos
-        };
-
         // Compatibilidade com efeitos antigos do JSON (stun/curse/atk_boost/eva_boost/crit_boost/heal)
-        if(ef.type === 'stun') ef = { type: 'status_set', status: 'stunned', val: true, duration: legacyDurationMs(ef.duration), target: ef.target || 'enemy' };
-        if(ef.type === 'curse') ef = { type: 'status_set', status: 'cursed', val: true, duration: legacyDurationMs(ef.duration), target: ef.target || 'enemy' };
-        if(ef.type === 'atk_boost') ef = { type: 'stat_mod', stat: 'atk', val: Number(ef.value ?? ef.val ?? 0), duration: legacyDurationMs(ef.duration), target: ef.target || 'self' };
-        if(ef.type === 'eva_boost') ef = { type: 'stat_mod', stat: 'eva', val: Number(ef.value ?? ef.val ?? 0), duration: legacyDurationMs(ef.duration), target: ef.target || 'self' };
-        if(ef.type === 'crit_boost') ef = { type: 'stat_mod', stat: 'crit', val: Number(ef.value ?? ef.val ?? 0), duration: legacyDurationMs(ef.duration), target: ef.target || 'self' };
-        if(ef.type === 'atk_down') ef = { type: 'stat_mod', stat: 'atk', val: -Math.abs(Number(ef.value ?? ef.val ?? 0)), duration: legacyDurationMs(ef.duration), target: ef.target || 'enemy' };
-        if(ef.type === 'eva_down') ef = { type: 'stat_mod', stat: 'eva', val: -Math.abs(Number(ef.value ?? ef.val ?? 0)), duration: legacyDurationMs(ef.duration), target: ef.target || 'enemy' };
-        if(ef.type === 'crit_down') ef = { type: 'stat_mod', stat: 'crit', val: -Math.abs(Number(ef.value ?? ef.val ?? 0)), duration: legacyDurationMs(ef.duration), target: ef.target || 'enemy' };
+        if(ef.type === 'stun') ef = { type: 'status_set', status: 'stunned', val: true, duration: (ef.duration || 1) * 1000, target: ef.target || 'enemy' };
+        if(ef.type === 'curse') ef = { type: 'status_set', status: 'cursed', val: true, duration: (ef.duration || 1) * 1000, target: ef.target || 'enemy' };
+        if(ef.type === 'atk_boost') ef = { type: 'stat_mod', stat: 'atk', val: Number(ef.value ?? ef.val ?? 0), duration: (ef.duration || 1) * 1000, target: ef.target || 'self' };
+        if(ef.type === 'eva_boost') ef = { type: 'stat_mod', stat: 'eva', val: Number(ef.value ?? ef.val ?? 0), duration: (ef.duration || 1) * 1000, target: ef.target || 'self' };
+        if(ef.type === 'crit_boost') ef = { type: 'stat_mod', stat: 'crit', val: Number(ef.value ?? ef.val ?? 0), duration: (ef.duration || 1) * 1000, target: ef.target || 'self' };
 
         let affKey = ef.target === 'self' ? actorKey : targetKey;
         let player = state[affKey];
@@ -291,8 +281,6 @@
             log(`${activeChar.name} recuperou ${healVal} HP!`, 'l-heal');
         }
         else if(ef.type === 'stat_mod') {
-            if(!Number.isFinite(player.buffs[ef.stat])) player.buffs[ef.stat] = 0;
-            if(!Number.isFinite(ef.duration)) ef.duration = 5000;
             player.buffs[ef.stat] += ef.val;
             let verb = ef.val > 0 ? "Aumentou" : "Reduziu";
             let color = ef.val > 0 ? "l-buff" : "l-dmg";
@@ -396,6 +384,25 @@
             log(`${actorChar.name} recuperou ${healVal} HP!`, 'l-heal');
             sendSync(); render();
             actionLock = false;
+            return;
+        }
+
+        // 2. Cura (habilidades de suporte/heal)
+        if(skill.type === 'heal') {
+            let healVal = 0;
+            let effectiveAtk = actorChar.atk + (actorPlayer.buffs.atk || 0);
+            if(skill.mult > 0) healVal += Math.floor(effectiveAtk * skill.mult) * (skill.hits || 1);
+
+            if(skill.effects && skill.effects.length > 0) {
+                skill.effects.forEach(ef => {
+                    if(ef.type === 'heal') healVal += Number(ef.value ?? ef.val ?? 0);
+                    else applyEffect(ef, pKey, targetKey);
+                });
+            }
+
+            actorChar.hp = Math.min(actorChar.maxHp, actorChar.hp + healVal);
+            log(`${actorChar.name} recuperou ${healVal} HP!`, 'l-heal');
+            sendSync(); render();
             return;
         }
 
