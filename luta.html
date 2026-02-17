@@ -109,7 +109,133 @@
 
     // --- 3. LÓGICA DE COMBATE (Cálculos e Efeitos) ---
 
-    // A nova matemática de tipos (Aditiva/Subtrativa)
+        if(!text) return char;
+        const lines = text.split('\n');
+
+        // 1. LÊ STATUS E TIPOS
+        lines.forEach(line => {
+            let l = line.toLowerCase().trim();
+            if(l.startsWith('nome:')) char.name = line.split(':')[1].trim();
+            
+            if(l.startsWith('vida:')) { let m = line.match(/\d+/); char.hp = m ? parseInt(m[0]) : 20; char.maxHp = char.hp; }
+            if(l.startsWith('ataque:')) { let m = line.match(/\d+/); char.atk = m ? parseInt(m[0]) : 0; }
+            if(l.startsWith('crítico:') || l.startsWith('critico:')) { let m = line.match(/\d+/); char.crit = m ? parseInt(m[0]) : 0; }
+            if(l.startsWith('esquiva:')) { let m = line.match(/\d+/); char.eva = m ? parseInt(m[0]) : 0; }
+            
+            if(l.startsWith('função:') || l.startsWith('funcao:') || l.startsWith('elemento:')) {
+                let t = line.split(':')[1].trim().toLowerCase();
+                if(t === 'mago' || t === 'feiticeiro') t = 'mágico';
+                if(t === 'guerreiro') t = 'lutador';
+                if(t === 'eletrico') t = 'elétrico';
+                if(t === 'agua') t = 'água';
+                char.types.push(t); 
+            }
+        });
+
+        // 2. LÊ HABILIDADES
+        for(let i=0; i<lines.length; i++) {
+            if(lines[i].toLowerCase().includes('gasta:')) {
+                let costMatch = lines[i].match(/\d+/);
+                let cost = costMatch ? parseInt(costMatch[0]) : 0;
+                let rawName = (i>=2) ? lines[i-2].trim() : "Skill";
+                let name = rawName.replace(/:$/, '');
+                let rawDesc = (i>=1) ? lines[i-1].trim() : "";
+                let desc = rawDesc.replace(/^efeito\/dano:\s*/i, '');
+                let descLower = desc.toLowerCase();
+
+                let skill = { 
+                    name, cost, desc, type: 'dmg', mult: 0, hits: 1, 
+                    critBonus: 0, critMult: 1, 
+                    effects: []
+                };
+                
+                // Dano Base %
+                let pctMatch = desc.match(/(\d+)%\s*(do|da)\s*(ataque|força|forca)/i);
+                if(pctMatch) skill.mult = parseInt(pctMatch[1]) / 100;
+
+                const hitWords = ['uma','duas','três','quatro','cinco','seis','sete','oito','nove','dez'];
+                const hitMatch = desc.match(/(\w+)\s*vezes|(\d+)\s*vezes/i);
+                if (hitMatch) {
+                    const word = hitMatch[1]?.toLowerCase();
+                    const num  = hitMatch[2];
+                    if (num) {
+                        skill.hits = parseInt(num);
+                    } else if (word && hitWords.includes(word)) {
+                        skill.hits = hitWords.indexOf(word) + 1;
+                    }
+                }
+
+                // Críticos
+                if(desc.match(/critico dobrado|crítico dobrado/i)) skill.critMult = 2;
+                let critFlat = desc.match(/\+(\d+)\s*de\s*critico/i);
+                if(critFlat) skill.critBonus = parseInt(critFlat[1]);
+
+                // --- DETECÇÃO DE DEBUFFS NOVOS ---
+                
+                // Duração padrão
+                let durMatch = desc.match(/(dura|por)\s*(\d+)\s*(seg|s)/i);
+                let duration = durMatch ? parseInt(durMatch[2]) * 1000 : 5000; // Default 5s
+                
+                // Alvo (se é debuff, alvo é inimigo)
+                let targetScope = (descLower.includes('oponente') || descLower.includes('inimigo') || descLower.includes('adversário')) ? 'enemy' : 'self';
+
+                // 1. ATORDOAR (STUN)
+                if(descLower.includes('atordoa')) {
+                    skill.effects.push({ type: 'status_set', status: 'stunned', val: true, duration: duration, target: 'enemy' });
+                    if(skill.mult === 0) skill.type = 'debuff'; // Só muda o tipo se a habilidade NÃO der dano
+                }
+                // 2. MALDIÇÃO (CURSE)
+                else if(descLower.includes('maldicao') || descLower.includes('maldição')) {
+                    skill.effects.push({ type: 'status_set', status: 'cursed', val: true, duration: duration, target: 'enemy' });
+                    if(skill.mult === 0) skill.type = 'debuff';
+                }
+                // 3. VULNERÁVEL (VULNERABLE)
+                else if(descLower.includes('vulneravel') || descLower.includes('vulnerável')) {
+                    skill.effects.push({ type: 'status_set', status: 'vulnerable', val: true, duration: duration, target: 'enemy' });
+                    skill.type = 'debuff';
+                }
+                // 4. FRAQUEZA (WEAK)
+                else if(descLower.includes('fraqueza')) {
+                    let weakVal = 2; // Default
+                    let wMatch = descLower.match(/fraqueza\s*de\s*(\d+)/);
+                    if(wMatch) weakVal = parseInt(wMatch[1]);
+                    skill.effects.push({ type: 'status_set', status: 'weak', val: weakVal, duration: duration, target: 'enemy' });
+                    skill.type = 'debuff';
+                }
+                // 5. BUFFS DE STATUS ANTIGOS (ATK/EVA/CRIT)
+                else {
+                    let stat = null;
+                    if(descLower.includes('esquiva')) stat = 'eva';
+                    else if(descLower.includes('ataque') || descLower.includes('forca')) stat = 'atk';
+                    else if(descLower.includes('crítico') || descLower.includes('critico')) stat = 'crit';
+
+                    if(stat) {
+                        let val = 0;
+                        let matchType1 = desc.match(/(aumenta|ganha|reduz|diminui).*em\s*(\d+)/i);
+                        let matchType2 = desc.match(/(\d+)\s*de\s*(ataque|força|forca|esquiva|critico)/i);
+
+                        if (matchType1) val = parseInt(matchType1[2]);
+                        else if (matchType2) val = parseInt(matchType2[1]);
+                        
+                        if(desc.match(/reduz|diminui/i)) val = -Math.abs(val);
+
+                        if(val !== 0) {
+                            skill.effects.push({ type: 'stat_mod', stat: stat, val: val, duration: duration, target: targetScope });
+                            if(skill.mult === 0) skill.type = 'buff';
+                        }
+                    }
+                }
+
+                if(desc.match(/cura|recupera/i)) skill.type = 'heal';
+                char.skills.push(skill);
+            }
+        }
+        
+        while(char.skills.length < 3) char.skills.push({ name: '-', cost: 999, type: 'neutral' });
+        return char;
+    
+
+    // --- CÁLCULO DE VANTAGEM ---
     function calcTypeMult(atkTypes, defTypes) {
         let vantagens = 0;
         let desvantagens = 0;
@@ -485,8 +611,10 @@
 
             let effIcon = "";
             if(s.effects && s.effects.length > 0) {
-                let hasDebuff = s.effects.some(e => e.target === 'enemy');
-                effIcon = `<div style="position:absolute; top:2px; right:2px; font-size:0.7rem;">${hasDebuff ? '💀' : '🆙'}</div>`;
+                let primaryEffect = s.effects[0];
+                if(primaryEffect.status) effIcon = '<div style="position:absolute; top:2px; right:2px; font-size:0.6rem;">📜</div>'; // Debuff especial
+                else effIcon = primaryEffect.target === 'self' ? '🆙' : '💀';
+                if(effIcon.length < 5) effIcon = `<div style="position:absolute; top:2px; right:2px; font-size:0.6rem;">${effIcon}</div>`;
             }
 
             return `
