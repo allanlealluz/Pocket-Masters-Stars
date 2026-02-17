@@ -1,0 +1,178 @@
+[
+  {
+    "id": "char_03",
+    "name": "Nikaido",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Mágico",
+    "types": ["Fogo"],
+    "image": "img/nikaido.png",
+    "hp": 25,
+    "maxHp": 25,
+    "atk": 10,
+    "crit": 11,
+    "eva": 15,
+    "skills": [
+      {
+        "name": "Faísca",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.2,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Chama da Vida",
+        "cost": 40,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal",
+            "value": 10,
+            "target": "self",
+            "duration": 0
+          }
+        ]
+      },
+      {
+        "name": "Olho Amaldiçoado",
+        "cost": 50,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          },
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_04",
+    "name": "Allone",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Mágico",
+    "types": ["Água"],
+    "image": "img/allone_pixelart.png",
+    "hp": 25,
+    "maxHp": 25,
+    "atk": 9,
+    "crit": 7,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Agulha de Mercúrio",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.2,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 2,
+        "effects": [
+          {
+            "type": "crit_double",
+            "target": "self",
+            "duration": 0
+          }
+        ]
+      },
+      {
+        "name": "Replicador de Metal",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 2,
+            "target": "self",
+            "duration": 1
+          }
+        ]
+      },
+      {
+        "name": "Vórtice Mercúrio",
+        "cost": 80,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 2,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "char_05",
+    "name": "Cyko Lumine",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Selvagem",
+    "types": ["Elétrico"],
+    "image": "img/cyko_pixelart.png",
+    "hp": 15,
+    "maxHp": 15,
+    "atk": 10,
+    "crit": 1,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Plasmático",
+        "cost": 10,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 10,
+            "target": "self",
+            "duration": 10
+          }
+        ]
+      },
+      {
+        "name": "Lâmina Cyko",
+        "cost": 30,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Assassino",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 2,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  }
+]
