@@ -109,6 +109,13 @@
 
     // --- 3. LÓGICA DE COMBATE (Cálculos e Efeitos) ---
 
+    // Parser opcional para fichas em texto (mantido para compatibilidade futura)
+    function parseCharacterText(text) {
+        let char = {
+            name: 'Desconhecido', image: '', hp: 20, maxHp: 20, atk: 0, crit: 0, eva: 0,
+            types: [], skills: []
+        };
+
         if(!text) return char;
         const lines = text.split('\n');
 
@@ -233,7 +240,7 @@
         
         while(char.skills.length < 3) char.skills.push({ name: '-', cost: 999, type: 'neutral' });
         return char;
-    
+    }
 
     // --- CÁLCULO DE VANTAGEM ---
     function calcTypeMult(atkTypes, defTypes) {
@@ -256,11 +263,35 @@
 
     // Efeitos agora se aplicam no JOGADOR (State), afetando quem estiver na arena
     function applyEffect(ef, actorKey, targetKey) {
+        const legacyDurationMs = (raw) => {
+            if (raw === 0) return 0;
+            const n = Number(raw);
+            if (!Number.isFinite(n) || n <= 0) return 5000;
+            return n <= 10 ? n * 1000 : n; // aceita segundos curtos ou ms já prontos
+        };
+
+        // Compatibilidade com efeitos antigos do JSON (stun/curse/atk_boost/eva_boost/crit_boost/heal)
+        if(ef.type === 'stun') ef = { type: 'status_set', status: 'stunned', val: true, duration: legacyDurationMs(ef.duration), target: ef.target || 'enemy' };
+        if(ef.type === 'curse') ef = { type: 'status_set', status: 'cursed', val: true, duration: legacyDurationMs(ef.duration), target: ef.target || 'enemy' };
+        if(ef.type === 'atk_boost') ef = { type: 'stat_mod', stat: 'atk', val: Number(ef.value ?? ef.val ?? 0), duration: legacyDurationMs(ef.duration), target: ef.target || 'self' };
+        if(ef.type === 'eva_boost') ef = { type: 'stat_mod', stat: 'eva', val: Number(ef.value ?? ef.val ?? 0), duration: legacyDurationMs(ef.duration), target: ef.target || 'self' };
+        if(ef.type === 'crit_boost') ef = { type: 'stat_mod', stat: 'crit', val: Number(ef.value ?? ef.val ?? 0), duration: legacyDurationMs(ef.duration), target: ef.target || 'self' };
+        if(ef.type === 'atk_down') ef = { type: 'stat_mod', stat: 'atk', val: -Math.abs(Number(ef.value ?? ef.val ?? 0)), duration: legacyDurationMs(ef.duration), target: ef.target || 'enemy' };
+        if(ef.type === 'eva_down') ef = { type: 'stat_mod', stat: 'eva', val: -Math.abs(Number(ef.value ?? ef.val ?? 0)), duration: legacyDurationMs(ef.duration), target: ef.target || 'enemy' };
+        if(ef.type === 'crit_down') ef = { type: 'stat_mod', stat: 'crit', val: -Math.abs(Number(ef.value ?? ef.val ?? 0)), duration: legacyDurationMs(ef.duration), target: ef.target || 'enemy' };
+
         let affKey = ef.target === 'self' ? actorKey : targetKey;
         let player = state[affKey];
         let activeChar = player.team[player.activeIdx]; // Apenas para pegar o nome
-        
-        if(ef.type === 'stat_mod') {
+
+        if(ef.type === 'heal') {
+            let healVal = Number(ef.value ?? ef.val ?? 0);
+            activeChar.hp = Math.min(activeChar.maxHp, activeChar.hp + healVal);
+            log(`${activeChar.name} recuperou ${healVal} HP!`, 'l-heal');
+        }
+        else if(ef.type === 'stat_mod') {
+            if(!Number.isFinite(player.buffs[ef.stat])) player.buffs[ef.stat] = 0;
+            if(!Number.isFinite(ef.duration)) ef.duration = 5000;
             player.buffs[ef.stat] += ef.val;
             let verb = ef.val > 0 ? "Aumentou" : "Reduziu";
             let color = ef.val > 0 ? "l-buff" : "l-dmg";
@@ -307,10 +338,6 @@
         let player = state[pKey];
         let targetChar = player.team[idx];
 
-        if(player.status.stunned) {
-            log(`Equipe atordoada, impossível trocar!`, 'text-dim');
-            return;
-        }
         if(targetChar.hp <= 0) {
             log(`${targetChar.name} está desmaiado!`, 'text-dim');
             return;
@@ -338,20 +365,44 @@
         let targetPlayer = state[targetKey];
         let targetChar = targetPlayer.team[targetPlayer.activeIdx];
 
-        if(actorChar.hp <= 0 || actorPlayer.energy < skill.cost) return;
+        const skillCost = Math.max(0, Number(skill.cost) || 0);
+        if(actorChar.hp <= 0) return;
+        if(actorPlayer.energy < skillCost) {
+            log(`Energia insuficiente para usar ${skill.name}!`, 'text-dim');
+            return;
+        }
 
         // 1. Gasta Energia
-        actorPlayer.energy -= skill.cost;
+        actorPlayer.energy = Math.max(0, actorPlayer.energy - skillCost);
 
-        // 2. Efeitos Imediatos (Habilidades de suporte sem dano)
-        if(skill.mult === 0 && skill.type !== 'heal') {
+        // 2. Cura (habilidades de suporte/heal)
+        if(skill.type === 'heal') {
+            let healVal = 0;
+            let effectiveAtk = actorChar.atk + (actorPlayer.buffs.atk || 0);
+            if(skill.mult > 0) healVal += Math.floor(effectiveAtk * skill.mult) * (skill.hits || 1);
+
+            if(skill.effects && skill.effects.length > 0) {
+                skill.effects.forEach(ef => {
+                    if(ef.type === 'heal') healVal += Number(ef.value ?? ef.val ?? 0);
+                    else applyEffect(ef, pKey, targetKey);
+                });
+            }
+
+            actorChar.hp = Math.min(actorChar.maxHp, actorChar.hp + healVal);
+            log(`${actorChar.name} recuperou ${healVal} HP!`, 'l-heal');
+            sendSync(); render();
+            return;
+        }
+
+        // 3. Efeitos Imediatos (Habilidades de suporte sem dano)
+        if(skill.mult === 0) {
             if(skill.effects && skill.effects.length > 0) {
                 skill.effects.forEach(ef => applyEffect(ef, pKey, targetKey));
             }
             sendSync(); render(); return;
         }
 
-        // 3. Prepara Dano
+        // 4. Prepara Dano
         let totalBase = 0;
         let effectiveAtk = actorChar.atk + (actorPlayer.buffs.atk || 0);
         
@@ -602,7 +653,8 @@
         let isMyTurn = key === (myRole === 'host' ? 'p1' : 'p2');
 
         let skills = activeChar.skills.map((s, i) => {
-            let rdy = playerState.energy >= s.cost && activeChar.hp > 0 && !playerState.status.stunned;
+            let skillCost = Math.max(0, Number(s.cost) || 0);
+            let rdy = playerState.energy >= skillCost && activeChar.hp > 0 && !playerState.status.stunned;
             let bg = rdy ? 'rgba(0, 210, 211, 0.1)' : '#2d3436';
             let color = rdy ? '#00d2d3' : '#636e72';
             let border = rdy ? '#00d2d3' : '#333';
@@ -620,7 +672,7 @@
             return `
             <div ${clickEvt} style="background:${bg}; border:1px solid ${border}; color:${color}; border-radius:6px; padding:5px; min-height:55px; text-align:center; ${cursor} display:flex; flex-direction:column; justify-content:center; position:relative;">
                 <div style="font-size:0.65rem; font-weight:bold; pointer-events:none;">${s.name}</div>
-                <div style="font-size:0.6rem; pointer-events:none;">${s.cost}</div>
+                <div style="font-size:0.6rem; pointer-events:none;">${skillCost}</div>
                 ${effIcon}
             </div>`;
         }).join('');
