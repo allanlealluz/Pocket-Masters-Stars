@@ -622,17 +622,36 @@
     }
 
     function renderCard(elId, key, playerState) {
-        let el = document.getElementById(elId);
-        let activeChar = playerState.team[playerState.activeIdx];
-        if(!activeChar) return;
+    let el = document.getElementById(elId);
+    let activeChar = playerState.team[playerState.activeIdx];
+    if(!activeChar) return;
 
-        // Renderiza Rostos (Tag Team)
-        let rosterHtml = playerState.team.map((c, i) => {
-            let cl = `team-icon ${i === playerState.activeIdx ? 'active' : ''} ${c.hp <= 0 ? 'dead' : ''}`;
-            // O onclick só funciona se for a SUA equipe
-            let clickAttr = (key === (myRole === 'host' ? 'p1' : 'p2')) ? `onclick="switchChar('${key}', ${i})"` : "";
-            return `<img src="${c.image || 'https://via.placeholder.com/45'}" class="${cl}" ${clickAttr} title="${c.name}">`;
-        }).join('');
+    // 1. Verifica se a equipe renderizada é a sua
+    let isMyTeam = (key === (myRole === 'host' ? 'p1' : 'p2'));
+
+    // 2. Renderiza Rostos (Tag Team)
+    let rosterHtml = playerState.team.map((c, i) => {
+        let cl = `team-icon ${i === playerState.activeIdx ? 'active' : ''} ${c.hp <= 0 ? 'dead' : ''}`;
+        let clickAttr = "";
+        let extraStyle = "";
+
+        if (isMyTeam) {
+            // Se o personagem não for o ativo e estiver vivo (HP > 0)
+            if (i !== playerState.activeIdx && c.hp > 0) {
+                // Adiciona o evento de clique imediato (mouse e touch de celular)
+                clickAttr = `onmousedown="switchChar('${key}', ${i})" ontouchstart="switchChar('${key}', ${i})"`;
+                
+                // Se o delay de 3 segundos ainda estiver rolando, deixa o rosto escuro
+                if (playerState.switchCooldown > 0) {
+                    extraStyle = "filter: brightness(0.4); cursor: wait;"; 
+                } else {
+                    extraStyle = "cursor: pointer;";
+                }
+            }
+        }
+
+        return `<img src="${c.image || 'https://via.placeholder.com/45'}" class="${cl}" style="${extraStyle}" ${clickAttr} title="${c.name}">`;
+    }).join('');
 
         let tags = activeChar.types.map(t => `<span style="background:#333; padding:2px 6px; border-radius:4px; font-size:0.7rem; color:#ccc; margin-right:4px;">${t.toUpperCase()}</span>`).join('');
         

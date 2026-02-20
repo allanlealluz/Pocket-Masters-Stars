@@ -6,7 +6,7 @@
     "level": 1,
     "role": "Mágico",
     "types": ["Fogo"],
-    "image": "img/nikaido.png",
+    "image": "img/nikaido_pixelart.png",
     "hp": 25,
     "maxHp": 25,
     "atk": 10,
@@ -34,7 +34,7 @@
         "effects": [
           {
             "type": "heal",
-            "value": 10,
+            "value": 6,
             "target": "self",
             "duration": 0
           }
@@ -104,9 +104,9 @@
         "effects": [
           {
             "type": "atk_boost",
-            "value": 2,
+            "value": 4,
             "target": "self",
-            "duration": 1
+            "duration": 2
           }
         ]
       },
@@ -159,7 +159,7 @@
         "type": "dmg",
         "mult": 0.3,
         "hits": 1,
-        "critBonus": 0,
+        "critBonus": 5,
         "critMult": 1,
         "effects": []
       },
@@ -169,7 +169,7 @@
         "type": "dmg",
         "mult": 0.3,
         "hits": 2,
-        "critBonus": 0,
+        "critBonus": 5,
         "critMult": 1,
         "effects": []
       }
@@ -212,7 +212,7 @@
             "type": "atk_boost",
             "value": 2,
             "target": "self",
-            "duration": 1
+            "duration": 2
           },
           {
             "type": "crit_boost",
@@ -267,7 +267,7 @@
             "type": "atk_boost",
             "value": 2,
             "target": "self",
-            "duration": 10
+            "duration": 2
           }
         ]
       },
@@ -292,9 +292,9 @@
         "effects": [
           {
             "type": "atk_reduction",
-            "value": 2,
+            "value": 5,
             "target": "enemy",
-            "duration": 1
+            "duration": 2
           },
           {
             "type": "stun",
