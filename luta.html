@@ -235,8 +235,10 @@
 
     // Efeitos agora se aplicam no JOGADOR (State), afetando quem estiver na arena
     function applyEffect(ef, actorKey, targetKey) {
+        if(ef.type === 'atk_reduction') ef = { type: 'stat_mod', stat: 'atk', val: -Number(ef.value ?? ef.val ?? 0), duration: (ef.duration || 1) * 5000, target: ef.target || 'enemy' };
+    if(ef.type === 'crit_double') ef = { type: 'stat_mod', stat: 'crit', val: 100, duration: 0, target: 'self' }; // +100 de chance de critico no próximo ataque!
     if(ef.type === 'stun') ef = { type: 'status_set', status: 'stunned', val: true, duration: (ef.duration || 1) * 1000, target: ef.target || 'enemy' };
-    if(ef.type === 'curse') ef = { type: 'status_set', status: 'cursed', val: true, duration: (ef.duration || 1) * 5000, target: ef.target || 'enemy' };
+    if(ef.type === 'curse') ef = { type: 'status_set', status: 'cursed', val: true, duration: (ef.duration || 1) * 10000, target: ef.target || 'enemy' };
     if(ef.type === 'atk_boost') ef = { type: 'stat_mod', stat: 'atk', val: Number(ef.value ?? ef.val ?? 0), duration: (ef.duration || 1) * 5000, target: ef.target || 'self' };
     if(ef.type === 'eva_boost') ef = { type: 'stat_mod', stat: 'eva', val: Number(ef.value ?? ef.val ?? 0), duration: (ef.duration || 1) * 5000, target: ef.target || 'self' };
     if(ef.type === 'crit_boost') ef = { type: 'stat_mod', stat: 'crit', val: Number(ef.value ?? ef.val ?? 0), duration: (ef.duration || 1) * 5000, target: ef.target || 'self' };
@@ -402,7 +404,7 @@ function clickBox(boxId) {
     sendSync();
     render();
 }
-   function clickSkill(pKey, skillIdx) {
+ function clickSkill(pKey, skillIdx) {
     if (pKey !== (myRole === 'host' ? 'p1' : 'p2')) return;
 
     let actorPlayer = state[pKey];
@@ -421,9 +423,8 @@ function clickBox(boxId) {
 
     // 1. Cura (habilidades de suporte/heal)
     if(skill.type === 'heal') {
-        actorPlayer.energy -= skill.cost; // Gasta energia
+        actorPlayer.energy -= skill.cost;
         let healVal = 0;
-        
         if(skill.mult > 0) healVal += Math.floor(actorChar.atk * skill.mult) * (skill.hits || 1);
 
         if(skill.effects && skill.effects.length > 0) {
@@ -432,122 +433,149 @@ function clickBox(boxId) {
                 else applyEffect(ef, pKey, targetKey);
             });
         }
-
         actorChar.hp = Math.min(actorChar.maxHp, actorChar.hp + healVal);
         log(`${actorChar.name} recuperou ${healVal} HP!`, 'l-heal');
-        sendSync(); render();
-        return; // Sai da função, já que era só cura
+        sendSync(); render(); return;
     }
 
     // 2. Efeitos Imediatos (Habilidades de suporte sem dano)
     if(skill.mult === 0) {
-        actorPlayer.energy -= skill.cost; // Gasta energia
+        actorPlayer.energy -= skill.cost;
         if(skill.effects && skill.effects.length > 0) {
             skill.effects.forEach(ef => applyEffect(ef, pKey, targetKey));
         }
-        sendSync(); render(); return; // Sai da função
+        sendSync(); render(); return;
     }
 
     // ==========================================
-    // 3. APLICAÇÃO DO DANO DIRETO
+    // 3. APLICAÇÃO DO DANO (SINGLE OU ÁREA)
     // ==========================================
-    
-    actorPlayer.energy -= skill.cost; // Gasta a energia do ataque instantaneamente
+    actorPlayer.energy -= skill.cost; 
 
+    // Calcula Base Total
     let totalBase = 0;
     if(skill.mult > 0) {
         totalBase = Math.floor(actorChar.atk * skill.mult);
         totalBase += (actorPlayer.buffs.atk || 0);
         if(actorPlayer.status.weak > 0) totalBase = Math.max(0, totalBase - actorPlayer.status.weak);
-        totalBase = totalBase * skill.hits;
+        totalBase = totalBase * (skill.hits || 1);
     }
 
-    let typeMult = calcTypeMult(actorChar.types, targetChar.types);
-    let totalCritChance = (actorChar.crit + (actorPlayer.buffs.crit || 0) + (skill.critBonus || 0)) * (skill.critMult || 1);
-    let isCrit = (Math.floor(Math.random() * 100) + 1) <= totalCritChance;
+    // Define os alvos
+    let isAoE = !!skill.aoe; // <-- Garante que vai ler como Booleano (Verdadeiro/Falso)
+    let targets = isAoE ? targetPlayer.team.filter(c => c.hp > 0) : [targetChar];
+    
+    // Divide o dano se for em área
+    let baseDmgPerTarget = isAoE ? Math.max(1, Math.floor(totalBase / targets.length)) : totalBase;
 
-    let totalDodgeChance = targetChar.eva + (targetPlayer.buffs.eva || 0);
-    if(targetPlayer.status.stunned) totalDodgeChance = 0;
-    let isDodge = (Math.floor(Math.random() * 100) + 1) <= totalDodgeChance;
+    if (isAoE) log(`🌪️ ${actorChar.name} usou ${skill.name} atacando TODA A EQUIPE!`, 'l-buff');
 
-    // Se o inimigo esquivou
-    if (isDodge) {
-        log(`${targetChar.name} ESQUIVOU do ataque!`, 'l-eva');
-    } else {
-        // 1. Calcula o dano base PRIMEIRO
-        let dmg = Math.floor(totalBase * typeMult);
-        if(targetPlayer.status.vulnerable) dmg = Math.floor(dmg * 1.5);
+    let triggeredCrit = false;
+    let totalRecoilDmg = 0;
+    
+    let targetLivingBefore = targetPlayer.team.map(c => c.hp > 0);
+    let actorLivingBefore = actorPlayer.team.map(c => c.hp > 0);
+
+    // Roda o ataque para cada alvo
+    targets.forEach(enemyChar => {
+        let typeMult = calcTypeMult(actorChar.types, enemyChar.types);
         
-        if(isCrit) {
-            let critDmg = Math.floor(dmg * 1.5);
-            if (critDmg <= dmg) dmg += 1; 
-            else dmg = critDmg;
-            log(`💥 ACERTO CRÍTICO!`, 'l-crit');
-        }
-        
-        if(dmg < 1) dmg = 1;
+        // --- TEXTOS DE EFETIVIDADE ---
+        let effMsg = "";
+        if (typeMult > 1) effMsg = " (Super Efetivo! 🔥)";
+        else if (typeMult < 1) effMsg = " (Pouco Efetivo 🛡️)";
 
-        // 2. CÁLCULO DE ESCUDO (Agora com o dmg garantido!)
-        if (targetPlayer.status.shield) {
-            dmg = 0;
-            targetPlayer.status.shield = false; // Desativa o escudo após 1 hit
-            log(`🛡️ O escudo de ${targetChar.name} absorveu TODO O DANO!`, 'l-heal');
+        let totalCritChance = (actorChar.crit + (actorPlayer.buffs.crit || 0) + (skill.critBonus || 0)) * (skill.critMult || 1);
+        let isCrit = (Math.floor(Math.random() * 100) + 1) <= totalCritChance;
+        if (isCrit) triggeredCrit = true;
+
+        let totalDodgeChance = enemyChar.eva + (targetPlayer.buffs.eva || 0);
+        if(targetPlayer.status.stunned) totalDodgeChance = 0;
+        let isDodge = (Math.floor(Math.random() * 100) + 1) <= totalDodgeChance;
+
+        if (isDodge) {
+            log(`💨 ${enemyChar.name} ESQUIVOU do ataque!`, 'l-eva');
         } else {
-            // Se não tem escudo, toma o dano normalmente
-            targetChar.hp -= dmg;
-            log(`${actorChar.name} usou ${skill.name} e causou ${dmg} de dano!`, 'l-dmg');
-        }
-
-        // 3. Aplica efeitos secundários (Stun, Veneno, Lifesteal, etc)
-        if(skill.effects && skill.effects.length > 0) {
-            skill.effects.forEach(ef => { if(ef.type !== 'lifesteal') applyEffect(ef, pKey, targetKey); });
+            // Multiplica o dano pela efetividade AQUI
+            let dmg = Math.floor(baseDmgPerTarget * typeMult);
+            if(targetPlayer.status.vulnerable) dmg = Math.floor(dmg * 1.5);
             
-            let lsEf = skill.effects.find(ef => ef.type === 'lifesteal');
-            if(lsEf && dmg > 0) { // Só rouba vida se causou dano
-                let heal = Math.floor(dmg * (lsEf.val / 100));
-                actorChar.hp = Math.min(actorChar.maxHp, actorChar.hp + heal);
-                log(`${actorChar.name} roubou ${heal} HP!`, 'l-heal');
+            if(isCrit) {
+                let critDmg = Math.floor(dmg * 1.5);
+                dmg = (critDmg <= dmg) ? dmg + 1 : critDmg;
+                log(`💥 CRÍTICO em ${enemyChar.name}!`, 'l-crit');
+            }
+            if(dmg < 1) dmg = 1;
+
+            if (targetPlayer.status.shield) {
+                dmg = 0;
+                targetPlayer.status.shield = false;
+                log(`🛡️ O escudo protegeu ${enemyChar.name} de TODO O DANO!`, 'l-heal');
+            } else {
+                enemyChar.hp -= dmg;
+                // Adiciona o aviso de efetividade no log de dano
+                let msg = isAoE ? `⚡ ${enemyChar.name} sofreu ${dmg} de dano!${effMsg}` : `${actorChar.name} usou ${skill.name} e causou ${dmg} de dano!${effMsg}`;
+                
+                // Pinta o log de amarelo se for super efetivo, e de normal se não for
+                log(msg, typeMult > 1 ? 'l-buff' : 'l-dmg');
+            }
+
+            if(skill.recoil) totalRecoilDmg += Math.floor(baseDmgPerTarget * typeMult * (skill.recoil / 100));
+
+            if(skill.effects && skill.effects.length > 0) {
+                let lsEf = skill.effects.find(ef => ef.type === 'lifesteal');
+                if(lsEf && dmg > 0) {
+                    let heal = Math.floor(dmg * (lsEf.val / 100));
+                    actorChar.hp = Math.min(actorChar.maxHp, actorChar.hp + heal);
+                    log(`${actorChar.name} roubou ${heal} HP de ${enemyChar.name}!`, 'l-heal');
+                }
             }
         }
+    });
 
-        // 4. SISTEMA DE CAIXA SURPRESA
-        spawnLootBox(pKey, isCrit);
+    if(skill.effects && skill.effects.length > 0) {
+        skill.effects.forEach(ef => { if(ef.type !== 'lifesteal') applyEffect(ef, pKey, targetKey); });
     }
 
-    // --- CHECAGEM DE MORTES, AUTO-SWITCH E VITÓRIA ---
-    const checkDeath = (player, key) => {
-        let c = player.team[player.activeIdx];
-        if(c.hp <= 0) {
-            c.hp = 0;
-            log(`☠️ ${c.name} foi derrotado!`, 'l-dmg');
-            player.buffs = { atk: 0, crit: 0, eva: 0 };
-            player.status = { stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, shield: false, haste: false, buffBlock: false, switchBlock: false };
-            player.consumables = [];
-            
-            // Tenta trocar automaticamente para o próximo vivo
-            let nextIdx = player.team.findIndex(char => char.hp > 0);
-            if(nextIdx !== -1) {
-                player.activeIdx = nextIdx;
-                log(`🔄 ${player.team[nextIdx].name} entrou no lugar do aliado caído!`, 'l-buff');
-            } else {
-                // Todo o time morreu, jogo acaba
-                state.running = false;
-                showGameOver(key === 'p1' ? 'p2' : 'p1'); // Passa o vencedor
+    spawnLootBox(pKey, triggeredCrit);
+
+    const checkDeath = (player, key, livingBeforeArray) => {
+        let someoneDied = false;
+        player.team.forEach((c, i) => {
+            if(livingBeforeArray[i] && c.hp <= 0) {
+                c.hp = 0;
+                log(`☠️ ${c.name} foi derrotado!`, 'l-dmg');
+                someoneDied = true;
+            }
+        });
+
+        if (someoneDied) {
+            let activeC = player.team[player.activeIdx];
+            if(activeC.hp <= 0) {
+                player.buffs = { atk: 0, crit: 0, eva: 0 };
+                player.status = { stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, shield: false, haste: false, buffBlock: false, switchBlock: false };
+                player.consumables = [];
+                
+                let nextIdx = player.team.findIndex(char => char.hp > 0);
+                if(nextIdx !== -1) {
+                    player.activeIdx = nextIdx;
+                    log(`🔄 ${player.team[nextIdx].name} entrou no lugar do aliado caído!`, 'l-buff');
+                } else {
+                    state.running = false; 
+                    showGameOver(key === 'p1' ? 'p2' : 'p1');
+                }
             }
         }
     };
 
-    checkDeath(targetPlayer, targetKey);
+    checkDeath(targetPlayer, targetKey, targetLivingBefore);
     
-    // Calcula dano de recuo (recoil)
-    if(skill.recoil && !isDodge) {
-        let recoilDmg = Math.floor(totalBase * typeMult * (skill.recoil / 100));
-        actorChar.hp -= recoilDmg;
-        log(`${actorChar.name} sofreu ${recoilDmg} de dano de recuo!`, 'l-dmg');
-        checkDeath(actorPlayer, pKey);
+    if(totalRecoilDmg > 0) {
+        actorChar.hp -= totalRecoilDmg;
+        log(`${actorChar.name} sofreu ${totalRecoilDmg} de dano de recuo!`, 'l-dmg');
+        checkDeath(actorPlayer, pKey, actorLivingBefore);
     }
 
-    // --- LIMPEZA DE BUFFS DO "PRÓXIMO ATAQUE/ESQUIVA" ---
     const cleanBuffs = (player, statsToRemove) => {
         if(!player.consumables) return;
         let remaining = [];
@@ -558,8 +586,8 @@ function clickBox(boxId) {
         player.consumables = remaining;
     };
 
-    cleanBuffs(actorPlayer, ['atk', 'crit']); // Atacante perde buff temporário
-    cleanBuffs(targetPlayer, ['eva']); // Defensor perde buff de esquiva extra
+    cleanBuffs(actorPlayer, ['atk', 'crit']);
+    cleanBuffs(targetPlayer, ['eva']);
 
     sendSync(); 
     render();
@@ -687,10 +715,9 @@ function startLoop() {
 
     // --- 6. RENDERIZAÇÃO ---
     function log(msg, cls) {
-        let c = cls === 'l-dmg' ? '#ff7675' : cls === 'l-heal' ? '#55efc4' : cls === 'l-buff' ? '#f6b93b' : '#aaa';
-        state.logs.unshift({t: new Date().toLocaleTimeString().slice(0,5), m: msg, c: c});
-        if(state.logs.length > 20) state.logs.pop();
-        document.getElementById('log-area').innerHTML = state.logs.map(l => `<div style="border-bottom:1px solid #222; padding:2px 0; color:${l.c}">[${l.t}] ${l.m}</div>`).join('');
+       let c = cls === 'l-dmg' ? '#ff7675' : cls === 'l-heal' ? '#55efc4' : cls === 'l-buff' ? '#f6b93b' : '#aaa';
+    state.logs.unshift({t: new Date().toLocaleTimeString().slice(0,5), m: msg, c: c});
+    if(state.logs.length > 20) state.logs.pop();
     }
    function renderBoxes() {
     let arena = document.getElementById('screen-arena');
@@ -762,6 +789,7 @@ function startLoop() {
         renderCard('card-p1', 'p1', state.p1);
         renderCard('card-p2', 'p2', state.p2);
         renderBoxes()
+        document.getElementById('log-area').innerHTML = state.logs.map(l => `<div style="border-bottom:1px solid #222; padding:2px 0; color:${l.c}">[${l.t}] ${l.m}</div>`).join('');
     }
 
     function renderCard(elId, key, playerState) {

@@ -83,8 +83,8 @@
         "type": "dmg",
         "mult": 0.2,
         "hits": 1,
-        "critBonus": 0,
-        "critMult": 2,
+        "critBonus": 5,
+        "critMult": 1,
         "effects": [
           {
             "type": "crit_double",
@@ -111,11 +111,13 @@
         ]
       },
       {
+  
         "name": "Vórtice Mercúrio",
         "cost": 80,
         "type": "dmg",
-        "mult": 0.4,
+        "mult": 0.6,
         "hits": 2,
+        "aoe": true, 
         "critBonus": 0,
         "critMult": 1,
         "effects": []
@@ -169,7 +171,7 @@
         "type": "dmg",
         "mult": 0.3,
         "hits": 2,
-        "critBonus": 5,
+        "critBonus": 10,
         "critMult": 1,
         "effects": []
       }
@@ -294,12 +296,12 @@
             "type": "atk_reduction",
             "value": 5,
             "target": "enemy",
-            "duration": 2
+            "duration": 3
           },
           {
             "type": "stun",
             "target": "enemy",
-            "duration": 1
+            "duration": 2
           }
         ]
       }
