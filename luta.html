@@ -38,36 +38,6 @@
         </div>
         
         <div id="log-area" style="height:110px; background:rgba(5,5,5,0.9); border-top:1px solid #333; overflow-y:scroll; padding:5px; font-family:monospace; font-size:0.75rem;"></div>
-        
-        <div id="calc-modal" style="display:none; position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:100; align-items:center; justify-content:center;">
-            <div style="background:#222; padding:20px; border-radius:10px; width:90%; max-width:320px; border:1px solid #444;">
-                <div id="modal-title" style="color:white; font-weight:bold; margin-bottom:15px; text-align:center; font-size:1.1rem;">Cálculo</div>
-                <div style="display:flex; justify-content:space-between; margin-bottom:8px; color:#ccc; border-bottom:1px solid #333;">
-                    <span>Base (<span id="calc-hits">1</span>x hits):</span> <span id="calc-base">0</span>
-                </div>
-                <div style="display:flex; justify-content:space-between; margin-bottom:8px; color:#ccc; border-bottom:1px solid #333;">
-                    <span>Vantagem Tipo:</span> <span id="calc-type">--</span>
-                </div>
-                <div style="display:flex; justify-content:space-between; margin-bottom:8px; color:#ccc; border-bottom:1px solid #333;">
-                    <span>Modificadores:</span> <span id="calc-mod">--</span>
-                </div>
-                <div style="display:flex; justify-content:space-between; margin-bottom:8px; color:#ccc; border-bottom:1px solid #333;">
-                    <span>Crítico (<span id="calc-crit-rate">0</span>%):</span> <span id="calc-crit">--</span>
-                </div>
-                <div style="display:flex; justify-content:space-between; margin-bottom:8px; color:#ccc; border-bottom:1px solid #333;">
-                    <span>Esquiva Inimiga:</span> <span id="calc-dodge">--</span>
-                </div>
-                <div style="font-size:1.4rem; font-weight:bold; color:#e55039; text-align:right; margin-top:10px;">
-                    TOTAL: <span id="calc-total">0</span>
-                </div>
-                <div style="display:flex; gap:10px; margin-top:20px;">
-                    <button onclick="closeModal()" style="flex:1; padding:10px; background:#444; color:white; border:none; border-radius:4px; cursor:pointer;">Cancelar</button>
-                    <button onclick="confirmAction()" style="flex:1; padding:10px; background:#00d2d3; color:black; border:none; border-radius:4px; cursor:pointer; font-weight:bold;">APLICAR</button>
-                </div>
-            </div>
-        </div>
-    </div>
-
 <script>
     // --- 1. CARREGAMENTO DA EQUIPE LOCAL ---
     let myLocalTeam = [];
@@ -97,9 +67,11 @@
 
     // Nova estrutura com suporte a Tag Team
  let state = { 
-    running: false, logs: [],
-    p1: { ready: false, team: [], activeIdx: 0, energy: 0, switchCooldown: 0, buffs: { atk: 0, crit: 0, eva: 0 }, status: { stunned: false, cursed: false, vulnerable: false, weak: 0 }, consumables: [] },
-    p2: { ready: false, team: [], activeIdx: 0, energy: 0, switchCooldown: 0, buffs: { atk: 0, crit: 0, eva: 0 }, status: { stunned: false, cursed: false, vulnerable: false, weak: 0 }, consumables: [] }
+    running: false, logs: [],boxes: [],
+   p1: { ready: false, team: [], activeIdx: 0, energy: 0, switchCooldown: 0, buffs: { atk: 0, crit: 0, eva: 0 }, 
+          status: { stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, shield: false, haste: false, buffBlock: false, switchBlock: false }, consumables: [] },
+    p2: { ready: false, team: [], activeIdx: 0, energy: 0, switchCooldown: 0, buffs: { atk: 0, crit: 0, eva: 0 }, 
+          status: { stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, shield: false, haste: false, buffBlock: false, switchBlock: false }, consumables: [] }
 };
 
     let tempAction = null;
@@ -263,58 +235,76 @@
 
     // Efeitos agora se aplicam no JOGADOR (State), afetando quem estiver na arena
     function applyEffect(ef, actorKey, targetKey) {
-        // Compatibilidade com efeitos antigos do JSON (stun/curse/atk_boost/eva_boost/crit_boost/heal)
-        if(ef.type === 'stun') ef = { type: 'status_set', status: 'stunned', val: true, duration: (ef.duration || 1) * 1000, target: ef.target || 'enemy' };
-        if(ef.type === 'curse') ef = { type: 'status_set', status: 'cursed', val: true, duration: (ef.duration || 1) * 5000, target: ef.target || 'enemy' };
-        if(ef.type === 'atk_boost') ef = { type: 'stat_mod', stat: 'atk', val: Number(ef.value ?? ef.val ?? 0), duration: (ef.duration || 1) * 5000, target: ef.target || 'self' };
-        if(ef.type === 'eva_boost') ef = { type: 'stat_mod', stat: 'eva', val: Number(ef.value ?? ef.val ?? 0), duration: (ef.duration || 1) * 5000, target: ef.target || 'self' };
-        if(ef.type === 'crit_boost') ef = { type: 'stat_mod', stat: 'crit', val: Number(ef.value ?? ef.val ?? 0), duration: (ef.duration || 1) * 5000, target: ef.target || 'self' };
+    if(ef.type === 'stun') ef = { type: 'status_set', status: 'stunned', val: true, duration: (ef.duration || 1) * 1000, target: ef.target || 'enemy' };
+    if(ef.type === 'curse') ef = { type: 'status_set', status: 'cursed', val: true, duration: (ef.duration || 1) * 5000, target: ef.target || 'enemy' };
+    if(ef.type === 'atk_boost') ef = { type: 'stat_mod', stat: 'atk', val: Number(ef.value ?? ef.val ?? 0), duration: (ef.duration || 1) * 5000, target: ef.target || 'self' };
+    if(ef.type === 'eva_boost') ef = { type: 'stat_mod', stat: 'eva', val: Number(ef.value ?? ef.val ?? 0), duration: (ef.duration || 1) * 5000, target: ef.target || 'self' };
+    if(ef.type === 'crit_boost') ef = { type: 'stat_mod', stat: 'crit', val: Number(ef.value ?? ef.val ?? 0), duration: (ef.duration || 1) * 5000, target: ef.target || 'self' };
 
-        let affKey = ef.target === 'self' ? actorKey : targetKey;
-        let player = state[affKey];
-        let activeChar = player.team[player.activeIdx]; // Apenas para pegar o nome
+    let affKey = ef.target === 'self' ? actorKey : targetKey;
+    let player = state[affKey];
+    let activeChar = player.team[player.activeIdx];
 
-        if(ef.type === 'heal') {
-            let healVal = Number(ef.value ?? ef.val ?? 0);
-            activeChar.hp = Math.min(activeChar.maxHp, activeChar.hp + healVal);
-            log(`${activeChar.name} recuperou ${healVal} HP!`, 'l-heal');
+    // --- EFEITOS INSTANTÂNEOS ---
+    if(ef.type === 'heal') {
+        let healVal = Number(ef.value ?? ef.val ?? 0);
+        activeChar.hp = Math.min(activeChar.maxHp, activeChar.hp + healVal);
+        log(`${activeChar.name} recuperou ${healVal} HP!`, 'l-heal');
+    }
+    else if(ef.type === 'freeze_half') {
+        player.energy = Math.max(0, player.energy / 2);
+        log(`❄️ Congelamento! Energia de ${activeChar.name} caiu pela metade!`, 'l-dmg');
+    }
+    else if(ef.type === 'freeze_total') {
+        player.energy = 0;
+        log(`❄️ Congelamento Total! Energia de ${activeChar.name} foi a zero!`, 'l-dmg');
+    }
+    // --- BUFFS E DEBUFFS DE ATRIBUTOS ---
+    else if(ef.type === 'stat_mod') {
+        // Se for um buff positivo e o alvo estiver com Limitação, ignora.
+        if(ef.val > 0 && player.status.buffBlock) {
+            log(`🚫 ${activeChar.name} não pode receber buffs (Limitação)!`, 'text-dim');
+            return;
         }
-        else if(ef.type === 'stat_mod') {
-            player.buffs[ef.stat] += ef.val;
-            let verb = ef.val > 0 ? "Aumentou" : "Reduziu";
-            let color = ef.val > 0 ? "l-buff" : "l-dmg";
-            log(`${verb} ${ef.stat.toUpperCase()} da equipe de ${activeChar.name}!`, color);
-            
-            if(ef.duration > 0) {
-                setTimeout(() => {
-                    if(state.running) {
-                        state[affKey].buffs[ef.stat] -= ef.val;
-                        log(`Buff/Debuff da equipe de ${activeChar.name} expirou.`, 'text-dim');
-                        sendSync(); render();
-                    }
-                }, ef.duration);
-            } else {
-                if(!player.consumables) player.consumables = [];
-                player.consumables.push({ stat: ef.stat, val: ef.val });
-            }
-        }
-        else if(ef.type === 'status_set') {
-            player.status[ef.status] = ef.val; 
-            let msgMap = {
-                'stunned': 'está ATORDOADA ⛔!', 'cursed': 'foi AMALDIÇOADA ☠️!',
-                'vulnerable': 'está VULNERÁVEL 💔!', 'weak': `está com FRAQUEZA 📉!`
-            };
-            log(`A equipe de ${activeChar.name} ${msgMap[ef.status]}`, 'l-dmg');
-            
+
+        player.buffs[ef.stat] += ef.val;
+        let verb = ef.val > 0 ? "Aumentou" : "Reduziu";
+        let color = ef.val > 0 ? "l-buff" : "l-dmg";
+        log(`${verb} ${ef.stat.toUpperCase()} da equipe de ${activeChar.name}!`, color);
+        
+        if(ef.duration > 0) {
             setTimeout(() => {
                 if(state.running) {
-                    state[affKey].status[ef.status] = (typeof ef.val === 'number') ? 0 : false;
-                    log(`Status ${ef.status} em ${activeChar.name} acabou.`, 'text-heal');
+                    state[affKey].buffs[ef.stat] -= ef.val;
+                    log(`Buff/Debuff de ${ef.stat} expirou em ${activeChar.name}.`, 'text-dim');
                     sendSync(); render();
                 }
             }, ef.duration);
+        } else {
+            if(!player.consumables) player.consumables = [];
+            player.consumables.push({ stat: ef.stat, val: ef.val });
         }
     }
+    // --- STATUS ESPECIAIS (Stun, Escudo, Pressa, etc) ---
+    else if(ef.type === 'status_set') {
+        player.status[ef.status] = ef.val; 
+        let msgMap = {
+            'stunned': 'está ATORDOADA ⛔!', 'cursed': 'foi AMALDIÇOADA ☠️!',
+            'vulnerable': 'está VULNERÁVEL 💔!', 'weak': `está com FRAQUEZA 📉!`,
+            'shield': 'ativou um ESCUDO 🛡️!', 'haste': 'está com PRESSA ⚡!',
+            'buffBlock': 'sofreu LIMITAÇÃO (Sem Buffs) 🚫!', 'switchBlock': 'sofreu RESTRIÇÃO (Sem Trocas) ⛓️!'
+        };
+        log(`A equipe de ${activeChar.name} ${msgMap[ef.status]}`, ef.status === 'shield' || ef.status === 'haste' ? 'l-buff' : 'l-dmg');
+        
+        setTimeout(() => {
+            if(state.running) {
+                state[affKey].status[ef.status] = (typeof ef.val === 'number') ? 0 : false;
+                log(`Status ${ef.status} em ${activeChar.name} acabou.`, 'text-dim');
+                sendSync(); render();
+            }
+        }, ef.duration);
+    }
+}
 
     // --- 4. AÇÕES DOS JOGADORES ---
     
@@ -328,6 +318,10 @@
     // --- NOVO: Checagem do Delay de Troca ---
     if(player.switchCooldown > 0) {
         log(`Aguarde o tempo de recarga para trocar!`, 'text-dim');
+        return;
+    }
+    if(player.status.switchBlock) {
+        log(`⛓️ Troca bloqueada! Você está sob Restrição!`, 'text-dim');
         return;
     }
 
@@ -349,7 +343,65 @@
     log(`${targetChar.name} assumiu a linha de frente!`, 'l-buff');
     sendSync(); render();
 }
+function spawnLootBox(pKey, isCrit) {
+    let chance = isCrit ? 30 : 15; // 30% no crítico, 15% normal
+    
+    if (Math.floor(Math.random() * 100) + 1 <= chance) {
+        if (!state.boxes) state.boxes = [];
+        
+        let box = {
+            id: Date.now() + Math.random(),
+            owner: pKey,
+            timer: 4000, // 4 segundos na tela
+            x: Math.floor(Math.random() * 80) + 10, 
+            y: Math.floor(Math.random() * 60) + 20  
+        };
+        
+        state.boxes.push(box);
+        let teamName = pKey === 'p1' ? 'AZUL' : 'VERMELHA';
+        log(`🎁 Uma Caixa Surpresa apareceu para a equipe ${teamName}!`, 'l-buff');
+    }
+}
 
+function clickBox(boxId) {
+    if (!state.running) return;
+    
+    let boxIdx = state.boxes.findIndex(b => b.id === boxId);
+    if (boxIdx === -1) return;
+    
+    let box = state.boxes[boxIdx];
+    let myKey = myRole === 'host' ? 'p1' : 'p2';
+    
+    if (box.owner !== myKey) return; // Só o dono abre
+
+    state.boxes.splice(boxIdx, 1); // Remove a caixa
+    
+    let targetKey = myKey === 'p1' ? 'p2' : 'p1';
+    let isBuff = Math.random() > 0.5; // 50% de chance buff/debuff
+    
+    if (isBuff) {
+        let buffs = [
+            { type: 'stat_mod', stat: 'atk', val: 10, duration: 5000, target: 'self' },
+            { type: 'stat_mod', stat: 'crit', val: 30, duration: 5000, target: 'self' },
+            { type: 'heal', val: 40, target: 'self' },
+            { type: 'energy_gain', val: 30, target: 'self' }
+        ];
+        let ef = buffs[Math.floor(Math.random() * buffs.length)];
+        applyEffect(ef, myKey, targetKey);
+        log(`🎁 A caixa concedeu um BUFF!`, 'l-buff');
+    } else {
+        let debuffs = [
+            { type: 'status_set', status: 'stunned', val: true, duration: 3000, target: 'enemy' },
+            { type: 'status_set', status: 'vulnerable', val: true, duration: 5000, target: 'enemy' }
+        ];
+        let ef = debuffs[Math.floor(Math.random() * debuffs.length)];
+        applyEffect(ef, myKey, targetKey);
+        log(`🎁 A caixa amaldiçoou o inimigo!`, 'l-dmg');
+    }
+    
+    sendSync();
+    render();
+}
    function clickSkill(pKey, skillIdx) {
     if (pKey !== (myRole === 'host' ? 'p1' : 'p2')) return;
 
@@ -367,14 +419,11 @@
 
     if(actorChar.hp <= 0 || actorPlayer.energy < skill.cost) return;
 
-    // --- ENERGIA SÓ É GASTA AQUI SE A HABILIDADE PULAR O MODAL ---
-
     // 1. Cura (habilidades de suporte/heal)
     if(skill.type === 'heal') {
-        actorPlayer.energy -= skill.cost; // <--- Gasta energia aqui!
+        actorPlayer.energy -= skill.cost; // Gasta energia
         let healVal = 0;
         
-        // Mantemos o seu cálculo de cura intacto
         if(skill.mult > 0) healVal += Math.floor(actorChar.atk * skill.mult) * (skill.hits || 1);
 
         if(skill.effects && skill.effects.length > 0) {
@@ -387,127 +436,118 @@
         actorChar.hp = Math.min(actorChar.maxHp, actorChar.hp + healVal);
         log(`${actorChar.name} recuperou ${healVal} HP!`, 'l-heal');
         sendSync(); render();
-        return;
+        return; // Sai da função, já que era só cura
     }
 
     // 2. Efeitos Imediatos (Habilidades de suporte sem dano)
     if(skill.mult === 0) {
-        actorPlayer.energy -= skill.cost; // <--- Gasta energia aqui!
+        actorPlayer.energy -= skill.cost; // Gasta energia
         if(skill.effects && skill.effects.length > 0) {
             skill.effects.forEach(ef => applyEffect(ef, pKey, targetKey));
         }
-        sendSync(); render(); return;
+        sendSync(); render(); return; // Sai da função
     }
 
-    // 3. Prepara Dano (Vai para o Modal)
-    let totalBase = 0;
+    // ==========================================
+    // 3. APLICAÇÃO DO DANO DIRETO
+    // ==========================================
     
-    if(skill.mult > 0) {
-        // A) Aplica o multiplicador APENAS no ataque base
-        totalBase = Math.floor(actorChar.atk * skill.mult);
-        
-        // B) Soma o Buff como "Dano Extra" fixo!
-        totalBase += (actorPlayer.buffs.atk || 0);
+    actorPlayer.energy -= skill.cost; // Gasta a energia do ataque instantaneamente
 
-        // C) Aplica as fraquezas e hits
+    let totalBase = 0;
+    if(skill.mult > 0) {
+        totalBase = Math.floor(actorChar.atk * skill.mult);
+        totalBase += (actorPlayer.buffs.atk || 0);
         if(actorPlayer.status.weak > 0) totalBase = Math.max(0, totalBase - actorPlayer.status.weak);
         totalBase = totalBase * skill.hits;
     }
 
     let typeMult = calcTypeMult(actorChar.types, targetChar.types);
-    
-    let totalCritChance = (actorChar.crit + (actorPlayer.buffs.crit || 0) + skill.critBonus) * skill.critMult;
+    let totalCritChance = (actorChar.crit + (actorPlayer.buffs.crit || 0) + (skill.critBonus || 0)) * (skill.critMult || 1);
     let isCrit = (Math.floor(Math.random() * 100) + 1) <= totalCritChance;
 
     let totalDodgeChance = targetChar.eva + (targetPlayer.buffs.eva || 0);
     if(targetPlayer.status.stunned) totalDodgeChance = 0;
     let isDodge = (Math.floor(Math.random() * 100) + 1) <= totalDodgeChance;
 
-    tempAction = {
-        actor: pKey, target: targetKey,
-        skillName: skill.name, skillType: skill.type,
-        cost: skill.cost, // <--- SALVAMOS O CUSTO AQUI PARA USAR NO CONFIRM
-        totalBase: totalBase, hits: skill.hits, typeMult: typeMult,
-        isCrit: isCrit, critChance: totalCritChance,
-        isDodge: isDodge, dodgeChance: totalDodgeChance,
-        effects: skill.effects 
-    };
-
-    openModal();
-}
-    function openModal() {
-        let d = tempAction;
-        let actor = state[d.actor];
-        let target = state[d.target];
-
-        document.getElementById('calc-modal').style.display = 'flex';
-        document.getElementById('modal-title').innerText = d.skillName;
-        document.getElementById('calc-base').innerText = d.totalBase;
-        document.getElementById('calc-hits').innerText = d.hits;
-        
-        let mods = "";
-        if(actor.status.weak > 0) mods += `Fraco(-${actor.status.weak}) `;
-        if(target.status.vulnerable) mods += `Vuln(x1.5) `;
-        document.getElementById('calc-mod').innerText = mods || "--";
-        
-        document.getElementById('calc-type').innerText = `x${d.typeMult.toFixed(2)}`;
-        
-        let total = Math.floor(d.totalBase * d.typeMult);
-        if(target.status.vulnerable) total = Math.floor(total * 1.5);
-        if(d.isCrit) total = Math.floor(total * 1.5);
-        if(d.isDodge && d.skillType === 'dmg') total = 0;
-
-        document.getElementById('calc-total').innerText = d.isDodge ? "MISS" : total;
-    }
-
-    function closeModal() { document.getElementById('calc-modal').style.display = 'none'; tempAction = null; }
-
-    function confirmAction() {
-    if(!tempAction) return;
-    let val = parseInt(document.getElementById('calc-total').innerText) || 0;
-    let isMiss = document.getElementById('calc-total').innerText === "MISS";
-    
-    let actorPlayer = state[tempAction.actor];
-    let targetPlayer = state[tempAction.target];
-    let actorChar = actorPlayer.team[actorPlayer.activeIdx];
-    let targetChar = targetPlayer.team[targetPlayer.activeIdx];
-
-    // --- AGORA SIM A ENERGIA É GASTA, POIS O ATAQUE FOI CONFIRMADO ---
-    actorPlayer.energy -= tempAction.cost;
-
-    if(tempAction.skillType === 'dmg' && !isMiss && val < 1) val = 1;
-
-    if(tempAction.skillType === 'heal') {
-        actorChar.hp = Math.min(actorChar.maxHp, actorChar.hp + val);
-        log(`${actorChar.name} recuperou ${val} HP!`, 'l-heal');
+    // Se o inimigo esquivou
+    if (isDodge) {
+        log(`${targetChar.name} ESQUIVOU do ataque!`, 'l-eva');
     } else {
-        if(isMiss) log(`${actorChar.name} errou o ataque!`, 'text-dim');
-        else {
-            targetChar.hp = Math.max(0, targetChar.hp - val);
-            let extra = tempAction.isCrit ? " (CRIT)" : "";
-            if(tempAction.typeMult > 1) extra += " (Efetivo)";
-            log(`${actorChar.name} causou ${val}${extra} em ${targetChar.name}!`, 'l-dmg');
-            
-            if(tempAction.effects && tempAction.effects.length > 0) {
-                tempAction.effects.forEach(ef => applyEffect(ef, tempAction.actor, tempAction.target));
-            }
+        // 1. Calcula o dano base PRIMEIRO
+        let dmg = Math.floor(totalBase * typeMult);
+        if(targetPlayer.status.vulnerable) dmg = Math.floor(dmg * 1.5);
+        
+        if(isCrit) {
+            let critDmg = Math.floor(dmg * 1.5);
+            if (critDmg <= dmg) dmg += 1; 
+            else dmg = critDmg;
+            log(`💥 ACERTO CRÍTICO!`, 'l-crit');
+        }
+        
+        if(dmg < 1) dmg = 1;
 
-            // Checa Desmaio / Troca Automática
-            if(targetChar.hp <= 0) {
-                log(`💀 ${targetChar.name} foi nocauteado!`, 'l-dmg');
-                let nextIdx = targetPlayer.team.findIndex(c => c.hp > 0);
-                if(nextIdx !== -1) {
-                    targetPlayer.activeIdx = nextIdx;
-                    log(`${targetPlayer.team[nextIdx].name} entrou no lugar!`, 'l-buff');
-                } else {
-                    log(`🏆 A equipe de ${tempAction.target === 'p1' ? 'AZUL' : 'VERMELHA'} FOI DESTRUÍDA!`, 'l-buff');
-                    state.running = false; // Fim de Jogo
-                }
+        // 2. CÁLCULO DE ESCUDO (Agora com o dmg garantido!)
+        if (targetPlayer.status.shield) {
+            dmg = 0;
+            targetPlayer.status.shield = false; // Desativa o escudo após 1 hit
+            log(`🛡️ O escudo de ${targetChar.name} absorveu TODO O DANO!`, 'l-heal');
+        } else {
+            // Se não tem escudo, toma o dano normalmente
+            targetChar.hp -= dmg;
+            log(`${actorChar.name} usou ${skill.name} e causou ${dmg} de dano!`, 'l-dmg');
+        }
+
+        // 3. Aplica efeitos secundários (Stun, Veneno, Lifesteal, etc)
+        if(skill.effects && skill.effects.length > 0) {
+            skill.effects.forEach(ef => { if(ef.type !== 'lifesteal') applyEffect(ef, pKey, targetKey); });
+            
+            let lsEf = skill.effects.find(ef => ef.type === 'lifesteal');
+            if(lsEf && dmg > 0) { // Só rouba vida se causou dano
+                let heal = Math.floor(dmg * (lsEf.val / 100));
+                actorChar.hp = Math.min(actorChar.maxHp, actorChar.hp + heal);
+                log(`${actorChar.name} roubou ${heal} HP!`, 'l-heal');
             }
         }
+
+        // 4. SISTEMA DE CAIXA SURPRESA
+        spawnLootBox(pKey, isCrit);
     }
 
-    // --- LIMPEZA DE BUFFS DO "PRÓXIMO ATAQUE" ---
+    // --- CHECAGEM DE MORTES, AUTO-SWITCH E VITÓRIA ---
+    const checkDeath = (player, key) => {
+        let c = player.team[player.activeIdx];
+        if(c.hp <= 0) {
+            c.hp = 0;
+            log(`☠️ ${c.name} foi derrotado!`, 'l-dmg');
+            player.buffs = { atk: 0, crit: 0, eva: 0 };
+            player.status = { stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, shield: false, haste: false, buffBlock: false, switchBlock: false };
+            player.consumables = [];
+            
+            // Tenta trocar automaticamente para o próximo vivo
+            let nextIdx = player.team.findIndex(char => char.hp > 0);
+            if(nextIdx !== -1) {
+                player.activeIdx = nextIdx;
+                log(`🔄 ${player.team[nextIdx].name} entrou no lugar do aliado caído!`, 'l-buff');
+            } else {
+                // Todo o time morreu, jogo acaba
+                state.running = false;
+                showGameOver(key === 'p1' ? 'p2' : 'p1'); // Passa o vencedor
+            }
+        }
+    };
+
+    checkDeath(targetPlayer, targetKey);
+    
+    // Calcula dano de recuo (recoil)
+    if(skill.recoil && !isDodge) {
+        let recoilDmg = Math.floor(totalBase * typeMult * (skill.recoil / 100));
+        actorChar.hp -= recoilDmg;
+        log(`${actorChar.name} sofreu ${recoilDmg} de dano de recuo!`, 'l-dmg');
+        checkDeath(actorPlayer, pKey);
+    }
+
+    // --- LIMPEZA DE BUFFS DO "PRÓXIMO ATAQUE/ESQUIVA" ---
     const cleanBuffs = (player, statsToRemove) => {
         if(!player.consumables) return;
         let remaining = [];
@@ -518,12 +558,34 @@
         player.consumables = remaining;
     };
 
-    cleanBuffs(actorPlayer, ['atk', 'crit']); // O atacante perde buff de ataque/crítico extra
-    cleanBuffs(targetPlayer, ['eva']); // O defensor perde buff de esquiva extra
+    cleanBuffs(actorPlayer, ['atk', 'crit']); // Atacante perde buff temporário
+    cleanBuffs(targetPlayer, ['eva']); // Defensor perde buff de esquiva extra
 
-    sendSync(); render(); closeModal();
+    sendSync(); 
+    render();
 }
-
+function showGameOver(winnerKey) {
+    let myKey = myRole === 'host' ? 'p1' : 'p2';
+    let isWinner = myKey === winnerKey;
+    
+    let overlay = document.createElement('div');
+    overlay.style.cssText = `
+        position: absolute; top:0; left:0; width:100%; height:100%;
+        background: rgba(0,0,0,0.85); z-index: 10000; display:flex; 
+        flex-direction:column; justify-content:center; align-items:center; text-align:center;
+    `;
+    
+    let title = isWinner ? '🏆 VOCÊ VENCEU!' : '💀 VOCÊ PERDEU!';
+    let color = isWinner ? '#f1c40f' : '#e74c3c';
+    
+    overlay.innerHTML = `
+        <h1 style="color: ${color}; font-size: 3rem; margin-bottom: 20px; text-shadow: 2px 2px 10px black;">${title}</h1>
+        <button onclick="location.reload()" style="padding: 15px 30px; font-size: 1.2rem; background: #333; color: white; border: 2px solid ${color}; border-radius: 10px; cursor: pointer;">Voltar ao Menu</button>
+    `;
+    
+    document.getElementById('screen-arena').appendChild(overlay);
+}
+    
     // --- 5. REDE E LOOP (PeerJS) ---
     function initNet(role) {
         let room = document.getElementById('room-id').value;
@@ -580,17 +642,20 @@
 
     function sendSync() { if(conn && conn.open) conn.send({ type: 'SYNC', state: state }); }
 
-    function startLoop() {
+function startLoop() {
         if(loop) clearInterval(loop);
         loop = setInterval(() => {
             if(!state.running) return;
             let energyChanged = false;
             
             const regenEnergy = (player) => {
-                if(player.team.every(c => c.hp <= 0)) return false; // Perdeu
+                if(player.team.every(c => c.hp <= 0)) return false; 
                 if(player.energy >= 100 || player.status.stunned) return false;
 
-                let amount = player.status.cursed ? 0.1 : 0.2; // Maldição = 50%
+                let amount = 0.2; // Base
+                if (player.status.cursed) amount /= 2; // Metade na maldição
+                if (player.status.haste) amount *= 2; // Dobro na pressa
+
                 player.energy = Math.min(100, player.energy + amount);
                 return true;
             };
@@ -604,6 +669,19 @@
                 tickCount++;
                 if(energyChanged || tickCount % 3 === 0) sendSync();
             }
+            
+            // --- CONTROLE DE TEMPO DAS CAIXAS ---
+            if (state.boxes && state.boxes.length > 0) {
+                let changed = false;
+                for (let i = state.boxes.length - 1; i >= 0; i--) {
+                    state.boxes[i].timer -= 33; // <-- CORRIGIDO AQUI: agora tira apenas 33 ms por ciclo!
+                    if (state.boxes[i].timer <= 0) {
+                        state.boxes.splice(i, 1); // Remove a caixa se o tempo zerar
+                        changed = true;
+                    }
+                }
+                if (changed) { render(); sendSync(); }
+            }
         }, 33);
     }
 
@@ -614,11 +692,76 @@
         if(state.logs.length > 20) state.logs.pop();
         document.getElementById('log-area').innerHTML = state.logs.map(l => `<div style="border-bottom:1px solid #222; padding:2px 0; color:${l.c}">[${l.t}] ${l.m}</div>`).join('');
     }
+   function renderBoxes() {
+    let arena = document.getElementById('screen-arena');
+    let container = document.getElementById('box-container');
+    
+    // Cria a regra de animação do movimento se ainda não existir na página
+    if (!document.getElementById('box-animation-style')) {
+        let style = document.createElement('style');
+        style.id = 'box-animation-style';
+        style.innerHTML = `
+            @keyframes boxMove {
+                0% { transform: translate(-50%, -50%) translate(0px, 0px) rotate(0deg); }
+                25% { transform: translate(-50%, -50%) translate(20px, -30px) rotate(-10deg); }
+                50% { transform: translate(-50%, -50%) translate(-25px, 15px) rotate(10deg); }
+                75% { transform: translate(-50%, -50%) translate(15px, 20px) rotate(-5deg); }
+                100% { transform: translate(-50%, -50%) translate(0px, 0px) rotate(0deg); }
+            }
+        `;
+        document.head.appendChild(style);
+    }
+    
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'box-container';
+        // Z-index altíssimo para ficar acima de botões e personagens
+        container.style.cssText = 'position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index: 9999; overflow:hidden;';
+        arena.appendChild(container);
+    }
+    
+    container.innerHTML = ''; 
+    let myKey = myRole === 'host' ? 'p1' : 'p2';
+    
+    if (state.boxes && state.boxes.length > 0) {
+        state.boxes.forEach(box => {
+            let boxEl = document.createElement('div');
+            let isMine = box.owner === myKey;
+            
+            boxEl.innerHTML = '🎁';
+            boxEl.style.cssText = `
+                position: absolute;
+                left: ${box.x}%;
+                top: ${box.y}%;
+                font-size: 3.5rem; /* Aumentei o tamanho pra facilitar o clique */
+                cursor: ${isMine ? 'pointer' : 'default'};
+                pointer-events: ${isMine ? 'auto' : 'none'};
+                opacity: ${isMine ? '1' : '0.2'}; 
+                transition: opacity 0.3s;
+                user-select: none;
+                /* Adiciona a animação flutuante de 2 segundos num loop infinito */
+                animation: boxMove 2s infinite ease-in-out; 
+                filter: drop-shadow(0px 0px 10px ${isMine ? 'gold' : 'transparent'});
+            `;
+            
+            if (isMine) {
+                // onpointerdown reconhece clique de mouse e toque na tela perfeitamente
+                boxEl.onpointerdown = (e) => {
+                    e.preventDefault(); // Evita comportamentos estranhos na tela
+                    clickBox(box.id);
+                };
+            }
+            
+            container.appendChild(boxEl);
+        });
+    }
+}
 
     function render() {
         if(!state.running) return;
         renderCard('card-p1', 'p1', state.p1);
         renderCard('card-p2', 'p2', state.p2);
+        renderBoxes()
     }
 
     function renderCard(elId, key, playerState) {
