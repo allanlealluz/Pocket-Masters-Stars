@@ -59,7 +59,6 @@
         
         input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); }
 
-        /* Status Box */
         .stat-box {
             background: #333;
             padding: 15px;
@@ -107,8 +106,6 @@
             border: 1px solid #555;
             display: none;
         }
-        
-        .hidden { display: none; }
     </style>
 </head>
 <body>
@@ -155,8 +152,10 @@
                 <option value="Dupla">Dupla Função</option>
             </select>
         </div>
-        <div class="col">
-            <label id="lblEspec">Elemento</label>
+
+        <!-- Coluna do Elemento (visível por padrão) -->
+        <div class="col" id="colElemento">
+            <label>Elemento</label>
             <select id="selectElemento">
                 <option>Eletrico</option>
                 <option>Fogo</option>
@@ -169,11 +168,11 @@
                 <option>Neutro</option>
             </select>
         </div>
-        <div class="col hidden">
+
+        <!-- Coluna da Função Secundária (escondida por padrão) -->
+        <div class="col" id="colFuncao2" style="display:none">
             <label>Função Secundária</label>
             <select id="selectFuncao2">
-            </select>
-            <select id="selectFuncao2" class="hidden">
                 <option>Selvagem</option>
                 <option>Lutador</option>
                 <option>Magico</option>
@@ -264,18 +263,15 @@
 
     function toggleEspec() {
         const tipo = document.getElementById('tipoEspec').value;
-        const lbl = document.getElementById('lblEspec');
-        const selEl = document.getElementById('selectElemento');
-        const selFun = document.getElementById('selectFuncao2');
+        const colEl = document.getElementById('colElemento');
+        const colFun = document.getElementById('colFuncao2');
 
-        if(tipo === 'Dupla') {
-            lbl.innerText = "Segunda Função";
-            selEl.classList.add('hidden');
-            selFun.classList.remove('hidden');
+        if (tipo === 'Dupla') {
+            colEl.style.display = 'none';
+            colFun.style.display = 'block';
         } else {
-            lbl.innerText = "Elemento";
-            selEl.classList.remove('hidden');
-            selFun.classList.add('hidden');
+            colEl.style.display = 'block';
+            colFun.style.display = 'none';
         }
     }
 
@@ -283,9 +279,8 @@
         const raridade = document.getElementById('raridade').value;
         const nivelInput = document.getElementById('nivel');
         
-        // Ajusta nivel maximo
         nivelInput.max = regras[raridade].maxLv;
-        if(parseInt(nivelInput.value) > regras[raridade].maxLv) {
+        if (parseInt(nivelInput.value) > regras[raridade].maxLv) {
             nivelInput.value = regras[raridade].maxLv;
         }
         calcular();
@@ -295,38 +290,30 @@
         const raridade = document.getElementById('raridade').value;
         const nivel = parseInt(document.getElementById('nivel').value) || 1;
         
-        // Pontos Totais = Inicial da Raridade + (Nivel - 1)
-        // Assumindo que ganha 1 ponto por nivel que sobe.
         const pontosTotais = regras[raridade].pts + (nivel - 1);
 
         const pVida = parseInt(document.getElementById('pVida').value) || 0;
-        const pAtq = parseInt(document.getElementById('pAtq').value) || 0;
-        const pEsq = parseInt(document.getElementById('pEsq').value) || 0;
+        const pAtq  = parseInt(document.getElementById('pAtq').value)  || 0;
+        const pEsq  = parseInt(document.getElementById('pEsq').value)  || 0;
         const pCrit = parseInt(document.getElementById('pCrit').value) || 0;
 
         const gastos = pVida + pAtq + pEsq + pCrit;
         const restantes = pontosTotais - gastos;
 
-        // Display Pontos
         const disp = document.getElementById('ptsDisplay');
         disp.innerText = `Pontos Disponíveis: ${restantes} / ${pontosTotais}`;
         disp.style.backgroundColor = restantes < 0 ? 'rgba(255,85,85,0.2)' : 'rgba(0,122,204,0.2)';
 
-        // Base Fixa para TODOS
-        // HP: 10, Atk: 5, Esq: 1, Crit: 1
-        // Multiplicadores: HP+5, Atk+1, Esq+2, Crit+2
-        
         document.getElementById('resVida').innerText = 10 + (pVida * 5);
-        document.getElementById('resAtq').innerText = 5 + (pAtq * 1);
-        document.getElementById('resEsq').innerText = 1 + (pEsq * 2);
-        document.getElementById('resCrit').innerText = 1 + (pCrit * 2);
+        document.getElementById('resAtq').innerText  = 5  + (pAtq  * 1);
+        document.getElementById('resEsq').innerText  = 1  + (pEsq  * 2);
+        document.getElementById('resCrit').innerText = 1  + (pCrit * 2);
     }
 
     function gerarTexto() {
         const nome = document.getElementById('nome').value;
-        const raridade = document.getElementById('raridade').value; // Valor do select já está correto (Comum, Raro...)
-        // Pequeno ajuste para garantir acentuação correta na saída se necessário
-        const raridadeMap = {"Comum":"Comum", "Raro":"Raro", "Epico":"Épico", "Lendario":"Lendário"};
+        const raridade = document.getElementById('raridade').value;
+        const raridadeMap = { "Comum": "Comum", "Raro": "Raro", "Epico": "Épico", "Lendario": "Lendário" };
         const raridadeTexto = raridadeMap[raridade];
 
         const nivel = document.getElementById('nivel').value;
@@ -335,34 +322,22 @@
         const tipoEspec = document.getElementById('tipoEspec').value;
         let linhaExtra = "";
         
-        if(tipoEspec === 'Dupla') {
+        if (tipoEspec === 'Dupla') {
             const func2 = document.getElementById('selectFuncao2').value;
-            linhaExtra = `Função: ${func2}`;
+            linhaExtra = `Função Secundária: ${func2}`;
         } else {
             const el = document.getElementById('selectElemento').value;
             linhaExtra = `Elemento: ${el}`;
         }
 
         const vida = document.getElementById('resVida').innerText;
-        const atq = document.getElementById('resAtq').innerText;
-        const esq = document.getElementById('resEsq').innerText;
+        const atq  = document.getElementById('resAtq').innerText;
+        const esq  = document.getElementById('resEsq').innerText;
         const crit = document.getElementById('resCrit').innerText;
 
-        // Habilidades
-        const h1 = `
-${document.getElementById('h1_nome').value}:
-Efeito/dano: ${document.getElementById('h1_desc').value}
-Gasta: ${document.getElementById('h1_gasta').value} de barra`;
-
-        const h2 = `
-${document.getElementById('h2_nome').value}
-Efeito/dano: ${document.getElementById('h2_desc').value}
-Gasta: ${document.getElementById('h2_gasta').value} de barra`;
-
-        const h3 = `
-${document.getElementById('h3_nome').value}:
-Efeito/dano: ${document.getElementById('h3_desc').value}
-Gasta: ${document.getElementById('h3_gasta').value} de barra`;
+        const h1 = `\n${document.getElementById('h1_nome').value}:\nEfeito/dano: ${document.getElementById('h1_desc').value}\nGasta: ${document.getElementById('h1_gasta').value} de barra`;
+        const h2 = `\n${document.getElementById('h2_nome').value}:\nEfeito/dano: ${document.getElementById('h2_desc').value}\nGasta: ${document.getElementById('h2_gasta').value} de barra`;
+        const h3 = `\n${document.getElementById('h3_nome').value}:\nEfeito/dano: ${document.getElementById('h3_desc').value}\nGasta: ${document.getElementById('h3_gasta').value} de barra`;
 
         const fichaFinal = `
 Raridade: ${raridadeTexto}
@@ -374,8 +349,8 @@ ${linhaExtra}
 Vida: ${vida}
 Ataque: ${atq}
 Esquiva: ${esq}
-Crítico: ${crit} 
-${h1} 
+Crítico: ${crit}
+${h1}
 ${h2}
 ${h3}
 `.trim();
@@ -388,7 +363,6 @@ ${h3}
         alert("Ficha copiada!");
     }
     
-    // Inicializar
     window.onload = function() {
         calcular();
     }

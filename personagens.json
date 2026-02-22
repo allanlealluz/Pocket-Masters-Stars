@@ -306,5 +306,83 @@
         ]
       }
     ]
-  }
+    
+  },
+ {
+    "id": "char_08",
+    "name": "Gladus (Ork General)",
+    "rarity": "épico",
+    "level": 1,
+    "role": "Herói",
+    "types": ["Lutador"],
+    "image": "img/gladus_pixelart.png",
+    "hp": 85,
+    "maxHp": 85,
+    "atk": 20,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Espada do Renegado: Corte Pesado",
+        "cost": 40,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      },
+      {
+        "name": "Pose de Contra-Ataque",
+        "cost": 50,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "counter",
+            "val": 10,
+            "target": "self",
+            "duration": 8
+          }
+        ]
+      },
+      {
+        "name": "Extermínio Total",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 3
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          },
+          {
+            "type": "weak",
+            "value": 10,
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      }
+    ]
+  } 
 ]

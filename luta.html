@@ -69,9 +69,9 @@
  let state = { 
     running: false, logs: [],boxes: [],
    p1: { ready: false, team: [], activeIdx: 0, energy: 0, switchCooldown: 0, buffs: { atk: 0, crit: 0, eva: 0 }, 
-          status: { stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, shield: false, haste: false, buffBlock: false, switchBlock: false }, consumables: [] },
+          status: { stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, shield: false, haste: false, buffBlock: false, switchBlock: false, counter: false }, consumables: [] },
     p2: { ready: false, team: [], activeIdx: 0, energy: 0, switchCooldown: 0, buffs: { atk: 0, crit: 0, eva: 0 }, 
-          status: { stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, shield: false, haste: false, buffBlock: false, switchBlock: false }, consumables: [] }
+          status: { stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, shield: false, haste: false, buffBlock: false, switchBlock: false, counter:false }, consumables: [] }
 };
 
     let tempAction = null;
@@ -234,18 +234,28 @@
     }
 
     // Efeitos agora se aplicam no JOGADOR (State), afetando quem estiver na arena
-    function applyEffect(ef, actorKey, targetKey) {
-        if(ef.type === 'atk_reduction') ef = { type: 'stat_mod', stat: 'atk', val: -Number(ef.value ?? ef.val ?? 0), duration: (ef.duration || 1) * 5000, target: ef.target || 'enemy' };
-    if(ef.type === 'crit_double') ef = { type: 'stat_mod', stat: 'crit', val: 100, duration: 0, target: 'self' }; // +100 de chance de critico no próximo ataque!
+function applyEffect(ef, actorKey, targetKey) {
+    // --- TRADUTORES DE EFEITOS DO JSON ---
     if(ef.type === 'stun') ef = { type: 'status_set', status: 'stunned', val: true, duration: (ef.duration || 1) * 1000, target: ef.target || 'enemy' };
     if(ef.type === 'curse') ef = { type: 'status_set', status: 'cursed', val: true, duration: (ef.duration || 1) * 10000, target: ef.target || 'enemy' };
+    
+    // Novos atalhos (Vulnerável, Fraqueza e Contra-ataque)
+    if(ef.type === 'vulnerable') ef = { type: 'status_set', status: 'vulnerable', val: true, duration: (ef.duration || 1) * 1000, target: ef.target || 'enemy' };
+    if(ef.type === 'weak') ef = { type: 'status_set', status: 'weak', val: Number(ef.value ?? ef.val ?? 10), duration: (ef.duration || 1) * 1000, target: ef.target || 'enemy' };
+    if(ef.type === 'counter') ef = { type: 'status_set', status: 'counter', val: Number(ef.value ?? ef.val ?? 10), duration: (ef.duration || 1) * 1000, target: 'self' };
+    
+    // Atalhos de Status
     if(ef.type === 'atk_boost') ef = { type: 'stat_mod', stat: 'atk', val: Number(ef.value ?? ef.val ?? 0), duration: (ef.duration || 1) * 5000, target: ef.target || 'self' };
     if(ef.type === 'eva_boost') ef = { type: 'stat_mod', stat: 'eva', val: Number(ef.value ?? ef.val ?? 0), duration: (ef.duration || 1) * 5000, target: ef.target || 'self' };
     if(ef.type === 'crit_boost') ef = { type: 'stat_mod', stat: 'crit', val: Number(ef.value ?? ef.val ?? 0), duration: (ef.duration || 1) * 5000, target: ef.target || 'self' };
+    if(ef.type === 'atk_reduction') ef = { type: 'stat_mod', stat: 'atk', val: -Number(ef.value ?? ef.val ?? 0), duration: (ef.duration || 1) * 5000, target: ef.target || 'enemy' };
+    if(ef.type === 'crit_double') ef = { type: 'stat_mod', stat: 'crit', val: 100, duration: 0, target: 'self' };
 
     let affKey = ef.target === 'self' ? actorKey : targetKey;
     let player = state[affKey];
     let activeChar = player.team[player.activeIdx];
+    
+    // ... resto do código continua igual
 
     // --- EFEITOS INSTANTÂNEOS ---
     if(ef.type === 'heal') {
@@ -290,11 +300,12 @@
     // --- STATUS ESPECIAIS (Stun, Escudo, Pressa, etc) ---
     else if(ef.type === 'status_set') {
         player.status[ef.status] = ef.val; 
-        let msgMap = {
+      let msgMap = {
             'stunned': 'está ATORDOADA ⛔!', 'cursed': 'foi AMALDIÇOADA ☠️!',
             'vulnerable': 'está VULNERÁVEL 💔!', 'weak': `está com FRAQUEZA 📉!`,
             'shield': 'ativou um ESCUDO 🛡️!', 'haste': 'está com PRESSA ⚡!',
-            'buffBlock': 'sofreu LIMITAÇÃO (Sem Buffs) 🚫!', 'switchBlock': 'sofreu RESTRIÇÃO (Sem Trocas) ⛓️!'
+            'buffBlock': 'sofreu LIMITAÇÃO 🚫!', 'switchBlock': 'sofreu RESTRIÇÃO ⛓️!',
+            'counter': 'entrou em POSTURA DE CONTRA-ATAQUE ⚔️!' // <--- ADICIONE ESTA LINHA
         };
         log(`A equipe de ${activeChar.name} ${msgMap[ef.status]}`, ef.status === 'shield' || ef.status === 'haste' ? 'l-buff' : 'l-dmg');
         
@@ -305,6 +316,11 @@
                 sendSync(); render();
             }
         }, ef.duration);
+    }
+    else if(ef.type === 'energy_gain') {
+        let val = Number(ef.value ?? ef.val ?? 0);
+        player.energy = Math.min(100, player.energy + val);
+        log(`⚡ ${activeChar.name} ganhou ${val} de Energia!`, 'l-buff');
     }
 }
 
@@ -383,10 +399,11 @@ function clickBox(boxId) {
     
     if (isBuff) {
         let buffs = [
-            { type: 'stat_mod', stat: 'atk', val: 10, duration: 5000, target: 'self' },
+            { type: 'stat_mod', stat: 'atk', val: 5, duration: 5000, target: 'self' },
             { type: 'stat_mod', stat: 'crit', val: 30, duration: 5000, target: 'self' },
-            { type: 'heal', val: 40, target: 'self' },
-            { type: 'energy_gain', val: 30, target: 'self' }
+            { type: 'heal', val: 10, target: 'self' },
+            { type: 'energy_gain', val: 20, target: 'self' },
+            { type: 'shield', duration: 5000, target:"self" }
         ];
         let ef = buffs[Math.floor(Math.random() * buffs.length)];
         applyEffect(ef, myKey, targetKey);
@@ -394,7 +411,8 @@ function clickBox(boxId) {
     } else {
         let debuffs = [
             { type: 'status_set', status: 'stunned', val: true, duration: 3000, target: 'enemy' },
-            { type: 'status_set', status: 'vulnerable', val: true, duration: 5000, target: 'enemy' }
+            { type: 'status_set', status: 'vulnerable', val: true, duration: 5000, target: 'enemy' },
+            { type: 'status_set', status: 'freeze_total', val: true, duration: 1, target: 'enemy' }, 
         ];
         let ef = debuffs[Math.floor(Math.random() * debuffs.length)];
         applyEffect(ef, myKey, targetKey);
@@ -412,6 +430,10 @@ function clickBox(boxId) {
     
     if(actorPlayer.status.stunned) {
         log(`${actorChar.name} não pode agir (Stun)!`, 'text-dim'); return;
+    }
+    // ADICIONE ISTO:
+    if(actorPlayer.status.counter) {
+        log(`${actorChar.name} está em Postura de Contra-Ataque e não pode usar Habilidades!`, 'text-dim'); return;
     }
 
     let skill = actorChar.skills[skillIdx];
@@ -472,6 +494,7 @@ function clickBox(boxId) {
 
     let triggeredCrit = false;
     let totalRecoilDmg = 0;
+    let totalReflectedDmg = 0;
     
     let targetLivingBefore = targetPlayer.team.map(c => c.hp > 0);
     let actorLivingBefore = actorPlayer.team.map(c => c.hp > 0);
@@ -507,16 +530,29 @@ function clickBox(boxId) {
             }
             if(dmg < 1) dmg = 1;
 
-            if (targetPlayer.status.shield) {
+           if (targetPlayer.status.shield) {
                 dmg = 0;
                 targetPlayer.status.shield = false;
                 log(`🛡️ O escudo protegeu ${enemyChar.name} de TODO O DANO!`, 'l-heal');
+            } else if (targetPlayer.status.counter) {
+                // Tira só 30% de dano e reflete o resto
+                let dmgTaken = Math.max(1, Math.floor(dmg * 0.3));
+                let reflectedDmg = dmg - dmgTaken;
+                
+                enemyChar.hp -= dmgTaken;
+                log(`⚔️ ${enemyChar.name} CONTRA-ATACOU! Recebeu só ${dmgTaken} e devolveu ${reflectedDmg}!`, 'l-buff');
+                
+                totalReflectedDmg += reflectedDmg; // Guarda para bater no atacante depois
+                
+                // Se a postura dele dá energia (ex: val = 10), adiciona aqui
+                let energyGain = typeof targetPlayer.status.counter === 'number' ? targetPlayer.status.counter : 0;
+                if(energyGain > 0) {
+                    targetPlayer.energy = Math.min(100, targetPlayer.energy + energyGain);
+                    log(`⚡ ${enemyChar.name} ganhou ${energyGain} de energia pelo Contra-Ataque!`, 'l-buff');
+                }
             } else {
                 enemyChar.hp -= dmg;
-                // Adiciona o aviso de efetividade no log de dano
                 let msg = isAoE ? `⚡ ${enemyChar.name} sofreu ${dmg} de dano!${effMsg}` : `${actorChar.name} usou ${skill.name} e causou ${dmg} de dano!${effMsg}`;
-                
-                // Pinta o log de amarelo se for super efetivo, e de normal se não for
                 log(msg, typeMult > 1 ? 'l-buff' : 'l-dmg');
             }
 
@@ -570,9 +606,16 @@ function clickBox(boxId) {
 
     checkDeath(targetPlayer, targetKey, targetLivingBefore);
     
-    if(totalRecoilDmg > 0) {
-        actorChar.hp -= totalRecoilDmg;
-        log(`${actorChar.name} sofreu ${totalRecoilDmg} de dano de recuo!`, 'l-dmg');
+  // Aplica o dano de recuo e do contra-ataque no atacante
+    if(totalRecoilDmg > 0 || totalReflectedDmg > 0) {
+        if(totalRecoilDmg > 0) {
+            actorChar.hp -= totalRecoilDmg;
+            log(`${actorChar.name} sofreu ${totalRecoilDmg} de dano de recuo!`, 'l-dmg');
+        }
+        if(totalReflectedDmg > 0) {
+            actorChar.hp -= totalReflectedDmg;
+            log(`💥 ${actorChar.name} sofreu ${totalReflectedDmg} de dano do contra-ataque!`, 'l-dmg');
+        }
         checkDeath(actorPlayer, pKey, actorLivingBefore);
     }
 
@@ -683,6 +726,7 @@ function startLoop() {
                 let amount = 0.2; // Base
                 if (player.status.cursed) amount /= 2; // Metade na maldição
                 if (player.status.haste) amount *= 2; // Dobro na pressa
+                if (player.status.counter) amount /= 4
 
                 player.energy = Math.min(100, player.energy + amount);
                 return true;
