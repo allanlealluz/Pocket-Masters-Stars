@@ -224,7 +224,7 @@ const TYPE_ADVANTAGE = {
                 }
                 // 3. VULNERÁVEL (VULNERABLE)
                 else if(descLower.includes('vulneravel') || descLower.includes('vulnerável')) {
-                    skill.effect = { type: 'status_set', status: 'vulnerable', val: true, duration: duration, target: 'enemy' };
+                    skill.effects.push({ type: 'status_set', status: 'vulnerable', val: true, duration: duration, target: 'enemy' });
                     skill.type = 'debuff';
                 }
                 // 4. FRAQUEZA (WEAK)
@@ -232,7 +232,7 @@ const TYPE_ADVANTAGE = {
                     let weakVal = 2; // Default
                     let wMatch = descLower.match(/fraqueza\s*de\s*(\d+)/);
                     if(wMatch) weakVal = parseInt(wMatch[1]);
-                    skill.effect = { type: 'status_set', status: 'weak', val: weakVal, duration: duration, target: 'enemy' };
+                    skill.effects.push({ type: 'status_set', status: 'weak', val: weakVal, duration: duration, target: 'enemy' });
                     skill.type = 'debuff';
                 }
                 // 5. BUFFS DE STATUS ANTIGOS (ATK/EVA/CRIT)
@@ -253,7 +253,7 @@ const TYPE_ADVANTAGE = {
                         if(desc.match(/reduz|diminui/i)) val = -Math.abs(val);
 
                         if(val !== 0) {
-                            skill.effect = { type: 'stat_mod', stat: stat, val: val, duration: duration, target: targetScope };
+                            skill.effects.push({ type: 'stat_mod', stat: stat, val: val, duration: duration, target: targetScope });
                             if(skill.mult === 0) skill.type = 'buff';
                         }
                     }
@@ -667,9 +667,10 @@ const TYPE_ADVANTAGE = {
             
             // Ícone do efeito
             let effIcon = "";
-            if(s.effect) {
-                if(s.effect.status) effIcon = '<div style="position:absolute; top:2px; right:2px; font-size:0.6rem;">📜</div>'; // Debuff especial
-                else effIcon = s.effect.target === 'self' ? '🆙' : '💀';
+            if(s.effects && s.effects.length > 0) {
+                let primaryEffect = s.effects[0];
+                if(primaryEffect.status) effIcon = '<div style="position:absolute; top:2px; right:2px; font-size:0.6rem;">📜</div>'; // Debuff especial
+                else effIcon = primaryEffect.target === 'self' ? '🆙' : '💀';
                 if(effIcon.length < 5) effIcon = `<div style="position:absolute; top:2px; right:2px; font-size:0.6rem;">${effIcon}</div>`;
             }
 
