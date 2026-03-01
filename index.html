@@ -3,384 +3,174 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gerador de Fichas RPG</title>
+    <title>Pocket Masters - Início</title>
+    
+    <link rel="icon" type="image/png" href="logo_pocket_masters_sem_fundo.png">
+
     <style>
-        :root {
-            --bg: #1e1e1e;
-            --panel: #252526;
-            --input-bg: #3c3c3c;
-            --text: #d4d4d4;
-            --accent: #007acc;
-            --border: #454545;
-            --hp: #ff5555;
-            --atk: #ffaa00;
-            --esq: #55aaff;
-            --crit: #ffff55;
+        /* Reset e Fonte base */
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        body {
+            background-color: #0d0d0f;
+            color: #eee;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
         }
 
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
-            padding: 20px;
+        /* Fundo Dinâmico (Marca d'água gigante) */
+        body::before {
+            content: "";
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 120vw; height: 120vh;
+            background-image: url('logo_pocket_masters_sem_fundo.png');
+            background-repeat: no-repeat;
+            background-position: center;
+            background-size: cover;
+            opacity: 0.03; /* Super sutil */
+            z-index: -2;
+            filter: blur(8px);
+        }
+
+        /* Gradiente de fundo para dar profundidade */
+        body::after {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(circle at center, transparent 0%, #0d0d0f 80%);
+            z-index: -1;
+        }
+
+        /* Container Principal */
+        .main-menu {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: rgba(20, 20, 25, 0.85);
+            padding: 40px 60px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 20px rgba(0, 210, 211, 0.1);
+            backdrop-filter: blur(10px);
+            z-index: 10;
+            animation: fadeIn 1s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Logo com animação de flutuação */
+        .logo {
+            width: 250px;
+            max-width: 80vw;
+            margin-bottom: 30px;
+            animation: float 4s ease-in-out infinite;
+            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.5));
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+
+        /* Estilo dos Botões */
+        .menu-btn {
+            width: 100%;
+            max-width: 300px;
+            padding: 16px 24px;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            position: relative;
+            overflow: hidden;
             display: flex;
             justify-content: center;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none; /* Para usar tag <a> em vez de button se preferir */
         }
 
-        .container {
-            width: 100%;
-            max-width: 800px;
-            background-color: var(--panel);
-            padding: 30px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+        /* Botão Iniciar (Ciano) */
+        .btn-play {
+            background: #00d2d3;
+            color: #111;
+            box-shadow: 0 0 15px rgba(0, 210, 211, 0.3);
+        }
+        .btn-play:hover {
+            background: #00ffff;
+            transform: scale(1.05) translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 210, 211, 0.6);
         }
 
-        h2 { border-bottom: 2px solid var(--accent); padding-bottom: 10px; margin-top: 30px; color: white; }
-        h1 { text-align: center; color: var(--accent); margin-top: 0; }
-
-        .row { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 15px; }
-        .col { flex: 1; min-width: 200px; }
-
-        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.9em; }
-        
-        input, select, textarea {
-            width: 100%;
-            padding: 10px;
-            background: var(--input-bg);
-            border: 1px solid var(--border);
-            color: white;
-            border-radius: 4px;
-            box-sizing: border-box;
-            font-size: 1em;
+        /* Botão Gerador (Roxo) */
+        .btn-generator {
+            background: #8257e6;
+            color: #fff;
+            box-shadow: 0 0 15px rgba(130, 87, 230, 0.3);
         }
-        
-        input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); }
-
-        .stat-box {
-            background: #333;
-            padding: 15px;
-            border-radius: 8px;
-            border-left: 5px solid #555;
+        .btn-generator:hover {
+            background: #9b6bff;
+            transform: scale(1.05) translateY(-3px);
+            box-shadow: 0 10px 25px rgba(130, 87, 230, 0.6);
         }
-        .stat-box.hp { border-color: var(--hp); }
-        .stat-box.atk { border-color: var(--atk); }
-        .stat-box.esq { border-color: var(--esq); }
-        .stat-box.crit { border-color: var(--crit); }
 
-        .stat-val { font-size: 1.5em; font-weight: bold; float: right; }
-        .stat-header { display: flex; justify-content: space-between; align-items: center; }
+        /* Efeito de brilho ao passar o mouse */
+        .menu-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%; width: 50%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transform: skewX(-20deg);
+            transition: all 0.5s;
+        }
+        .menu-btn:hover::before {
+            left: 150%;
+        }
 
-        .points-info {
-            text-align: center;
-            padding: 10px;
-            background: rgba(0, 122, 204, 0.2);
-            border-radius: 5px;
-            margin: 20px 0;
+        /* Versão do Jogo */
+        .version {
+            position: absolute;
+            bottom: 15px;
+            right: 20px;
+            color: #555;
+            font-size: 0.8rem;
             font-weight: bold;
+            z-index: 10;
         }
 
-        button {
-            width: 100%;
-            padding: 15px;
-            background: var(--accent);
-            color: white;
-            border: none;
-            border-radius: 5px;
-            font-size: 1.2em;
-            cursor: pointer;
-            margin-top: 20px;
-            font-weight: bold;
-        }
-        button:hover { filter: brightness(1.1); }
-
-        #output {
-            background: black;
-            color: #ccc;
-            font-family: 'Consolas', 'Courier New', monospace;
-            padding: 20px;
-            margin-top: 20px;
-            white-space: pre-wrap;
-            border: 1px solid #555;
-            display: none;
-        }
-        
-        .hidden { display: none !important; }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <h1>Criador de Personagem</h1>
+    <div class="main-menu">
+        <img src="logo_pocket_masters_sem_fundo.png" alt="Pocket Masters Logo" class="logo">
 
-    <div class="row">
-        <div class="col">
-            <label>Nome</label>
-            <input type="text" id="nome" placeholder="Ex: Cyko Lumine">
-        </div>
-        <div class="col">
-            <label>Raridade</label>
-            <select id="raridade" onchange="atualizarRegras()">
-                <option value="Comum">Comum (10 pts | Max Lv 20)</option>
-                <option value="Raro">Raro (20 pts | Max Lv 15)</option>
-                <option value="Epico">Épico (30 pts | Max Lv 10)</option>
-                <option value="Lendario">Lendário (40 pts | Max Lv 5)</option>
-            </select>
-        </div>
-        <div class="col">
-            <label>Nível</label>
-            <input type="number" id="nivel" value="1" min="1" max="20" onchange="calcular()">
-        </div>
+        <button class="menu-btn btn-play" onclick="window.location.href='seletor.html'">
+            ⚔️ Iniciar Batalha
+        </button>
+
+        <button class="menu-btn btn-generator" onclick="window.location.href='criador.html'">
+            🛠️ Gerador de Fichas
+        </button>
     </div>
 
-    <div class="row">
-        <div class="col">
-            <label>Função Principal</label>
-            <select id="funcao1">
-                <option>Selvagem</option>
-                <option>Lutador</option>
-                <option>Magico</option>
-                <option>Heroi</option>
-                <option>Mecânico</option>
-                <option>Fofo</option>
-            </select>
-        </div>
-        <div class="col">
-            <label>Tipo de Especialização</label>
-            <select id="tipoEspec" onchange="toggleEspec()">
-                <option value="Elemento">Elemento</option>
-                <option value="Dupla">Dupla Função</option>
-            </select>
-        </div>
-
-        <!-- Coluna do Elemento (visível por padrão) -->
-        <div class="col" id="colElemento">
-            <label>Elemento</label>
-            <select id="selectElemento">
-                <option>Eletrico</option>
-                <option>Fogo</option>
-                <option>Agua</option>
-                <option>Planta</option>
-                <option>Vento</option>
-                <option>Terra</option>
-                <option>Trevas</option>
-                <option>Luz</option>
-                <option>Neutro</option>
-            </select>
-        </div>
-
-        <!-- Coluna da Função Secundária (oculta por padrão) -->
-        <div class="col hidden" id="colFuncao2">
-            <label>Função Secundária</label>
-            <select id="selectFuncao2">
-                <option>Selvagem</option>
-                <option>Lutador</option>
-                <option>Magico</option>
-                <option>Heroi</option>
-                <option>Mecânico</option>
-                <option>Fofo</option>
-            </select>
-        </div>
-    </div>
-
-    <h2>Distribuição de Pontos</h2>
-    <div class="points-info" id="ptsDisplay">Pontos: 0</div>
-
-    <div class="row">
-        <div class="col stat-box hp">
-            <div class="stat-header">
-                <label>❤️ Vida (Pts x5)</label>
-                <span id="resVida" class="stat-val" style="color:var(--hp)">10</span>
-            </div>
-            <input type="number" id="pVida" value="0" min="0" onchange="calcular()">
-        </div>
-        <div class="col stat-box atk">
-            <div class="stat-header">
-                <label>⚔️ Ataque (Pts x1)</label>
-                <span id="resAtq" class="stat-val" style="color:var(--atk)">5</span>
-            </div>
-            <input type="number" id="pAtq" value="0" min="0" onchange="calcular()">
-        </div>
-    </div>
-    <div class="row">
-        <div class="col stat-box esq">
-            <div class="stat-header">
-                <label>💨 Esquiva (Pts x2)</label>
-                <span id="resEsq" class="stat-val" style="color:var(--esq)">1</span>
-            </div>
-            <input type="number" id="pEsq" value="0" min="0" onchange="calcular()">
-        </div>
-        <div class="col stat-box crit">
-            <div class="stat-header">
-                <label>💥 Crítico (Pts x2)</label>
-                <span id="resCrit" class="stat-val" style="color:var(--crit)">1</span>
-            </div>
-            <input type="number" id="pCrit" value="0" min="0" onchange="calcular()">
-        </div>
-    </div>
-
-    <h2>Habilidades</h2>
-    
-    <div style="margin-bottom: 20px;">
-        <label>Habilidade 1 (Defesa/Utilidade)</label>
-        <div style="display:flex; gap:10px; margin-bottom:5px;">
-            <input type="text" id="h1_nome" placeholder="Nome" style="flex:2">
-            <input type="number" id="h1_gasta" placeholder="Custo" style="flex:1">
-        </div>
-        <textarea id="h1_desc" placeholder="Efeito/dano"></textarea>
-    </div>
-
-    <div style="margin-bottom: 20px;">
-        <label>Habilidade 2 (Dano Principal)</label>
-        <div style="display:flex; gap:10px; margin-bottom:5px;">
-            <input type="text" id="h2_nome" placeholder="Nome" style="flex:2">
-            <input type="number" id="h2_gasta" placeholder="Custo" style="flex:1">
-        </div>
-        <textarea id="h2_desc" placeholder="Efeito/dano"></textarea>
-    </div>
-
-    <div style="margin-bottom: 20px;">
-        <label>Habilidade 3 (Ultimate)</label>
-        <div style="display:flex; gap:10px; margin-bottom:5px;">
-            <input type="text" id="h3_nome" placeholder="Nome" style="flex:2">
-            <input type="number" id="h3_gasta" placeholder="Custo" style="flex:1">
-        </div>
-        <textarea id="h3_desc" placeholder="Efeito/dano"></textarea>
-    </div>
-
-    <button onclick="gerarTexto()">GERAR FICHA</button>
-    <div id="output"></div>
-
-</div>
-
-<script>
-    const regras = {
-        Comum:    { pts: 10, maxLv: 20 },
-        Raro:     { pts: 20, maxLv: 15 },
-        Epico:    { pts: 30, maxLv: 10 },
-        Lendario: { pts: 40, maxLv: 5 }
-    };
-
-    function toggleEspec() {
-        const tipo = document.getElementById('tipoEspec').value;
-        const colElemento = document.getElementById('colElemento');
-        const colFuncao2  = document.getElementById('colFuncao2');
-
-        if (tipo === 'Dupla') {
-            colElemento.classList.add('hidden');
-            colFuncao2.classList.remove('hidden');
-        } else {
-            colElemento.classList.remove('hidden');
-            colFuncao2.classList.add('hidden');
-        }
-    }
-
-    function atualizarRegras() {
-        const raridade = document.getElementById('raridade').value;
-        const nivelInput = document.getElementById('nivel');
-        
-        nivelInput.max = regras[raridade].maxLv;
-        if (parseInt(nivelInput.value) > regras[raridade].maxLv) {
-            nivelInput.value = regras[raridade].maxLv;
-        }
-        calcular();
-    }
-
-    function calcular() {
-        const raridade = document.getElementById('raridade').value;
-        const nivel = parseInt(document.getElementById('nivel').value) || 1;
-        
-        const pontosTotais = regras[raridade].pts + (nivel - 1);
-
-        const pVida = parseInt(document.getElementById('pVida').value) || 0;
-        const pAtq  = parseInt(document.getElementById('pAtq').value)  || 0;
-        const pEsq  = parseInt(document.getElementById('pEsq').value)  || 0;
-        const pCrit = parseInt(document.getElementById('pCrit').value) || 0;
-
-        const gastos    = pVida + pAtq + pEsq + pCrit;
-        const restantes = pontosTotais - gastos;
-
-        const disp = document.getElementById('ptsDisplay');
-        disp.innerText = `Pontos Disponíveis: ${restantes} / ${pontosTotais}`;
-        disp.style.backgroundColor = restantes < 0
-            ? 'rgba(255,85,85,0.2)'
-            : 'rgba(0,122,204,0.2)';
-
-        document.getElementById('resVida').innerText = 10 + (pVida * 5);
-        document.getElementById('resAtq').innerText  = 5  + (pAtq  * 1);
-        document.getElementById('resEsq').innerText  = 1  + (pEsq  * 2);
-        document.getElementById('resCrit').innerText = 1  + (pCrit * 2);
-    }
-
-    function gerarTexto() {
-        const nome     = document.getElementById('nome').value;
-        const raridade = document.getElementById('raridade').value;
-        const raridadeMap = { Comum: "Comum", Raro: "Raro", Epico: "Épico", Lendario: "Lendário" };
-        const raridadeTexto = raridadeMap[raridade];
-
-        const nivel = document.getElementById('nivel').value;
-        const func1 = document.getElementById('funcao1').value;
-        
-        const tipoEspec = document.getElementById('tipoEspec').value;
-        let linhaExtra = "";
-        
-        if (tipoEspec === 'Dupla') {
-            const func2 = document.getElementById('selectFuncao2').value;
-            linhaExtra = `Função: ${func2}`;
-        } else {
-            const el = document.getElementById('selectElemento').value;
-            linhaExtra = `Elemento: ${el}`;
-        }
-
-        const vida = document.getElementById('resVida').innerText;
-        const atq  = document.getElementById('resAtq').innerText;
-        const esq  = document.getElementById('resEsq').innerText;
-        const crit = document.getElementById('resCrit').innerText;
-
-        const h1 = `
-${document.getElementById('h1_nome').value}:
-Efeito/dano: ${document.getElementById('h1_desc').value}
-Gasta: ${document.getElementById('h1_gasta').value} de barra`;
-
-        const h2 = `
-${document.getElementById('h2_nome').value}:
-Efeito/dano: ${document.getElementById('h2_desc').value}
-Gasta: ${document.getElementById('h2_gasta').value} de barra`;
-
-        const h3 = `
-${document.getElementById('h3_nome').value}:
-Efeito/dano: ${document.getElementById('h3_desc').value}
-Gasta: ${document.getElementById('h3_gasta').value} de barra`;
-
-        const fichaFinal = `
-Raridade: ${raridadeTexto}
-Nível: ${nivel}
-Nome: ${nome}
-Função: ${func1}
-${linhaExtra}
-
-Vida: ${vida}
-Ataque: ${atq}
-Esquiva: ${esq}
-Crítico: ${crit} 
-${h1} 
-${h2}
-${h3}
-`.trim();
-
-        const out = document.getElementById('output');
-        out.innerText = fichaFinal;
-        out.style.display = 'block';
-        
-        navigator.clipboard.writeText(fichaFinal);
-        alert("Ficha copiada!");
-    }
-    
-    window.onload = function() {
-        calcular();
-    }
-</script>
+    <div class="version">v2.0.0 - Tag Team Update</div>
 
 </body>
 </html>
