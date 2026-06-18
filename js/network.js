@@ -1,0 +1,89 @@
+// js/network.js
+import { state, ctx, myLocalTeam } from './state.js';
+import { log, render } from './ui.js';
+
+export function initNet(role) {
+    let room = document.getElementById('room-id').value;
+    if(!room) return alert("Digite o nome da sala!");
+    ctx.myRole = role;
+    let id = role === 'host' ? `host-${room}` : `p2-${room}-${Date.now()}`;
+    
+    ctx.peer = new Peer(id, { debug: 1, config: { 'iceServers': [{ urls: 'stun:stun.l.google.com:19302' }] }});
+    
+    ctx.peer.on('open', uid => {
+        document.getElementById('status').innerText = "Aguardando Oponente...";
+        if(role === 'host') { 
+            state.p1.team = myLocalTeam;
+            state.p1.ready = true;
+            ctx.peer.on('connection', c => { ctx.conn = c; setupConnection(); }); 
+        } else { 
+            ctx.conn = ctx.peer.connect(`host-${room}`, { serialization: 'json', reliable: true }); 
+            ctx.conn.on('open', () => { setupConnection(); ctx.conn.send({ type: 'TEAM_SYNC', team: myLocalTeam }); }); 
+        }
+    });
+}
+
+export function setupConnection() {
+    ctx.conn.on('data', d => {
+        if(d.type === 'TEAM_SYNC') {
+            state.p2.team = d.team; state.p2.ready = true;
+            if(state.p1.ready && state.p2.ready) {
+                state.running = true;
+                document.getElementById('screen-connect').style.display = 'none';
+                document.getElementById('screen-arena').style.display = 'flex';
+                log("A Batalha Começou!", 'text-energy');
+                sendSync(); startLoop(); render();
+            }
+        }
+        if(d.type === 'SYNC') {
+            Object.assign(state, d.state);
+            if(state.running) {
+                document.getElementById('screen-connect').style.display = 'none';
+                document.getElementById('screen-arena').style.display = 'flex';
+                render();
+            }
+        }
+    });
+}
+
+export function sendSync() { if(ctx.conn && ctx.conn.open) ctx.conn.send({ type: 'SYNC', state: state }); }
+
+export function startLoop() {
+    if(ctx.loop) clearInterval(ctx.loop);
+    ctx.loop = setInterval(() => {
+        if(!state.running) return;
+        let energyChanged = false;
+        
+        const regenEnergy = (player) => {
+            if(player.team.every(c => c.hp <= 0) || player.energy >= 100 || player.status.stunned) return false;
+            let amount = 0.2;
+            if (player.status.cursed) amount /= 2;
+            if (player.status.haste) amount *= 2;
+            if (player.status.counter) amount /= 4;
+            player.energy = Math.min(100, player.energy + amount);
+            return true;
+        };
+
+        if(state.p1.switchCooldown > 0) state.p1.switchCooldown = Math.max(0, state.p1.switchCooldown - 33);
+        if(state.p2.switchCooldown > 0) state.p2.switchCooldown = Math.max(0, state.p2.switchCooldown - 33);
+        if(regenEnergy(state.p1)) energyChanged = true;
+        if(regenEnergy(state.p2)) energyChanged = true;
+
+        render();
+        if(ctx.myRole === 'host') {
+            ctx.tickCount++;
+            if(energyChanged || ctx.tickCount % 3 === 0) sendSync();
+        }
+        
+        if (state.boxes && state.boxes.length > 0) {
+            let changed = false;
+            for (let i = state.boxes.length - 1; i >= 0; i--) {
+                state.boxes[i].timer -= 33;
+                if (state.boxes[i].timer <= 0) { state.boxes.splice(i, 1); changed = true; }
+            }
+            if (changed) { render(); sendSync(); }
+        }
+    }, 33);
+}
+
+window.initNet = initNet;

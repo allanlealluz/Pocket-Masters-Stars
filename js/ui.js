@@ -1,0 +1,118 @@
+// js/ui.js
+import { state, ctx } from './state.js';
+
+export function log(msg, cls) {
+    let c = cls === 'l-dmg' ? '#ff7675' : cls === 'l-heal' ? '#55efc4' : cls === 'l-buff' ? '#f6b93b' : '#aaa';
+    state.logs.unshift({ t: new Date().toLocaleTimeString().slice(0,5), m: msg, c: c });
+    if(state.logs.length > 20) state.logs.pop();
+}
+
+export function renderBoxes() {
+    let arena = document.getElementById('screen-arena');
+    let container = document.getElementById('box-container');
+    
+    if (!document.getElementById('box-animation-style')) {
+        let style = document.createElement('style');
+        style.id = 'box-animation-style';
+        style.innerHTML = `@keyframes boxMove { 0%, 100% { transform: translate(-50%, -50%) translate(0, 0) rotate(0deg); } 25% { transform: translate(-50%, -50%) translate(20px, -30px) rotate(-10deg); } 50% { transform: translate(-50%, -50%) translate(-25px, 15px) rotate(10deg); } 75% { transform: translate(-50%, -50%) translate(15px, 20px) rotate(-5deg); } }`;
+        document.head.appendChild(style);
+    }
+    if (!container) {
+        container = document.createElement('div'); container.id = 'box-container';
+        container.style.cssText = 'position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index: 9999; overflow:hidden;';
+        arena.appendChild(container);
+    }
+    container.innerHTML = ''; 
+    let myKey = ctx.myRole === 'host' ? 'p1' : 'p2';
+    
+    if (state.boxes && state.boxes.length > 0) {
+        state.boxes.forEach(box => {
+            let boxEl = document.createElement('div'); let isMine = box.owner === myKey;
+            boxEl.innerHTML = '🎁';
+            boxEl.style.cssText = `position: absolute; left: ${box.x}%; top: ${box.y}%; font-size: 3.5rem; cursor: ${isMine ? 'pointer' : 'default'}; pointer-events: ${isMine ? 'auto' : 'none'}; opacity: ${isMine ? '1' : '0.2'}; animation: boxMove 2s infinite ease-in-out; filter: drop-shadow(0px 0px 10px ${isMine ? 'gold' : 'transparent'});`;
+            if (isMine) boxEl.onpointerdown = (e) => { e.preventDefault(); window.clickBox(box.id); };
+            container.appendChild(boxEl);
+        });
+    }
+}
+
+export function renderCard(elId, key, playerState) {
+    let el = document.getElementById(elId); let activeChar = playerState.team[playerState.activeIdx];
+    if(!activeChar) return;
+    let isMyTeam = (key === (ctx.myRole === 'host' ? 'p1' : 'p2'));
+
+    let rosterHtml = playerState.team.map((c, i) => {
+        let cl = `team-icon ${i === playerState.activeIdx ? 'active' : ''} ${c.hp <= 0 ? 'dead' : ''}`;
+        let clickAttr = isMyTeam && i !== playerState.activeIdx && c.hp > 0 ? `onmousedown="switchChar('${key}', ${i})" ontouchstart="switchChar('${key}', ${i})"` : "";
+        let extraStyle = isMyTeam && i !== playerState.activeIdx && c.hp > 0 && playerState.switchCooldown > 0 ? "filter: brightness(0.4); cursor: wait;" : "cursor: pointer;";
+        return `<img src="${c.image || 'https://via.placeholder.com/45'}" class="${cl}" style="${extraStyle}" ${clickAttr} title="${c.name}">`;
+    }).join('');
+
+    let tags = activeChar.types.map(t => `<span style="background:#333; padding:2px 6px; border-radius:4px; font-size:0.7rem; color:#ccc; margin-right:4px;">${t.toUpperCase()}</span>`).join('');
+    let buffTags = "";
+    ['atk', 'crit', 'eva'].forEach(st => {
+        let val = playerState.buffs[st];
+        if(val !== 0) buffTags += `<span style="color:${val > 0 ? (st==='atk'?'#f6b93b':st==='crit'?'#f1c40f':'#a55eea') : '#ff5e57'}; font-weight:bold; font-size:0.7rem; margin-left:4px;">${st==='atk'?'⚔️':st==='crit'?'🎯':'💨'}${val>0?'+':''}${val}</span>`;
+    });
+
+    if(playerState.status.stunned) buffTags += `<span style="color:#b2bec3; font-weight:bold; font-size:0.7rem; margin-left:4px;">⛔STUN</span>`;
+    if(playerState.status.cursed) buffTags += `<span style="color:#a29bfe; font-weight:bold; font-size:0.7rem; margin-left:4px;">☠️CURSE</span>`;
+    if(playerState.status.vulnerable) buffTags += `<span style="color:#ff7675; font-weight:bold; font-size:0.7rem; margin-left:4px;">💔VULN</span>`;
+    if(playerState.status.weak > 0) buffTags += `<span style="color:#fab1a0; font-weight:bold; font-size:0.7rem; margin-left:4px;">📉WEAK</span>`;
+
+    let isMyTurn = key === (ctx.myRole === 'host' ? 'p1' : 'p2');
+    
+    let skills = activeChar.skills.map((s, i) => {
+        let rdy = playerState.energy >= s.cost && activeChar.hp > 0 && !playerState.status.stunned;
+        let effIcon = s.effects && s.effects.length > 0 ? `<div style="position:absolute; top:2px; right:2px; font-size:0.6rem;">${s.effects[0].status ? '📜' : s.effects[0].target === 'self' ? '🆙' : '💀'}</div>` : "";
+        
+        // --- NOVA UI DE CARGAS (CHARGE) ---
+        let chargeText = "";
+        if (s.chargeRequired) {
+            let currentCharges = playerState.status.charges || 0;
+            chargeText = `<div style="font-size:0.65rem; color:#f39c12; font-weight:bold; margin-top:4px; background:rgba(0,0,0,0.5); border-radius:3px; padding:2px;">⚡ Carga: ${currentCharges}/${s.chargeRequired}</div>`;
+        }
+
+        return `<div ${isMyTurn ? `onmousedown="clickSkill('${key}', ${i})" ontouchstart="clickSkill('${key}', ${i})"` : ""} style="background:${rdy ? 'rgba(0, 210, 211, 0.1)' : '#2d3436'}; border:1px solid ${rdy ? '#00d2d3' : '#333'}; color:${rdy ? '#00d2d3' : '#636e72'}; border-radius:6px; padding:5px; min-height:60px; text-align:center; ${isMyTurn ? 'cursor:pointer;' : 'cursor:not-allowed; opacity:0.7;'} display:flex; flex-direction:column; justify-content:center; position:relative;">
+            <div style="font-size:0.65rem; font-weight:bold; pointer-events:none;">${s.name}</div>
+            <div style="font-size:0.6rem; pointer-events:none;">${s.cost} E.</div>
+            ${chargeText}
+            ${effIcon}
+        </div>`;
+    }).join('');
+
+    el.innerHTML = `
+        <div class="team-roster">${rosterHtml}</div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+            <div><div style="font-size:1.1rem; font-weight:bold; color:white;">${activeChar.name}</div><div style="margin-top:2px;">${tags}${buffTags}</div></div>
+            <div style="text-align:right;"><div style="font-size:1.1rem; font-weight:bold; color:#ff7675;">${Math.ceil(activeChar.hp)}</div><small style="color:#777">/${activeChar.maxHp}</small></div>
+        </div>
+        <div style="display:flex; gap:10px; font-size:0.8rem; background:rgba(0,0,0,0.3); padding:5px; border-radius:4px; margin-bottom:5px; color:#aaa;">
+            <div>⚔️ <span style="color:white; font-weight:bold;">${activeChar.atk + (playerState.buffs.atk||0)}</span></div>
+            <div>🎯 <span style="color:white; font-weight:bold;">${activeChar.crit + (playerState.buffs.crit||0)}</span></div>
+            <div>💨 <span style="color:white; font-weight:bold;">${activeChar.eva + (playerState.buffs.eva||0)}</span></div>
+        </div>
+        <div style="height:16px; background:#111; border-radius:3px; margin-bottom:6px; border:1px solid #333; overflow:hidden;"><div style="height:100%; width:${(activeChar.hp/activeChar.maxHp)*100}%; background:linear-gradient(90deg, #c0392b, #e74c3c); transition:width 0.2s;"></div></div>
+        <div style="height:16px; background:#111; border-radius:3px; margin-bottom:6px; border:1px solid #333; overflow:hidden; position:relative;">
+            ${[20,40,60,80].map(p => `<div style="position:absolute; top:0; bottom:0; width:1px; background:rgba(255,255,255,0.3); left:${p}%;"></div>`).join('')}
+            <div style="height:100%; width:${playerState.energy}%; background:${playerState.status.stunned ? '#636e72' : playerState.status.cursed ? 'linear-gradient(90deg, #6c5ce7, #a29bfe)' : 'linear-gradient(90deg, #00cec9, #00d2d3)'}; transition:width 0.2s;"></div>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:5px;">${skills}</div>
+    `;
+}
+
+export function render() {
+    if(!state.running) return;
+    renderCard('card-p1', 'p1', state.p1);
+    renderCard('card-p2', 'p2', state.p2);
+    renderBoxes();
+    document.getElementById('log-area').innerHTML = state.logs.map(l => `<div style="border-bottom:1px solid #222; padding:2px 0; color:${l.c}">[${l.t}] ${l.m}</div>`).join('');
+}
+
+export function showGameOver(winnerKey) {
+    let isWinner = (ctx.myRole === 'host' ? 'p1' : 'p2') === winnerKey;
+    let overlay = document.createElement('div');
+    overlay.style.cssText = `position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.85); z-index: 10000; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center;`;
+    overlay.innerHTML = `<h1 style="color:${isWinner ? '#f1c40f' : '#e74c3c'}; font-size: 3rem; margin-bottom: 20px; text-shadow: 2px 2px 10px black;">${isWinner ? '🏆 VOCÊ VENCEU!' : '💀 VOCÊ PERDEU!'}</h1><button onclick="location.reload()" style="padding: 15px 30px; font-size: 1.2rem; background: #333; color: white; border: 2px solid ${isWinner ? '#f1c40f' : '#e74c3c'}; border-radius: 10px; cursor: pointer;">Voltar ao Menu</button>`;
+    document.getElementById('screen-arena').appendChild(overlay);
+}

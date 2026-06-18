@@ -311,7 +311,7 @@
  {
     "id": "char_08",
     "name": "Gladus (Ork General)",
-    "rarity": "épico",
+    "rarity": "epico",
     "level": 1,
     "role": "Herói",
     "types": ["Lutador"],
@@ -384,5 +384,123 @@
         ]
       }
     ]
-  } 
+  },
+  {
+    "id": "char_10",
+    "name": "Kuai Liang",
+    "rarity": "epico",
+    "level": 1,
+    "role": "Mágico",
+    "types": ["Água"],
+    "image": "img/kuailiang_pixelart.png",
+    "hp": 28,
+    "maxHp": 28,
+    "atk": 11,
+    "crit": 8,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Lâmina de Gelo",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.2,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Frio Congelante",
+        "cost": 50,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "freeze_half",
+            "target": "enemy"
+          }
+        ]
+      },
+      {
+        "name": "Zero Absoluto",
+        "cost": 80,
+        "type": "dmg",
+        "mult": 1.0,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "freeze_total",
+            "target": "enemy"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_11",
+    "name": "Ikki Kido",
+    "rarity": "comum",
+    "level": 1,
+    "role": "Mágico",
+    "types": ["Fogo"],
+    "image": "img/ikki_pixelart.png",
+    "hp": 30,
+    "maxHp": 30,
+    "atk": 12,
+    "crit": 0,
+    "eva": 0,
+    "skills": [
+      {
+        "name": "Escudo de Chamas",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "shield",
+            "val": true,
+            "target": "self",
+            "duration": 2
+          }
+        ]
+      },
+      {
+        "name": "Ave Fênix",
+        "cost": 40,
+        "type": "dmg",
+        "chargeRequired": 3,
+        "aoe": true,
+        "mult": 1.2,
+        "hits": 1,
+        "critBonus": 1,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Golpe Fantasma",
+        "cost": 80,
+        "type": "dmg",
+        "mult": 1,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          }
+        ]
+      }
+    ]
+  }
 ]
