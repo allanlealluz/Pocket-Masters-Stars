@@ -393,11 +393,11 @@
     "role": "Mágico",
     "types": ["Água"],
     "image": "img/kuailiang_pixelart.png",
-    "hp": 28,
-    "maxHp": 28,
-    "atk": 11,
-    "crit": 8,
-    "eva": 5,
+    "hp": 25,
+    "maxHp": 25,
+    "atk": 9,
+    "crit": 1,
+    "eva": 7,
     "skills": [
       {
         "name": "Lâmina de Gelo",
@@ -429,7 +429,7 @@
         "cost": 80,
         "type": "dmg",
         "mult": 1.0,
-        "hits": 1,
+        "hits": 0.8,
         "critBonus": 10,
         "critMult": 1,
         "effects": [
@@ -452,8 +452,8 @@
     "hp": 30,
     "maxHp": 30,
     "atk": 12,
-    "crit": 0,
-    "eva": 0,
+    "crit": 1,
+    "eva": 1,
     "skills": [
       {
         "name": "Escudo de Chamas",
@@ -474,7 +474,7 @@
         ]
       },
       {
-        "name": "Ave Fênix",
+        "name": "Bola de fogo",
         "cost": 40,
         "type": "dmg",
         "chargeRequired": 3,
@@ -486,10 +486,10 @@
         "effects": []
       },
       {
-        "name": "Golpe Fantasma",
+        "name": "Fire Blaster",
         "cost": 80,
         "type": "dmg",
-        "mult": 1,
+        "mult": 0.8,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,

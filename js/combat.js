@@ -6,8 +6,10 @@ import { sendSync } from './network.js';
 export function calcTypeMult(atkTypes, defTypes) {
     let vantagens = 0; let desvantagens = 0;
     for (let aType of atkTypes) {
+        if (!aType) continue; // Previne erros caso algum tipo venha vazio
         let atkLower = aType.toLowerCase().trim();
         for (let dType of defTypes) {
+            if (!dType) continue;
             let defLower = dType.toLowerCase().trim();
             if (TYPE_ADVANTAGE[atkLower] && TYPE_ADVANTAGE[atkLower].includes(defLower)) vantagens++;
             if (TYPE_ADVANTAGE[defLower] && TYPE_ADVANTAGE[defLower].includes(atkLower)) desvantagens++;
@@ -207,7 +209,6 @@ export function clickSkill(pKey, skillIdx) {
     let isAoE = !!skill.aoe;
     let targets = isAoE ? targetPlayer.team.filter(c => c.hp > 0) : [targetChar];
     
-    // CORREÇÃO: Dano AoE agora bate em área com 100% da força para cada inimigo
     let baseDmgPerTarget = baseHitDmg;
 
     if (isAoE) log(`🌪️ ${actorChar.name} usou ${skill.name} atacando TODA A EQUIPE!`, 'l-buff');
@@ -219,8 +220,17 @@ export function clickSkill(pKey, skillIdx) {
     let totalHits = skill.hits || 1;
 
     targets.forEach(enemyChar => {
-        let typeMult = calcTypeMult(actorChar.types, enemyChar.types);
-        let effMsg = typeMult > 1 ? " (Super Efetivo! 🔥)" : typeMult < 1 ? " (Pouco Efetivo 🛡️)" : "";
+        // CORREÇÃO: Lendo "role" e "types" juntos para cálculo de efetividade dupla!
+        let atacanteTipos = [actorChar.role, ...(actorChar.types || [])];
+        let defensorTipos = [enemyChar.role, ...(enemyChar.types || [])];
+        let typeMult = calcTypeMult(atacanteTipos, defensorTipos);
+
+        // CORREÇÃO: Textos separados para "Efetivo" vs "Super Efetivo"
+        let effMsg = "";
+        if (typeMult >= 2.0) effMsg = " (SUPER EFETIVO! 🌋)";
+        else if (typeMult > 1.0) effMsg = " (Efetivo 🔥)";
+        else if (typeMult < 1.0) effMsg = " (Pouco Efetivo 🛡️)";
+
         let totalDmgOnTarget = 0;
 
         for (let h = 1; h <= totalHits; h++) {

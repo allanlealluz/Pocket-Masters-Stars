@@ -48,7 +48,12 @@ export function renderCard(elId, key, playerState) {
         return `<img src="${c.image || 'https://via.placeholder.com/45'}" class="${cl}" style="${extraStyle}" ${clickAttr} title="${c.name}">`;
     }).join('');
 
-    let tags = activeChar.types.map(t => `<span style="background:#333; padding:2px 6px; border-radius:4px; font-size:0.7rem; color:#ccc; margin-right:4px;">${t.toUpperCase()}</span>`).join('');
+    // CORREÇÃO 1: Junta a Função (role) com o Elemento (types) para exibir visualmente na UI
+    let allTypesToDisplay = [activeChar.role];
+    if (activeChar.types) allTypesToDisplay.push(...activeChar.types);
+    
+    let tags = allTypesToDisplay.map(t => `<span style="background:#333; padding:2px 6px; border-radius:4px; font-size:0.7rem; color:#ccc; margin-right:4px;">${t.toUpperCase()}</span>`).join('');
+    
     let buffTags = "";
     ['atk', 'crit', 'eva'].forEach(st => {
         let val = playerState.buffs[st];
@@ -66,11 +71,20 @@ export function renderCard(elId, key, playerState) {
         let rdy = playerState.energy >= s.cost && activeChar.hp > 0 && !playerState.status.stunned;
         let effIcon = s.effects && s.effects.length > 0 ? `<div style="position:absolute; top:2px; right:2px; font-size:0.6rem;">${s.effects[0].status ? '📜' : s.effects[0].target === 'self' ? '🆙' : '💀'}</div>` : "";
         
-        // --- NOVA UI DE CARGAS (CHARGE) ---
+        // CORREÇÃO 2: NOVA UI DE CARGAS (CIRCULOS VISUAIS EM VEZ DE TEXTO)
         let chargeText = "";
         if (s.chargeRequired) {
             let currentCharges = playerState.status.charges || 0;
-            chargeText = `<div style="font-size:0.65rem; color:#f39c12; font-weight:bold; margin-top:4px; background:rgba(0,0,0,0.5); border-radius:3px; padding:2px;">⚡ Carga: ${currentCharges}/${s.chargeRequired}</div>`;
+            let circlesHtml = "";
+            
+            // Cria a quantidade certa de bolinhas e preenche de acordo com a carga atual
+            for (let c = 0; c < s.chargeRequired; c++) {
+                let isFilled = c < currentCharges;
+                let bgCor = isFilled ? '#f39c12' : 'transparent';
+                circlesHtml += `<div style="width:8px; height:8px; border-radius:50%; border:1px solid #f39c12; background-color:${bgCor}; margin: 0 2px; transition: background-color 0.3s;"></div>`;
+            }
+            
+            chargeText = `<div style="display:flex; justify-content:center; align-items:center; margin-top:4px;">${circlesHtml}</div>`;
         }
 
         return `<div ${isMyTurn ? `onmousedown="clickSkill('${key}', ${i})" ontouchstart="clickSkill('${key}', ${i})"` : ""} style="background:${rdy ? 'rgba(0, 210, 211, 0.1)' : '#2d3436'}; border:1px solid ${rdy ? '#00d2d3' : '#333'}; color:${rdy ? '#00d2d3' : '#636e72'}; border-radius:6px; padding:5px; min-height:60px; text-align:center; ${isMyTurn ? 'cursor:pointer;' : 'cursor:not-allowed; opacity:0.7;'} display:flex; flex-direction:column; justify-content:center; position:relative;">
