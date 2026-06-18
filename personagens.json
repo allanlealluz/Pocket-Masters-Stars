@@ -115,8 +115,8 @@
         "name": "Vórtice Mercúrio",
         "cost": 80,
         "type": "dmg",
-        "mult": 0.6,
-        "hits": 2,
+        "mult": 0.4,
+        "hits": 3,
         "aoe": true, 
         "critBonus": 0,
         "critMult": 1,
@@ -161,7 +161,7 @@
         "type": "dmg",
         "mult": 0.3,
         "hits": 1,
-        "critBonus": 5,
+        "critBonus": 10,
         "critMult": 1,
         "effects": []
       },
@@ -169,7 +169,7 @@
         "name": "Assassino",
         "cost": 60,
         "type": "dmg",
-        "mult": 0.3,
+        "mult": 0.6,
         "hits": 2,
         "critBonus": 10,
         "critMult": 1,
@@ -479,7 +479,7 @@
         "type": "dmg",
         "chargeRequired": 3,
         "aoe": true,
-        "mult": 1.2,
+        "mult": 1.1,
         "hits": 1,
         "critBonus": 1,
         "critMult": 1,
@@ -498,6 +498,72 @@
             "type": "stun",
             "target": "enemy",
             "duration": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_12",
+    "name": "Metal Bat",
+    "rarity": "comum",
+    "level": 1,
+    "role": "Herói",
+    "types": ["Terra"],
+    "image": "img/metalbat_pixelart.png",
+    "hp": 35,
+    "maxHp": 35,
+    "atk": 10,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Pose de Rebatedor",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "counter",
+            "value": 15,
+            "target": "self",
+            "duration": 2
+          }
+        ]
+      },
+      {
+        "name": "Espírito de Luta",
+        "cost": 40,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal",
+            "value": 12,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Home Run Brutal",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 1,
+        "hits": 1,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_reduction",
+            "value": 4,
+            "target": "enemy",
+            "duration": 2
           }
         ]
       }
