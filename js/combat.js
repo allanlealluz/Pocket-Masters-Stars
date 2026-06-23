@@ -6,7 +6,7 @@ import { sendSync } from './network.js';
 export function calcTypeMult(atkTypes, defTypes) {
     let vantagens = 0; let desvantagens = 0;
     for (let aType of atkTypes) {
-        if (!aType) continue; // Previne erros caso algum tipo venha vazio
+        if (!aType) continue; 
         let atkLower = aType.toLowerCase().trim();
         for (let dType of defTypes) {
             if (!dType) continue;
@@ -19,19 +19,16 @@ export function calcTypeMult(atkTypes, defTypes) {
 }
 
 export function applyEffect(ef, actorKey, targetKey) {
-    // --- Normalização de efeitos ---
     if (ef.type === 'status_set' && (ef.status === 'freeze_total' || ef.status === 'freeze_half')) {
         ef = { type: ef.status, target: ef.target || 'enemy' };
     }
     if (ef.type === 'status_set' && ef.status === 'counter') {
         ef = { type: 'counter', val: Number(ef.val ?? ef.value ?? 10), duration: ef.duration || 1, target: 'self' };
     }
-    // CORREÇÃO: Transforma "duration: 2" do escudo em milissegundos reais (2 turnos = 10000ms)
     if (ef.type === 'status_set' && ef.status === 'shield') {
         ef = { type: 'status_set', status: 'shield', val: true, duration: (ef.duration || 1) * 5000, target: ef.target || 'self' };
     }
 
-    // --- Tradutores de Efeitos ---
     if(ef.type === 'stun') ef = { type: 'status_set', status: 'stunned', val: true, duration: (ef.duration || 1) * 1000, target: ef.target || 'enemy' };
     if(ef.type === 'curse') ef = { type: 'status_set', status: 'cursed', val: true, duration: (ef.duration || 1) * 10000, target: ef.target || 'enemy' };
     if(ef.type === 'vulnerable') ef = { type: 'status_set', status: 'vulnerable', val: true, duration: (ef.duration || 1) * 1000, target: ef.target || 'enemy' };
@@ -52,7 +49,6 @@ export function applyEffect(ef, actorKey, targetKey) {
         activeChar.hp = Math.min(activeChar.maxHp, activeChar.hp + healVal);
         log(`${activeChar.name} recuperou ${healVal} HP!`, 'l-heal');
     }
-    // CORREÇÃO: Gelo agora subtrai exatos 50 pontos ou a barra inteira!
     else if(ef.type === 'freeze_half') {
         player.energy = Math.max(0, player.energy - 50);
         log(`❄️ Congelamento! ${activeChar.name} perdeu 50 de Energia!`, 'l-dmg');
@@ -203,13 +199,25 @@ export function clickSkill(pKey, skillIdx) {
 
     actorPlayer.energy -= skill.cost; 
     
-    let baseHitDmg = Math.floor(actorChar.atk * skill.mult) + (actorPlayer.buffs.atk || 0);
-    if(actorPlayer.status.weak > 0) baseHitDmg = Math.max(0, baseHitDmg - actorPlayer.status.weak);
-
+    // ===============================================
+    // MATEMÁTICA FLUTUANTE DE DANO
+    // ===============================================
+    let totalHits = skill.hits || 1;
     let isAoE = !!skill.aoe;
     let targets = isAoE ? targetPlayer.team.filter(c => c.hp > 0) : [targetChar];
     
-    let baseDmgPerTarget = baseHitDmg;
+    let baseHitFloat = actorChar.atk * skill.mult;
+    
+    // NERF DE ÁREA: Reduzido de 0.75 para 0.50 (Perde 50% do dano base por alvo se houver mais de 1 inimigo vivo)
+    if (isAoE && targets.length > 1) {
+        baseHitFloat *= 0.50; 
+    }
+    
+    let rawBuffAtk = actorPlayer.buffs.atk || 0;
+    let distributedBuff = Math.floor(rawBuffAtk / totalHits);
+    
+    let rawWeak = actorPlayer.status.weak || 0;
+    let distributedWeak = Math.floor(rawWeak / totalHits);
 
     if (isAoE) log(`🌪️ ${actorChar.name} usou ${skill.name} atacando TODA A EQUIPE!`, 'l-buff');
     else if (!skill.chargeRequired) log(`⚔️ ${actorChar.name} usou ${skill.name}!`, 'l-buff');
@@ -217,15 +225,12 @@ export function clickSkill(pKey, skillIdx) {
     let triggeredCrit = false; let totalRecoilDmg = 0; let totalReflectedDmg = 0;
     let targetLivingBefore = targetPlayer.team.map(c => c.hp > 0);
     let actorLivingBefore = actorPlayer.team.map(c => c.hp > 0);
-    let totalHits = skill.hits || 1;
 
     targets.forEach(enemyChar => {
-        // CORREÇÃO: Lendo "role" e "types" juntos para cálculo de efetividade dupla!
         let atacanteTipos = [actorChar.role, ...(actorChar.types || [])];
         let defensorTipos = [enemyChar.role, ...(enemyChar.types || [])];
         let typeMult = calcTypeMult(atacanteTipos, defensorTipos);
 
-        // CORREÇÃO: Textos separados para "Efetivo" vs "Super Efetivo"
         let effMsg = "";
         if (typeMult >= 2.0) effMsg = " (SUPER EFETIVO! 🌋)";
         else if (typeMult > 1.0) effMsg = " (Efetivo 🔥)";
@@ -246,17 +251,21 @@ export function clickSkill(pKey, skillIdx) {
             let isCrit = (Math.floor(Math.random() * 100) + 1) <= ((actorChar.crit + (actorPlayer.buffs.crit || 0) + (skill.critBonus || 0)) * (skill.critMult || 1));
             if (isCrit) triggeredCrit = true;
 
-            let dmg = Math.floor(baseDmgPerTarget * typeMult);
-            if(targetPlayer.status.vulnerable) dmg = Math.floor(dmg * 1.5);
-            if(isCrit) { dmg = Math.floor(dmg * 1.5); log(`💥 ${hitLabel}CRÍTICO em ${enemyChar.name}!`, 'l-crit'); }
-            if(dmg < 1) dmg = 1;
+            let dmgFloat = baseHitFloat * typeMult;
+            if(targetPlayer.status.vulnerable) dmgFloat *= 1.5;
+            if(isCrit) { dmgFloat *= 1.5; log(`💥 ${hitLabel}CRÍTICO em ${enemyChar.name}!`, 'l-crit'); }
+            
+            dmgFloat += distributedBuff;
+            if(distributedWeak > 0) dmgFloat -= distributedWeak;
+
+            let finalDmg = Math.max(1, Math.floor(dmgFloat));
 
             if (targetPlayer.status.shield) {
-                dmg = 0; targetPlayer.status.shield = false; 
+                finalDmg = 0; targetPlayer.status.shield = false; 
                 log(`🛡️ ${hitLabel}O escudo protegeu ${enemyChar.name} de TODO O DANO e quebrou!`, 'l-heal');
             } else if (targetPlayer.status.counter) {
-                let dmgTaken = Math.max(1, Math.floor(dmg * 0.3));
-                let reflectedDmg = dmg - dmgTaken;
+                let dmgTaken = Math.max(1, Math.floor(finalDmg * 0.3));
+                let reflectedDmg = finalDmg - dmgTaken;
                 enemyChar.hp -= dmgTaken;
                 log(`⚔️ ${hitLabel}${enemyChar.name} CONTRA-ATACOU! Recebeu ${dmgTaken} e devolveu ${reflectedDmg}!`, 'l-buff');
                 totalReflectedDmg += reflectedDmg;
@@ -264,18 +273,18 @@ export function clickSkill(pKey, skillIdx) {
                     targetPlayer.energy = Math.min(100, targetPlayer.energy + targetPlayer.status.counter);
                 }
             } else {
-                enemyChar.hp -= dmg;
-                totalDmgOnTarget += dmg;
+                enemyChar.hp -= finalDmg;
+                totalDmgOnTarget += finalDmg;
                 if (totalHits > 1) {
-                    log(`${hitLabel}${enemyChar.name} sofreu ${dmg} de dano!`, typeMult > 1 ? 'l-buff' : 'l-dmg');
+                    log(`${hitLabel}${enemyChar.name} sofreu ${finalDmg} de dano!`, typeMult > 1 ? 'l-buff' : 'l-dmg');
                 }
             }
 
-            if(skill.recoil) totalRecoilDmg += Math.floor(dmg * (skill.recoil / 100));
+            if(skill.recoil) totalRecoilDmg += Math.floor(finalDmg * (skill.recoil / 100));
             if(skill.effects) {
                 let lsEf = skill.effects.find(ef => ef.type === 'lifesteal');
-                if(lsEf && dmg > 0 && !targetPlayer.status.shield && !targetPlayer.status.counter) {
-                    let heal = Math.floor(dmg * (lsEf.val / 100));
+                if(lsEf && finalDmg > 0 && !targetPlayer.status.shield && !targetPlayer.status.counter) {
+                    let heal = Math.floor(finalDmg * (lsEf.val / 100));
                     actorChar.hp = Math.min(actorChar.maxHp, actorChar.hp + heal);
                     log(`🧛 ${hitLabel}${actorChar.name} roubou ${heal} HP!`, 'l-heal');
                 }
@@ -292,17 +301,30 @@ export function clickSkill(pKey, skillIdx) {
     if(skill.effects) skill.effects.forEach(ef => ef.type !== 'lifesteal' && applyEffect(ef, pKey, targetKey));
     spawnLootBox(pKey, triggeredCrit);
 
+    // SISTEMA DE CHECAGEM DE MORTE INTEGRADO COM PERDA DE BARRA
     const checkDeath = (player, key, livingBeforeArray) => {
         let someoneDied = false;
         player.team.forEach((c, i) => { if(livingBeforeArray[i] && c.hp <= 0) { c.hp = 0; log(`☠️ ${c.name} foi derrotado!`, 'l-dmg'); someoneDied = true; } });
         if (someoneDied) {
+            // Se o personagem que morreu era o ATIVO (linha de frente)
             if(player.team[player.activeIdx].hp <= 0) {
                 player.buffs = { atk: 0, crit: 0, eva: 0 };
                 player.status = { stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, shield: false, haste: false, buffBlock: false, switchBlock: false };
                 player.consumables = [];
+                
+                // MUDANÇA AQUI: Zera toda a energia da barra do jogador derrotado
+                player.energy = 0; 
+                log(`📉 A energia da barra foi COMPLETAMENTE ZERADA com a queda de ${player.team[player.activeIdx].name}!`, 'l-dmg');
+                
                 let nextIdx = player.team.findIndex(char => char.hp > 0);
-                if(nextIdx !== -1) { player.activeIdx = nextIdx; log(`🔄 ${player.team[nextIdx].name} entrou no lugar do aliado caído!`, 'l-buff'); }
-                else { state.running = false; showGameOver(key === 'p1' ? 'p2' : 'p1'); }
+                if(nextIdx !== -1) { 
+                    player.activeIdx = nextIdx; 
+                    log(`🔄 ${player.team[nextIdx].name} entrou no lugar do aliado caído!`, 'l-buff'); 
+                }
+                else { 
+                    state.running = false; 
+                    showGameOver(key === 'p1' ? 'p2' : 'p1'); 
+                }
             }
         }
     };
