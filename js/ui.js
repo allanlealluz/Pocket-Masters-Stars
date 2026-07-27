@@ -1,9 +1,34 @@
 // js/ui.js
 import { state, ctx } from './state.js';
 
+function setupFXStyles() {
+    if (document.getElementById('ui-fx-styles')) return;
+    let style = document.createElement('style');
+    style.id = 'ui-fx-styles';
+    style.innerHTML = `
+        @keyframes iceShatter {
+            0% { opacity: 1; transform: scale(1); filter: brightness(1.5); }
+            20% { opacity: 1; transform: scale(1.02); filter: brightness(2); }
+            100% { opacity: 0; transform: scale(1.05) translateY(15px) rotateX(10deg); clip-path: polygon(0 0, 10% 20%, 25% 5%, 40% 30%, 60% 10%, 75% 40%, 100% 0, 100% 100%, 85% 70%, 70% 90%, 50% 60%, 35% 100%, 15% 80%, 0 100%); }
+        }
+        @keyframes toxicPulse {
+            0% { filter: brightness(1); }
+            50% { filter: brightness(1.3) contrast(1.2); }
+            100% { filter: brightness(1); }
+        }
+        .toxic-bar {
+            background: linear-gradient(90deg, #27ae60, #2ecc71) !important;
+            animation: toxicPulse 2s infinite ease-in-out;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+        }
+    `;
+    document.head.appendChild(style);
+}
+
 export function log(msg, cls) {
     let c = cls === 'l-dmg' ? '#ff7675' : cls === 'l-heal' ? '#55efc4' : cls === 'l-buff' ? '#f6b93b' : '#aaa';
-    state.logs.unshift({ t: new Date().toLocaleTimeString().slice(0,5), m: msg, c: c });
+    // ADICIONADO: 'ts' grava o milissegundo exato da ação para guiar as animações!
+    state.logs.unshift({ t: new Date().toLocaleTimeString().slice(0,5), m: msg, c: c, ts: Date.now() });
     if(state.logs.length > 20) state.logs.pop();
 }
 
@@ -48,7 +73,6 @@ export function renderCard(elId, key, playerState) {
         return `<img src="${c.image || 'https://via.placeholder.com/45'}" class="${cl}" style="${extraStyle}" ${clickAttr} title="${c.name}">`;
     }).join('');
 
-    // CORREÇÃO 1: Junta a Função (role) com o Elemento (types) para exibir visualmente na UI
     let allTypesToDisplay = [activeChar.role];
     if (activeChar.types) allTypesToDisplay.push(...activeChar.types);
     
@@ -64,6 +88,8 @@ export function renderCard(elId, key, playerState) {
     if(playerState.status.cursed) buffTags += `<span style="color:#a29bfe; font-weight:bold; font-size:0.7rem; margin-left:4px;">☠️CURSE</span>`;
     if(playerState.status.vulnerable) buffTags += `<span style="color:#ff7675; font-weight:bold; font-size:0.7rem; margin-left:4px;">💔VULN</span>`;
     if(playerState.status.weak > 0) buffTags += `<span style="color:#fab1a0; font-weight:bold; font-size:0.7rem; margin-left:4px;">📉WEAK</span>`;
+    // ADICIONADO: Status Tóxico Visual
+    if(activeChar.isToxic) buffTags += `<span style="color:#2ecc71; font-weight:bold; font-size:0.7rem; margin-left:4px;">🦠TOXIC</span>`;
 
     let isMyTurn = key === (ctx.myRole === 'host' ? 'p1' : 'p2');
     
@@ -71,19 +97,15 @@ export function renderCard(elId, key, playerState) {
         let rdy = playerState.energy >= s.cost && activeChar.hp > 0 && !playerState.status.stunned;
         let effIcon = s.effects && s.effects.length > 0 ? `<div style="position:absolute; top:2px; right:2px; font-size:0.6rem;">${s.effects[0].status ? '📜' : s.effects[0].target === 'self' ? '🆙' : '💀'}</div>` : "";
         
-        // CORREÇÃO 2: NOVA UI DE CARGAS (CIRCULOS VISUAIS EM VEZ DE TEXTO)
         let chargeText = "";
         if (s.chargeRequired) {
             let currentCharges = playerState.status.charges || 0;
             let circlesHtml = "";
-            
-            // Cria a quantidade certa de bolinhas e preenche de acordo com a carga atual
             for (let c = 0; c < s.chargeRequired; c++) {
                 let isFilled = c < currentCharges;
                 let bgCor = isFilled ? '#f39c12' : 'transparent';
                 circlesHtml += `<div style="width:8px; height:8px; border-radius:50%; border:1px solid #f39c12; background-color:${bgCor}; margin: 0 2px; transition: background-color 0.3s;"></div>`;
             }
-            
             chargeText = `<div style="display:flex; justify-content:center; align-items:center; margin-top:4px;">${circlesHtml}</div>`;
         }
 
@@ -94,6 +116,16 @@ export function renderCard(elId, key, playerState) {
             ${effIcon}
         </div>`;
     }).join('');
+
+    // ADICIONADO: Lógica de Estilhaço de Gelo na Energia
+    // Procura se esse personagem foi congelado nos últimos 800ms
+    let latestFreeze = state.logs.find(l => l.ts && (Date.now() - l.ts < 800) && l.m.includes('Congelamento') && l.m.includes(activeChar.name));
+    let shatterHtml = "";
+    if (latestFreeze) {
+        let elapsed = (Date.now() - latestFreeze.ts) / 1000;
+        // O delay negativo (-X s) garante que se a UI for redesenhada, a animação continua de onde parou sem piscar/reiniciar!
+        shatterHtml = `<div style="position:absolute; top:0; left:0; width:100%; height:100%; background: linear-gradient(90deg, #74b9ff, #00d2d3); animation: iceShatter 0.8s ease-out forwards; animation-delay: -${elapsed}s; z-index:5; pointer-events:none;"></div>`;
+    }
 
     el.innerHTML = `
         <div class="team-roster">${rosterHtml}</div>
@@ -106,10 +138,13 @@ export function renderCard(elId, key, playerState) {
             <div>🎯 <span style="color:white; font-weight:bold;">${activeChar.crit + (playerState.buffs.crit||0)}</span></div>
             <div>💨 <span style="color:white; font-weight:bold;">${activeChar.eva + (playerState.buffs.eva||0)}</span></div>
         </div>
-        <div style="height:16px; background:#111; border-radius:3px; margin-bottom:6px; border:1px solid #333; overflow:hidden;"><div style="height:100%; width:${(activeChar.hp/activeChar.maxHp)*100}%; background:linear-gradient(90deg, #c0392b, #e74c3c); transition:width 0.2s;"></div></div>
+        <div style="height:16px; background:#111; border-radius:3px; margin-bottom:6px; border:1px solid #333; overflow:hidden;">
+            <div class="${activeChar.isToxic ? 'toxic-bar' : ''}" style="height:100%; width:${(activeChar.hp/activeChar.maxHp)*100}%; background:linear-gradient(90deg, #c0392b, #e74c3c); transition:width 0.2s;"></div>
+        </div>
         <div style="height:16px; background:#111; border-radius:3px; margin-bottom:6px; border:1px solid #333; overflow:hidden; position:relative;">
             ${[20,40,60,80].map(p => `<div style="position:absolute; top:0; bottom:0; width:1px; background:rgba(255,255,255,0.3); left:${p}%;"></div>`).join('')}
             <div style="height:100%; width:${playerState.energy}%; background:${playerState.status.stunned ? '#636e72' : playerState.status.cursed ? 'linear-gradient(90deg, #6c5ce7, #a29bfe)' : 'linear-gradient(90deg, #00cec9, #00d2d3)'}; transition:width 0.2s;"></div>
+            ${shatterHtml}
         </div>
         <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:5px;">${skills}</div>
     `;
@@ -117,6 +152,7 @@ export function renderCard(elId, key, playerState) {
 
 export function render() {
     if(!state.running) return;
+    setupFXStyles(); // Garante que os estilos do FX existem na página
     renderCard('card-p1', 'p1', state.p1);
     renderCard('card-p2', 'p2', state.p2);
     renderBoxes();

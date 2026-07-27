@@ -115,7 +115,7 @@
         "name": "Vórtice Mercúrio",
         "cost": 80,
         "type": "dmg",
-        "mult": 0.2,
+        "mult": 0.3,
         "hits": 3,
         "aoe": true, 
         "critBonus": 0,
@@ -169,7 +169,7 @@
         "name": "Assassino",
         "cost": 60,
         "type": "dmg",
-        "mult": 0.6,
+        "mult": 0.5,
         "hits": 2,
         "critBonus": 10,
         "critMult": 1,
@@ -428,7 +428,7 @@
         "name": "Zero Absoluto",
         "cost": 80,
         "type": "dmg",
-        "mult": 1.0,
+        "mult": 0.8,
         "hits": 1,
         "critBonus": 10,
         "critMult": 1,
@@ -479,7 +479,7 @@
         "type": "dmg",
         "chargeRequired": 3,
         "aoe": true,
-        "mult": 1.1,
+        "mult": 1.3,
         "hits": 1,
         "critBonus": 1,
         "critMult": 1,
@@ -489,7 +489,7 @@
         "name": "Fire Blaster",
         "cost": 80,
         "type": "dmg",
-        "mult": 0.8,
+        "mult": 0.9,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
@@ -564,6 +564,73 @@
             "value": 4,
             "target": "enemy",
             "duration": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_13",
+    "name": "Hera",
+    "rarity": "comum",
+    "level": 1,
+    "role": "Mágico",
+    "types": ["Planta"],
+    "image": "img/hera_pixelart.png",
+    "hp": 20,
+    "maxHp": 20,
+    "atk": 10,
+    "crit": 1,
+    "eva": 7,
+    "skills": [
+      {
+        "name": "Esporos Venenosos",
+        "cost": 30,
+        "type": "dmg",
+        "mult": 0.8,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "toxic",
+            "val": true,
+            "target": "enemy",
+            "duration": 30
+          }
+        ]
+      },
+      {
+        "name": "Síntese Curativa",
+        "cost": 40,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal",
+            "value": 10,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Ira da Natureza",
+        "cost": 80,
+        "type": "dmg",
+        "aoe": true,
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
           }
         ]
       }

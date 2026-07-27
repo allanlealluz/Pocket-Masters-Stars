@@ -18,6 +18,78 @@ export function calcTypeMult(atkTypes, defTypes) {
     return Math.max(0, 1.0 + (vantagens * 0.5) - (desvantagens * 0.25));
 }
 
+export function applyToxic(playerKey, charIdx, dotVal, durationTicks) {
+    if (!state.running) return;
+    let player = state[playerKey];
+    let char = player.team[charIdx];
+
+    if (char.isToxic) {
+        char.toxicVal = Math.max(char.toxicVal || 0, dotVal);
+        char.toxicTicks = durationTicks;
+        log(`O veneno de ${char.name} foi RENOVADO!`, 'l-dmg');
+    } else {
+        char.isToxic = true;
+        char.toxicVal = dotVal;
+        char.toxicTicks = durationTicks;
+        log(`${char.name} foi INFECTADO e perderá ${dotVal} HP por segundo!`, 'l-dmg');
+    }
+    
+    sendSync(); render();
+
+    const tick = () => {
+        if (!state.running) return;
+        let currentPlayer = state[playerKey];
+        let currentChar = currentPlayer.team[charIdx];
+
+        if (currentChar.hp > 0 && currentChar.isToxic && currentChar.toxicTicks > 0) {
+            currentChar.hp -= currentChar.toxicVal;
+            currentChar.toxicTicks--;
+            
+            let isBench = currentPlayer.activeIdx !== charIdx;
+            let locMsg = isBench ? "NO BANCO DE RESERVAS" : "na linha de frente";
+            log(`${currentChar.name} sofreu ${currentChar.toxicVal} de dano tóxico ${locMsg}!`, 'l-dmg');
+
+            // Verifica se morreu de veneno
+            if (currentChar.hp <= 0) {
+                currentChar.hp = 0;
+                currentChar.isToxic = false;
+                log(`${currentChar.name} sucumbiu ao veneno e caiu!`, 'l-dmg');
+
+                // Se quem morreu pro veneno era o cara da linha de frente, perde a barra!
+                if (currentPlayer.activeIdx === charIdx) {
+                    currentPlayer.buffs = { atk: 0, crit: 0, eva: 0 };
+                    currentPlayer.status = { stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, shield: false, haste: false, buffBlock: false, switchBlock: false };
+                    currentPlayer.consumables = [];
+                    currentPlayer.energy = 0;
+                    log(`A energia da barra foi COMPLETAMENTE ZERADA com a queda de ${currentChar.name}!`, 'l-dmg');
+
+                    let nextIdx = currentPlayer.team.findIndex(c => c.hp > 0);
+                    if(nextIdx !== -1) {
+                        currentPlayer.activeIdx = nextIdx;
+                        log(`${currentPlayer.team[nextIdx].name} entrou no lugar do aliado caído!`, 'l-buff');
+                    } else {
+                        state.running = false;
+                        showGameOver(playerKey === 'p1' ? 'p2' : 'p1');
+                    }
+                }
+            }
+
+            sendSync(); render();
+
+            if (currentChar.toxicTicks > 0 && currentChar.hp > 0) {
+                setTimeout(tick, 1000);
+            } else {
+                currentChar.isToxic = false;
+                if (currentChar.hp > 0) log(`🧪 O organismo de ${currentChar.name} venceu a infecção tóxica.`, 'text-dim');
+                sendSync(); render();
+            }
+        } else {
+            currentChar.isToxic = false;
+        }
+    };
+    setTimeout(tick, 1000);
+}
+
 export function applyEffect(ef, actorKey, targetKey) {
     if (ef.type === 'status_set' && (ef.status === 'freeze_total' || ef.status === 'freeze_half')) {
         ef = { type: ef.status, target: ef.target || 'enemy' };
@@ -51,15 +123,15 @@ export function applyEffect(ef, actorKey, targetKey) {
     }
     else if(ef.type === 'freeze_half') {
         player.energy = Math.max(0, player.energy - 50);
-        log(`❄️ Congelamento! ${activeChar.name} perdeu 50 de Energia!`, 'l-dmg');
+        log(` Congelamento! ${activeChar.name} perdeu 50 de Energia!`, 'l-dmg');
     }
     else if(ef.type === 'freeze_total') {
         player.energy = 0;
-        log(`❄️ Congelamento Total! Energia de ${activeChar.name} foi a zero!`, 'l-dmg');
+        log(` Congelamento Total! Energia de ${activeChar.name} foi a zero!`, 'l-dmg');
     }
     else if(ef.type === 'stat_mod') {
         if(ef.val > 0 && player.status.buffBlock) {
-            log(`🚫 ${activeChar.name} não pode receber buffs (Limitação)!`, 'text-dim');
+            log(` ${activeChar.name} não pode receber buffs (Limitação)!`, 'text-dim');
             return;
         }
         player.buffs[ef.stat] += ef.val;
@@ -102,8 +174,14 @@ export function switchChar(pKey, idx) {
     if (pKey !== (ctx.myRole === 'host' ? 'p1' : 'p2')) return;
     let player = state[pKey];
     let targetChar = player.team[idx];
+    let activeChar = player.team[player.activeIdx];
 
     if(player.switchCooldown > 0 || player.status.switchBlock || player.status.stunned || targetChar.hp <= 0 || player.activeIdx === idx) return;
+
+    if (activeChar.isToxic && !targetChar.isToxic) {
+        log(`🦠 CONTÁGIO! Ao recuar, ${activeChar.name} espalhou o veneno para ${targetChar.name}!`, 'l-dmg');
+        applyToxic(pKey, idx, activeChar.toxicVal, activeChar.toxicTicks);
+    }
 
     player.activeIdx = idx;
     player.switchCooldown = 3000; 
@@ -199,16 +277,14 @@ export function clickSkill(pKey, skillIdx) {
 
     actorPlayer.energy -= skill.cost; 
     
-    // ===============================================
     // MATEMÁTICA FLUTUANTE DE DANO
-    // ===============================================
     let totalHits = skill.hits || 1;
     let isAoE = !!skill.aoe;
     let targets = isAoE ? targetPlayer.team.filter(c => c.hp > 0) : [targetChar];
     
     let baseHitFloat = actorChar.atk * skill.mult;
     
-    // NERF DE ÁREA: Reduzido de 0.75 para 0.50 (Perde 50% do dano base por alvo se houver mais de 1 inimigo vivo)
+    // NERF DE ÁREA: Perde 50% do dano base por alvo se houver mais de 1 inimigo vivo
     if (isAoE && targets.length > 1) {
         baseHitFloat *= 0.50; 
     }
@@ -296,23 +372,45 @@ export function clickSkill(pKey, skillIdx) {
         } else if (totalHits > 1 && totalDmgOnTarget > 0) {
             log(`🩸 RESUMO: ${enemyChar.name} perdeu ${totalDmgOnTarget} de HP no total!${effMsg}`, 'l-dmg');
         }
+
+        // ===============================================
+        // PROCESSAMENTO DO VENENO (SNAPSHOT DO DANO)
+        // ===============================================
+        if (totalDmgOnTarget > 0 && skill.effects) {
+            let toxEf = skill.effects.find(ef => ef.type === 'toxic');
+            if (toxEf && !targetPlayer.status.shield && !targetPlayer.status.counter) {
+                // 20% do dano sofrido (no mínimo 1)
+                let dotVal = Math.max(1, Math.floor(totalDmgOnTarget * 0.2));
+                
+                // Converte tempo, aceitando tanto segundos crus (5) ou milissegundos (5000)
+                let ticks = (toxEf.duration && toxEf.duration > 100) ? Math.floor(toxEf.duration / 1000) : (toxEf.duration || 5);
+                
+                let enemyIdx = targetPlayer.team.findIndex(c => c.name === enemyChar.name);
+                if (enemyIdx !== -1) {
+                    applyToxic(targetKey, enemyIdx, dotVal, ticks);
+                }
+            }
+        }
     });
 
-    if(skill.effects) skill.effects.forEach(ef => ef.type !== 'lifesteal' && applyEffect(ef, pKey, targetKey));
+    // Filtra o lifesteal E o veneno para não aplicá-los com status normais na applyEffect
+    if(skill.effects) skill.effects.forEach(ef => {
+        if(ef.type !== 'lifesteal' && ef.type !== 'toxic') {
+            applyEffect(ef, pKey, targetKey);
+        }
+    });
+
     spawnLootBox(pKey, triggeredCrit);
 
-    // SISTEMA DE CHECAGEM DE MORTE INTEGRADO COM PERDA DE BARRA
     const checkDeath = (player, key, livingBeforeArray) => {
         let someoneDied = false;
         player.team.forEach((c, i) => { if(livingBeforeArray[i] && c.hp <= 0) { c.hp = 0; log(`☠️ ${c.name} foi derrotado!`, 'l-dmg'); someoneDied = true; } });
         if (someoneDied) {
-            // Se o personagem que morreu era o ATIVO (linha de frente)
             if(player.team[player.activeIdx].hp <= 0) {
                 player.buffs = { atk: 0, crit: 0, eva: 0 };
                 player.status = { stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, shield: false, haste: false, buffBlock: false, switchBlock: false };
                 player.consumables = [];
                 
-                // MUDANÇA AQUI: Zera toda a energia da barra do jogador derrotado
                 player.energy = 0; 
                 log(`📉 A energia da barra foi COMPLETAMENTE ZERADA com a queda de ${player.team[player.activeIdx].name}!`, 'l-dmg');
                 

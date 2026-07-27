@@ -24,10 +24,24 @@ export const TYPE_ADVANTAGE = {
 // Estado Global do Jogo
 export let state = { 
     running: false, logs: [], boxes: [],
-    p1: { ready: false, team: [], activeIdx: 0, energy: 0, switchCooldown: 0, buffs: { atk: 0, crit: 0, eva: 0 }, 
-          status: { stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, shield: false, haste: false, buffBlock: false, switchBlock: false, counter: false }, consumables: [] },
-    p2: { ready: false, team: [], activeIdx: 0, energy: 0, switchCooldown: 0, buffs: { atk: 0, crit: 0, eva: 0 }, 
-          status: { stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, shield: false, haste: false, buffBlock: false, switchBlock: false, counter:false }, consumables: [] }
+    p1: { 
+        ready: false, team: [], activeIdx: 0, energy: 0, switchCooldown: 0, buffs: { atk: 0, crit: 0, eva: 0 }, 
+        status: { 
+            stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, 
+            shield: false, haste: false, buffBlock: false, switchBlock: false, counter: false,
+            toxic: false, frozen: false 
+        }, 
+        consumables: [] 
+    },
+    p2: { 
+        ready: false, team: [], activeIdx: 0, energy: 0, switchCooldown: 0, buffs: { atk: 0, crit: 0, eva: 0 }, 
+        status: { 
+            stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, 
+            shield: false, haste: false, buffBlock: false, switchBlock: false, counter: false,
+            toxic: false, frozen: false 
+        }, 
+        consumables: [] 
+    }
 };
 
 // Contexto de Rede compartilhado (Agrupados em objeto para manter a referência entre os arquivos)
