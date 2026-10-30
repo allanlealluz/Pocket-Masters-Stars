@@ -2,6 +2,16 @@
 import { state, ctx, TYPE_ADVANTAGE } from './state.js';
 import { log, render, showGameOver } from './ui.js';
 import { sendSync } from './network.js';
+import { addAuxCharge, BATTERY_CHARGE } from './auxiliares.js';
+
+// ===== AJUSTES DE DROPS =====
+const BOX_CHANCE = 1 / 5;      // 1 chance em 5 num ataque normal (crítico = garantido)
+const BATTERY_CHANCE = 0.25;   // chance de uma bateria aparecer após um ataque
+const DROP_TIMER_MS = 4000;    // tempo que a caixa/bateria fica na tela
+
+// Guarda o timeout de cada status para que reaplicar o status RENOVE o tempo
+// (antes o timeout antigo apagava o status novo antes da hora)
+const statusTimers = {};
 
 export function calcTypeMult(atkTypes, defTypes) {
     let vantagens = 0; let desvantagens = 0;
@@ -16,6 +26,33 @@ export function calcTypeMult(atkTypes, defTypes) {
         }
     }
     return Math.max(0, 1.0 + (vantagens * 0.5) - (desvantagens * 0.25));
+}
+
+// Verifica quem morreu, zera a barra se o ativo caiu e troca de personagem / encerra a partida
+export function checkDeath(player, key, livingBeforeArray) {
+    let someoneDied = false;
+    player.team.forEach((c, i) => {
+        if (livingBeforeArray[i] && c.hp <= 0) { c.hp = 0; log(`☠️ ${c.name} foi derrotado!`, 'l-dmg'); someoneDied = true; }
+    });
+    if (!someoneDied) return;
+
+    if (player.team[player.activeIdx].hp <= 0) {
+        player.buffs = { atk: 0, crit: 0, eva: 0 };
+        player.status = { stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, shield: false, haste: false, buffBlock: false, switchBlock: false };
+        player.consumables = [];
+
+        player.energy = 0; 
+        log(`📉 A energia da barra foi COMPLETAMENTE ZERADA com a queda de ${player.team[player.activeIdx].name}!`, 'l-dmg');
+        
+        let nextIdx = player.team.findIndex(char => char.hp > 0);
+        if (nextIdx !== -1) { 
+            player.activeIdx = nextIdx; 
+            log(`🔄 ${player.team[nextIdx].name} entrou no lugar do aliado caído!`, 'l-buff'); 
+        } else { 
+            state.running = false; 
+            showGameOver(key === 'p1' ? 'p2' : 'p1'); 
+        }
+    }
 }
 
 export function applyToxic(playerKey, charIdx, dotVal, durationTicks) {
@@ -58,7 +95,7 @@ export function applyToxic(playerKey, charIdx, dotVal, durationTicks) {
                 // Se quem morreu pro veneno era o cara da linha de frente, perde a barra!
                 if (currentPlayer.activeIdx === charIdx) {
                     currentPlayer.buffs = { atk: 0, crit: 0, eva: 0 };
-                    currentPlayer.status = { stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, shield: false, haste: false, buffBlock: false, switchBlock: false };
+                    currentPlayer.status = { stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, shield: false, haste: false, buffBlock: false, switchBlock: false, counter: false };
                     currentPlayer.consumables = [];
                     currentPlayer.energy = 0;
                     log(`A energia da barra foi COMPLETAMENTE ZERADA com a queda de ${currentChar.name}!`, 'l-dmg');
@@ -155,7 +192,10 @@ export function applyEffect(ef, actorKey, targetKey) {
         let msgMap = { 'stunned': 'está ATORDOADA ⛔!', 'cursed': 'foi AMALDIÇOADA ☠️!', 'vulnerable': 'está VULNERÁVEL 💔!', 'weak': `está com FRAQUEZA 📉!`, 'shield': 'ativou um ESCUDO 🛡️!', 'haste': 'está com PRESSA ⚡!', 'buffBlock': 'sofreu LIMITAÇÃO 🚫!', 'switchBlock': 'sofreu RESTRIÇÃO ⛓️!', 'counter': 'entrou em POSTURA DE CONTRA-ATAQUE ⚔️!' };
         log(`A equipe de ${activeChar.name} ${msgMap[ef.status]}`, ef.status === 'shield' || ef.status === 'haste' ? 'l-buff' : 'l-dmg');
         
-        setTimeout(() => {
+        // Reaplicar o mesmo status renova o tempo em vez de deixar o timeout antigo apagá-lo
+        const timerKey = `${affKey}:${ef.status}`;
+        clearTimeout(statusTimers[timerKey]);
+        statusTimers[timerKey] = setTimeout(() => {
             if(state.running) {
                 state[affKey].status[ef.status] = (typeof ef.val === 'number') ? 0 : false;
                 log(`Status ${ef.status} em ${activeChar.name} acabou.`, 'text-dim');
@@ -189,13 +229,29 @@ export function switchChar(pKey, idx) {
     sendSync(); render();
 }
 
+// ===== DROPS: CAIXAS E BATERIAS =====
+function pushDrop(pKey, kind) {
+    if (!state.boxes) state.boxes = [];
+    state.boxes.push({
+        id: Date.now() + Math.random(), owner: pKey, kind: kind, timer: DROP_TIMER_MS,
+        x: Math.floor(Math.random() * 80) + 10, y: Math.floor(Math.random() * 60) + 20
+    });
+}
+
 export function spawnLootBox(pKey, isCrit) {
-    let chance = isCrit ? 30 : 15;
-    if (Math.floor(Math.random() * 100) + 1 <= chance) {
-        if (!state.boxes) state.boxes = [];
-        state.boxes.push({ id: Date.now() + Math.random(), owner: pKey, timer: 4000, x: Math.floor(Math.random() * 80) + 10, y: Math.floor(Math.random() * 60) + 20 });
-        log(`🎁 Uma Caixa Surpresa apareceu para a equipe ${pKey === 'p1' ? 'AZUL' : 'VERMELHA'}!`, 'l-buff');
-    }
+    // Crítico = caixa garantida. Ataque normal = 1 chance em 5.
+    if (!isCrit && Math.random() >= BOX_CHANCE) return;
+    pushDrop(pKey, 'box');
+    log(`🎁 Uma Caixa Surpresa apareceu para a equipe ${pKey === 'p1' ? 'AZUL' : 'VERMELHA'}!`, 'l-buff');
+}
+
+export function spawnBattery(pKey) {
+    const aux = state[pKey].aux;
+    if (!aux) return;                              // sem auxiliar, sem bateria
+    if (!aux.active && aux.charge >= 100) return;  // já cheio e parado: bateria seria inútil
+    if (Math.random() >= BATTERY_CHANCE) return;
+    pushDrop(pKey, 'battery');
+    log(`🔋 Uma Bateria apareceu para a equipe ${pKey === 'p1' ? 'AZUL' : 'VERMELHA'}!`, 'l-buff');
 }
 
 export function clickBox(boxId) {
@@ -207,6 +263,14 @@ export function clickBox(boxId) {
     if (box.owner !== myKey) return;
 
     state.boxes.splice(boxIdx, 1);
+
+    // Bateria: recarrega o auxiliar
+    if (box.kind === 'battery') {
+        addAuxCharge(myKey, BATTERY_CHARGE);
+        sendSync(); render();
+        return;
+    }
+
     let targetKey = myKey === 'p1' ? 'p2' : 'p1';
     
     if (Math.random() > 0.5) {
@@ -215,7 +279,7 @@ export function clickBox(boxId) {
             { type: 'stat_mod', stat: 'crit', val: 30, duration: 5000, target: 'self' },
             { type: 'heal', val: 10, target: 'self' },
             { type: 'energy_gain', val: 20, target: 'self' },
-            { type: 'shield', duration: 5000, target:"self" }
+            { type: 'status_set', status: 'shield', val: true, duration: 1, target: 'self' } // antes era type:'shield', que não fazia nada
         ];
         applyEffect(buffs[Math.floor(Math.random() * buffs.length)], myKey, targetKey);
         log(`🎁 A caixa concedeu um BUFF!`, 'l-buff');
@@ -400,32 +464,9 @@ export function clickSkill(pKey, skillIdx) {
         }
     });
 
+    // Drops após atacar: caixa (crítico = garantida) e bateria do auxiliar
     spawnLootBox(pKey, triggeredCrit);
-
-    const checkDeath = (player, key, livingBeforeArray) => {
-        let someoneDied = false;
-        player.team.forEach((c, i) => { if(livingBeforeArray[i] && c.hp <= 0) { c.hp = 0; log(`☠️ ${c.name} foi derrotado!`, 'l-dmg'); someoneDied = true; } });
-        if (someoneDied) {
-            if(player.team[player.activeIdx].hp <= 0) {
-                player.buffs = { atk: 0, crit: 0, eva: 0 };
-                player.status = { stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, shield: false, haste: false, buffBlock: false, switchBlock: false };
-                player.consumables = [];
-                
-                player.energy = 0; 
-                log(`📉 A energia da barra foi COMPLETAMENTE ZERADA com a queda de ${player.team[player.activeIdx].name}!`, 'l-dmg');
-                
-                let nextIdx = player.team.findIndex(char => char.hp > 0);
-                if(nextIdx !== -1) { 
-                    player.activeIdx = nextIdx; 
-                    log(`🔄 ${player.team[nextIdx].name} entrou no lugar do aliado caído!`, 'l-buff'); 
-                }
-                else { 
-                    state.running = false; 
-                    showGameOver(key === 'p1' ? 'p2' : 'p1'); 
-                }
-            }
-        }
-    };
+    spawnBattery(pKey);
 
     checkDeath(targetPlayer, targetKey, targetLivingBefore);
     if(totalRecoilDmg > 0 || totalReflectedDmg > 0) {

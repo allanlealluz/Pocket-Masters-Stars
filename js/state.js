@@ -7,6 +7,13 @@ try {
     if (stored) myLocalTeam = JSON.parse(stored);
 } catch(e) { console.error(e); }
 
+// Carregamento do auxiliar escolhido no seletor (opcional)
+export let myLocalAux = null;
+try {
+    let storedAux = sessionStorage.getItem('myPocketAux');
+    if (storedAux) myLocalAux = JSON.parse(storedAux);
+} catch(e) { console.error(e); }
+
 if (!myLocalTeam || myLocalTeam.length !== 3) {
     alert("Nenhuma equipe encontrada! Redirecionando para a seleção...");
     window.location.href = 'seletor.html';
@@ -21,27 +28,22 @@ export const TYPE_ADVANTAGE = {
     'trevas': ['luz'], 'luz': ['neutro'], 'neutro': ['trevas']
 };
 
+const newPlayer = () => ({
+    ready: false, team: [], activeIdx: 0, energy: 0, switchCooldown: 0, buffs: { atk: 0, crit: 0, eva: 0 },
+    status: {
+        stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0,
+        shield: false, haste: false, buffBlock: false, switchBlock: false, counter: false,
+        toxic: false, frozen: false
+    },
+    consumables: [],
+    aux: null   // { id, name, icon, desc, charge (0-100), active }
+});
+
 // Estado Global do Jogo
 export let state = { 
     running: false, logs: [], boxes: [],
-    p1: { 
-        ready: false, team: [], activeIdx: 0, energy: 0, switchCooldown: 0, buffs: { atk: 0, crit: 0, eva: 0 }, 
-        status: { 
-            stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, 
-            shield: false, haste: false, buffBlock: false, switchBlock: false, counter: false,
-            toxic: false, frozen: false 
-        }, 
-        consumables: [] 
-    },
-    p2: { 
-        ready: false, team: [], activeIdx: 0, energy: 0, switchCooldown: 0, buffs: { atk: 0, crit: 0, eva: 0 }, 
-        status: { 
-            stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0, 
-            shield: false, haste: false, buffBlock: false, switchBlock: false, counter: false,
-            toxic: false, frozen: false 
-        }, 
-        consumables: [] 
-    }
+    p1: newPlayer(),
+    p2: newPlayer()
 };
 
 // Contexto de Rede compartilhado (Agrupados em objeto para manter a referência entre os arquivos)

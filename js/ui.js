@@ -32,6 +32,11 @@ export function log(msg, cls) {
     if(state.logs.length > 20) state.logs.pop();
 }
 
+// Elementos de caixas/baterias já criados (id -> elemento).
+// Antes o container era limpo e recriado a cada tick (33ms), o que reiniciava a animação
+// e atrapalhava o clique. Agora só criamos o que é novo e removemos o que sumiu.
+const dropEls = new Map();
+
 export function renderBoxes() {
     let arena = document.getElementById('screen-arena');
     let container = document.getElementById('box-container');
@@ -46,18 +51,29 @@ export function renderBoxes() {
         container = document.createElement('div'); container.id = 'box-container';
         container.style.cssText = 'position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index: 9999; overflow:hidden;';
         arena.appendChild(container);
+        dropEls.clear();
     }
-    container.innerHTML = ''; 
+
     let myKey = ctx.myRole === 'host' ? 'p1' : 'p2';
-    
-    if (state.boxes && state.boxes.length > 0) {
-        state.boxes.forEach(box => {
-            let boxEl = document.createElement('div'); let isMine = box.owner === myKey;
-            boxEl.innerHTML = '🎁';
-            boxEl.style.cssText = `position: absolute; left: ${box.x}%; top: ${box.y}%; font-size: 3.5rem; cursor: ${isMine ? 'pointer' : 'default'}; pointer-events: ${isMine ? 'auto' : 'none'}; opacity: ${isMine ? '1' : '0.2'}; animation: boxMove 2s infinite ease-in-out; filter: drop-shadow(0px 0px 10px ${isMine ? 'gold' : 'transparent'});`;
-            if (isMine) boxEl.onpointerdown = (e) => { e.preventDefault(); window.clickBox(box.id); };
-            container.appendChild(boxEl);
-        });
+    let seen = new Set();
+
+    (state.boxes || []).forEach(box => {
+        seen.add(box.id);
+        if (dropEls.has(box.id)) return;
+
+        let isMine = box.owner === myKey;
+        let isBattery = box.kind === 'battery';
+        let glow = isBattery ? '#00d2d3' : 'gold';
+        let boxEl = document.createElement('div');
+        boxEl.innerHTML = isBattery ? '🔋' : '🎁';
+        boxEl.style.cssText = `position: absolute; left: ${box.x}%; top: ${box.y}%; font-size: ${isBattery ? '3rem' : '3.5rem'}; cursor: ${isMine ? 'pointer' : 'default'}; pointer-events: ${isMine ? 'auto' : 'none'}; opacity: ${isMine ? '1' : '0.2'}; animation: boxMove 2s infinite ease-in-out; filter: drop-shadow(0px 0px 10px ${isMine ? glow : 'transparent'});`;
+        if (isMine) boxEl.onpointerdown = (e) => { e.preventDefault(); window.clickBox(box.id); };
+        container.appendChild(boxEl);
+        dropEls.set(box.id, boxEl);
+    });
+
+    for (let [id, el] of dropEls) {
+        if (!seen.has(id)) { el.remove(); dropEls.delete(id); }
     }
 }
 
@@ -117,6 +133,32 @@ export function renderCard(elId, key, playerState) {
         </div>`;
     }).join('');
 
+    // ===== AUXILIAR =====
+    let auxHtml = "";
+    const aux = playerState.aux;
+    if (aux) {
+        const pct = Math.max(0, Math.min(100, aux.charge));
+        const ready = !aux.active && pct >= 100;
+        const canUse = ready && isMyTurn;
+        const fill = aux.active ? 'linear-gradient(90deg, #e67e22, #f1c40f)'
+                   : ready ? 'linear-gradient(90deg, #27ae60, #55efc4)'
+                   : 'linear-gradient(90deg, #6c5ce7, #a29bfe)';
+        const border = aux.active ? '#f1c40f' : ready ? '#55efc4' : '#333';
+        const label = aux.active ? `ATIVO ${Math.ceil(pct)}%`
+                    : ready ? (isMyTurn ? 'TOQUE PARA USAR' : 'PRONTO')
+                    : `${Math.floor(pct)}%`;
+        auxHtml = `
+        <div ${canUse ? `onmousedown="useAux('${key}')" ontouchstart="useAux('${key}')"` : ''} title="${aux.desc || ''}" style="margin-top:6px; display:flex; align-items:center; gap:8px; padding:5px 8px; border-radius:6px; background:rgba(0,0,0,0.3); border:1px solid ${border}; ${canUse ? 'cursor:pointer;' : ''}">
+            <div style="font-size:1.3rem; pointer-events:none;">${aux.icon || '🔧'}</div>
+            <div style="flex:1; pointer-events:none;">
+                <div style="display:flex; justify-content:space-between; font-size:0.65rem; font-weight:bold; color:#ddd;"><span>${aux.name}</span><span>${label}</span></div>
+                <div style="height:8px; background:#111; border-radius:3px; overflow:hidden; margin-top:3px; border:1px solid #333;">
+                    <div style="height:100%; width:${pct}%; background:${fill};"></div>
+                </div>
+            </div>
+        </div>`;
+    }
+
     // ADICIONADO: Lógica de Estilhaço de Gelo na Energia
     // Procura se esse personagem foi congelado nos últimos 800ms
     let latestFreeze = state.logs.find(l => l.ts && (Date.now() - l.ts < 800) && l.m.includes('Congelamento') && l.m.includes(activeChar.name));
@@ -147,6 +189,7 @@ export function renderCard(elId, key, playerState) {
             ${shatterHtml}
         </div>
         <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:5px;">${skills}</div>
+        ${auxHtml}
     `;
 }
 

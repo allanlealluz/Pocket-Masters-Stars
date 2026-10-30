@@ -1,6 +1,7 @@
 // js/network.js
-import { state, ctx, myLocalTeam } from './state.js';
+import { state, ctx, myLocalTeam, myLocalAux } from './state.js';
 import { log, render } from './ui.js';
+import { makeAux, tickAux, getEnergyMult } from './auxiliares.js';
 
 export function initNet(role) {
     let room = document.getElementById('room-id').value;
@@ -14,11 +15,15 @@ export function initNet(role) {
         document.getElementById('status').innerText = "Aguardando Oponente...";
         if(role === 'host') { 
             state.p1.team = myLocalTeam;
+            state.p1.aux = makeAux(myLocalAux);
             state.p1.ready = true;
             ctx.peer.on('connection', c => { ctx.conn = c; setupConnection(); }); 
         } else { 
             ctx.conn = ctx.peer.connect(`host-${room}`, { serialization: 'json', reliable: true }); 
-            ctx.conn.on('open', () => { setupConnection(); ctx.conn.send({ type: 'TEAM_SYNC', team: myLocalTeam }); }); 
+            ctx.conn.on('open', () => {
+                setupConnection();
+                ctx.conn.send({ type: 'TEAM_SYNC', team: myLocalTeam, aux: makeAux(myLocalAux) });
+            }); 
         }
     });
 }
@@ -26,7 +31,7 @@ export function initNet(role) {
 export function setupConnection() {
     ctx.conn.on('data', d => {
         if(d.type === 'TEAM_SYNC') {
-            state.p2.team = d.team; state.p2.ready = true;
+            state.p2.team = d.team; state.p2.aux = d.aux || null; state.p2.ready = true;
             if(state.p1.ready && state.p2.ready) {
                 state.running = true;
                 document.getElementById('screen-connect').style.display = 'none';
@@ -60,6 +65,7 @@ export function startLoop() {
             if (player.status.cursed) amount /= 2;
             if (player.status.haste) amount *= 2;
             if (player.status.counter) amount /= 4;
+            amount *= getEnergyMult(player); // auxiliar ativo (ex: Reator Turbo)
             player.energy = Math.min(100, player.energy + amount);
             return true;
         };
@@ -68,6 +74,8 @@ export function startLoop() {
         if(state.p2.switchCooldown > 0) state.p2.switchCooldown = Math.max(0, state.p2.switchCooldown - 33);
         if(regenEnergy(state.p1)) energyChanged = true;
         if(regenEnergy(state.p2)) energyChanged = true;
+
+        tickAux(); // carga passiva, drenagem e efeitos periódicos dos auxiliares
 
         render();
         if(ctx.myRole === 'host') {
