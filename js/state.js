@@ -21,11 +21,26 @@ if (!myLocalTeam || myLocalTeam.length !== 3) {
 
 // Fraquezas e Vantagens
 export const TYPE_ADVANTAGE = {
-    'herói': ['selvagem', 'lutador'], 'mágico': ['herói', 'fofo'], 'selvagem': ['mágico', 'mecânico'],
-    'fofo': ['selvagem', 'herói'], 'lutador': ['fofo', 'mecânico'], 'mecânico': ['herói', 'mágico'],
-    'fogo': ['planta', 'vento'], 'água': ['fogo', 'terra'], 'planta': ['água', 'elétrico'],    
-    'elétrico': ['água', 'vento'], 'vento': ['terra', 'planta'], 'terra': ['fogo', 'elétrico'],
-    'trevas': ['luz'], 'luz': ['neutro'], 'neutro': ['trevas']
+    // Classes
+    'herói': ['selvagem', 'mágico'],
+    'mágico': ['selvagem', 'fofo'],
+    'selvagem': ['fofo', 'lutador'],
+    'fofo': ['mecânico', 'lutador'],
+    'lutador': ['herói', 'mecânico'],
+    'mecânico': ['mágico', 'herói'],
+
+    // Elementos Primários
+    'fogo': ['planta', 'vento'],
+    'água': ['fogo', 'terra'],
+    'planta': ['água', 'elétrico'],    
+    'elétrico': ['água', 'vento'],
+    'vento': ['terra', 'planta'],
+    'terra': ['fogo', 'elétrico'],
+
+    // Trindade Especial
+    'trevas': ['luz'],
+    'luz': ['neutro'],
+    'neutro': ['trevas']
 };
 
 const newPlayer = () => ({
@@ -46,7 +61,7 @@ export let state = {
     p2: newPlayer()
 };
 
-// Contexto de Rede compartilhado (Agrupados em objeto para manter a referência entre os arquivos)
+// Contexto de Rede compartilhado
 export let ctx = {
     myRole: null,
     peer: null,
