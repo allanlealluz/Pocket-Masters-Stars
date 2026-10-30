@@ -48,6 +48,11 @@ export function setupConnection() {
                 render();
             }
         }
+           if (d.type === 'USE_AUX') {
+            if (ctx.myRole === 'host' && d.pKey === 'p2') {
+                activateAux('p2');
+            }
+        }
     });
 }
 

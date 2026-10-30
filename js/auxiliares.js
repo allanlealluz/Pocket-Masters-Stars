@@ -1,4 +1,3 @@
-
 import { state, ctx } from './state.js';
 import { log, render } from './ui.js';
 import { sendSync } from './network.js';
@@ -8,21 +7,22 @@ export const PASSIVE_FULL_MS = 60000;
 export const BATTERY_CHARGE = 10;      
 const MAX_DT = 200;                 
 
-const CLEANSE_DEFAULT = ['cursed', 'stunned', 'vulnerable', 'weak', 'toxic'];
+const CLEANSE_DEFAULT = ['cursed', 'stunned', 'vulnerable', 'weak', 'toxic', 'poisoned', 'burn', 'slow', 'bleed', 'buffBlock', 'switchBlock'];
 
 const otherKey = (k) => (k === 'p1' ? 'p2' : 'p1');
 const myKey = () => (ctx.myRole === 'host' ? 'p1' : 'p2');
-const activeOf = (key) => state[key].team[state[key].activeIdx];
+const activeOf = (key) => state[key]?.team?.[state[key].activeIdx];
 const asList = (v) => (Array.isArray(v) ? v.filter(e => e && typeof e === 'object') : []);
 const sec = (v) => (Number(v) > 0 ? Number(v) * 1000 : 0);
 
-// ----- CRIAÇÃO: converte o item do JSON em auxiliar de jogo -----
-function normalizeDef(d) {
+// ----- CRIAÇÃO E NORMALIZAÇÃO DE DEFINIÇÃO -----
+export function normalizeDef(d) {
+    if (!d) return { chargeMs: PASSIVE_FULL_MS, durationMs: 0, passive: {}, onUse: [], tick: null };
     const t = d.onTick || {};
     const tickEffects = asList(t.effects);
     return {
         chargeMs: sec(d.chargeTime) || PASSIVE_FULL_MS,
-        durationMs: sec(d.duration),                       // 0 = instantâneo
+        durationMs: sec(d.duration),
         passive: d.passive && typeof d.passive === 'object' ? d.passive : {},
         onUse: asList(d.onUse),
         tick: sec(t.every) && tickEffects.length ? { everyMs: sec(t.every), effects: tickEffects } : null
@@ -32,17 +32,23 @@ function normalizeDef(d) {
 export function makeAux(data) {
     if (!data || !data.id) return null;
     return {
-        id: data.id, name: data.name || data.id, icon: data.icon || '🔧', desc: data.desc || '',
-        def: normalizeDef(data),
-        charge: 0, active: false, elapsed: 0, ticksDone: 0
+        id: data.id, 
+        name: data.name || data.id, 
+        icon: data.icon || '🔧', 
+        desc: data.desc || '',
+        def: data.def && typeof data.def === 'object' ? data.def : normalizeDef(data),
+        charge: data.charge ?? 0, 
+        active: data.active ?? false, 
+        elapsed: data.elapsed ?? 0, 
+        ticksDone: data.ticksDone ?? 0
     };
 }
 
-// ----- MODIFICADORES PASSIVOS (lidos pelo combate e pela regen) -----
+// ----- MODIFICADORES PASSIVOS -----
 function passive(player, name, fallback) {
     const aux = player && player.aux;
     if (!aux || !aux.active || !aux.def) return fallback;
-    const v = aux.def.passive[name];
+    const v = aux.def.passive ? aux.def.passive[name] : undefined;
     return typeof v === 'number' ? v : fallback;
 }
 export function getEnergyMult(player) { return passive(player, 'energyRegenMult', 1); }
@@ -50,13 +56,14 @@ export function getAuxAtkMult(player) { return passive(player, 'damageDealtMult'
 export function getAuxDefMult(player) { return passive(player, 'damageTakenMult', 1); }
 export function getReflectPct(player) { return passive(player, 'reflectPercent', 0); }
 
-// ----- EXECUÇÃO DE EFEITOS -----
+// ----- EXECUÇÃO DE EFEITOS DE AUXILIARES -----
 function runEffects(effects, ownerKey, aux) {
+    if (!Array.isArray(effects)) return;
     effects.forEach(ef => runEffect(ef, ownerKey, aux));
 }
 
 function runEffect(ef, ownerKey, aux) {
-    if (!state.running) return;
+    if (!state.running || !ef) return;
     const foeKey = otherKey(ownerKey);
     const side = ef.target || (ef.type === 'damage' ? 'enemy' : 'self');
     const targetKey = side === 'self' ? ownerKey : foeKey;
@@ -64,12 +71,12 @@ function runEffect(ef, ownerKey, aux) {
     const ownerChar = activeOf(ownerKey), targetChar = activeOf(targetKey);
     if (!ownerChar || !targetChar) return;
     const say = (msg, cls) => { if (ef.log !== false) log(msg, cls); };
-    const tag = `${aux.icon} ${aux.name}`;
+    const tag = `${aux.icon || '🔧'} ${aux.name || ''}`;
 
     switch (ef.type) {
         case 'damage': {
             if (targetChar.hp <= 0) return;
-            const atk = ownerChar.atk + (owner.buffs.atk || 0);
+            const atk = ownerChar.atk + (owner.buffs?.atk || 0);
             let dmg = Math.floor(atk * (ef.atkPercent || 0) / 100) + (ef.value || 0);
             dmg *= getAuxAtkMult(owner) * getAuxDefMult(target);
             dmg = Math.max(ef.min ?? 1, Math.floor(dmg));
@@ -86,10 +93,13 @@ function runEffect(ef, ownerKey, aux) {
             say(`${tag}: ${targetChar.name} recuperou ${amount} HP!`, 'l-heal');
             break;
         }
-        case 'status': {
-            if (!ef.status) return;
-            const val = ef.value !== undefined ? ef.value : true;
-            applyTimedStatus(targetKey, ef.status, val, (ef.duration || 1) * 1000);
+        case 'status':
+        case 'status_set': {
+            const st = ef.status;
+            if (!st) break;
+            const val = ef.value !== undefined ? ef.value : (ef.val !== undefined ? ef.val : true);
+            const durMs = ef.duration ? (ef.duration > 100 ? ef.duration : ef.duration * 1000) : 5000;
+            applyTimedStatus(targetKey, st, val, durMs);
             break;
         }
         case 'cleanse': {
@@ -97,7 +107,7 @@ function runEffect(ef, ownerKey, aux) {
             (ef.statuses || CLEANSE_DEFAULT).forEach(st => {
                 if (st === 'toxic') {
                     if (targetChar.isToxic) { targetChar.isToxic = false; targetChar.toxicTicks = 0; cleaned = true; }
-                } else if (target.status[st]) {
+                } else if (target.status && target.status[st]) {
                     target.status[st] = typeof target.status[st] === 'number' ? 0 : false;
                     cleaned = true;
                 }
@@ -105,37 +115,83 @@ function runEffect(ef, ownerKey, aux) {
             if (cleaned) say(`${tag} purificou ${targetChar.name}!`, 'l-buff');
             break;
         }
-        case 'energy': {
-            const v = Number(ef.value || 0);
+        case 'energy':
+        case 'energy_gain': {
+            const v = Number(ef.value ?? ef.val ?? 0);
             target.energy = Math.max(0, Math.min(100, target.energy + v));
             say(`${tag}: energia de ${targetChar.name} ${v >= 0 ? '+' : ''}${v}!`, v >= 0 ? 'l-buff' : 'l-dmg');
             break;
         }
-        case 'stat': {
+        case 'stat':
+        case 'stat_mod':
+        case 'buff':
+        case 'atk_boost':
+        case 'crit_boost':
+        case 'eva_boost':
+        case 'atk_reduction':
+        case 'crit_double': {
             applyEffect({
-                type: 'stat_mod', stat: ef.stat, val: Number(ef.value || 0),
-                duration: (ef.duration || 0) * 1000, target: side === 'self' ? 'self' : 'enemy'
+                type: 'stat_mod',
+                stat: ef.stat || 'atk',
+                val: Number(ef.value ?? ef.val ?? 0),
+                duration: ef.duration ? (ef.duration > 100 ? ef.duration : ef.duration * 1000) : 5000,
+                target: side === 'self' ? 'self' : 'enemy'
             }, ownerKey, foeKey);
             break;
         }
         default:
-            console.warn('Efeito de auxiliar desconhecido:', ef.type);
+            applyEffect(ef, ownerKey, foeKey);
+            break;
     }
 }
 
-// ----- LOOP (chamado a cada tick pelo loop do host) -----
+// ----- LOOP DE CARGA/DURAÇÃO -----
 let lastTickAt = 0;
+export function getCritChanceMult(player) {
+    return passive(player, 'critChanceMult', 1);
+}
+
+export function getCounterPct(player) {
+    return passive(player, 'counterPercent', 0);
+}
+
+export function triggerAuxEvent(eventName, ownerKey) {
+    if (!state.running) return;
+
+    const player = state[ownerKey];
+    const aux = player?.aux;
+
+    if (!aux?.active || !aux.def) return;
+
+    const effects = asList(aux.def.onEvent)
+        .filter(ef => ef.event === eventName);
+
+    if (!effects.length) return;
+
+    effects.forEach(ef => {
+        const effect = { ...ef };
+        delete effect.event;
+        runEffect(effect, ownerKey, aux);
+    });
+}
 
 export function tickAux() {
-    if (ctx.myRole !== 'host') return;   // só o host simula o tempo
+    if (ctx.myRole !== 'host') return;
     const now = performance.now();
     const dt = lastTickAt ? Math.min(now - lastTickAt, MAX_DT) : 33;
     lastTickAt = now;
 
     ['p1', 'p2'].forEach(key => {
-        const aux = state[key].aux;
-        if (!aux || !aux.def) return;
-        if (state[key].team.every(c => c.hp <= 0)) return;
+        const player = state[key];
+        if (!player) return;
+        const aux = player.aux;
+        if (!aux) return;
+
+        // Auto-repara a definição caso o aux venha zerado/sincronizado do JSON
+        if (!aux.def && aux.id) aux.def = normalizeDef(aux);
+        if (!aux.def) return;
+        if (player.team.every(c => c.hp <= 0)) return;
+
         const def = aux.def;
 
         if (aux.active) {
@@ -166,12 +222,16 @@ export function tickAux() {
     });
 }
 
-// ----- BATERIA -----
+// ----- RECARGA DE BATERIA -----
 export function addAuxCharge(pKey, amount) {
-    const aux = state[pKey].aux;
-    if (!aux || !aux.def) return;
+    const player = state[pKey];
+    if (!player) return;
+    const aux = player.aux;
+    if (!aux) return;
+    if (!aux.def && aux.id) aux.def = normalizeDef(aux);
+    if (!aux.def) return;
+
     if (aux.active) {
-        // Ativo: a bateria estende a duração
         const D = aux.def.durationMs;
         aux.elapsed = Math.max(0, (aux.elapsed || 0) - D * amount / 100);
         if (aux.def.tick) aux.ticksDone = Math.min(aux.ticksDone || 0, Math.floor(aux.elapsed / aux.def.tick.everyMs));
@@ -182,11 +242,16 @@ export function addAuxCharge(pKey, amount) {
     log(`🔋 Bateria! ${aux.name} +${amount}%`, 'l-buff');
 }
 
-// ----- ATIVAÇÃO -----
-// Roda SEMPRE no host (o convidado só pede via mensagem USE_AUX).
+// ----- ATIVAÇÃO DO AUXILIAR -----
 export function activateAux(pKey) {
     if (!state.running) return;
     const player = state[pKey];
+    if (!player) return;
+
+    if (player.aux && !player.aux.def) {
+        player.aux.def = normalizeDef(player.aux);
+    }
+
     const aux = player.aux;
     if (!aux || !aux.def || aux.active || aux.charge < 100) return;
     if (player.team.every(c => c.hp <= 0)) return;
@@ -204,12 +269,19 @@ export function activateAux(pKey) {
 }
 
 export function useAux(pKey) {
-    if (!state.running || pKey !== myKey()) return;
-    if (ctx.myRole === 'host') { activateAux(pKey); return; }
+    if (!state.running) return;
+    const playerKey = pKey || myKey();
+    if (playerKey !== myKey()) return;
 
-    const aux = state[pKey].aux;
+    if (ctx.myRole === 'host') { 
+        activateAux(playerKey); 
+        return; 
+    }
+
+    const aux = state[playerKey]?.aux;
     if (!aux || aux.active || aux.charge < 100) return;
-    if (ctx.conn && ctx.conn.open) ctx.conn.send({ type: 'USE_AUX' });
+    if (ctx.conn && ctx.conn.open) ctx.conn.send({ type: 'USE_AUX', pKey: playerKey });
 }
 
 window.useAux = useAux;
+window.activateAux = activateAux;

@@ -7,15 +7,6 @@
     <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
     <link rel="stylesheet" href="CSS/luta.css">
-    <style>
-        /* Estilos base direto aqui para garantir o funcionamento visual */
-        body { margin:0; padding:0; overflow:hidden; background:#111; color:#eee; font-family:sans-serif; display:flex; flex-direction:column; height:100vh; position: relative; z-index: 1;}
-        body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background-image: url('img/logo_pocket_masters_sem_fundo.png'); background-repeat: no-repeat; background-position: center; background-size: 50%; opacity: 0.1; z-index: -1; }
-        .team-roster { display: flex; gap: 10px; margin-bottom: 10px; padding-bottom: 5px; border-bottom: 1px solid #333; }
-        .team-icon { width: 45px; height: 45px; border-radius: 50%; object-fit: cover; cursor: pointer; border: 2px solid #333; transition: transform 0.2s; background: #222; }
-        .team-icon.active { border-color: #00d2d3; box-shadow: 0 0 10px rgba(0,210,211,0.5); transform: scale(1.1); }
-        .team-icon.dead { opacity: 0.3; filter: grayscale(100%); cursor: not-allowed; }
-    </style>
 </head>
 <body>
 
@@ -38,18 +29,26 @@
         </div>
         
         <div id="log-area" style="height:110px; background:rgba(5,5,5,0.9); border-top:1px solid #333; overflow-y:scroll; padding:5px; font-family:monospace; font-size:0.75rem;"></div>
-<script type="module">
-    // 1. Importamos as variáveis que usamos direto aqui no script
-    import { myLocalTeam } from './js/state.js';
-    import { render } from './js/ui.js';
-    
-    // 2. IMPORTANTE: Importamos os outros arquivos para o navegador executá-los
-    // e registrar as funções globais (initNet, clickSkill, switchChar) no 'window'
-    import './js/network.js';
-    import './js/combat.js';
-    
-    // Miniaturas da equipe na tela inicial de conexão
-    document.getElementById('team-preview').innerHTML = myLocalTeam.map(c => 
-        `<img src="${c.image || 'https://via.placeholder.com/45'}" style="width:45px; height:45px; border-radius:50%; border:2px solid #aaa;">`
-    ).join('');
-</script>
+    </div>
+
+    <script type="module">
+        import { myLocalTeam } from './js/state.js';
+        import { render } from './js/ui.js';
+        import { initNet } from './js/network.js';
+        
+        // Importação dos módulos do jogo
+        import './js/combat-status.js';
+        import './js/combat-drops.js';
+        import './js/combat.js';
+        import './js/auxiliares.js';
+        
+        // Registra a função de rede para responder ao onclick do HTML
+        window.initNet = initNet;
+
+        // Miniaturas da equipe na tela inicial de conexão
+        document.getElementById('team-preview').innerHTML = myLocalTeam.map(c => 
+            `<img src="${c.image || 'https://via.placeholder.com/45'}" style="width:45px; height:45px; border-radius:50%; border:2px solid #aaa;">`
+        ).join('');
+    </script>
+</body>
+</html>

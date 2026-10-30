@@ -48,21 +48,19 @@
       { "type": "status", "target": "self", "status": "shield", "duration": 6 }
     ]
   },
-  {
-    "id": "espada_renegado",
-    "name": "Espada do Renegado",
-    "icon": "🗡️",
-    "desc": "Por 20s, reduz o dano sofrido em 30%, devolve 25% do dano recebido e retalia a cada 5s (Carga: 75s).",
-    "chargeTime": 75,
-    "duration": 20,
-    "passive": { "damageTakenMult": 0.7, "reflectPercent": 25 },
-    "onTick": {
-      "every": 5,
-      "effects": [
-        { "type": "damage", "target": "enemy", "atkPercent": 40, "min": 5 }
-      ]
-    }
-  },
+{
+  "id": "espada_renegado",
+  "name": "Espada do Renegado",
+  "icon": "🗡️",
+  "desc": "Por 20s, reduz o dano sofrido em 30% e contra-ataca devolvendo 25% do dano recebido. Carga: 75s.",
+  "chargeTime": 75,
+  "duration": 20,
+  "passive": {
+    "damageTakenMult": 0.7,
+    "counterPercent": 25
+  }
+}
+,
   {
     "id": "diario_de_deus",
     "name": "Diário de Deus",
@@ -78,5 +76,25 @@
         { "type": "cleanse", "target": "self", "statuses": ["cursed", "stunned", "vulnerable", "weak", "toxic"] }
       ]
     }
-  }
+  },
+{
+  "id": "sniper_de_hans",
+  "name": "Sniper de Hans",
+  "icon": "🎯",
+  "desc": "Por 12s, aumenta em 50% sua chance relativa de crítico. Quando o oponente realiza um ataque, sofre 2 de dano. Carga: 65s.",
+  "chargeTime": 65,
+  "duration": 12,
+  "passive": {
+    "critChanceMult": 1.5
+  },
+  "onEvent": [
+    {
+      "event": "owner_attacked",
+      "type": "damage",
+      "target": "enemy",
+      "value": 2
+    }
+  ]
+}
+
 ]
