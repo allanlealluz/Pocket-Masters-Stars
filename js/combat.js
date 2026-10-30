@@ -5,12 +5,9 @@ import { sendSync } from './network.js';
 import { addAuxCharge, BATTERY_CHARGE } from './auxiliares.js';
 
 // ===== AJUSTES DE DROPS =====
-const BOX_CHANCE = 1 / 5;      // 1 chance em 5 num ataque normal (crítico = garantido)
-const BATTERY_CHANCE = 0.25;   // chance de uma bateria aparecer após um ataque
-const DROP_TIMER_MS = 4000;    // tempo que a caixa/bateria fica na tela
-
-// Guarda o timeout de cada status para que reaplicar o status RENOVE o tempo
-// (antes o timeout antigo apagava o status novo antes da hora)
+const BOX_CHANCE = 1 / 5;     
+const BATTERY_CHANCE = 0.25;   
+const DROP_TIMER_MS = 4000;   
 const statusTimers = {};
 
 export function calcTypeMult(atkTypes, defTypes) {

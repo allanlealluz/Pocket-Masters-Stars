@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Seleção de Equipe - Pocket Masters</title>
     
-    <link rel="icon" type="image/png" href="logo_pocket_masters_sem_fundo.png">
+    <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
 
     <style>
         /* Estilos Base (Dark Theme) */
@@ -25,7 +25,7 @@
             content: "";
             position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
-            background-image: url('logo_pocket_masters_sem_fundo.png');
+            background-image: url('img/logo_pocket_masters_sem_fundo.png');
             background-repeat: no-repeat;
             background-position: center;
             background-size: 50%; /* Se o logo ficar muito grande/pequeno, mude este valor (ex: 40% ou 'contain') */
@@ -168,7 +168,7 @@
 
         async function carregarPersonagens() {
             try {
-                const response = await fetch('personagens.json');
+                const response = await fetch('json/personagens.json');
                 allCharacters = await response.json();
                 renderizarRoster();
             } catch (error) {
@@ -179,7 +179,7 @@
 
         async function carregarAuxiliares() {
             try {
-                const response = await fetch('auxiliares.json');
+                const response = await fetch('json/auxiliares.json');
                 allAux = await response.json();
                 renderizarAux();
             } catch (error) {

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "reator_turbo",
+    "name": "Reator Turbo",
+    "icon": "⚡",
+    "desc": "Por 15s, sua barra de energia carrega 2x mais rápido (Carga: 45s).",
+    "chargeTime": 45,
+    "duration": 15,
+    "passive": { "energyRegenMult": 2 }
+  },
+  {
+    "id": "pulso_sombrio",
+    "name": "Pulso Sombrio",
+    "icon": "🕯️",
+    "desc": "Por 20s, a cada 5s o oponente leva dano e recebe maldição (Carga: 60s).",
+    "chargeTime": 60,
+    "duration": 20,
+    "onTick": {
+      "every": 5,
+      "effects": [
+        { "type": "damage", "target": "enemy", "atkPercent": 25, "min": 2 },
+        { "type": "status", "target": "enemy", "status": "cursed", "duration": 6 }
+      ]
+    }
+  },
+  {
+    "id": "nucleo_vital",
+    "name": "Núcleo Vital",
+    "icon": "🧬",
+    "desc": "Por 16s, cura 3 HP do seu lutador ativo a cada 2s (Carga: 50s).",
+    "chargeTime": 50,
+    "duration": 16,
+    "onTick": {
+      "every": 2,
+      "effects": [
+        { "type": "heal", "target": "self", "value": 3, "log": false }
+      ]
+    }
+  },
+  {
+    "id": "escudo_reserva",
+    "name": "Escudo Reserva",
+    "icon": "🛡️",
+    "desc": "Uso instantâneo: cura 10 HP e concede um escudo por 6s (Carga: 40s).",
+    "chargeTime": 40,
+    "onUse": [
+      { "type": "heal", "target": "self", "value": 10 },
+      { "type": "status", "target": "self", "status": "shield", "duration": 6 }
+    ]
+  },
+  {
+    "id": "espada_renegado",
+    "name": "Espada do Renegado",
+    "icon": "🗡️",
+    "desc": "Por 20s, reduz o dano sofrido em 30%, devolve 25% do dano recebido e retalia a cada 5s (Carga: 75s).",
+    "chargeTime": 75,
+    "duration": 20,
+    "passive": { "damageTakenMult": 0.7, "reflectPercent": 25 },
+    "onTick": {
+      "every": 5,
+      "effects": [
+        { "type": "damage", "target": "enemy", "atkPercent": 40, "min": 5 }
+      ]
+    }
+  },
+  {
+    "id": "diario_de_deus",
+    "name": "Diário de Deus",
+    "icon": "📖",
+    "desc": "Por 15s, aumenta seu dano em +35%, cura 5 HP e limpa status a cada 3s (Carga: 90s).",
+    "chargeTime": 90,
+    "duration": 15,
+    "passive": { "damageDealtMult": 1.35 },
+    "onTick": {
+      "every": 3,
+      "effects": [
+        { "type": "heal", "target": "self", "value": 5, "log": false },
+        { "type": "cleanse", "target": "self", "statuses": ["cursed", "stunned", "vulnerable", "weak", "toxic"] }
+      ]
+    }
+  }
+]
