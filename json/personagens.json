@@ -83,15 +83,8 @@
         "type": "dmg",
         "mult": 0.2,
         "hits": 1,
-        "critBonus": 5,
-        "critMult": 1,
-        "effects": [
-          {
-            "type": "crit_double",
-            "target": "self",
-            "duration": 0
-          }
-        ]
+        "critBonus": 15,
+        "critMult": 1
       },
       {
         "name": "Replicador de Metal",
@@ -106,7 +99,7 @@
             "type": "atk_boost",
             "value": 4,
             "target": "self",
-            "duration": 1
+            "duration": 4
           }
         ]
       },
@@ -151,7 +144,7 @@
             "type": "eva_boost",
             "value": 10,
             "target": "self",
-            "duration": 2
+            "duration": 3
           }
         ]
       },
@@ -214,13 +207,13 @@
             "type": "atk_boost",
             "value": 2,
             "target": "self",
-            "duration": 2
+            "duration": 3
           },
           {
             "type": "crit_boost",
-            "value": 5,
+            "value": 10,
             "target": "self",
-            "duration": 1
+            "duration": 3
           }
         ]
       },
@@ -236,7 +229,7 @@
           {
             "type": "stun",
             "target": "enemy",
-            "duration": 2
+            "duration": 4
           }
         ]
       }
@@ -269,7 +262,7 @@
             "type": "atk_boost",
             "value": 2,
             "target": "self",
-            "duration": 1
+            "duration": 4
           }
         ]
       },
@@ -277,7 +270,7 @@
         "name": "Chutão",
         "cost": 35,
         "type": "dmg",
-        "mult": 0.3,
+        "mult": 0.5,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
@@ -296,12 +289,12 @@
             "type": "atk_reduction",
             "value": 5,
             "target": "enemy",
-            "duration": 4
+            "duration": 6
           },
           {
             "type": "stun",
             "target": "enemy",
-            "duration": 2
+            "duration": 3
           }
         ]
       }
@@ -373,13 +366,13 @@
           {
             "type": "vulnerable",
             "target": "enemy",
-            "duration": 3
+            "duration": 5
           },
           {
             "type": "weak",
             "value": 10,
             "target": "enemy",
-            "duration": 2
+            "duration": 5
           }
         ]
       }
@@ -390,7 +383,7 @@
     "name": "Kuai Liang",
     "rarity": "epico",
     "level": 1,
-    "role": "Mágico",
+    "role": "Mecanico",
     "types": ["Água"],
     "image": "img/kuailiang_pixelart.png",
     "hp": 25,
@@ -403,7 +396,7 @@
         "name": "Lâmina de Gelo",
         "cost": 20,
         "type": "dmg",
-        "mult": 0.2,
+        "mult": 0.4,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
@@ -419,7 +412,7 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "freeze_half",
+            "type": "freeze_total",
             "target": "enemy"
           }
         ]
@@ -428,13 +421,13 @@
         "name": "Zero Absoluto",
         "cost": 80,
         "type": "dmg",
-        "mult": 0.8,
+        "mult": 0.9,
         "hits": 1,
         "critBonus": 10,
         "critMult": 1,
         "effects": [
           {
-            "type": "freeze_total",
+            "type": "freeze_half",
             "target": "enemy"
           }
         ]
@@ -633,6 +626,131 @@
             "duration": 2
           }
         ]
+      }
+    ]
+  },
+  {
+    "id": "char_14",
+    "name": "Rubronir Tzar",
+    "rarity": "comum",
+    "level": 1,
+    "role": "Lutador",
+    "types": ["Água"],
+    "image": "img/rubronir_pixelart.png",
+    "hp": 30,
+    "maxHp": 30,
+    "atk": 7,
+    "crit": 1,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Machado Glacial",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Nevoa gelida",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 20,
+            "target": "self",
+            "duration": 4
+          },
+          {
+            "type": "atk_boost",
+            "value": 4,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Fúria de Jotun",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 1.5,
+        "hits": 1,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "freeze_half",
+            "target": "enemy"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_15",
+    "name": "Billy Rhodes",
+    "rarity": "raro",
+    "level": 1,
+    "role": "Lutador",
+    "types": ["Elétrico"],
+    "image": "img/billy_rhodes_pixelart.png",
+    "hp": 35,
+    "maxHp": 35,
+    "atk": 10,
+    "crit": 11,
+    "eva": 11,
+    "skills": [
+      {
+        "name": "Corte Faiscante",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.8,
+        "hits": 1,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Sobrecarga Elétrica",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "haste",
+            "val": true,
+            "target": "self",
+            "duration": 10
+          },
+           {
+            "type": "atk_boost",
+            "value": 4,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Trovão em Cadeia",
+        "cost": 80,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 3,
+        "aoe": true, 
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
       }
     ]
   }

@@ -22,20 +22,20 @@ if (!myLocalTeam || myLocalTeam.length !== 3) {
 // Fraquezas e Vantagens
 export const TYPE_ADVANTAGE = {
     // Classes
-    'herói': ['selvagem', 'mágico'],
-    'mágico': ['selvagem', 'fofo'],
+    'heroi': ['selvagem', 'magico'],
+    'magico': ['selvagem', 'fofo'],
     'selvagem': ['fofo', 'lutador'],
-    'fofo': ['mecânico', 'lutador'],
-    'lutador': ['herói', 'mecânico'],
-    'mecânico': ['mágico', 'herói'],
+    'fofo': ['mecanico', 'lutador'],
+    'lutador': ['heroi', 'mecanico'],
+    'mecanico': ['magico', 'heroi'],
 
     // Elementos Primários
     'fogo': ['planta', 'vento'],
-    'água': ['fogo', 'terra'],
-    'planta': ['água', 'elétrico'],    
-    'elétrico': ['água', 'vento'],
+    'agua': ['fogo', 'terra'],
+    'planta': ['agua', 'eletrico'],    
+    'eletrico': ['agua', 'vento'],
     'vento': ['terra', 'planta'],
-    'terra': ['fogo', 'elétrico'],
+    'terra': ['fogo', 'eletrico'],
 
     // Trindade Especial
     'trevas': ['luz'],

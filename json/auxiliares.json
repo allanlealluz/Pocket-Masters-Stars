@@ -66,7 +66,7 @@
     "name": "Diário de Deus",
     "icon": "📖",
     "desc": "Por 15s, aumenta seu dano em +35%, cura 5 HP e limpa status a cada 3s (Carga: 90s).",
-    "chargeTime": 90,
+    "chargeTime": 85,
     "duration": 15,
     "passive": { "damageDealtMult": 1.35 },
     "onTick": {
@@ -82,7 +82,7 @@
   "name": "Sniper de Hans",
   "icon": "🎯",
   "desc": "Por 12s, aumenta em 50% sua chance relativa de crítico. Quando o oponente realiza um ataque, sofre 2 de dano. Carga: 65s.",
-  "chargeTime": 65,
+  "chargeTime": 70,
   "duration": 12,
   "passive": {
     "critChanceMult": 1.5
