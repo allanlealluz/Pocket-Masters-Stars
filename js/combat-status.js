@@ -1,10 +1,34 @@
-import { state, ctx, freshStatus } from './state.js';
+import { state, ctx, resetPlayerEffects } from './state.js';
 import { log, render, showGameOver } from './ui.js';
 import { sendSync } from './network.js';
 import { summonPuppet, tickSummons } from './combat-summon.js';
 import { dealDirectDamage, checkDeath } from './combat.js';
 import { blocksEnemyBuffs } from './auxiliares.js';
 const statusTimers = {};
+
+// ----- NORMALIZAÇÃO DE EFEITOS -----
+const VALID_STATS = ['atk', 'crit', 'eva'];
+const STAT_ALIAS = {
+    atk: 'atk', ataque: 'atk', atq: 'atk',
+    crit: 'crit', critico: 'crit', 'crítico': 'crit',
+    eva: 'eva', esq: 'eva', esquiva: 'eva'
+};
+// status que, sem "target" explícito, caem em quem usou a skill
+const SELF_STATUS = new Set(['shield', 'haste', 'guard', 'counter']);
+
+// Resolve QUEM é afetado quando o JSON não diz "target".
+//  - buff (valor > 0), cura, energia, escudo, guarda, pressa, contra-ataque, boneco -> self
+//  - nerf (valor < 0), stun, curse, vulnerable, weak, veneno, choque, congelamento  -> enemy
+function resolveTarget(ef) {
+    const t = ef.target;
+    if (t === 'self' || t === 'ally' || t === 'team') return 'self';
+    if (t === 'enemy' || t === 'foe' || t === 'opponent') return 'enemy';
+
+    if (ef.type === 'stat_mod') return ef.val < 0 ? 'enemy' : 'self';
+    if (ef.type === 'status_set') return SELF_STATUS.has(ef.status) ? 'self' : 'enemy';
+    if (ef.type === 'heal' || ef.type === 'energy_gain' || ef.type === 'summon') return 'self';
+    return 'enemy';
+}
 
 export function applyTimedStatus(playerKey, statusName, val, durationMs) {
     let player = state[playerKey];
@@ -76,10 +100,8 @@ export function applyToxic(playerKey, charIdx, dotVal, durationTicks) {
                 log(`${currentChar.name} sucumbiu ao veneno e caiu!`, 'l-dmg');
 
                 if (currentPlayer.activeIdx === charIdx) {
-                    currentPlayer.buffs = { atk: 0, crit: 0, eva: 0 };
-                    currentPlayer.status = freshStatus();
-                    currentPlayer.consumables = [];
-                    currentPlayer.energy = 0;
+                    // zera buffs, mods agendados, status, consumíveis e energia
+                    resetPlayerEffects(currentPlayer);
                     log(`A energia da barra foi COMPLETAMENTE ZERADA com a queda de ${currentChar.name}!`, 'l-dmg');
 
                     let nextIdx = currentPlayer.team.findIndex(c => c.hp > 0);
@@ -121,7 +143,7 @@ export function applyEffect(ef, actorKey, targetKey) {
         ef = { type: 'status_set', status: 'shield', val: true, duration: ef.duration || 5000, target: ef.target || 'self' };
     }
 
-    // ----- NOVOS ATALHOS -----
+    // ----- ATALHOS -----
     // "drain" sem value/atkPercent é só um modificador de skill de dano (tratado em clickSkill)
     if (ef.type === 'drain' && ef.value === undefined && ef.atkPercent === undefined) return;
     if (ef.type === 'status_set' && ef.status === 'toxic') {
@@ -131,16 +153,28 @@ export function applyEffect(ef, actorKey, targetKey) {
     if (ef.type === 'haste') ef = { type: 'status_set', status: 'haste', val: true, duration: (ef.duration || 5) * 1000, target: ef.target || 'self' };
     if (ef.type === 'summon') ef = { ...ef, target: 'self' };
 
-    if(ef.type === 'stun') ef = { type: 'status_set', status: 'stunned', val: true, duration: (ef.duration || 1) * 1000, target: ef.target || 'enemy' };
-    if(ef.type === 'curse') ef = { type: 'status_set', status: 'cursed', val: true, duration: (ef.duration || 1) * 10000, target: ef.target || 'enemy' };
-    if(ef.type === 'vulnerable') ef = { type: 'status_set', status: 'vulnerable', val: true, duration: (ef.duration || 1) * 1000, target: ef.target || 'enemy' };
-    if(ef.type === 'weak') ef = { type: 'status_set', status: 'weak', val: Number(ef.value ?? ef.val ?? 10), duration: (ef.duration || 1) * 1000, target: ef.target || 'enemy' };
-    if(ef.type === 'counter') ef = { type: 'status_set', status: 'counter', val: Number(ef.value ?? ef.val ?? 10), duration: (ef.duration || 1) * 1000, target: 'self' };
-    if(ef.type === 'atk_boost') ef = { type: 'stat_mod', stat: 'atk', val: Number(ef.value ?? ef.val ?? 0), duration: ef.duration || 5000, target: ef.target || 'self' };
-    if(ef.type === 'eva_boost') ef = { type: 'stat_mod', stat: 'eva', val: Number(ef.value ?? ef.val ?? 0), duration: ef.duration || 5000, target: ef.target || 'self' };
-    if(ef.type === 'crit_boost') ef = { type: 'stat_mod', stat: 'crit', val: Number(ef.value ?? ef.val ?? 0), duration: ef.duration || 5000, target: ef.target || 'self' };
-    if(ef.type === 'atk_reduction') ef = { type: 'stat_mod', stat: 'atk', val: -Number(ef.value ?? ef.val ?? 0), duration: ef.duration || 5000, target: ef.target || 'enemy' };
-    if(ef.type === 'crit_double') ef = { type: 'stat_mod', stat: 'crit', val: 100, duration: ef.duration || 5000, target: 'self' };
+    if (ef.type === 'stun') ef = { type: 'status_set', status: 'stunned', val: true, duration: (ef.duration || 1) * 1000, target: ef.target || 'enemy' };
+    if (ef.type === 'curse') ef = { type: 'status_set', status: 'cursed', val: true, duration: (ef.duration || 1) * 10000, target: ef.target || 'enemy' };
+    if (ef.type === 'vulnerable') ef = { type: 'status_set', status: 'vulnerable', val: true, duration: (ef.duration || 1) * 1000, target: ef.target || 'enemy' };
+    if (ef.type === 'weak') ef = { type: 'status_set', status: 'weak', val: Math.abs(Number(ef.value ?? ef.val ?? 10)), duration: (ef.duration || 1) * 1000, target: ef.target || 'enemy' };
+    if (ef.type === 'counter') ef = { type: 'status_set', status: 'counter', val: Number(ef.value ?? ef.val ?? 10), duration: (ef.duration || 1) * 1000, target: 'self' };
+
+    // Buffs de status: sempre self por padrão
+    if (ef.type === 'atk_boost') ef = { type: 'stat_mod', stat: 'atk', val: Number(ef.value ?? ef.val ?? 0), duration: ef.duration || 5000, target: ef.target || 'self' };
+    if (ef.type === 'eva_boost') ef = { type: 'stat_mod', stat: 'eva', val: Number(ef.value ?? ef.val ?? 0), duration: ef.duration || 5000, target: ef.target || 'self' };
+    if (ef.type === 'crit_boost') ef = { type: 'stat_mod', stat: 'crit', val: Number(ef.value ?? ef.val ?? 0), duration: ef.duration || 5000, target: ef.target || 'self' };
+    if (ef.type === 'crit_double') ef = { type: 'stat_mod', stat: 'crit', val: 100, duration: ef.duration || 5000, target: 'self' };
+    // Nerf: sempre NEGATIVO (mesmo que o JSON já traga o sinal) e sempre inimigo por padrão
+    if (ef.type === 'atk_reduction') ef = { type: 'stat_mod', stat: 'atk', val: -Math.abs(Number(ef.value ?? ef.val ?? 0)), duration: ef.duration || 5000, target: ef.target || 'enemy' };
+
+    // stat_mod cru (vindo direto do JSON, caixas, auxiliares): aceita "val" ou "value" e apelidos de stat
+    if (ef.type === 'stat_mod') {
+        const stat = STAT_ALIAS[String(ef.stat).toLowerCase()] || ef.stat;
+        ef = { ...ef, stat, val: Number(ef.val ?? ef.value ?? 0) };
+    }
+
+    // Se o JSON não disse quem recebe, decide pelo tipo/sinal (antes tudo caía no inimigo)
+    ef = { ...ef, target: resolveTarget(ef) };
 
     let affKey = ef.target === 'self' ? actorKey : targetKey;
     let player = state[affKey];
@@ -151,63 +185,81 @@ export function applyEffect(ef, actorKey, targetKey) {
     // Qualquer efeito vindo do inimigo cancela a skill roxa em carga
     if (affKey !== actorKey) interruptChannel(affKey, 'efeito inimigo');
 
-    if(ef.type === 'heal') {
+    if (ef.type === 'heal') {
         let healVal = Number(ef.value ?? ef.val ?? 0);
         if (activeChar) activeChar.hp = Math.min(activeChar.maxHp, activeChar.hp + healVal);
-        log(`${activeChar ? activeChar.name : affKey} recuperou ${healVal} HP!`, 'l-heal');
+        log(`${nameOf} recuperou ${healVal} HP!`, 'l-heal');
     }
-    else if(ef.type === 'freeze_half') {
+    else if (ef.type === 'freeze_half') {
         player.energy = Math.max(0, player.energy - 50);
-        log(` Congelamento! ${activeChar ? activeChar.name : affKey} perdeu 50 de Energia!`, 'l-dmg');
+        log(` Congelamento! ${nameOf} perdeu 50 de Energia!`, 'l-dmg');
     }
-    else if(ef.type === 'freeze_total') {
+    else if (ef.type === 'freeze_total') {
         player.energy = 0;
-        log(` Congelamento Total! Energia de ${activeChar ? activeChar.name : affKey} foi a zero!`, 'l-dmg');
+        log(` Congelamento Total! Energia de ${nameOf} foi a zero!`, 'l-dmg');
     }
-    else if(ef.type === 'stat_mod') {
-        if (!player.buffs) player.buffs = { atk: 0, crit: 0, eva: 0 };
-        if (player.buffs[ef.stat] === undefined) player.buffs[ef.stat] = 0;
+    else if (ef.type === 'stat_mod') {
+        const stat = ef.stat;
+        const val = ef.val;
+        if (!VALID_STATS.includes(stat) || !val) return;
 
+        if (!player.buffs) player.buffs = { atk: 0, crit: 0, eva: 0 };
+        if (player.buffs[stat] === undefined) player.buffs[stat] = 0;
+        if (!player.mods) player.mods = [];
+
+        // Só BUFF (val > 0) pode ser barrado. Nerf sempre passa.
+        // (antes a condição estava invertida: o buff só entrava quando estava bloqueado)
         const foeOfTarget = state[affKey === 'p1' ? 'p2' : 'p1'];
-        if(ef.val > 0 && (player.status?.buffBlock || blocksEnemyBuffs(foeOfTarget))) {
-        player.buffs[ef.stat] += ef.val;
-        log(`${ef.val > 0 ? "Aumentou" : "Reduziu"} ${ef.stat.toUpperCase()} da equipe de ${activeChar ? activeChar.name : affKey}!`, ef.val > 0 ? "l-buff" : "l-dmg");
+        if (val > 0 && (player.status?.buffBlock || blocksEnemyBuffs(foeOfTarget))) {
+            log(`🚫 O buff de ${stat.toUpperCase()} em ${nameOf} foi BLOQUEADO!`, 'l-dmg');
+            return;
         }
-        let durMs = ef.duration ? (ef.duration < 100 ? ef.duration * 1000 : ef.duration) : 0;
-        if(durMs > 0) {
+
+        player.buffs[stat] += val;
+        log(`${val > 0 ? 'Aumentou' : 'Reduziu'} ${stat.toUpperCase()} (${val > 0 ? '+' : ''}${val}) da equipe de ${nameOf}!`, val > 0 ? 'l-buff' : 'l-dmg');
+
+        const durMs = ef.duration ? (ef.duration < 100 ? ef.duration * 1000 : ef.duration) : 0;
+        if (durMs > 0) {
+            // Cada modificador tem um id. Na expiração só desfazemos se ele ainda existir:
+            // se o lutador caiu e os buffs foram zerados, NÃO subtrai de novo (evitava ficar negativo).
+            const id = `${Date.now()}-${Math.random()}`;
+            player.mods.push({ id, stat, val });
             setTimeout(() => {
-                if(state.running) {
-                    if (state[affKey]?.buffs) state[affKey].buffs[ef.stat] -= ef.val;
-                    log(`Buff/Debuff de ${ef.stat} expirou em ${activeChar ? activeChar.name : affKey}.`, 'text-dim');
-                    sendSync(); render();
-                }
+                if (!state.running) return;
+                const p = state[affKey];
+                const idx = p?.mods ? p.mods.findIndex(m => m.id === id) : -1;
+                if (idx === -1) return;
+                p.mods.splice(idx, 1);
+                p.buffs[stat] -= val;
+                log(`${val > 0 ? 'Buff' : 'Debuff'} de ${stat} expirou em ${nameOf}.`, 'text-dim');
+                sendSync(); render();
             }, durMs);
         } else {
-            if(!player.consumables) player.consumables = [];
-            player.consumables.push({ stat: ef.stat, val: ef.val });
+            // Sem duração: dura até o próximo ataque (atk/crit) ou até ser atacado (eva)
+            if (!player.consumables) player.consumables = [];
+            player.consumables.push({ stat, val });
         }
     }
-    else if(ef.type === 'status_set') {
+    else if (ef.type === 'status_set') {
         if (!player.status) player.status = {};
         player.status[ef.status] = ef.val;
         let msgMap = { 'stunned': 'está ATORDOADA ⛔!', 'cursed': 'foi AMALDIÇOADA ☠️!', 'vulnerable': 'está VULNERÁVEL 💔!', 'weak': `está com FRAQUEZA 📉!`, 'shield': 'ativou um ESCUDO 🛡️!', 'haste': 'está com PRESSA ⚡!', 'buffBlock': 'sofreu LIMITAÇÃO 🚫!', 'switchBlock': 'sofreu RESTRIÇÃO ⛓️!', 'counter': 'entrou em POSTURA DE CONTRA-ATAQUE ⚔️!', 'guard': 'ergueu a GUARDA 🛡️ (dano pela metade)!' };
-        log(`A equipe de ${activeChar ? activeChar.name : affKey} ${msgMap[ef.status] || 'atualizou status.'}`, ['shield', 'haste', 'guard'].includes(ef.status) ? 'l-buff' : 'l-dmg');
+        log(`A equipe de ${nameOf} ${msgMap[ef.status] || 'atualizou status.'}`, ['shield', 'haste', 'guard'].includes(ef.status) ? 'l-buff' : 'l-dmg');
 
         applyTimedStatus(affKey, ef.status, ef.val, ef.duration);
     }
-    else if(ef.type === 'energy_gain') {
+    else if (ef.type === 'energy_gain') {
         let val = Number(ef.value ?? ef.val ?? 0);
-        player.energy = Math.min(100, player.energy + val);
-        log(`⚡ ${activeChar ? activeChar.name : affKey} ganhou ${val} de Energia!`, 'l-buff');
+        player.energy = Math.max(0, Math.min(100, player.energy + val));
+        log(`⚡ ${nameOf} ganhou ${val} de Energia!`, 'l-buff');
     }
-    // ----- NOVOS EFEITOS -----
-    else if(ef.type === 'toxic') {
+    else if (ef.type === 'toxic') {
         // Forma avulsa (skill sem dano): value = dano por segundo, duration = segundos
         const dot = Math.max(1, Number(ef.value ?? 1));
         const ticks = (ef.duration && ef.duration > 100) ? Math.floor(ef.duration / 1000) : (ef.duration || 5);
         applyToxic(affKey, player.activeIdx, dot, ticks);
     }
-    else if(ef.type === 'shock') {
+    else if (ef.type === 'shock') {
         player.status.shock = {
             timeLeft: (ef.duration || 5) * 1000,   // duração total (s)
             every: (ef.every || 2) * 1000,         // intervalo entre pulsos (s)
@@ -217,7 +269,7 @@ export function applyEffect(ef, actorKey, targetKey) {
         };
         log(`🔌 ${nameOf} levou um CHOQUE! (${ef.duration || 5}s)`, 'l-dmg');
     }
-    else if(ef.type === 'drain') {
+    else if (ef.type === 'drain') {
         // Forma avulsa: causa dano e cura o atacante em 'percent'% (padrão 50%) do dano causado
         const actor = state[actorKey];
         const actorChar = actor?.team[actor.activeIdx];
@@ -231,7 +283,7 @@ export function applyEffect(ef, actorKey, targetKey) {
             log(`🩸 ${actorChar.name} drenou ${heal} HP!`, 'l-heal');
         }
     }
-    else if(ef.type === 'summon') {
+    else if (ef.type === 'summon') {
         summonPuppet(actorKey, ef);
     }
 }

@@ -52,8 +52,22 @@ export function guardDmg(player, dmg) {
     return Math.max(1, Math.floor(dmg * keep));
 }
 
+// Zera TUDO que é "da equipe" quando o lutador da frente cai:
+// buffs, modificadores agendados (mods), status, consumíveis e energia.
+// Limpar `mods` junto com `buffs` é o que impede o timer de expiração
+// de subtrair um buff que já foi zerado (deixava o ataque negativo).
+export function resetPlayerEffects(player) {
+    if (!player) return;
+    player.buffs = { atk: 0, crit: 0, eva: 0 };
+    player.mods = [];
+    player.status = freshStatus();
+    player.consumables = [];
+    player.energy = 0;
+}
+
 const newPlayer = () => ({
     ready: false, team: [], activeIdx: 0, energy: 0, switchCooldown: 0, buffs: { atk: 0, crit: 0, eva: 0 },
+    mods: [],        // [{ id, stat, val }] buffs/debuffs com duração ainda ativos
     status: freshStatus(),
     consumables: [],
     aux: null,

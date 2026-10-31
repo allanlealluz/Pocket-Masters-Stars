@@ -1,4 +1,4 @@
-import { state, ctx, TYPE_ADVANTAGE, freshStatus, guardDmg } from './state.js';
+import { state, ctx, TYPE_ADVANTAGE, guardDmg, resetPlayerEffects } from './state.js';
 import { log, render, showGameOver } from './ui.js';
 import { sendSync } from './network.js';
 import {
@@ -52,10 +52,8 @@ export function checkDeath(player, key, livingBeforeArray) {
     const activeChar = player.team[player.activeIdx];
 
     if (activeChar?.hp <= 0) {
-        player.buffs = { atk: 0, crit: 0, eva: 0 };
-        player.status = freshStatus();
-        player.consumables = [];
-        player.energy = 0;
+        // zera buffs, mods agendados, status, consumíveis e energia
+        resetPlayerEffects(player);
 
         log(`📉 A energia da barra foi COMPLETAMENTE ZERADA com a queda de ${activeChar.name}!`, 'l-dmg');
 
@@ -160,19 +158,14 @@ export function clickSkill(pKey, skillIdx) {
     // Enquanto uma skill roxa carrega, nenhuma outra skill pode ser usada
     if (actorPlayer.status.channel) return;
 
-    // ================= SKILLS DE BORDA ROXA (canalizadas) =================
-    // Um clique só: a energia é gasta agora, a barra recarrega mais rápido e,
-    // quando voltar ao nível que tinha antes, a skill é disparada SOZINHA
-    // (ver releaseChannel, chamado pelo loop em network.js).
-    // Ataque ou efeito inimigo no meio do caminho cancela (ver interruptChannel).
     if (skill.channel) {
         if (actorPlayer.energy < skill.cost) return;
         actorPlayer.status.channel = {
             idx: skillIdx,
             name: skill.name,
-            from: actorPlayer.energy - skill.cost,   // nível logo após gastar
-            target: actorPlayer.energy,              // nível que a barra precisa voltar a alcançar
-            mult: skill.channelMult || 3             // velocidade da recarga
+            from: actorPlayer.energy - skill.cost,  
+            target: actorPlayer.energy,              
+            mult: skill.channelMult || 3            
         };
         actorPlayer.energy -= skill.cost;
         log(`🟣 ${actorChar.name} começa a canalizar ${skill.name}...`, 'l-buff');
@@ -266,6 +259,11 @@ function executeSkill(pKey, skillIdx, cost) {
 
     actorPlayer.energy -= cost;
 
+    // Consumíveis que já existiam ANTES deste golpe. Os criados pelos efeitos desta
+    // própria skill (ex.: "atk +5 até o próximo ataque") só são gastos no golpe seguinte.
+    const actorConsumablesBefore  = new Set(actorPlayer.consumables  || []);
+    const targetConsumablesBefore = new Set(targetPlayer.consumables || []);
+
     const totalHits = skill.hits || 1;
     const isAoE = Boolean(skill.aoe);
     const targets = isAoE
@@ -275,11 +273,13 @@ function executeSkill(pKey, skillIdx, cost) {
     const atkAuxMult = getAuxAtkMult(actorPlayer);
     const defAuxMult = getAuxDefMult(targetPlayer);
 
+    // Buff/nerf de ataque e fraqueza divididos igualmente entre os hits (sem arredondar
+    // por hit, para não perder pontos; o dano final de cada hit é arredondado depois)
     const rawBuffAtk = actorPlayer.buffs?.atk || 0;
-    const distributedBuff = Math.floor(rawBuffAtk / totalHits);
+    const distributedBuff = rawBuffAtk / totalHits;
 
     const rawWeak = actorPlayer.status?.weak || 0;
-    const distributedWeak = Math.floor(rawWeak / totalHits);
+    const distributedWeak = rawWeak / totalHits;
 
     if (isAoE) {
         log(`🌪️ ${actorChar.name} usou ${skill.name} atacando TODA A EQUIPE!`, 'l-buff');
@@ -345,7 +345,7 @@ function executeSkill(pKey, skillIdx, cost) {
                 log(`💥 ${hitLabel}CRÍTICO em ${enemyChar.name}!`, 'l-crit');
             }
 
-            dmgFloat += distributedBuff;
+            dmgFloat += distributedBuff;                       // buff (+) ou nerf (-) de ataque
             if (distributedWeak > 0) dmgFloat -= distributedWeak;
 
             const finalDmg = Math.max(1, Math.floor(dmgFloat));
@@ -480,13 +480,13 @@ function executeSkill(pKey, skillIdx, cost) {
 
     // ================= BONECOS =================
     if (state.running) {
-        puppetAssist(pKey, targetKey);                                   // boneco de quem atacou ataca junto
-        if (totalDamageDealt > 0) puppetRetaliate(targetKey, pKey);      // boneco de quem apanhou revida
+        puppetAssist(pKey, targetKey);                                   
+        if (totalDamageDealt > 0) puppetRetaliate(targetKey, pKey);      
     }
 
     if (actorPlayer.consumables) {
         actorPlayer.consumables = actorPlayer.consumables.filter(c => {
-            if (['atk', 'crit'].includes(c.stat)) {
+            if (actorConsumablesBefore.has(c) && ['atk', 'crit'].includes(c.stat)) {
                 actorPlayer.buffs[c.stat] -= c.val;
                 return false;
             }
@@ -496,7 +496,7 @@ function executeSkill(pKey, skillIdx, cost) {
 
     if (targetPlayer.consumables) {
         targetPlayer.consumables = targetPlayer.consumables.filter(c => {
-            if (c.stat === 'eva') {
+            if (targetConsumablesBefore.has(c) && c.stat === 'eva') {
                 targetPlayer.buffs[c.stat] -= c.val;
                 return false;
             }

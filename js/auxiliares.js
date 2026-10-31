@@ -65,10 +65,14 @@ function runEffects(effects, ownerKey, aux) {
     effects.forEach(ef => runEffect(ef, ownerKey, aux));
 }
 
+// Duração do JSON: > 100 já está em ms, senão está em segundos (padrão 5s)
+const durToMs = (d) => (d ? (d > 100 ? d : d * 1000) : 5000);
+
 function runEffect(ef, ownerKey, aux) {
     if (!state.running || !ef) return;
     const foeKey = otherKey(ownerKey);
-    const side = ef.target || (ef.type === 'damage' ? 'enemy' : 'self');
+    // Quem recebe quando o JSON não diz "target": dano e nerf de ataque -> inimigo; o resto -> dono
+    const side = ef.target || ((ef.type === 'damage' || ef.type === 'atk_reduction') ? 'enemy' : 'self');
     const targetKey = side === 'self' ? ownerKey : foeKey;
     const owner = state[ownerKey], target = state[targetKey];
     const ownerChar = activeOf(ownerKey), targetChar = activeOf(targetKey);
@@ -103,8 +107,7 @@ function runEffect(ef, ownerKey, aux) {
             const st = ef.status;
             if (!st) break;
             const val = ef.value !== undefined ? ef.value : (ef.val !== undefined ? ef.val : true);
-            const durMs = ef.duration ? (ef.duration > 100 ? ef.duration : ef.duration * 1000) : 5000;
-            applyTimedStatus(targetKey, st, val, durMs);
+            applyTimedStatus(targetKey, st, val, durToMs(ef.duration));
             break;
         }
         case 'cleanse': {
@@ -127,20 +130,31 @@ function runEffect(ef, ownerKey, aux) {
             say(`${tag}: energia de ${targetChar.name} ${v >= 0 ? '+' : ''}${v}!`, v >= 0 ? 'l-buff' : 'l-dmg');
             break;
         }
+        // Buff/nerf genérico de atributo. O sinal do valor decide o alvo quando não há "target":
+        // positivo -> dono (buff), negativo -> inimigo (nerf).
         case 'stat':
         case 'stat_mod':
-        case 'buff':
+        case 'buff': {
+            const v = Number(ef.value ?? ef.val ?? 0);
+            applyEffect({
+                type: 'stat_mod',
+                stat: ef.stat || 'atk',
+                val: v,
+                duration: durToMs(ef.duration),
+                target: ef.target || (v < 0 ? 'enemy' : 'self')
+            }, ownerKey, foeKey);
+            break;
+        }
+        // Atalhos: o applyEffect já resolve sinal e alvo
+        // (atk_reduction vira valor NEGATIVO no inimigo; os boosts viram positivos no dono).
         case 'atk_boost':
         case 'crit_boost':
         case 'eva_boost':
         case 'atk_reduction':
         case 'crit_double': {
             applyEffect({
-                type: 'stat_mod',
-                stat: ef.stat || 'atk',
-                val: Number(ef.value ?? ef.val ?? 0),
-                duration: ef.duration ? (ef.duration > 100 ? ef.duration : ef.duration * 1000) : 5000,
-                target: side === 'self' ? 'self' : 'enemy'
+                ...ef,
+                target: ef.target || (ef.type === 'atk_reduction' ? 'enemy' : 'self')
             }, ownerKey, foeKey);
             break;
         }
