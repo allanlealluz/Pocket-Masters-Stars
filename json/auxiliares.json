@@ -65,9 +65,9 @@
     "id": "diario_de_deus",
     "name": "Diário de Deus",
     "icon": "📖",
-    "desc": "Por 15s, aumenta seu dano em +35%, cura 5 HP e limpa status a cada 3s (Carga: 90s).",
-    "chargeTime": 85,
-    "duration": 15,
+    "desc": "Por 25s, aumenta seu dano em +35%, cura 5 HP e limpa status a cada 3s (Carga: 90s).",
+    "chargeTime": 80,
+    "duration": 25,
     "passive": { "damageDealtMult": 1.35 },
     "onTick": {
       "every": 3,
@@ -95,6 +95,41 @@
       "value": 2
     }
   ]
-}
+},
+  {
+    "id": "calcinha_ork",
+    "name": "Calcinha do Ork General",
+    "icon": "🩲",
+    "desc": "Por 30s, a equipe leva 35% menos dano e uma Caixa Surpresa surge a cada 5s (Carga: 80s).",
+    "chargeTime": 70,
+    "duration": 30,
+    "passive": { "damageTakenMult": 0.65 },
+    "onTick": {
+      "every": 5,
+      "effects": [ { "type": "box", "target": "self" } ]
+    }
+  },
+  {
+    "id": "vestes_de_gal",
+    "name": "Vestes de Gal",
+    "icon": "👘",
+    "desc": "Por 25s, o oponente não consegue receber buffs (Carga: 55s).",
+    "chargeTime": 55,
+    "duration": 25,
+    "passive": { "blockEnemyBuffs": 1 }
+  },
+  {
+    "id": "espingarda_maximus",
+    "name": "Espingarda de Maximus",
+    "icon": "🔫",
+    "desc": "Por 16s, sua equipe causa +25% de dano e a cada 4s o oponente leva um tiro (Carga: 70s).",
+    "chargeTime": 70,
+    "duration": 16,
+    "passive": { "damageDealtMult": 1.25 },
+    "onTick": {
+      "every": 4,
+      "effects": [ { "type": "damage", "target": "enemy", "atkPercent": 30, "min": 2 } ]
+    }
+  }
 
 ]

@@ -36,16 +36,12 @@
         import { render } from './js/ui.js';
         import { initNet } from './js/network.js';
         
-        // Importação dos módulos do jogo
         import './js/combat-status.js';
         import './js/combat-drops.js';
         import './js/combat.js';
         import './js/auxiliares.js';
-        
-        // Registra a função de rede para responder ao onclick do HTML
         window.initNet = initNet;
 
-        // Miniaturas da equipe na tela inicial de conexão
         document.getElementById('team-preview').innerHTML = myLocalTeam.map(c => 
             `<img src="${c.image || 'https://via.placeholder.com/45'}" style="width:45px; height:45px; border-radius:50%; border:2px solid #aaa;">`
         ).join('');

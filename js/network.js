@@ -1,7 +1,8 @@
-// js/network.js
 import { state, ctx, myLocalTeam, myLocalAux } from './state.js';
 import { log, render } from './ui.js';
-import { makeAux, tickAux, getEnergyMult } from './auxiliares.js';
+import { makeAux, tickAux, getEnergyMult, activateAux } from './auxiliares.js';
+import { tickStatuses } from './combat-status.js';
+import { releaseChannel } from './combat.js';
 
 export function initNet(role) {
     let room = document.getElementById('room-id').value;
@@ -65,14 +66,31 @@ export function startLoop() {
         let energyChanged = false;
         
         const regenEnergy = (player) => {
-            if(player.team.every(c => c.hp <= 0) || player.energy >= 100 || player.status.stunned) return false;
+            if (player.team.every(c => c.hp <= 0)) return false;
+            if (player.status.shockLock > 0) {                 // choque: barra travada
+                player.status.shockLock = Math.max(0, player.status.shockLock - 33);
+                return false;
+            }
+            if (player.energy >= 100 || player.status.stunned) return false;
             let amount = 0.2;
             if (player.status.cursed) amount /= 2;
             if (player.status.haste) amount *= 2;
             if (player.status.counter) amount /= 4;
-            amount *= getEnergyMult(player); // auxiliar ativo (ex: Reator Turbo)
+            const ch = player.status.channel;
+            if (ch) amount *= ch.mult;                         // skill roxa: recarrega mais rápido
+            amount *= getEnergyMult(player);
             player.energy = Math.min(100, player.energy + amount);
             return true;
+        };
+
+        // Skill roxa: quando a barra volta ao nível de antes, dispara na hora (sem novo clique)
+        const checkChannel = (key) => {
+            const player = state[key];
+            const ch = player.status.channel;
+            if (ch && player.energy >= ch.target - 0.01) {
+                releaseChannel(key);
+                energyChanged = true;
+            }
         };
 
         if(state.p1.switchCooldown > 0) state.p1.switchCooldown = Math.max(0, state.p1.switchCooldown - 33);
@@ -80,8 +98,13 @@ export function startLoop() {
         if(regenEnergy(state.p1)) energyChanged = true;
         if(regenEnergy(state.p2)) energyChanged = true;
 
-        tickAux(); // carga passiva, drenagem e efeitos periódicos dos auxiliares
+        if (ctx.myRole === 'host') {
+            checkChannel('p1');
+            checkChannel('p2');
+        }
 
+        tickAux();
+        tickStatuses(33);  
         render();
         if(ctx.myRole === 'host') {
             ctx.tickCount++;

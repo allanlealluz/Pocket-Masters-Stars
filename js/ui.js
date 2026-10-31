@@ -1,6 +1,12 @@
 // js/ui.js
 import { state, ctx } from './state.js';
 
+const ph = (ms) => `--ph:-${((Date.now() % ms) / 1000).toFixed(3)}s;`;
+const tagSpan = (color, txt) => `<span style="color:${color}; font-weight:bold; font-size:0.7rem; margin-left:4px;">${txt}</span>`;
+
+// Raiozinho (SVG) usado como textura repetida em cima da barra de energia durante o choque
+const BOLT = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16'%3E%3Cpath fill='%23e8f6ff' stroke='%23ffffff' stroke-width='.4' d='M6.5 0 1.5 9h3.2L3 16l6-10H5.8z'/%3E%3C/svg%3E\")";
+
 function setupFXStyles() {
     if (document.getElementById('ui-fx-styles')) return;
     let style = document.createElement('style');
@@ -16,10 +22,50 @@ function setupFXStyles() {
             50% { filter: brightness(1.3) contrast(1.2); }
             100% { filter: brightness(1); }
         }
+        @keyframes hasteSlide { from { background-position: 0 0; } to { background-position: 14px 0; } }
+
+        /* CHOQUE: raiozinhos que "pulam" de lugar (steps) e piscam em cima da barra azulada */
+        @keyframes shockCrackle {
+            0%   { background-position: 0px 0px, 9px 2px;   opacity: 1; }
+            25%  { background-position: 13px 0px, 21px 2px; opacity: .45; }
+            50%  { background-position: 5px 0px, 3px 2px;   opacity: 1; }
+            75%  { background-position: 17px 0px, 14px 2px; opacity: .55; }
+            100% { background-position: 0px 0px, 9px 2px;   opacity: 1; }
+        }
+        @keyframes shockCrackleLock {
+            0%   { background-position: 0px 0px, 9px 1px, 4px 3px;   opacity: 1; }
+            25%  { background-position: 11px 0px, 2px 1px, 15px 3px; opacity: .6; }
+            50%  { background-position: 6px 0px, 16px 1px, 9px 3px;  opacity: 1; }
+            75%  { background-position: 15px 0px, 7px 1px, 1px 3px;  opacity: .7; }
+            100% { background-position: 0px 0px, 9px 1px, 4px 3px;   opacity: 1; }
+        }
+        .fx-shock-bar {
+            position: absolute; inset: 0; z-index: 3; pointer-events: none;
+            background-image: ${BOLT}, ${BOLT};
+            background-size: 22px 100%, 31px 75%;
+            background-repeat: repeat-x, repeat-x;
+            animation: shockCrackle .36s steps(1, end) infinite; animation-delay: var(--ph, 0s);
+        }
+        .fx-shock-bar.locked {
+            background-image: ${BOLT}, ${BOLT}, ${BOLT};
+            background-size: 17px 100%, 23px 85%, 29px 65%;
+            background-repeat: repeat-x, repeat-x, repeat-x;
+            box-shadow: inset 0 0 8px rgba(120,200,255,.9);
+            animation: shockCrackleLock .18s steps(1, end) infinite; animation-delay: var(--ph, 0s);
+        }
+
         .toxic-bar {
             background: linear-gradient(90deg, #27ae60, #2ecc71) !important;
             animation: toxicPulse 2s infinite ease-in-out;
+            animation-delay: var(--ph, 0s);
             box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+        }
+        .fx-haste { position: relative; overflow: hidden; }
+        .fx-haste::after {
+            content: ''; position: absolute; inset: 0;
+            background: repeating-linear-gradient(90deg, rgba(255,255,255,.55) 0 7px, transparent 7px 14px);
+            background-size: 14px 100%;
+            animation: hasteSlide .35s linear infinite; animation-delay: var(--ph, 0s);
         }
     `;
     document.head.appendChild(style);
@@ -32,9 +78,6 @@ export function log(msg, cls) {
     if(state.logs.length > 20) state.logs.pop();
 }
 
-// Elementos de caixas/baterias já criados (id -> elemento).
-// Antes o container era limpo e recriado a cada tick (33ms), o que reiniciava a animação
-// e atrapalhava o clique. Agora só criamos o que é novo e removemos o que sumiu.
 const dropEls = new Map();
 
 export function renderBoxes() {
@@ -104,15 +147,25 @@ export function renderCard(elId, key, playerState) {
     if(playerState.status.cursed) buffTags += `<span style="color:#a29bfe; font-weight:bold; font-size:0.7rem; margin-left:4px;">☠️CURSE</span>`;
     if(playerState.status.vulnerable) buffTags += `<span style="color:#ff7675; font-weight:bold; font-size:0.7rem; margin-left:4px;">💔VULN</span>`;
     if(playerState.status.weak > 0) buffTags += `<span style="color:#fab1a0; font-weight:bold; font-size:0.7rem; margin-left:4px;">📉WEAK</span>`;
-    // ADICIONADO: Status Tóxico Visual
     if(activeChar.isToxic) buffTags += `<span style="color:#2ecc71; font-weight:bold; font-size:0.7rem; margin-left:4px;">🦠TOXIC</span>`;
-
+    const st = playerState.status;
+    if (st.guard) buffTags += tagSpan('#74b9ff', '🛡️GUARD');
+    if (st.shield) buffTags += tagSpan('#55efc4', '🔰SHIELD');
+    if (st.haste) buffTags += tagSpan('#f1c40f', '⚡HASTE');
+    if (st.shock) buffTags += tagSpan('#f9ca24', '🔌SHOCK');
     let isMyTurn = key === (ctx.myRole === 'host' ? 'p1' : 'p2');
     
+    const ch = playerState.status.channel;
+
     let skills = activeChar.skills.map((s, i) => {
-        let rdy = playerState.energy >= s.cost && activeChar.hp > 0 && !playerState.status.stunned;
+        const isChan = !!s.channel;
+        const chThis = !!ch && ch.idx === i;
+
+        // Pode clicar: vivo, sem stun, com energia e sem outra skill roxa carregando
+        const rdy = activeChar.hp > 0 && !playerState.status.stunned && !ch && playerState.energy >= s.cost;
+
         let effIcon = s.effects && s.effects.length > 0 ? `<div style="position:absolute; top:2px; right:2px; font-size:0.6rem;">${s.effects[0].status ? '📜' : s.effects[0].target === 'self' ? '🆙' : '💀'}</div>` : "";
-        
+
         let chargeText = "";
         if (s.chargeRequired) {
             let currentCharges = playerState.status.charges || 0;
@@ -125,13 +178,56 @@ export function renderCard(elId, key, playerState) {
             chargeText = `<div style="display:flex; justify-content:center; align-items:center; margin-top:4px;">${circlesHtml}</div>`;
         }
 
-        return `<div ${isMyTurn ? `onmousedown="clickSkill('${key}', ${i})" ontouchstart="clickSkill('${key}', ${i})"` : ""} style="background:${rdy ? 'rgba(0, 210, 211, 0.1)' : '#2d3436'}; border:1px solid ${rdy ? '#00d2d3' : '#333'}; color:${rdy ? '#00d2d3' : '#636e72'}; border-radius:6px; padding:5px; min-height:60px; text-align:center; ${isMyTurn ? 'cursor:pointer;' : 'cursor:not-allowed; opacity:0.7;'} display:flex; flex-direction:column; justify-content:center; position:relative;">
+        let chanHtml = '';
+        if (chThis) {
+            const prog = Math.max(0, Math.min(100, ((playerState.energy - ch.from) / Math.max(0.01, ch.target - ch.from)) * 100));
+            chanHtml = `<div style="height:4px; background:#111; border-radius:2px; margin-top:4px; overflow:hidden; pointer-events:none;"><div style="height:100%; width:${prog}%; background:#a55eea;"></div></div><div style="font-size:0.55rem; color:#c9a0ff; pointer-events:none;">CARREGANDO...</div>`;
+        } else if (isChan) {
+            chanHtml = `<div style="font-size:0.55rem; color:#a55eea; pointer-events:none;">🟣 AUTO-DISPARO</div>`;
+        }
+
+        const border = isChan ? (chThis ? '#e0b3ff' : (rdy ? '#a55eea' : '#5b3a8a'))
+                              : (rdy ? '#00d2d3' : '#333');
+        const bg = isChan ? ((rdy || chThis) ? 'rgba(165,94,234,0.15)' : '#2d3436')
+                          : (rdy ? 'rgba(0, 210, 211, 0.1)' : '#2d3436');
+        const color = isChan ? ((rdy || chThis) ? '#d2a8ff' : '#636e72')
+                             : (rdy ? '#00d2d3' : '#636e72');
+
+        return `<div ${isMyTurn ? `onmousedown="clickSkill('${key}', ${i})" ontouchstart="clickSkill('${key}', ${i})"` : ""} style="background:${bg}; border:${isChan ? 2 : 1}px solid ${border}; color:${color}; border-radius:6px; padding:5px; min-height:60px; text-align:center; ${isMyTurn ? 'cursor:pointer;' : 'cursor:not-allowed; opacity:0.7;'} display:flex; flex-direction:column; justify-content:center; position:relative;">
             <div style="font-size:0.65rem; font-weight:bold; pointer-events:none;">${s.name}</div>
             <div style="font-size:0.6rem; pointer-events:none;">${s.cost} E.</div>
             ${chargeText}
+            ${chanHtml}
             ${effIcon}
         </div>`;
     }).join('');
+
+    // ===== BONECO INVOCADO =====
+    const sm = playerState.summon;
+    const summonHtml = sm
+        ? `<div style="margin-bottom:6px; padding:4px 8px; border-radius:6px; background:rgba(108,92,231,0.15); border:1px dashed #a29bfe; font-size:0.7rem; color:#d6d1ff;">${sm.icon} <b>${sm.name}</b> — ${sm.mode === 'assist' ? 'ataca junto' : 'revida ao ser atacado'} · ${Math.ceil(sm.timeLeft / 1000)}s${sm.attacksLeft != null ? ` · ${sm.attacksLeft} atq` : ''}</div>`
+        : '';
+    // ===== BARRA DE ENERGIA =====
+    const shocked = !!st.shock;            // choque ativo (dura alguns segundos)
+    const locked = st.shockLock > 0;       // barra travada neste instante (pulso do choque)
+
+    const eFill = shocked ? (locked ? 'linear-gradient(90deg, #2d6bff, #9ddcff)' : 'linear-gradient(90deg, #0a58ff, #4aa8ff)')
+                : st.stunned ? '#636e72'
+                : st.cursed ? 'linear-gradient(90deg, #6c5ce7, #a29bfe)'
+                : st.haste ? 'linear-gradient(90deg, #f39c12, #f1c40f)'
+                : 'linear-gradient(90deg, #00cec9, #00d2d3)';
+    const eFx = (!shocked && st.haste) ? 'fx-haste' : '';
+    const barBg = shocked ? '#071533' : '#111';
+    const barBorder = shocked ? '#4aa8ff' : '#333';
+    const barGlow = shocked ? `box-shadow:0 0 ${locked ? 10 : 5}px rgba(74,168,255,${locked ? 1 : .7});` : '';
+
+    const shockFx = shocked ? `<div class="fx-shock-bar ${locked ? 'locked' : ''}" style="${ph(locked ? 180 : 360)}"></div>` : '';
+    const chZone = ch
+        ? `<div style="position:absolute; top:0; bottom:0; left:${ch.from}%; width:${Math.max(0, ch.target - ch.from)}%; background:rgba(165,94,234,.28); z-index:1;"></div>` : '';
+    const chMark = ch
+        ? `<div style="position:absolute; top:0; bottom:0; width:3px; left:${ch.target}%; background:#a55eea; box-shadow:0 0 6px #a55eea; z-index:4;"></div>` : '';
+    const lockLbl = locked
+        ? `<div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:0.65rem; font-weight:900; color:#fff; text-shadow:0 0 4px #0a58ff, 1px 1px 2px #000; z-index:6; pointer-events:none;">⚡ TRAVADA</div>` : '';
 
     // ===== AUXILIAR =====
     let auxHtml = "";
@@ -181,12 +277,13 @@ export function renderCard(elId, key, playerState) {
             <div>💨 <span style="color:white; font-weight:bold;">${activeChar.eva + (playerState.buffs.eva||0)}</span></div>
         </div>
         <div style="height:16px; background:#111; border-radius:3px; margin-bottom:6px; border:1px solid #333; overflow:hidden;">
-            <div class="${activeChar.isToxic ? 'toxic-bar' : ''}" style="height:100%; width:${(activeChar.hp/activeChar.maxHp)*100}%; background:linear-gradient(90deg, #c0392b, #e74c3c); transition:width 0.2s;"></div>
+            <div class="${activeChar.isToxic ? 'toxic-bar' : ''}" style="height:100%; width:${(activeChar.hp/activeChar.maxHp)*100}%; background:linear-gradient(90deg, #c0392b, #e74c3c); transition:width 0.2s; ${ph(2000)}"></div>
         </div>
-        <div style="height:16px; background:#111; border-radius:3px; margin-bottom:6px; border:1px solid #333; overflow:hidden; position:relative;">
-            ${[20,40,60,80].map(p => `<div style="position:absolute; top:0; bottom:0; width:1px; background:rgba(255,255,255,0.3); left:${p}%;"></div>`).join('')}
-            <div style="height:100%; width:${playerState.energy}%; background:${playerState.status.stunned ? '#636e72' : playerState.status.cursed ? 'linear-gradient(90deg, #6c5ce7, #a29bfe)' : 'linear-gradient(90deg, #00cec9, #00d2d3)'}; transition:width 0.2s;"></div>
-            ${shatterHtml}
+        <div style="height:16px; background:${barBg}; border-radius:3px; margin-bottom:6px; border:1px solid ${barBorder}; ${barGlow} overflow:hidden; position:relative;">
+            ${[20,40,60,80].map(p => `<div style="position:absolute; top:0; bottom:0; width:1px; background:rgba(255,255,255,0.3); left:${p}%; z-index:2;"></div>`).join('')}
+            ${chZone}
+            <div class="${eFx}" style="height:100%; width:${playerState.energy}%; background:${eFill}; transition:width 0.2s; ${ph(350)}"></div>
+            ${shockFx}${chMark}${lockLbl}${shatterHtml}
         </div>
         <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:5px;">${skills}</div>
         ${auxHtml}

@@ -1,7 +1,8 @@
-import { state, ctx } from './state.js';
 import { log, render } from './ui.js';
 import { sendSync } from './network.js';
-import { applyEffect, applyTimedStatus, checkDeath } from './combat.js';
+import { state, ctx, guardDmg } from './state.js';
+import { applyEffect, applyTimedStatus, checkDeath, interruptChannel } from './combat.js';
+import { spawnLootBox } from './combat-drops.js';
 
 export const PASSIVE_FULL_MS = 60000;   
 export const BATTERY_CHARGE = 10;      
@@ -55,6 +56,8 @@ export function getEnergyMult(player) { return passive(player, 'energyRegenMult'
 export function getAuxAtkMult(player) { return passive(player, 'damageDealtMult', 1); }
 export function getAuxDefMult(player) { return passive(player, 'damageTakenMult', 1); }
 export function getReflectPct(player) { return passive(player, 'reflectPercent', 0); }
+// true quando o auxiliar ATIVO deste jogador impede o oponente de receber buffs
+export function blocksEnemyBuffs(player) { return passive(player, 'blockEnemyBuffs', 0) > 0; }
 
 // ----- EXECUÇÃO DE EFEITOS DE AUXILIARES -----
 function runEffects(effects, ownerKey, aux) {
@@ -70,6 +73,7 @@ function runEffect(ef, ownerKey, aux) {
     const owner = state[ownerKey], target = state[targetKey];
     const ownerChar = activeOf(ownerKey), targetChar = activeOf(targetKey);
     if (!ownerChar || !targetChar) return;
+    if (targetKey !== ownerKey) interruptChannel(targetKey, 'atingido');
     const say = (msg, cls) => { if (ef.log !== false) log(msg, cls); };
     const tag = `${aux.icon || '🔧'} ${aux.name || ''}`;
 
@@ -80,6 +84,7 @@ function runEffect(ef, ownerKey, aux) {
             let dmg = Math.floor(atk * (ef.atkPercent || 0) / 100) + (ef.value || 0);
             dmg *= getAuxAtkMult(owner) * getAuxDefMult(target);
             dmg = Math.max(ef.min ?? 1, Math.floor(dmg));
+            dmg = guardDmg(target, dmg);
             const before = target.team.map(c => c.hp > 0);
             targetChar.hp -= dmg;
             say(`${tag}: ${targetChar.name} sofreu ${dmg} de dano!`, 'l-dmg');
@@ -139,6 +144,11 @@ function runEffect(ef, ownerKey, aux) {
             }, ownerKey, foeKey);
             break;
         }
+        case 'box': {
+            const n = Math.max(1, Number(ef.count) || 1);
+            for (let i = 0; i < n; i++) spawnLootBox(ownerKey, true);
+            break;
+        }
         default:
             applyEffect(ef, ownerKey, foeKey);
             break;
@@ -186,8 +196,6 @@ export function tickAux() {
         if (!player) return;
         const aux = player.aux;
         if (!aux) return;
-
-        // Auto-repara a definição caso o aux venha zerado/sincronizado do JSON
         if (!aux.def && aux.id) aux.def = normalizeDef(aux);
         if (!aux.def) return;
         if (player.team.every(c => c.hp <= 0)) return;

@@ -1,13 +1,11 @@
 // js/state.js
 
-// Carregamento da equipe local
 export let myLocalTeam = [];
 try {
     let stored = sessionStorage.getItem('myPocketTeam');
     if (stored) myLocalTeam = JSON.parse(stored);
 } catch(e) { console.error(e); }
 
-// Carregamento do auxiliar escolhido no seletor (opcional)
 export let myLocalAux = null;
 try {
     let storedAux = sessionStorage.getItem('myPocketAux');
@@ -19,49 +17,55 @@ if (!myLocalTeam || myLocalTeam.length !== 3) {
     window.location.href = 'seletor.html';
 }
 
-// Fraquezas e Vantagens
 export const TYPE_ADVANTAGE = {
-    // Classes
     'heroi': ['selvagem', 'magico'],
     'magico': ['selvagem', 'fofo'],
     'selvagem': ['fofo', 'lutador'],
     'fofo': ['mecanico', 'lutador'],
     'lutador': ['heroi', 'mecanico'],
     'mecanico': ['magico', 'heroi'],
-
-    // Elementos Primários
     'fogo': ['planta', 'vento'],
     'agua': ['fogo', 'terra'],
-    'planta': ['agua', 'eletrico'],    
+    'planta': ['agua', 'eletrico'],
     'eletrico': ['agua', 'vento'],
     'vento': ['terra', 'planta'],
     'terra': ['fogo', 'eletrico'],
-
-    // Trindade Especial
     'trevas': ['luz'],
     'luz': ['neutro'],
     'neutro': ['trevas']
 };
 
-const newPlayer = () => ({
-    ready: false, team: [], activeIdx: 0, energy: 0, switchCooldown: 0, buffs: { atk: 0, crit: 0, eva: 0 },
-    status: {
-        stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0,
-        shield: false, haste: false, buffBlock: false, switchBlock: false, counter: false,
-        toxic: false, frozen: false
-    },
-    consumables: [],
-    aux: null   // { id, name, icon, desc, charge (0-100), active }
+export const freshStatus = () => ({
+    stunned: false, cursed: false, vulnerable: false, weak: 0, healBlock: 0,
+    shield: false, haste: false, buffBlock: false, switchBlock: false, counter: false,
+    toxic: false, frozen: false, charges: 0,
+    guard: false,    
+    shock: null,     
+    shockLock: 0,     
+    channel: null     
 });
 
-// Estado Global do Jogo
-export let state = { 
+export function guardDmg(player, dmg) {
+    const g = player?.status?.guard;
+    if (!g) return dmg;
+    const keep = (typeof g === 'number' && g > 0 && g < 1) ? g : 0.5;
+    return Math.max(1, Math.floor(dmg * keep));
+}
+
+const newPlayer = () => ({
+    ready: false, team: [], activeIdx: 0, energy: 0, switchCooldown: 0, buffs: { atk: 0, crit: 0, eva: 0 },
+    status: freshStatus(),
+    consumables: [],
+    aux: null,
+    summon: null   // { name, icon, mode, atkPercent, value, timeLeft, attacksLeft, summoner }
+});
+
+export let state = {
     running: false, logs: [], boxes: [],
     p1: newPlayer(),
     p2: newPlayer()
 };
 
-// Contexto de Rede compartilhado
 export let ctx = {
     myRole: null,
     peer: null,

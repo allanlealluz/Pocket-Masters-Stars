@@ -304,7 +304,7 @@
  {
     "id": "char_08",
     "name": "Gladus (Ork General)",
-    "rarity": "epico",
+    "rarity": "epic",
     "level": 1,
     "role": "Herói",
     "types": ["Lutador"],
@@ -381,7 +381,7 @@
   {
     "id": "char_10",
     "name": "Kuai Liang",
-    "rarity": "epico",
+    "rarity": "rare",
     "level": 1,
     "role": "Mecanico",
     "types": ["Água"],
@@ -580,7 +580,7 @@
         "name": "Esporos Venenosos",
         "cost": 30,
         "type": "dmg",
-        "mult": 0.8,
+        "mult": 0.5,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
@@ -590,7 +590,7 @@
             "status": "toxic",
             "val": true,
             "target": "enemy",
-            "duration": 30
+            "duration": 4
           }
         ]
       },
@@ -623,7 +623,7 @@
           {
             "type": "stun",
             "target": "enemy",
-            "duration": 2
+            "duration": 4
           }
         ]
       }
@@ -696,7 +696,7 @@
   {
     "id": "char_15",
     "name": "Billy Rhodes",
-    "rarity": "raro",
+    "rarity": "rare",
     "level": 1,
     "role": "Lutador",
     "types": ["Elétrico"],
@@ -711,7 +711,7 @@
         "name": "Corte Faiscante",
         "cost": 25,
         "type": "dmg",
-        "mult": 0.8,
+        "mult": 0.5,
         "hits": 1,
         "critBonus": 5,
         "critMult": 1,
@@ -750,6 +750,63 @@
         "aoe": true, 
         "critBonus": 0,
         "critMult": 1,
+        "effects": [
+      { "type": "shock", "target": "enemy", "duration": 10, "every": 2, "lock": 1 }
+       ]
+      }
+       
+    ]
+  },
+    {
+    "id": "char_16",
+    "name": "Bleiker",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Selvagem",
+    "types": ["Mágico"],
+    "image": "img/bleiker_pixelart.png",
+    "hp": 30,
+    "maxHp": 30,
+    "atk": 9,
+    "crit": 11,
+    "eva": 15,
+    "skills": [
+      {
+        "name": "Ilusão Física",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          { "type": "summon", "mode": "retaliate", "name": "Ilusão", "icon": "👤",
+            "atkPercent": 50, "duration": 12, "attacks": 3 }
+        ]
+      },
+      {
+        "name": "Roubo",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          { "type": "atk_boost", "value": 4, "target": "self", "duration": 6 },
+          { "type": "atk_reduction", "value": 4, "target": "enemy", "duration": 6 }
+        ]
+      },
+      {
+        "name": "Rajada de Ilusões",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 4,
+        "critBonus": 5,
+        "critMult": 1,
+        "channel": true,
+        "channelMult": 3,
         "effects": []
       }
     ]
