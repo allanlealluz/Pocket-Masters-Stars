@@ -130,6 +130,39 @@
       "every": 4,
       "effects": [ { "type": "damage", "target": "enemy", "atkPercent": 30, "min": 2 } ]
     }
+  },
+  {
+    "id": "chifre_demonio",
+    "name": "Chifre do Rei Demônio",
+    "icon": "😈",
+    "desc": "+5 ATK para sua equipe e -5 ATK para o inimigo enquanto ativo.",
+    "chargeTime": 50,
+    "duration": 15,
+    "passive": { "atkBonus": 5, "enemyAtkPenalty": 5 }
+  },
+  {
+    "id": "foice_orc",
+    "name": "Foice do Orc Amaldiçoado",
+    "icon": "☠️",
+    "desc": "Cura 30% do dano que sua equipe causa. A cada 2s drena o inimigo; a cada 6s um pulso de dano em área.",
+    "chargeTime": 55,
+    "duration": 18,
+    "passive": { "lifestealPercent": 30 },
+    "onTick": {
+      "every": 2,
+      "effects": [
+        { "type": "drain", "target": "enemy", "atkPercent": 25, "percent": 100 },
+        { "type": "damage", "aoe": true, "atkPercent": 15, "nth": 3 }
+      ]
+    }
+  },
+  {
+    "id": "arco_encantado",
+    "name": "Arco Encantado",
+    "icon": "🏹",
+    "desc": "Todos os seus ataques acertam, ignorando esquiva.",
+    "chargeTime": 45,
+    "duration": 12,
+    "passive": { "guaranteedHit": true }
   }
-
 ]

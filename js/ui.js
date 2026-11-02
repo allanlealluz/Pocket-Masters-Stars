@@ -1,5 +1,6 @@
 // js/ui.js
 import { state, ctx } from './state.js';
+import { auxAtkDelta } from './auxiliares.js';
 
 const ph = (ms) => `--ph:-${((Date.now() % ms) / 1000).toFixed(3)}s;`;
 const tagSpan = (color, txt) => `<span style="color:${color}; font-weight:bold; font-size:0.7rem; margin-left:4px;">${txt}</span>`;
@@ -136,10 +137,14 @@ export function renderCard(elId, key, playerState) {
     if (activeChar.types) allTypesToDisplay.push(...activeChar.types);
     
     let tags = allTypesToDisplay.map(t => `<span style="background:#333; padding:2px 6px; border-radius:4px; font-size:0.7rem; color:#ccc; margin-right:4px;">${t.toUpperCase()}</span>`).join('');
+
+    // Ajuste de ATK dos auxiliares (ex.: Chifre do Rei Demônio), calculado ao vivo a partir do state
+    const foeState = state[key === 'p1' ? 'p2' : 'p1'];
+    const atkAuxDelta = auxAtkDelta(playerState, foeState);
     
     let buffTags = "";
     ['atk', 'crit', 'eva'].forEach(st => {
-        let val = playerState.buffs[st];
+        let val = (playerState.buffs[st] || 0) + (st === 'atk' ? atkAuxDelta : 0);
         if(val !== 0) buffTags += `<span style="color:${val > 0 ? (st==='atk'?'#f6b93b':st==='crit'?'#f1c40f':'#a55eea') : '#ff5e57'}; font-weight:bold; font-size:0.7rem; margin-left:4px;">${st==='atk'?'⚔️':st==='crit'?'🎯':'💨'}${val>0?'+':''}${val}</span>`;
     });
 
@@ -272,7 +277,7 @@ export function renderCard(elId, key, playerState) {
             <div style="text-align:right;"><div style="font-size:1.1rem; font-weight:bold; color:#ff7675;">${Math.ceil(activeChar.hp)}</div><small style="color:#777">/${activeChar.maxHp}</small></div>
         </div>
         <div style="display:flex; gap:10px; font-size:0.8rem; background:rgba(0,0,0,0.3); padding:5px; border-radius:4px; margin-bottom:5px; color:#aaa;">
-            <div>⚔️ <span style="color:white; font-weight:bold;">${activeChar.atk + (playerState.buffs.atk||0)}</span></div>
+            <div>⚔️ <span style="color:white; font-weight:bold;">${activeChar.atk + (playerState.buffs.atk||0) + atkAuxDelta}</span></div>
             <div>🎯 <span style="color:white; font-weight:bold;">${activeChar.crit + (playerState.buffs.crit||0)}</span></div>
             <div>💨 <span style="color:white; font-weight:bold;">${activeChar.eva + (playerState.buffs.eva||0)}</span></div>
         </div>
@@ -292,7 +297,7 @@ export function renderCard(elId, key, playerState) {
 
 export function render() {
     if(!state.running) return;
-    setupFXStyles(); // Garante que os estilos do FX existem na página
+    setupFXStyles(); 
     renderCard('card-p1', 'p1', state.p1);
     renderCard('card-p2', 'p2', state.p2);
     renderBoxes();

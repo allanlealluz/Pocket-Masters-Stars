@@ -3,7 +3,7 @@ import { log, render, showGameOver } from './ui.js';
 import { sendSync } from './network.js';
 import { summonPuppet, tickSummons } from './combat-summon.js';
 import { dealDirectDamage, checkDeath } from './combat.js';
-import { blocksEnemyBuffs } from './auxiliares.js';
+import { blocksEnemyBuffs, auxAtkDelta } from './auxiliares.js';
 const statusTimers = {};
 
 // ----- NORMALIZAÇÃO DE EFEITOS -----
@@ -15,6 +15,25 @@ const STAT_ALIAS = {
 };
 // status que, sem "target" explícito, caem em quem usou a skill
 const SELF_STATUS = new Set(['shield', 'haste', 'guard', 'counter']);
+
+// ----- BLOQUEIO DE BUFFS (centralizado) -----
+// Status que contam como "buff" e, portanto, podem ser barrados.
+export const BUFF_STATUS = new Set(['shield', 'haste', 'guard', 'counter']);
+
+// Um efeito é buff se for: stat positivo, status de buff ou ganho de energia positivo.
+// (Nerfs, cura e dano nunca são barrados.)
+const isBuffEffect = (ef) =>
+    (ef.type === 'stat_mod' && ef.val > 0) ||
+    (ef.type === 'status_set' && BUFF_STATUS.has(ef.status)) ||
+    (ef.type === 'energy_gain' && Number(ef.value ?? ef.val ?? 0) > 0);
+
+// true se a equipe `key` está impedida de receber buffs: por um status buffBlock
+// nela mesma ou por um auxiliar ATIVO do oponente com "blockEnemyBuffs".
+export function buffsBlockedOn(key) {
+    const p = state[key];
+    const foe = state[key === 'p1' ? 'p2' : 'p1'];
+    return !!(p?.status?.buffBlock || blocksEnemyBuffs(foe));
+}
 
 // Resolve QUEM é afetado quando o JSON não diz "target".
 //  - buff (valor > 0), cura, energia, escudo, guarda, pressa, contra-ataque, boneco -> self
@@ -182,6 +201,12 @@ export function applyEffect(ef, actorKey, targetKey) {
     let activeChar = player.team[player.activeIdx];
     const nameOf = activeChar ? activeChar.name : affKey;
 
+    // ----- BLOQUEIO DE BUFFS: um único ponto para todo tipo de buff -----
+    if (isBuffEffect(ef) && buffsBlockedOn(affKey)) {
+        log(`🚫 Buff bloqueado em ${nameOf}!`, 'l-dmg');
+        return;
+    }
+
     // Qualquer efeito vindo do inimigo cancela a skill roxa em carga
     if (affKey !== actorKey) interruptChannel(affKey, 'efeito inimigo');
 
@@ -207,13 +232,7 @@ export function applyEffect(ef, actorKey, targetKey) {
         if (player.buffs[stat] === undefined) player.buffs[stat] = 0;
         if (!player.mods) player.mods = [];
 
-        // Só BUFF (val > 0) pode ser barrado. Nerf sempre passa.
-        // (antes a condição estava invertida: o buff só entrava quando estava bloqueado)
-        const foeOfTarget = state[affKey === 'p1' ? 'p2' : 'p1'];
-        if (val > 0 && (player.status?.buffBlock || blocksEnemyBuffs(foeOfTarget))) {
-            log(`🚫 O buff de ${stat.toUpperCase()} em ${nameOf} foi BLOQUEADO!`, 'l-dmg');
-            return;
-        }
+        // (a checagem de bloqueio de buff agora é feita no início, para todos os tipos de buff)
 
         player.buffs[stat] += val;
         log(`${val > 0 ? 'Aumentou' : 'Reduziu'} ${stat.toUpperCase()} (${val > 0 ? '+' : ''}${val}) da equipe de ${nameOf}!`, val > 0 ? 'l-buff' : 'l-dmg');
@@ -274,7 +293,7 @@ export function applyEffect(ef, actorKey, targetKey) {
         const actor = state[actorKey];
         const actorChar = actor?.team[actor.activeIdx];
         if (!actorChar) return;
-        const atk = actorChar.atk + (actor.buffs?.atk || 0);
+        const atk = actorChar.atk + (actor.buffs?.atk || 0) + auxAtkDelta(actor, state[affKey]);
         const raw = Math.max(1, Math.floor(atk * (ef.atkPercent || 0) / 100) + (ef.value || 0));
         const dealt = dealDirectDamage(actorKey, affKey, raw, '🩸 Dreno');
         if (dealt > 0) {

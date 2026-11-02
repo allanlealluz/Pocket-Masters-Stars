@@ -6,6 +6,10 @@ import {
     getAuxDefMult,
     getCritChanceMult,
     getCounterPct,
+    getLifestealPct,
+    getReflectPct,
+    hasSureHit,
+    auxAtkDelta,
     triggerAuxEvent
 } from './auxiliares.js';
 import { applyEffect, applyToxic, interruptChannel } from './combat-status.js';
@@ -273,9 +277,13 @@ function executeSkill(pKey, skillIdx, cost) {
     const atkAuxMult = getAuxAtkMult(actorPlayer);
     const defAuxMult = getAuxDefMult(targetPlayer);
 
+    // Auxiliar de acerto garantido (ex.: Arco Encantado): ignora esquiva
+    const sureHit = hasSureHit(actorPlayer);
+
     // Buff/nerf de ataque e fraqueza divididos igualmente entre os hits (sem arredondar
-    // por hit, para não perder pontos; o dano final de cada hit é arredondado depois)
-    const rawBuffAtk = actorPlayer.buffs?.atk || 0;
+    // por hit, para não perder pontos; o dano final de cada hit é arredondado depois).
+    // O ajuste de ATK dos auxiliares (Chifre do Rei Demônio) entra aqui, calculado ao vivo.
+    const rawBuffAtk = (actorPlayer.buffs?.atk || 0) + auxAtkDelta(actorPlayer, targetPlayer);
     const distributedBuff = rawBuffAtk / totalHits;
 
     const rawWeak = actorPlayer.status?.weak || 0;
@@ -317,7 +325,7 @@ function executeSkill(pKey, skillIdx, cost) {
 
             const evaChance = Math.max(0, Math.min(100, enemyChar.eva + (targetPlayer.buffs?.eva || 0)));
 
-            if (Math.floor(Math.random() * 100) + 1 <= (targetPlayer.status.stunned ? 0 : evaChance)) {
+            if (!sureHit && Math.floor(Math.random() * 100) + 1 <= (targetPlayer.status.stunned ? 0 : evaChance)) {
                 log(`💨 ${hitLabel}${enemyChar.name} ESQUIVOU!`, 'l-eva');
                 continue;
             }
@@ -452,6 +460,14 @@ function executeSkill(pKey, skillIdx, cost) {
 
     if (totalDamageDealt > 0) {
         triggerAuxEvent('owner_attacked', targetKey);
+
+        // Lifesteal passivo do auxiliar (ex.: Foice do Orc Amaldiçoado): cura % de todo dano causado
+        const lsPct = getLifestealPct(actorPlayer);
+        if (lsPct > 0 && actorChar.hp > 0) {
+            const heal = Math.max(1, Math.floor(totalDamageDealt * lsPct / 100));
+            actorChar.hp = Math.min(actorChar.maxHp, actorChar.hp + heal);
+            log(`🩸 ${actorChar.name} drenou ${heal} HP!`, 'l-heal');
+        }
     }
 
     spawnLootBox(pKey, triggeredCrit);
@@ -459,7 +475,14 @@ function executeSkill(pKey, skillIdx, cost) {
 
     checkDeath(targetPlayer, targetKey, targetLivingBefore);
 
-    if (totalRecoilDmg > 0 || totalReflectedDmg > 0 || totalCounterDmg > 0) {
+    // Reflexo passivo do auxiliar do alvo (reflectPercent): devolve % do dano recebido ao atacante
+    let totalAuxReflect = 0;
+    const reflectPct = getReflectPct(targetPlayer);
+    if (reflectPct > 0 && totalDamageDealt > 0) {
+        totalAuxReflect = Math.max(1, Math.floor(totalDamageDealt * reflectPct / 100));
+    }
+
+    if (totalRecoilDmg > 0 || totalReflectedDmg > 0 || totalCounterDmg > 0 || totalAuxReflect > 0) {
         if (totalRecoilDmg > 0) {
             actorChar.hp -= totalRecoilDmg;
             log(`${actorChar.name} sofreu ${totalRecoilDmg} de dano de recuo!`, 'l-dmg');
@@ -473,6 +496,11 @@ function executeSkill(pKey, skillIdx, cost) {
         if (totalCounterDmg > 0) {
             actorChar.hp -= totalCounterDmg;
             log(`🗡️ ${actorChar.name} sofreu ${totalCounterDmg} de dano da Espada do Renegado!`, 'l-dmg');
+        }
+
+        if (totalAuxReflect > 0) {
+            actorChar.hp -= totalAuxReflect;
+            log(`🪞 ${actorChar.name} sofreu ${totalAuxReflect} de dano refletido!`, 'l-dmg');
         }
 
         checkDeath(actorPlayer, pKey, actorLivingBefore);

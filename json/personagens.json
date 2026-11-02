@@ -59,7 +59,7 @@
           {
             "type": "curse",
             "target": "enemy",
-            "duration": 2
+            "duration": 3
           }
         ]
       }
@@ -111,7 +111,7 @@
         "name": "Vórtice Mercúrio",
         "cost": 80,
         "type": "dmg",
-        "mult": 0.3,
+        "mult": 0.4,
         "hits": 3,
         "aoe": true,
         "critBonus": 0,
@@ -463,22 +463,15 @@
     "eva": 1,
     "skills": [
       {
-        "name": "Escudo de Chamas",
-        "cost": 30,
-        "type": "buff",
-        "mult": 0,
-        "hits": 0,
+  
+        "name": "Soco flamejante",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
         "critBonus": 0,
         "critMult": 1,
-        "effects": [
-          {
-            "type": "status_set",
-            "status": "shield",
-            "val": true,
-            "target": "self",
-            "duration": 2
-          }
-        ]
+        "effects": []
       },
       {
         "name": "Bola de fogo",
@@ -572,7 +565,12 @@
             "type": "atk_reduction",
             "value": 4,
             "target": "enemy",
-            "duration": 2
+            "duration": 4
+          },
+           {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 4
           }
         ]
       }
@@ -733,7 +731,7 @@
         "name": "Corte Faiscante",
         "cost": 25,
         "type": "dmg",
-        "mult": 0.5,
+        "mult": 0.3,
         "hits": 1,
         "critBonus": 5,
         "critMult": 1,

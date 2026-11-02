@@ -2,6 +2,7 @@ import { log, render } from './ui.js';
 import { sendSync } from './network.js';
 import { state, ctx, guardDmg } from './state.js';
 import { applyEffect, applyTimedStatus, checkDeath, interruptChannel } from './combat.js';
+import { BUFF_STATUS, buffsBlockedOn } from './combat-status.js';
 import { spawnLootBox } from './combat-drops.js';
 
 export const PASSIVE_FULL_MS = 60000;   
@@ -18,7 +19,7 @@ const sec = (v) => (Number(v) > 0 ? Number(v) * 1000 : 0);
 
 // ----- CRIAÇÃO E NORMALIZAÇÃO DE DEFINIÇÃO -----
 export function normalizeDef(d) {
-    if (!d) return { chargeMs: PASSIVE_FULL_MS, durationMs: 0, passive: {}, onUse: [], tick: null };
+    if (!d) return { chargeMs: PASSIVE_FULL_MS, durationMs: 0, passive: {}, onUse: [], onEvent: [], tick: null };
     const t = d.onTick || {};
     const tickEffects = asList(t.effects);
     return {
@@ -26,6 +27,7 @@ export function normalizeDef(d) {
         durationMs: sec(d.duration),
         passive: d.passive && typeof d.passive === 'object' ? d.passive : {},
         onUse: asList(d.onUse),
+        onEvent: asList(d.onEvent),   // antes não era copiado, então triggerAuxEvent nunca achava nada
         tick: sec(t.every) && tickEffects.length ? { everyMs: sec(t.every), effects: tickEffects } : null
     };
 }
@@ -46,23 +48,43 @@ export function makeAux(data) {
 }
 
 // ----- MODIFICADORES PASSIVOS -----
+// Aceita número ou `true` (true vale 1). Antes só número passava, então
+// "blockEnemyBuffs": true nunca ligava.
 function passive(player, name, fallback) {
     const aux = player && player.aux;
     if (!aux || !aux.active || !aux.def) return fallback;
     const v = aux.def.passive ? aux.def.passive[name] : undefined;
-    return typeof v === 'number' ? v : fallback;
+    if (typeof v === 'number') return v;
+    if (v === true) return 1;
+    return fallback;
 }
 export function getEnergyMult(player) { return passive(player, 'energyRegenMult', 1); }
 export function getAuxAtkMult(player) { return passive(player, 'damageDealtMult', 1); }
 export function getAuxDefMult(player) { return passive(player, 'damageTakenMult', 1); }
 export function getReflectPct(player) { return passive(player, 'reflectPercent', 0); }
+export function getLifestealPct(player) { return passive(player, 'lifestealPercent', 0); }
+// true quando o auxiliar ATIVO deste jogador faz todos os ataques dele acertarem (ignora esquiva)
+export function hasSureHit(player) { return passive(player, 'guaranteedHit', 0) > 0; }
 // true quando o auxiliar ATIVO deste jogador impede o oponente de receber buffs
 export function blocksEnemyBuffs(player) { return passive(player, 'blockEnemyBuffs', 0) > 0; }
 
+// Ajuste de ATK vindo de auxiliares, calculado em tempo real (sem timers):
+//   + atkBonus do próprio auxiliar (é um buff: some se os buffs estiverem bloqueados)
+//   - enemyAtkPenalty do auxiliar do inimigo (é um nerf: sempre vale)
+export function auxAtkDelta(me, foe) {
+    const blocked = !!(me?.status?.buffBlock || blocksEnemyBuffs(foe));
+    const bonus = blocked ? 0 : passive(me, 'atkBonus', 0);
+    return bonus - passive(foe, 'enemyAtkPenalty', 0);
+}
+
 // ----- EXECUÇÃO DE EFEITOS DE AUXILIARES -----
-function runEffects(effects, ownerKey, aux) {
+// tickNo: número do tick atual (1, 2, 3...). Um efeito com "nth": N só roda a cada N ticks.
+function runEffects(effects, ownerKey, aux, tickNo) {
     if (!Array.isArray(effects)) return;
-    effects.forEach(ef => runEffect(ef, ownerKey, aux));
+    effects.forEach(ef => {
+        if (ef.nth && tickNo && tickNo % ef.nth !== 0) return;
+        runEffect(ef, ownerKey, aux);
+    });
 }
 
 // Duração do JSON: > 100 já está em ms, senão está em segundos (padrão 5s)
@@ -83,15 +105,30 @@ function runEffect(ef, ownerKey, aux) {
 
     switch (ef.type) {
         case 'damage': {
-            if (targetChar.hp <= 0) return;
-            const atk = ownerChar.atk + (owner.buffs?.atk || 0);
+            // "aoe": true acerta todos os vivos da equipe alvo (o dano de cada um é o mesmo)
+            const victims = ef.aoe
+                ? target.team.filter(c => c.hp > 0)
+                : (targetChar.hp > 0 ? [targetChar] : []);
+            if (!victims.length) return;
+
+            const atk = ownerChar.atk + (owner.buffs?.atk || 0) + auxAtkDelta(owner, target);
             let dmg = Math.floor(atk * (ef.atkPercent || 0) / 100) + (ef.value || 0);
             dmg *= getAuxAtkMult(owner) * getAuxDefMult(target);
+            if (target.status?.vulnerable) dmg *= 1.5;
             dmg = Math.max(ef.min ?? 1, Math.floor(dmg));
+
+            // Mesmo comportamento do dealDirectDamage: escudo bloqueia tudo e quebra.
+            // "pierce": true faz o efeito ignorar o escudo.
+            if (target.status?.shield && !ef.pierce) {
+                target.status.shield = false;
+                say(`🛡️ O escudo de ${targetChar.name} bloqueou ${tag} e quebrou!`, 'l-heal');
+                break;
+            }
+
             dmg = guardDmg(target, dmg);
             const before = target.team.map(c => c.hp > 0);
-            targetChar.hp -= dmg;
-            say(`${tag}: ${targetChar.name} sofreu ${dmg} de dano!`, 'l-dmg');
+            victims.forEach(v => { v.hp -= dmg; });
+            say(`${tag}: ${victims.length > 1 ? 'a equipe inimiga' : targetChar.name} sofreu ${dmg} de dano!`, 'l-dmg');
             checkDeath(target, targetKey, before);
             break;
         }
@@ -106,6 +143,11 @@ function runEffect(ef, ownerKey, aux) {
         case 'status_set': {
             const st = ef.status;
             if (!st) break;
+            // status de buff (escudo, pressa, guarda, contra-ataque) também respeitam o bloqueio
+            if (BUFF_STATUS.has(st) && buffsBlockedOn(targetKey)) {
+                say(`🚫 ${tag}: buff bloqueado em ${targetChar.name}!`, 'l-dmg');
+                break;
+            }
             const val = ef.value !== undefined ? ef.value : (ef.val !== undefined ? ef.val : true);
             applyTimedStatus(targetKey, st, val, durToMs(ef.duration));
             break;
@@ -126,6 +168,10 @@ function runEffect(ef, ownerKey, aux) {
         case 'energy':
         case 'energy_gain': {
             const v = Number(ef.value ?? ef.val ?? 0);
+            if (v > 0 && buffsBlockedOn(targetKey)) {
+                say(`🚫 ${tag}: ganho de energia bloqueado em ${targetChar.name}!`, 'l-dmg');
+                break;
+            }
             target.energy = Math.max(0, Math.min(100, target.energy + v));
             say(`${tag}: energia de ${targetChar.name} ${v >= 0 ? '+' : ''}${v}!`, v >= 0 ? 'l-buff' : 'l-dmg');
             break;
@@ -225,7 +271,7 @@ export function tickAux() {
                 let fired = false;
                 while ((aux.ticksDone || 0) < due && state.running) {
                     aux.ticksDone = (aux.ticksDone || 0) + 1;
-                    runEffects(def.tick.effects, key, aux);
+                    runEffects(def.tick.effects, key, aux, aux.ticksDone);
                     fired = true;
                 }
                 if (fired) sendSync();
