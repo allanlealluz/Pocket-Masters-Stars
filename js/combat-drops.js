@@ -31,12 +31,13 @@ export function spawnBattery(pKey) {
     log(`🔋 Uma Bateria apareceu para a equipe ${pKey === 'p1' ? 'AZUL' : 'VERMELHA'}!`, 'l-buff');
 }
 
-export function clickBox(boxId) {
+// forceKey: usado pela IA para pegar as caixas do p2
+export function clickBox(boxId, forceKey) {
     if (!state.running) return;
     let boxIdx = state.boxes.findIndex(b => b.id === boxId);
     if (boxIdx === -1) return;
     let box = state.boxes[boxIdx];
-    let myKey = ctx.myRole === 'host' ? 'p1' : 'p2';
+    let myKey = forceKey || (ctx.myRole === 'host' ? 'p1' : 'p2');
     if (box.owner !== myKey) return;
 
     state.boxes.splice(boxIdx, 1);

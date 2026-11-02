@@ -9,7 +9,7 @@
 </head>
 <body>
 
-    <h1>Monte sua Equipe</h1>
+    <h1 id="titulo">Monte sua Equipe</h1>
     <p class="subtitle">Escolha até 3 lutadores (<span id="select-count">0</span>/3)</p>
 
     <div id="character-roster">
@@ -23,6 +23,9 @@
     <button id="btn-enviar" onclick="enviarEquipe()">Enviar Equipe</button>
 
     <script>
+        // ?modo=ia -> partida contra a IA (sem sala online)
+        const VS_IA = new URLSearchParams(location.search).get('modo') === 'ia';
+
         let allCharacters = [];
         let allAux = [];
         let myTeam = [];
@@ -135,12 +138,16 @@
             // Salva (ou limpa) o auxiliar escolhido
             if (myAux) sessionStorage.setItem('myPocketAux', JSON.stringify(myAux));
             else sessionStorage.removeItem('myPocketAux');
+
+            // Modo de jogo: 'ia' pula a tela de sala no luta.html
+            sessionStorage.setItem('pocketMode', VS_IA ? 'ia' : 'pvp');
             
             // Redireciona para a tela principal de batalha
             window.location.href = 'luta.html';
         }
 
         window.onload = function() {
+            if (VS_IA) document.getElementById('titulo').textContent = 'Monte sua Equipe (vs IA)';
             carregarPersonagens();
             carregarAuxiliares();
         };

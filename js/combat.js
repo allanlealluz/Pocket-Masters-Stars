@@ -101,8 +101,9 @@ export function dealDirectDamage(attackerKey, targetKey, raw, tag) {
     return dmg;
 }
 
-export function switchChar(pKey, idx) {
-    if (pKey !== (ctx.myRole === 'host' ? 'p1' : 'p2')) return;
+// asAI = true: usado pela IA para controlar o p2
+export function switchChar(pKey, idx, asAI = false) {
+    if (!asAI && pKey !== (ctx.myRole === 'host' ? 'p1' : 'p2')) return;
 
     const player = state[pKey];
     const targetChar = player?.team?.[idx];
@@ -150,8 +151,9 @@ function getActors(pKey, skillIdx) {
     return { actorPlayer, actorChar, targetKey, targetPlayer, targetChar, skill };
 }
 
-export function clickSkill(pKey, skillIdx) {
-    if (pKey !== (ctx.myRole === 'host' ? 'p1' : 'p2')) return;
+// asAI = true: usado pela IA para controlar o p2
+export function clickSkill(pKey, skillIdx, asAI = false) {
+    if (!asAI && pKey !== (ctx.myRole === 'host' ? 'p1' : 'p2')) return;
 
     const a = getActors(pKey, skillIdx);
     if (!a) return;

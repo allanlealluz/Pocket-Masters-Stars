@@ -1,5 +1,5 @@
 import { state, ctx, myLocalTeam, myLocalAux } from './state.js';
-import { log, render } from './ui.js';
+import { log, render, showGameOver } from './ui.js';
 import { makeAux, tickAux, getEnergyMult, activateAux } from './auxiliares.js';
 import { tickStatuses } from './combat-status.js';
 import { releaseChannel } from './combat.js';
@@ -42,14 +42,19 @@ export function setupConnection() {
             }
         }
         if(d.type === 'SYNC') {
+            if (state.winner) return;                       // partida já acabou: ignora sync atrasado
             Object.assign(state, d.state);
+            if (!state.running && state.winner) {           // o outro jogador terminou a partida
+                showGameOver(state.winner);                 // -> tela de vitória OU derrota para este lado
+                return;
+            }
             if(state.running) {
                 document.getElementById('screen-connect').style.display = 'none';
                 document.getElementById('screen-arena').style.display = 'flex';
                 render();
             }
         }
-           if (d.type === 'USE_AUX') {
+        if (d.type === 'USE_AUX') {
             if (ctx.myRole === 'host' && d.pKey === 'p2') {
                 activateAux('p2');
             }

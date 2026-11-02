@@ -143,3 +143,7 @@
             font-weight: bold;
             z-index: 10;
         }
+
+        /* Botão "Contra a IA" do menu inicial */
+.btn-ai { background: #e55039; color: #fff; box-shadow: 0 0 15px rgba(229, 80, 57, 0.3); }
+.btn-ai:hover { background: #ff6b52; transform: scale(1.05) translateY(-3px); box-shadow: 0 10px 25px rgba(229, 80, 57, 0.6); }
