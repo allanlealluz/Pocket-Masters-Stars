@@ -85,9 +85,9 @@
         "name": "Agulha de Mercúrio",
         "cost": 20,
         "type": "dmg",
-        "mult": 0.2,
+        "mult": 0.3,
         "hits": 1,
-        "critBonus": 15,
+        "critBonus": 20,
         "critMult": 1
       },
       {
@@ -157,7 +157,7 @@
         "name": "Lâmina Cyko",
         "cost": 30,
         "type": "dmg",
-        "mult": 0.3,
+        "mult": 0.4,
         "hits": 1,
         "critBonus": 10,
         "critMult": 1,
@@ -463,7 +463,6 @@
     "eva": 1,
     "skills": [
       {
-  
         "name": "Soco flamejante",
         "cost": 20,
         "type": "dmg",
@@ -567,7 +566,7 @@
             "target": "enemy",
             "duration": 4
           },
-           {
+          {
             "type": "stun",
             "target": "enemy",
             "duration": 4
@@ -606,7 +605,7 @@
             "status": "toxic",
             "val": true,
             "target": "enemy",
-            "duration": 4
+            "duration": 3
           }
         ]
       },
@@ -852,6 +851,385 @@
         "channel": true,
         "channelMult": 3,
         "effects": []
+      }
+    ]
+  },
+  {
+    "id": "char_17",
+    "name": "Hanzo Hasashi",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Selvagem"
+    ],
+    "image": "img/hanzo_pixelart.png",
+    "hp": 20,
+    "maxHp": 20,
+    "atk": 10,
+    "crit": 1,
+    "eva": 7,
+    "skills": [
+      {
+        "name": "Corrente Dupla",
+        "cost": 35,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "channel": true,
+        "channelMult": 3,
+        "effects": []
+      },
+      {
+        "name": "Marca do Escorpião",
+        "cost": 45,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          },
+          {
+            "type": "atk_reduction",
+            "value": 4,
+            "target": "enemy",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Lâmina do Inferno",
+        "cost": 80,
+        "type": "dmg",
+        "mult": 1.5,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "char_18",
+    "name": "Blade Wolf",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Fogo"
+    ],
+    "image": "img/bladewolf_pixelart.png",
+    "hp": 35,
+    "maxHp": 35,
+    "atk": 10,
+    "crit": 8,
+    "eva": 8,
+    "skills": [
+      {
+        "name": "Corte de Lâmina",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Rajada de Lâminas",
+        "cost": 30,
+        "type": "dmg",
+        "chargeRequired": 3,
+        "aoe": true,
+        "mult": 1.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Pinga Boa",
+        "cost": 60,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal",
+            "value": 18,
+            "target": "self"
+          },
+          {
+            "type": "atk_boost",
+            "value": 4,
+            "target": "self",
+            "duration": 6
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_19",
+    "name": "Super Xandão",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Luz"
+    ],
+    "image": "img/superxandao_pixelart.png",
+    "hp": 60,
+    "maxHp": 60,
+    "atk": 14,
+    "crit": 5,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Double Biceps",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "5 Socos por Segundo",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.25,
+        "hits": 5,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "A Terra é Plana",
+        "cost": 80,
+        "type": "dmg",
+        "mult": 1.2,
+        "hits": 1,
+        "aoe": true,
+        "critBonus": 0,
+        "critMult": 1,
+        "channel": true,
+        "channelMult": 3,
+        "effects": [
+          {
+            "type": "dispel",
+            "target": "enemy"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_20",
+    "name": "Jack-x",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Mecanico",
+    "types": [
+      "Eletrico"
+    ],
+    "image": "img/jackx_pixelart.png",
+    "hp": 60,
+    "maxHp": 60,
+    "atk": 15,
+    "crit": 5,
+    "eva": -3,
+    "skills": [
+      {
+        "name": "Punho de Aço",
+        "cost": 35,
+        "type": "dmg",
+        "mult": 0.8,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      },
+      {
+        "name": "Pisão Sísmico",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 1.0,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "aoe": true,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Mega Soco",
+        "cost": 90,
+        "type": "dmg",
+        "mult": 1.6,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "shock",
+            "target": "enemy",
+            "duration": 8,
+            "every": 2,
+            "lock": 1
+          },
+          {
+            "type": "atk_reduction",
+            "value": 5,
+            "target": "enemy",
+            "duration": 8
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_21",
+    "name": "Ast Matter",
+    "rarity": "comum",
+    "level": 1,
+    "role": "Fofo",
+    "types": [
+      "Vento"
+    ],
+    "image": "img/astmatter_pixelart.png",
+    "hp": 25,
+    "maxHp": 25,
+    "atk": 9,
+    "crit": 5,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Chicote",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 25,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Malandragem",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "counter",
+            "value": 12,
+            "target": "self",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Chuva de fios",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.35,
+        "hits": 4,
+        "critBonus": 30,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "char_22",
+    "name": "Ashura",
+    "rarity": "comum",
+    "level": 1,
+    "role": "Mecanico",
+    "types": [
+      "Neutro"
+    ],
+    "image": "img/ashura_pixelart.png",
+    "hp": 35,
+    "maxHp": 35,
+    "atk": 8,
+    "crit": -3,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Soco do Monge",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Meditação Serena",
+        "cost": 50,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal_team",
+            "value": 10,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Mantra Purificador",
+        "cost": 60,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "cleanse",
+            "target": "self"
+          },
+          {
+            "type": "dispel",
+            "target": "enemy"
+          }
+        ]
       }
     ]
   }

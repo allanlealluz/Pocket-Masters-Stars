@@ -214,7 +214,7 @@ function executeSkill(pKey, skillIdx, cost) {
         let healVal = skill.mult > 0
             ? Math.floor(actorChar.atk * skill.mult) * (skill.hits || 1)
             : 0;
-
+            
         if (skill.effects) {
             skill.effects.forEach(ef => {
                 if (ef.type === 'heal') {
@@ -225,8 +225,10 @@ function executeSkill(pKey, skillIdx, cost) {
             });
         }
 
-        actorChar.hp = Math.min(actorChar.maxHp, actorChar.hp + healVal);
-        log(`${actorChar.name} recuperou ${healVal} HP!`, 'l-heal');
+        if (healVal > 0) {
+            actorChar.hp = Math.min(actorChar.maxHp, actorChar.hp + healVal);
+            log(`${actorChar.name} recuperou ${healVal} HP!`, 'l-heal');
+        }
         sendSync();
         render();
         return;

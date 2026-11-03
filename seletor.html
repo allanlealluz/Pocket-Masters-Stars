@@ -12,8 +12,7 @@
     <h1 id="titulo">Monte sua Equipe</h1>
     <p class="subtitle">Escolha até 3 lutadores (<span id="select-count">0</span>/3)</p>
 
-    <div id="character-roster">
-        </div>
+    <div id="character-roster"></div>
 
     <h2 class="section-title">Auxiliar</h2>
     <p class="subtitle">Opcional: escolha 1 item de apoio. Ele carrega durante a partida e você ativa quando chegar a 100%.</p>
@@ -21,9 +20,7 @@
     <div id="aux-roster"></div>
 
     <button id="btn-enviar" onclick="enviarEquipe()">Enviar Equipe</button>
-
-    <script>
-        // ?modo=ia -> partida contra a IA (sem sala online)
+    <script type="module">
         const VS_IA = new URLSearchParams(location.search).get('modo') === 'ia';
 
         let allCharacters = [];
@@ -31,27 +28,51 @@
         let myTeam = [];
         let myAux = null;
 
+        async function fetchJson(url) {
+            const r = await fetch(url);
+            if (!r.ok) throw new Error(`HTTP ${r.status} em ${url}`);
+            return r.json();
+        }
+
+        // Tenta o Firestore (js/db.js, que já cai no JSON se o banco falhar/estiver vazio/demorar).
+        // Se até o import do db.js falhar (ex.: CDN do Firebase bloqueada), vai direto no JSON local.
+        // Só dá erro se os DOIS estiverem fora do ar.
+        async function carregarLista(dbFn, jsonUrl) {
+            try {
+                const db = await import('./js/db.js');
+                const list = await db[dbFn]();
+                if (Array.isArray(list) && list.length) return list;
+            } catch (e) {
+                console.warn(`[seletor] ${dbFn} falhou, tentando ${jsonUrl} direto`, e);
+            }
+            return fetchJson(jsonUrl);
+        }
+
         async function carregarPersonagens() {
             try {
-                const response = await fetch('json/personagens.json');
-                allCharacters = await response.json();
+                allCharacters = await carregarLista('loadCharacters', 'json/personagens.json');
                 renderizarRoster();
             } catch (error) {
-                console.error("Erro ao carregar personagens.json:", error);
-                document.getElementById('character-roster').innerHTML = "<p style='color:red; text-align:center;'>Erro ao carregar personagens.<br>Você está rodando o jogo via servidor local?</p>";
+                console.error("Erro ao carregar personagens:", error);
+                document.getElementById('character-roster').innerHTML = "<p style='color:red; text-align:center;'>Erro ao carregar personagens.<br>Nem o banco de dados nem o JSON local responderam.</p>";
             }
         }
 
         async function carregarAuxiliares() {
             try {
-                const response = await fetch('json/auxiliares.json');
-                allAux = await response.json();
+                allAux = await carregarLista('loadAux', 'json/auxiliares.json');
                 renderizarAux();
             } catch (error) {
-                console.error("Erro ao carregar auxiliares.json:", error);
+                console.error("Erro ao carregar auxiliares:", error);
                 document.getElementById('aux-roster').innerHTML = "<p style='color:#f1c40f; text-align:center;'>Não foi possível carregar os auxiliares. Você ainda pode jogar sem um.</p>";
             }
         }
+
+        // O CSS só tem .rarity-normal; no JSON/banco às vezes aparece "comum"
+        const rarityClass = (r) => {
+            const v = String(r || 'normal').toLowerCase();
+            return v === 'comum' ? 'normal' : v;
+        };
 
         function renderizarRoster() {
             const rosterDiv = document.getElementById('character-roster');
@@ -59,7 +80,7 @@
 
             allCharacters.forEach(char => {
                 const card = document.createElement('div');
-                card.className = `char-card rarity-${char.rarity}`;
+                card.className = `char-card rarity-${rarityClass(char.rarity)}`;
                 card.id = `card-${char.id}`;
                 card.onclick = () => toggleSelecao(char.id);
 
@@ -68,7 +89,7 @@
                     <img src="${char.image || 'https://via.placeholder.com/80?text=?'}" alt="${char.name}">
                     <h3>${char.name}</h3>
                     <div class="role">${char.role}</div>
-                    <div class="types">${char.types.join(' / ')}</div>
+                    <div class="types">${(char.types || []).join(' / ')}</div>
                 `;
                 rosterDiv.appendChild(card);
             });
@@ -112,12 +133,10 @@
             }
 
             document.getElementById('select-count').innerText = myTeam.length;
-            
-            // Exibe o botão Enviar apenas quando tiver 3 personagens
+
             document.getElementById('btn-enviar').style.display = (myTeam.length === 3) ? 'block' : 'none';
         }
 
-        // Só 1 auxiliar por vez. Clicar de novo no mesmo desmarca.
         function toggleAux(auxId) {
             document.querySelectorAll('.aux-card').forEach(c => c.classList.remove('selected'));
 
@@ -131,26 +150,17 @@
 
         function enviarEquipe() {
             if (myTeam.length !== 3) return;
-
-            // Salva a equipe escolhida na memória do navegador
             sessionStorage.setItem('myPocketTeam', JSON.stringify(myTeam));
-
-            // Salva (ou limpa) o auxiliar escolhido
             if (myAux) sessionStorage.setItem('myPocketAux', JSON.stringify(myAux));
             else sessionStorage.removeItem('myPocketAux');
-
-            // Modo de jogo: 'ia' pula a tela de sala no luta.html
             sessionStorage.setItem('pocketMode', VS_IA ? 'ia' : 'pvp');
-            
-            // Redireciona para a tela principal de batalha
             window.location.href = 'luta.html';
         }
+        window.enviarEquipe = enviarEquipe;
 
-        window.onload = function() {
-            if (VS_IA) document.getElementById('titulo').textContent = 'Monte sua Equipe (vs IA)';
-            carregarPersonagens();
-            carregarAuxiliares();
-        };
+        if (VS_IA) document.getElementById('titulo').textContent = 'Monte sua Equipe (vs IA)';
+        carregarPersonagens();
+        carregarAuxiliares();
     </script>
 </body>
 </html>

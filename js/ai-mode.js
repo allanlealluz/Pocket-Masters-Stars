@@ -1,11 +1,10 @@
-// js/ai-mode.js — monta a partida contra a IA (sem rede): você é o host (p1), a IA é o p2.
 import { state, ctx, myLocalTeam, myLocalAux } from './state.js';
 import { log, render } from './ui.js';
 import { makeAux } from './auxiliares.js';
 import { startLoop } from './network.js';
 import { startAI } from './ai-brain.js';
 
-const COMMON = ['normal', 'comum'];   // as duas grafias aparecem no personagens.json
+const COMMON = ['normal', 'comum', "rare"];  
 const clone = (o) => JSON.parse(JSON.stringify(o));
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const shuffle = (a) => {

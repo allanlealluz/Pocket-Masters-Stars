@@ -1,372 +1,221 @@
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gerador de Fichas RPG</title>
-    <link rel="shortcut icon" href="logo_pocket_masters_sem_fundo.png" type="image/x-icon">
-    <style>
-        :root {
-            --bg: #1e1e1e;
-            --panel: #252526;
-            --input-bg: #3c3c3c;
-            --text: #d4d4d4;
-            --accent: #007acc;
-            --border: #454545;
-            --hp: #ff5555;
-            --atk: #ffaa00;
-            --esq: #55aaff;
-            --crit: #ffff55;
-        }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
-            padding: 20px;
-            display: flex;
-            justify-content: center;
-        }
-
-        .container {
-            width: 100%;
-            max-width: 800px;
-            background-color: var(--panel);
-            padding: 30px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
-        }
-
-        h2 { border-bottom: 2px solid var(--accent); padding-bottom: 10px; margin-top: 30px; color: white; }
-        h1 { text-align: center; color: var(--accent); margin-top: 0; }
-
-        .row { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 15px; }
-        .col { flex: 1; min-width: 200px; }
-
-        label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 0.9em; }
-        
-        input, select, textarea {
-            width: 100%;
-            padding: 10px;
-            background: var(--input-bg);
-            border: 1px solid var(--border);
-            color: white;
-            border-radius: 4px;
-            box-sizing: border-box;
-            font-size: 1em;
-        }
-        
-        input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); }
-
-        .stat-box {
-            background: #333;
-            padding: 15px;
-            border-radius: 8px;
-            border-left: 5px solid #555;
-        }
-        .stat-box.hp { border-color: var(--hp); }
-        .stat-box.atk { border-color: var(--atk); }
-        .stat-box.esq { border-color: var(--esq); }
-        .stat-box.crit { border-color: var(--crit); }
-
-        .stat-val { font-size: 1.5em; font-weight: bold; float: right; }
-        .stat-header { display: flex; justify-content: space-between; align-items: center; }
-
-        .points-info {
-            text-align: center;
-            padding: 10px;
-            background: rgba(0, 122, 204, 0.2);
-            border-radius: 5px;
-            margin: 20px 0;
-            font-weight: bold;
-        }
-
-        button {
-            width: 100%;
-            padding: 15px;
-            background: var(--accent);
-            color: white;
-            border: none;
-            border-radius: 5px;
-            font-size: 1.2em;
-            cursor: pointer;
-            margin-top: 20px;
-            font-weight: bold;
-        }
-        button:hover { filter: brightness(1.1); }
-
-        #output {
-            background: black;
-            color: #ccc;
-            font-family: 'Consolas', 'Courier New', monospace;
-            padding: 20px;
-            margin-top: 20px;
-            white-space: pre-wrap;
-            border: 1px solid #555;
-            display: none;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gerador de Fichas RPG</title>
+<link rel="shortcut icon" href="img/logo_pocket_masters_sem_fundo.png" type="image/x-icon">
+<style>
+:root{--bg:#1e1e1e;--panel:#252526;--input-bg:#3c3c3c;--text:#d4d4d4;--accent:#007acc;--border:#454545;--hp:#ff5555;--atk:#ffaa00;--esq:#55aaff;--crit:#ffff55}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--text);padding:20px;display:flex;justify-content:center}
+.container{width:100%;max-width:800px;background:var(--panel);padding:30px;border-radius:10px;border:1px solid var(--border);box-shadow:0 10px 20px rgba(0,0,0,.5)}
+h1{text-align:center;color:var(--accent);margin-top:0}
+h2{border-bottom:2px solid var(--accent);padding-bottom:10px;margin-top:30px;color:#fff}
+.row{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:15px}
+.col{flex:1;min-width:200px}
+.row2{display:flex;gap:8px;margin-bottom:6px;align-items:center}
+.row2>*{flex:1;min-width:0}
+label{display:block;margin-bottom:5px;font-weight:bold;font-size:.9em}
+input,select,textarea{width:100%;padding:10px;background:var(--input-bg);border:1px solid var(--border);color:#fff;border-radius:4px;box-sizing:border-box;font-size:1em}
+input[type=checkbox]{width:auto}
+label.chk{display:flex;gap:6px;align-items:center;margin:0;font-weight:normal}
+textarea{min-height:56px;margin-bottom:6px;font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:1px solid var(--accent)}
+.stat-box{background:#333;padding:15px;border-radius:8px;border-left:5px solid #555}
+.stat-box.hp{border-color:var(--hp)}.stat-box.atk{border-color:var(--atk)}.stat-box.esq{border-color:var(--esq)}.stat-box.crit{border-color:var(--crit)}
+.stat-header{display:flex;justify-content:space-between;align-items:center}
+.stat-val{font-size:1.5em;font-weight:bold}
+.points-info{text-align:center;padding:10px;background:rgba(0,122,204,.2);border-radius:5px;margin:20px 0;font-weight:bold}
+.sk{margin-bottom:22px}
+button{width:100%;padding:15px;background:var(--accent);color:#fff;border:none;border-radius:5px;font-size:1.2em;cursor:pointer;margin-top:20px;font-weight:bold}
+button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:wait}
+#status{margin-top:12px;text-align:center;font-weight:bold}
+#output{background:#000;color:#ccc;font-family:Consolas,monospace;padding:20px;margin-top:20px;white-space:pre-wrap;border:1px solid #555;display:none}
+</style>
 </head>
 <body>
-
 <div class="container">
     <h1>Criador de Personagem</h1>
 
     <div class="row">
-        <div class="col">
-            <label>Nome</label>
-            <input type="text" id="nome" placeholder="Ex: Cyko Lumine">
-        </div>
-        <div class="col">
-            <label>Raridade</label>
-            <select id="raridade" onchange="atualizarRegras()">
-                <option value="Comum">Comum (10 pts | Max Lv 20)</option>
-                <option value="Raro">Raro (20 pts | Max Lv 15)</option>
-                <option value="Epico">Épico (30 pts | Max Lv 10)</option>
-                <option value="Lendario">Lendário (40 pts | Max Lv 5)</option>
-            </select>
-        </div>
-        <div class="col">
-            <label>Nível</label>
-            <input type="number" id="nivel" value="1" min="1" max="20" onchange="calcular()">
-        </div>
+        <div class="col"><label>Nome</label><input id="nome" placeholder="Ex: Cyko Lumine"></div>
+        <div class="col"><label>Raridade</label><select id="raridade"></select></div>
+        <div class="col"><label>Nível</label><input type="number" id="nivel" value="1" min="1" max="20"></div>
     </div>
-
     <div class="row">
-        <div class="col">
-            <label>Função Principal</label>
-            <select id="funcao1">
-                <option>Selvagem</option>
-                <option>Lutador</option>
-                <option>Magico</option>
-                <option>Heroi</option>
-                <option>Mecânico</option>
-                <option>Fofo</option>
-            </select>
-        </div>
-        <div class="col">
-            <label>Tipo de Especialização</label>
-            <select id="tipoEspec" onchange="toggleEspec()">
-                <option value="Elemento">Elemento</option>
-                <option value="Dupla">Dupla Função</option>
-            </select>
-        </div>
-
-        <!-- Coluna do Elemento (visível por padrão) -->
-        <div class="col" id="colElemento">
-            <label>Elemento</label>
-            <select id="selectElemento">
-                <option>Eletrico</option>
-                <option>Fogo</option>
-                <option>Agua</option>
-                <option>Planta</option>
-                <option>Vento</option>
-                <option>Terra</option>
-                <option>Trevas</option>
-                <option>Luz</option>
-                <option>Neutro</option>
-            </select>
-        </div>
-
-        <!-- Coluna da Função Secundária (escondida por padrão) -->
-        <div class="col" id="colFuncao2" style="display:none">
-            <label>Função Secundária</label>
-            <select id="selectFuncao2">
-                <option>Selvagem</option>
-                <option>Lutador</option>
-                <option>Magico</option>
-                <option>Heroi</option>
-                <option>Mecânico</option>
-                <option>Fofo</option>
-            </select>
-        </div>
+        <div class="col"><label>Imagem (caminho ou URL)</label><input id="imagem" placeholder="img/cyko_pixelart.png"></div>
+        <div class="col"><label>Função Principal</label><select id="funcao1"></select></div>
+        <div class="col"><label>Tipo de Especialização</label>
+            <select id="tipoEspec"><option value="Elemento">Elemento</option><option value="Dupla">Dupla Função</option></select></div>
+        <div class="col" id="colElemento"><label>Elemento</label><select id="selectElemento"></select></div>
+        <div class="col" id="colFuncao2" style="display:none"><label>Função Secundária</label><select id="selectFuncao2"></select></div>
     </div>
 
     <h2>Distribuição de Pontos</h2>
-    <div class="points-info" id="ptsDisplay">Pontos: 0</div>
-
-    <div class="row">
-        <div class="col stat-box hp">
-            <div class="stat-header">
-                <label>❤️ Vida (Pts x5)</label>
-                <span id="resVida" class="stat-val" style="color:var(--hp)">10</span>
-            </div>
-            <input type="number" id="pVida" value="0" min="0" onchange="calcular()">
-        </div>
-        <div class="col stat-box atk">
-            <div class="stat-header">
-                <label>⚔️ Ataque (Pts x1)</label>
-                <span id="resAtq" class="stat-val" style="color:var(--atk)">5</span>
-            </div>
-            <input type="number" id="pAtq" value="0" min="0" onchange="calcular()">
-        </div>
-    </div>
-    <div class="row">
-        <div class="col stat-box esq">
-            <div class="stat-header">
-                <label>💨 Esquiva (Pts x2)</label>
-                <span id="resEsq" class="stat-val" style="color:var(--esq)">1</span>
-            </div>
-            <input type="number" id="pEsq" value="0" min="0" onchange="calcular()">
-        </div>
-        <div class="col stat-box crit">
-            <div class="stat-header">
-                <label>💥 Crítico (Pts x2)</label>
-                <span id="resCrit" class="stat-val" style="color:var(--crit)">1</span>
-            </div>
-            <input type="number" id="pCrit" value="0" min="0" onchange="calcular()">
-        </div>
-    </div>
+    <div class="points-info" id="ptsDisplay"></div>
+    <div class="row" id="stats"></div>
 
     <h2>Habilidades</h2>
-    
-    <div style="margin-bottom: 20px;">
-        <label>Habilidade 1 (Defesa/Utilidade)</label>
-        <div style="display:flex; gap:10px; margin-bottom:5px;">
-            <input type="text" id="h1_nome" placeholder="Nome" style="flex:2">
-            <input type="number" id="h1_gasta" placeholder="Custo" style="flex:1">
-        </div>
-        <textarea id="h1_desc" placeholder="Efeito/dano"></textarea>
-    </div>
+    <div id="skills"></div>
 
-    <div style="margin-bottom: 20px;">
-        <label>Habilidade 2 (Dano Principal)</label>
-        <div style="display:flex; gap:10px; margin-bottom:5px;">
-            <input type="text" id="h2_nome" placeholder="Nome" style="flex:2">
-            <input type="number" id="h2_gasta" placeholder="Custo" style="flex:1">
-        </div>
-        <textarea id="h2_desc" placeholder="Efeito/dano"></textarea>
-    </div>
-
-    <div style="margin-bottom: 20px;">
-        <label>Habilidade 3 (Ultimate)</label>
-        <div style="display:flex; gap:10px; margin-bottom:5px;">
-            <input type="text" id="h3_nome" placeholder="Nome" style="flex:2">
-            <input type="number" id="h3_gasta" placeholder="Custo" style="flex:1">
-        </div>
-        <textarea id="h3_desc" placeholder="Efeito/dano"></textarea>
-    </div>
-
-    <button onclick="gerarTexto()">GERAR FICHA</button>
+    <button id="btnGerar">GERAR FICHA E SALVAR NO BANCO</button>
+    <div id="status"></div>
     <div id="output"></div>
-
 </div>
 
-<script>
-    const regras = {
-        Comum:    { pts: 10, maxLv: 20 },
-        Raro:     { pts: 20, maxLv: 15 },
-        Epico:    { pts: 30, maxLv: 10 },
-        Lendario: { pts: 40, maxLv: 5 }
+<script type="module">
+import { RULES, BASE, PER_PT } from './js/balance.js';
+import { saveCharacter, characterExists } from './js/db.js';
+
+const $ = (id) => document.getElementById(id);
+const FUNCOES = [['Selvagem','Selvagem'],['Lutador','Lutador'],['Magico','Mágico'],['Heroi','Herói'],['Mecanico','Mecânico'],['Fofo','Fofo']];
+const ELEMENTOS = ['Eletrico','Fogo','Agua','Planta','Vento','Terra','Trevas','Luz','Neutro'];
+const STATS = [['vida','❤️ Vida','hp'],['atq','⚔️ Ataque','atk'],['esq','💨 Esquiva','esq'],['crit','💥 Crítico','crit']];
+const SK_TITLES = ['Habilidade 1 (Defesa/Utilidade)','Habilidade 2 (Dano Principal)','Habilidade 3 (Ultimate)'];
+const opts = (arr) => arr.map(o => Array.isArray(o) ? `<option value="${o[0]}">${o[1]}</option>` : `<option>${o}</option>`).join('');
+
+// ---------- montagem da tela ----------
+$('raridade').innerHTML = Object.entries(RULES).map(([k, r]) => `<option value="${k}">${k} (${r.pts} pts | Max Lv ${r.maxLv})</option>`).join('');
+$('funcao1').innerHTML = $('selectFuncao2').innerHTML = opts(FUNCOES);
+$('selectElemento').innerHTML = opts(ELEMENTOS);
+$('stats').innerHTML = STATS.map(([k, lbl, cls]) => `
+    <div class="col stat-box ${cls}">
+        <div class="stat-header"><label>${lbl} (Pts x${PER_PT[k]})</label><span id="r_${k}" class="stat-val" style="color:var(--${cls})"></span></div>
+        <input type="number" id="p_${k}" value="0" min="0">
+    </div>`).join('');
+$('skills').innerHTML = SK_TITLES.map((t, i) => `
+    <div class="sk"><label>${t}</label>
+        <div class="row2">
+            <input id="s${i}_nome" placeholder="Nome" style="flex:3">
+            <input type="number" id="s${i}_custo" placeholder="Custo (energia)" min="1" max="100" style="flex:2">
+            <select id="s${i}_tipo" style="flex:2"><option value="dmg">Dano</option><option value="heal">Cura</option><option value="buff">Buff</option><option value="debuff">Debuff</option></select>
+        </div>
+        <div class="row2">
+            <input type="number" id="s${i}_mult" placeholder="Mult. de dano (ex: 0.4)" step="0.1" min="0">
+            <input type="number" id="s${i}_hits" placeholder="Hits" min="1">
+            <input type="number" id="s${i}_cb" placeholder="Bônus crítico">
+            <label class="chk"><input type="checkbox" id="s${i}_aoe"> Em área</label>
+        </div>
+        <textarea id="s${i}_desc" placeholder="Descrição (efeito/dano)"></textarea>
+        <textarea id="s${i}_fx" placeholder='Efeitos em JSON (obrigatório para cura/buff/debuff). Ex: [{"type":"heal","value":10,"target":"self"}]'></textarea>
+    </div>`).join('');
+
+// ---------- cálculo ----------
+const num = (id) => parseInt($(id).value) || 0;
+const pts = () => Object.fromEntries(STATS.map(([k]) => [k, num('p_' + k)]));
+const statsFinal = () => { const p = pts(); return Object.fromEntries(STATS.map(([k]) => [k, BASE[k] + p[k] * PER_PT[k]])); };
+const totalPts = () => RULES[$('raridade').value].pts + (num('nivel') || 1) - 1;
+const restantes = () => totalPts() - Object.values(pts()).reduce((a, b) => a + b, 0);
+
+function calcular() {
+    const r = restantes();
+    $('ptsDisplay').textContent = `Pontos Disponíveis: ${r} / ${totalPts()}`;
+    $('ptsDisplay').style.background = r < 0 ? 'rgba(255,85,85,.2)' : 'rgba(0,122,204,.2)';
+    const s = statsFinal();
+    STATS.forEach(([k]) => { $('r_' + k).textContent = s[k]; });
+}
+function atualizarRegras() {
+    const max = RULES[$('raridade').value].maxLv;
+    $('nivel').max = max;
+    if (num('nivel') > max) $('nivel').value = max;
+    calcular();
+}
+function toggleEspec() {
+    const dupla = $('tipoEspec').value === 'Dupla';
+    $('colElemento').style.display = dupla ? 'none' : 'block';
+    $('colFuncao2').style.display = dupla ? 'block' : 'none';
+}
+$('raridade').oninput = atualizarRegras;
+$('tipoEspec').oninput = toggleEspec;
+['nivel', ...STATS.map(([k]) => 'p_' + k)].forEach(id => $(id).oninput = calcular);
+
+// ---------- montagem do personagem ----------
+const slug = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+
+function buildSkill(i) {
+    const n = (f) => $(`s${i}_${f}`).value;
+    const name = n('nome').trim();
+    if (!name) throw new Error(`Habilidade ${i + 1}: falta o nome.`);
+    const type = n('tipo'), dmg = type === 'dmg';
+    let effects = [];
+    if (n('fx').trim()) {
+        try { effects = JSON.parse(n('fx')); } catch { throw new Error(`Habilidade ${i + 1}: o JSON de efeitos é inválido.`); }
+        if (!Array.isArray(effects)) throw new Error(`Habilidade ${i + 1}: os efeitos precisam ser uma lista [ ... ].`);
+    }
+    if (!dmg && !effects.length) throw new Error(`Habilidade ${i + 1}: ${type} precisa de efeitos em JSON.`);
+    const s = {
+        name, cost: Math.min(100, Math.max(1, parseInt(n('custo')) || 20)), type,
+        mult: dmg ? (parseFloat(n('mult')) || 0.3) : 0,
+        hits: dmg ? Math.max(1, parseInt(n('hits')) || 1) : 0,
+        critBonus: parseInt(n('cb')) || 0, critMult: 1, effects, desc: n('desc').trim()
     };
+    if (dmg && $(`s${i}_aoe`).checked) s.aoe = true;
+    return s;
+}
 
-    function toggleEspec() {
-        const tipo = document.getElementById('tipoEspec').value;
-        const colEl = document.getElementById('colElemento');
-        const colFun = document.getElementById('colFuncao2');
+function buildChar() {
+    const nome = $('nome').value.trim();
+    if (!nome) throw new Error('Digite o nome do personagem.');
+    if (restantes() < 0) throw new Error('Você gastou mais pontos do que tem.');
+    const id = slug(nome);
+    if (!id) throw new Error('O nome precisa ter letras ou números.');
+    const dupla = $('tipoEspec').value === 'Dupla';
+    const s = statsFinal();
+    return {
+        id, name: nome, rarity: RULES[$('raridade').value].db, level: num('nivel') || 1,
+        role: $('funcao1').value, types: [dupla ? $('selectFuncao2').value : $('selectElemento').value],
+        image: $('imagem').value.trim(),
+        hp: s.vida, maxHp: s.vida, atk: s.atq, crit: s.crit, eva: s.esq,
+        skills: [0, 1, 2].map(buildSkill),
+        pontos: pts(), criadoEm: Date.now()
+    };
+}
 
-        if (tipo === 'Dupla') {
-            colEl.style.display = 'none';
-            colFun.style.display = 'block';
-        } else {
-            colEl.style.display = 'block';
-            colFun.style.display = 'none';
+function fichaTexto(c) {
+    const dupla = $('tipoEspec').value === 'Dupla';
+    const sk = c.skills.map(s => `\n${s.name}:\nEfeito/dano: ${s.desc}\nGasta: ${s.cost} de barra`).join('\n');
+    return `Raridade: ${$('raridade').value}
+Nível: ${c.level}
+Nome: ${c.name}
+Função: ${c.role}
+${dupla ? 'Função Secundária' : 'Elemento'}: ${c.types[0]}
+
+Vida: ${c.hp}
+Ataque: ${c.atk}
+Esquiva: ${c.eva}
+Crítico: ${c.crit}
+${sk}`.trim();
+}
+
+// ---------- gerar + salvar ----------
+$('btnGerar').onclick = async () => {
+    let c;
+    try { c = buildChar(); } catch (e) { return alert(e.message); }
+
+    const out = $('output');
+    out.textContent = fichaTexto(c);
+    out.style.display = 'block';
+    try { await navigator.clipboard.writeText(out.textContent); } catch {}
+
+    const st = $('status'), btn = $('btnGerar');
+    btn.disabled = true;
+    st.textContent = 'Salvando no Firebase...';
+    try {
+        if (await characterExists(c.id) && !confirm(`Já existe "${c.id}" no banco. Sobrescrever?`)) {
+            st.textContent = 'Ficha gerada, mas NÃO salva (já existia).';
+            return;
         }
+        await saveCharacter(c);
+        st.textContent = `✅ ${c.name} salvo no banco (id: ${c.id}) e ficha copiada!`;
+    } catch (e) {
+        console.error(e);
+        st.textContent = '❌ Ficha gerada, mas não foi possível salvar: confira a config e as regras do Firebase em js/db.js.';
+    } finally {
+        btn.disabled = false;
     }
+};
 
-    function atualizarRegras() {
-        const raridade = document.getElementById('raridade').value;
-        const nivelInput = document.getElementById('nivel');
-        
-        nivelInput.max = regras[raridade].maxLv;
-        if (parseInt(nivelInput.value) > regras[raridade].maxLv) {
-            nivelInput.value = regras[raridade].maxLv;
-        }
-        calcular();
-    }
-
-    function calcular() {
-        const raridade = document.getElementById('raridade').value;
-        const nivel = parseInt(document.getElementById('nivel').value) || 1;
-        
-        const pontosTotais = regras[raridade].pts + (nivel - 1);
-
-        const pVida = parseInt(document.getElementById('pVida').value) || 0;
-        const pAtq  = parseInt(document.getElementById('pAtq').value)  || 0;
-        const pEsq  = parseInt(document.getElementById('pEsq').value)  || 0;
-        const pCrit = parseInt(document.getElementById('pCrit').value) || 0;
-
-        const gastos = pVida + pAtq + pEsq + pCrit;
-        const restantes = pontosTotais - gastos;
-
-        const disp = document.getElementById('ptsDisplay');
-        disp.innerText = `Pontos Disponíveis: ${restantes} / ${pontosTotais}`;
-        disp.style.backgroundColor = restantes < 0 ? 'rgba(255,85,85,0.2)' : 'rgba(0,122,204,0.2)';
-
-        document.getElementById('resVida').innerText = 10 + (pVida * 5);
-        document.getElementById('resAtq').innerText  = 5  + (pAtq  * 1);
-        document.getElementById('resEsq').innerText  = 1  + (pEsq  * 2);
-        document.getElementById('resCrit').innerText = 1  + (pCrit * 2);
-    }
-
-    function gerarTexto() {
-        const nome = document.getElementById('nome').value;
-        const raridade = document.getElementById('raridade').value;
-        const raridadeMap = { "Comum": "Comum", "Raro": "Raro", "Epico": "Épico", "Lendario": "Lendário" };
-        const raridadeTexto = raridadeMap[raridade];
-
-        const nivel = document.getElementById('nivel').value;
-        const func1 = document.getElementById('funcao1').value;
-        
-        const tipoEspec = document.getElementById('tipoEspec').value;
-        let linhaExtra = "";
-        
-        if (tipoEspec === 'Dupla') {
-            const func2 = document.getElementById('selectFuncao2').value;
-            linhaExtra = `Função Secundária: ${func2}`;
-        } else {
-            const el = document.getElementById('selectElemento').value;
-            linhaExtra = `Elemento: ${el}`;
-        }
-
-        const vida = document.getElementById('resVida').innerText;
-        const atq  = document.getElementById('resAtq').innerText;
-        const esq  = document.getElementById('resEsq').innerText;
-        const crit = document.getElementById('resCrit').innerText;
-
-        const h1 = `\n${document.getElementById('h1_nome').value}:\nEfeito/dano: ${document.getElementById('h1_desc').value}\nGasta: ${document.getElementById('h1_gasta').value} de barra`;
-        const h2 = `\n${document.getElementById('h2_nome').value}:\nEfeito/dano: ${document.getElementById('h2_desc').value}\nGasta: ${document.getElementById('h2_gasta').value} de barra`;
-        const h3 = `\n${document.getElementById('h3_nome').value}:\nEfeito/dano: ${document.getElementById('h3_desc').value}\nGasta: ${document.getElementById('h3_gasta').value} de barra`;
-
-        const fichaFinal = `
-Raridade: ${raridadeTexto}
-Nível: ${nivel}
-Nome: ${nome}
-Função: ${func1}
-${linhaExtra}
-
-Vida: ${vida}
-Ataque: ${atq}
-Esquiva: ${esq}
-Crítico: ${crit}
-${h1}
-${h2}
-${h3}
-`.trim();
-
-        const out = document.getElementById('output');
-        out.innerText = fichaFinal;
-        out.style.display = 'block';
-        
-        navigator.clipboard.writeText(fichaFinal);
-        alert("Ficha copiada!");
-    }
-    
-    window.onload = function() {
-        calcular();
-    }
+atualizarRegras();
 </script>
-
 </body>
 </html>

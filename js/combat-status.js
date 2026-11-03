@@ -305,6 +305,46 @@ export function applyEffect(ef, actorKey, targetKey) {
     else if (ef.type === 'summon') {
         summonPuppet(actorKey, ef);
     }
+    else if (ef.type === 'dispel') {
+    let n = 0;
+    const strip = (arr) => (arr || []).filter(m => {
+        if (!(m.val > 0)) return true;         
+        player.buffs[m.stat] -= m.val; n++; return false;
+    });
+    player.mods = strip(player.mods);            
+    player.consumables = strip(player.consumables);
+    BUFF_STATUS.forEach(st => {                 
+        if (!player.status?.[st]) return;
+        player.status[st] = typeof player.status[st] === 'number' ? 0 : false;
+        clearTimeout(statusTimers[`${affKey}:${st}`]);
+        n++;
+    });
+    log(n ? `🧹 ${nameOf} perdeu ${n} buff(s)!` : `🧹 ${nameOf} não tinha buffs.`, n ? 'l-buff' : 'text-dim');
+}
+else if (ef.type === 'cleanse') {
+    let n = 0;
+    const st = player.status || (player.status = {});
+    ['stunned', 'cursed', 'vulnerable', 'weak', 'buffBlock', 'switchBlock'].forEach(k => {
+        if (!st[k]) return;
+        st[k] = typeof st[k] === 'number' ? 0 : false;
+        clearTimeout(statusTimers[`${affKey}:${k}`]);
+        n++;
+    });
+    if (st.shock) { st.shock = null; st.shockLock = 0; n++; }
+    player.team.forEach(ch => { if (ch.isToxic) { ch.isToxic = false; ch.toxicTicks = 0; n++; } });
+    const strip = (arr) => (arr || []).filter(m => {      // debuffs de ATK/CRIT/EVA
+        if (!(m.val < 0)) return true;
+        player.buffs[m.stat] -= m.val; n++; return false;
+    });
+    player.mods = strip(player.mods);
+    player.consumables = strip(player.consumables);
+    log(n ? `✨ ${nameOf} foi purificado de ${n} debuff(s)!` : `✨ ${nameOf} não tinha debuffs.`, n ? 'l-buff' : 'text-dim');
+}
+else if (ef.type === 'heal_team') {
+    const v = Number(ef.value ?? ef.val ?? 0);
+    player.team.forEach(ch => { if (ch.hp > 0) ch.hp = Math.min(ch.maxHp, ch.hp + v); });
+    log(`💚 A equipe de ${nameOf} recuperou ${v} HP cada!`, 'l-heal');
+}
 }
 
 // Roda no loop de 33ms (só o host): choque e tempo de vida dos bonecos
