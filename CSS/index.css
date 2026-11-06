@@ -20,7 +20,7 @@
             top: 50%; left: 50%;
             transform: translate(-50%, -50%);
             width: 120vw; height: 120vh;
-            background-image: url('logo_pocket_masters_sem_fundo.png');
+            background-image: url('/img/logo_pocket_masters_sem_fundo.png');
             background-repeat: no-repeat;
             background-position: center;
             background-size: cover;

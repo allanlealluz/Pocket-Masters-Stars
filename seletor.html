@@ -36,6 +36,10 @@
         const STORY = MODO === 'historia' ? getCurrentStage() : null;   // sem fase escolhida no mapa = não é história
         const VS_IA = MODO === 'ia' || !!STORY;
 
+        // Modo História: exige login e traz o progresso da conta antes de ler o perfil.
+        // Import dinâmico: PvP e "Contra a IA" continuam funcionando mesmo sem o Firebase Auth.
+        if (MODO === 'historia') await (await import('./js/cloud.js')).requireLogin();
+
         // Modo História exige: time base escolhido + uma fase escolhida no mapa. Senão volta ao mapa.
         if (MODO === 'historia' && (!STORY || !getProfile().baseDone)) location.replace('historia.html');
 

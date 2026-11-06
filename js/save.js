@@ -1,7 +1,9 @@
-
 // Formato salvo:
 // { v: 1, coins: 0, baseDone: false, aux: ["<id do auxiliar ganho>"],
 //   chars: { "<id>": { r: "normal", lv: 1, xp: 0, spent: { vida: 0, atq: 0, esq: 0, crit: 0 } } } }
+//
+// O localStorage é um CACHE da conta do jogador. Quem envia para o banco é o js/cloud.js,
+// avisado pelo gancho abaixo a cada gravação.
 import { rarityKey, maxLevel, xpToNext, freePoints, isCommon, STATS } from './progression.js';
 import { rollChest } from './chests.js';
 import { STARTER_AUX, WORLDS } from './story-data.js';
@@ -9,6 +11,11 @@ import { STARTER_AUX, WORLDS } from './story-data.js';
 export const PROFILE_KEY = 'pocketProfile';
 export const STORY_KEY = 'pocketStory';   // progresso das fases (usado por story.js)
 export const START_COINS = 0;
+
+// ----- gancho de sincronização (registrado pelo cloud.js) -----
+let changeHook = null;
+export const setChangeHook = (fn) => { changeHook = fn; };
+export const notifyChange = () => { try { changeHook?.(); } catch (e) { console.warn('[save] gancho falhou', e); } };
 
 const emptySpent = () => ({ vida: 0, atq: 0, esq: 0, crit: 0 });
 const emptyProfile = () => ({ v: 1, coins: START_COINS, baseDone: false, chars: {}, aux: [] });
@@ -23,6 +30,7 @@ export function getProfile() {
 function save(p) {
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); }
     catch (e) { console.warn('[save] não consegui salvar o perfil', e); }
+    notifyChange();
     return p;
 }
 
@@ -131,7 +139,8 @@ export function resetPoints(id) {
     return true;
 }
 
-// Apaga tudo do Modo História (perfil + progresso das fases)
+// Apaga tudo do Modo História (perfil + progresso das fases). Com conta logada, apaga na nuvem também.
 export function resetAll() {
     try { localStorage.removeItem(PROFILE_KEY); localStorage.removeItem(STORY_KEY); } catch {}
+    notifyChange();
 }

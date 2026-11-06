@@ -1,10 +1,10 @@
 import { WORLDS, buildStages, STAGES_PER_WORLD, UNLOCK_WORLDS_IN_ORDER } from './story-data.js';
-import { STORY_KEY, addCoins, addXp, grantAux } from './save.js';
+import { STORY_KEY, addCoins, addXp, grantAux, notifyChange } from './save.js';
 import { globalStage, coinsFor, xpFor, buildEnemyTeam, enemyPoints } from './progression.js';
 
 const NOW = 'pocketStageNow';    // sessionStorage: fase que está sendo jogada agora
 
-// ----- progresso das fases (salvo no navegador) -----
+// ----- progresso das fases (cache no navegador; o js/cloud.js envia para a conta) -----
 function read() {
     try { return JSON.parse(localStorage.getItem(STORY_KEY)) || {}; } catch { return {}; }
 }
@@ -19,11 +19,13 @@ export function markCleared(worldId, n) {
         if (n > (d[worldId] || 0)) {
             d[worldId] = n;
             localStorage.setItem(STORY_KEY, JSON.stringify(d));
+            notifyChange();
         }
     } catch (e) { console.warn('[story] não consegui salvar o progresso', e); }
 }
 export function resetProgress() {
     try { localStorage.removeItem(STORY_KEY); } catch {}
+    notifyChange();
 }
 
 // ----- fase atual (mapa -> seletor -> luta) -----

@@ -1,16 +1,19 @@
 // js/meta-ui.js — peças de interface compartilhadas por historia.html, loja.html e colecao.html
 import { getProfile } from './save.js';
 import { rarityKey, RARITY_LABEL } from './progression.js';
+import { username } from './cloud.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Barra de navegação com as moedas. active: 'mapa' | 'loja' | 'colecao'
+// O link com data-logout é tratado pelo js/cloud.js (sai da conta).
 export function topbar(active) {
     const tab = (href, label, key) => `<a class="tab ${active === key ? 'on' : ''}" href="${href}">${label}</a>`;
     return `<a class="tab" href="index.html">🏠 Menu</a>
         ${tab('historia.html', '📜 Mapa', 'mapa')}
         ${tab('loja.html', '🎁 Loja', 'loja')}
         ${tab('colecao.html', '🧑‍🤝‍🧑 Coleção', 'colecao')}
+        <a class="tab" href="#" data-logout title="Sair da conta">👤 ${esc(username())} · Sair</a>
         <span class="coins" id="coins">🪙 ${getProfile().coins}</span>`;
 }
 export const refreshCoins = () => {

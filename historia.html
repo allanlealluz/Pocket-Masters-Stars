@@ -50,6 +50,7 @@
     import { clearedOf, worldUnlocked, stageUnlocked, setCurrentStage, clearCurrentStage } from './js/story.js';
     import { AI_LEVELS } from './js/ai-levels.js';
     import { topbar, cardHtml, esc } from './js/meta-ui.js';
+    import { requireLogin } from './js/cloud.js';
 
     const $ = (id) => document.getElementById(id);
     const setTop = () => { $('top').innerHTML = topbar('mapa'); };
@@ -113,7 +114,7 @@
 
         $('foot').innerHTML = `<button class="link" id="reset">Apagar tudo (progresso, moedas e personagens)</button>`;
         $('reset').onclick = () => {
-            if (confirm('Apagar TODO o Modo História? Isso remove moedas, personagens, níveis e fases vencidas.')) { resetAll(); init(); }
+            if (confirm('Apagar TODO o Modo História? Isso remove moedas, personagens, níveis e fases vencidas da sua conta.')) { resetAll(); init(); }
         };
     }
 
@@ -149,6 +150,9 @@
     }
 
     function init() { getProfile().baseDone ? showWorlds() : showBase(); }
+
+    // Login (Google ou e-mail/senha) e progresso da conta: só abre o mapa depois disso.
+    await requireLogin();
     init();
 </script>
 </body>

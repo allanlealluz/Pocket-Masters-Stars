@@ -36,8 +36,10 @@
     import { getProfile, spendPoint, resetPoints } from './js/save.js';
     import { applyProgress, freePoints, xpToNext, maxLevel, spentTotal, STATS, STAT_INFO, rarityKey, RARITY_LABEL } from './js/progression.js';
     import { topbar, cardHtml, esc } from './js/meta-ui.js';
+    import { requireLogin } from './js/cloud.js';
 
     const $ = (id) => document.getElementById(id);
+    await requireLogin();   // login + progresso da conta antes de ler o perfil
     if (!getProfile().baseDone) location.replace('historia.html');
     $('top').innerHTML = topbar('colecao');
 

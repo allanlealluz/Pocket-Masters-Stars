@@ -1,5 +1,9 @@
 import { getCurrentStage, storyGameOver } from './story.js';
 
+// Modo História: carrega a sincronização com a conta (registra o gancho que envia o progresso para o banco).
+// Import dinâmico para o PvP e o "Contra a IA" não dependerem do Firebase Auth.
+if (getCurrentStage()) import('./cloud.js').then(m => m.requireLogin()).catch(e => console.warn('[cloud]', e));
+
 function handle(overlay) {
     if (overlay.dataset.story) return;                 // já tratado
     if (!getCurrentStage()) return;                    // não é Modo História

@@ -38,8 +38,10 @@
     import { availableOdds } from './js/chests.js';
     import { RARITY_LABEL, rarityKey } from './js/progression.js';
     import { topbar, refreshCoins, esc } from './js/meta-ui.js';
+    import { requireLogin } from './js/cloud.js';
 
     const $ = (id) => document.getElementById(id);
+    await requireLogin();   // login + progresso da conta antes de ler o perfil
     if (!getProfile().baseDone) location.replace('historia.html');   // primeiro escolha o time base
     $('top').innerHTML = topbar('loja');
 

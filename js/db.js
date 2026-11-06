@@ -1,19 +1,9 @@
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getFirestore, collection, getDocs, doc, getDoc, setDoc, writeBatch }
+import { collection, getDocs, doc, getDoc, setDoc, writeBatch }
     from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 import { pickSource } from './data.js';
+import { db } from './firebase.js';   // o app/config do Firebase agora mora em js/firebase.js
 
-const firebaseConfig = {
-  apiKey: "AIzaSyD0_rQIv_xwfgTXcB4RTTIO08tB7-bNZsU",
-  authDomain: "pocket-masters.firebaseapp.com",
-  projectId: "pocket-masters",
-  storageBucket: "pocket-masters.firebasestorage.app",
-  messagingSenderId: "719133220688",
-  appId: "1:719133220688:web:ecc705d6aafc13e3add655"
-};
-
-const db = getFirestore(initializeApp(firebaseConfig));
 const clean = (o) => JSON.parse(JSON.stringify(o));
 
 export const dataSource = { personagens: null, auxiliares: null };   // de onde veio cada coleção: 'database' | 'json'
@@ -38,6 +28,10 @@ export const loadAux = () => load('auxiliares', 'json/auxiliares.json');
 
 export const characterExists = async (id) => (await getDoc(doc(db, 'personagens', id))).exists();
 export const saveCharacter = (c) => setDoc(doc(db, 'personagens', c.id), clean(c));
+
+// usados pelo criador-aux.html
+export const auxExists = async (id) => (await getDoc(doc(db, 'auxiliares', id))).exists();
+export const saveAux = (a) => setDoc(doc(db, 'auxiliares', a.id), clean(a));
 
 // Envia uma lista inteira para uma coleção (em lotes de 400)
 export async function uploadAll(col, items) {
