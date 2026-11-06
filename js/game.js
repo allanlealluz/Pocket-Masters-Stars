@@ -1,0 +1,166 @@
+// js/game.js — a "cola": host roda o Battle, convidado só manda comandos e desenha snapshots.
+// Substitui network.js, combat.js, combat-status.js, combat-drops.js, combat-summon.js, auxiliares.js, ai-brain.js e ai-mode.js.
+import { state, ctx, myLocalTeam, myLocalAux } from './state.js';
+import { Battle } from './engine/battle.js';
+import { AI } from './engine/ai.js';
+import { toLegacyState } from './view-state.js';
+import { render, showGameOver } from './ui.js';
+import { getCharacters, getAux, resolveTeam, resolveAux } from './data.js';
+import { withNpcs } from './npcs.js';
+import { applyProgress } from './progression.js';
+import { getProfile, ownsAux } from './save.js';
+import { getStageSetup } from './story.js';
+import { AI_LEVELS, clampLevel, getAILevel, rarityAllowed } from './ai-levels.js';
+
+const STEP = 33, SYNC_EVERY = 2;                       // simula a 30/s, manda snapshot a ~15/s
+const $ = (id) => document.getElementById(id);
+
+let battle = null, ai = null, statics = null, loop = null, ticks = 0;
+
+// ---------- tela ----------
+function paint(snap) {
+    Object.assign(state, toLegacyState(snap, statics));
+    $('screen-connect').style.display = 'none';
+    $('screen-arena').style.display = 'flex';
+    render();
+    if (snap.winner) showGameOver(snap.winner === 'a' ? 'p1' : 'p2');
+}
+
+// ---------- host: roda a partida ----------
+function startHost() {
+    let last = performance.now(), acc = 0;
+    clearInterval(loop);
+    loop = setInterval(() => {
+        const now = performance.now();
+        acc += Math.min(now - last, 250); last = now;           // aba em segundo plano não gera "salto" de tempo
+        while (acc >= STEP) { battle.tick(STEP); ai?.update(STEP); acc -= STEP; }
+        publish(++ticks % SYNC_EVERY === 0 || !!battle.winner);
+        if (battle.winner) clearInterval(loop);
+    }, STEP);
+}
+
+function publish(send) {
+    const snap = battle.snapshot();
+    paint(snap);
+    if (send && ctx.conn?.open) ctx.conn.send({ type: 'SNAP', snap });
+}
+
+// ---------- comandos: jogador, convidado e IA usam a mesma porta ----------
+const CMD = {
+    skill:  (b, s, i) => b.useSkill(s, i),
+    switch: (b, s, i) => b.switchTo(s, i),
+    aux:    (b, s) => b.useAux(s),
+    drop:   (b, s, id) => b.claimDrop(s, id)
+};
+
+function command(cmd, arg) {
+    if (ctx.myRole === 'host') {
+        if (!battle) return;
+        CMD[cmd](battle, 'a', arg);
+        publish(true);
+    } else if (ctx.conn?.open) ctx.conn.send({ type: 'CMD', cmd, arg });
+}
+// a UI chama estes nomes nos onmousedown/ontouchstart (o 1º argumento, a chave do jogador, não importa mais)
+window.clickSkill = (_k, i) => command('skill', i);
+window.switchChar = (_k, i) => command('switch', i);
+window.useAux = () => command('aux');
+window.clickBox = (id) => command('drop', id);
+
+// ---------- rede (PeerJS) ----------
+export function initNet(role) {
+    const room = $('room-id').value;
+    if (!room) return alert('Digite o nome da sala!');
+    ctx.myRole = role;
+    const id = role === 'host' ? `host-${room}` : `p2-${room}-${Date.now()}`;
+    ctx.peer = new Peer(id, { debug: 1, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] } });
+    ctx.peer.on('open', () => {
+        $('status').innerText = 'Aguardando Oponente...';
+        if (role === 'host') ctx.peer.on('connection', c => { ctx.conn = c; wire(); });
+        else {
+            ctx.conn = ctx.peer.connect(`host-${room}`, { serialization: 'json', reliable: true });
+            ctx.conn.on('open', () => { wire(); ctx.conn.send({ type: 'TEAM', team: myLocalTeam, aux: myLocalAux }); });
+        }
+    });
+}
+
+function wire() {
+    ctx.conn.on('data', async d => {
+        if (d.type === 'TEAM' && ctx.myRole === 'host') await startPvp(d);
+        else if (d.type === 'START') statics = d.statics;
+        else if (d.type === 'SNAP' && statics) paint(d.snap);
+        else if (d.type === 'CMD' && ctx.myRole === 'host' && battle && CMD[d.cmd]) { CMD[d.cmd](battle, 'b', d.arg); publish(true); }
+    });
+}
+
+// O host é a fonte da verdade: troca os dois times pelos dados do catálogo (banco primeiro), pelo id.
+// Assim os dois lados lutam com os mesmos números, mesmo que cada um tenha escolhido de uma fonte diferente.
+async function catalog() {
+    try {
+        const [c, a] = await Promise.all([getCharacters(), getAux()]);
+        return { chars: c.list, auxes: a.list, source: c.source === 'json' || a.source === 'json' ? 'json' : 'database' };
+    } catch (e) { console.warn('[game] catálogo indisponível, usando os dados enviados pelos jogadores', e); return null; }
+}
+
+async function startPvp(d) {
+    const cat = await catalog();
+    const teamA = cat ? resolveTeam(myLocalTeam, cat.chars) : myLocalTeam;
+    const teamB = cat ? resolveTeam(d.team, cat.chars) : d.team;
+    const auxA = cat ? resolveAux(myLocalAux, cat.auxes) : myLocalAux;
+    const auxB = cat ? resolveAux(d.aux, cat.auxes) : d.aux;
+    statics = { a: { team: teamA }, b: { team: teamB } };
+    try { battle = new Battle(teamA, teamB, { seed: Date.now(), auxA, auxB }); }
+    catch (e) { console.error(e); return alert('Ficha inválida: ' + e.message); }
+    ctx.conn.send({ type: 'START', statics });
+    startHost();
+}
+
+// ---------- modo contra a IA ----------
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// Fase do Modo História em andamento (ou null). O seletor já apaga a fase salva quando a partida
+// não é da história, então aqui basta perguntar ao story.js.
+const storySetup = () => getStageSetup();
+
+export async function startAIMatch() {
+    ctx.myRole = 'host';
+    ['room-id', 'room-buttons'].forEach(id => { const el = $(id); if (el) el.style.display = 'none'; });
+    $('status').innerText = 'Carregando dados...';
+    const story = storySetup();
+    try {
+        const [c, a] = await Promise.all([getCharacters(), getAux()]);          // mesmo catálogo do seletor: banco primeiro
+        const seed = Date.now();
+        let teamA, auxA, teamB, auxB, lvl;
+
+        if (story) {
+            // MODO HISTÓRIA
+            // Seu time: catálogo + nível/pontos salvos no perfil (a evolução entra aqui).
+            const owned = getProfile().chars;
+            teamA = myLocalTeam.map(m => applyProgress(c.list.find(x => x.id === m.id) || m, owned[m.id]));
+            auxA = myLocalAux && ownsAux(myLocalAux.id) ? resolveAux(myLocalAux, a.list) : null;   // só auxiliares que você ganhou
+            // Inimigos: catálogo + NPCs, já com os pontos extras da fase.
+            teamB = story.enemyTeam(await withNpcs(c.list));
+            auxB = story.auxId ? a.list.find(x => x.id === story.auxId) || null : null;
+            if (story.auxId && !auxB) console.warn(`[game] auxiliar da fase "${story.auxId}" não existe em auxiliares`);
+            lvl = AI_LEVELS[clampLevel(story.level)];
+            document.title = story.title;
+        } else {
+            // CONTRA A IA (aleatório)
+            lvl = getAILevel();                                                  // nível escolhido no seletor
+            const allowed = c.list.filter(x => rarityAllowed(lvl, x.rarity));    // raridades que o nível permite
+            teamB = shuffle(allowed.length >= 3 ? allowed : c.list).slice(0, 3);
+            auxB = a.list.length ? pick(a.list) : null;
+            teamA = resolveTeam(myLocalTeam, c.list);
+            auxA = resolveAux(myLocalAux, a.list);
+        }
+
+        statics = { a: { team: teamA }, b: { team: teamB } };
+        battle = new Battle(teamA, teamB, { seed, auxA, auxB });
+        ai = new AI(battle, 'b', { seed, level: lvl });                         // reação, esperteza, trocas... vêm do nível
+        startHost();
+    } catch (e) {
+        console.error(e);
+        alert('Não foi possível iniciar a partida' + (story ? ' da fase' : ' contra a IA') + ': ' + e.message);
+        location.href = story ? 'historia.html' : 'index.html';
+    }
+}

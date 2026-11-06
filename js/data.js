@@ -1,0 +1,44 @@
+// js/data.js — FONTE ÚNICA dos dados. Regra: o BANCO manda; o JSON local só entra se o banco falhar por completo.
+// "Falhar por completo" = erro/timeout nas duas tentativas ou coleção vazia. O resultado diz de onde veio (source).
+
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`timeout de ${ms}ms`)), ms))]);
+
+export async function pickSource({ fromDb, fromJson, attempts = 2, timeoutMs = 8000, label = '' }) {
+    let lastErr = null;
+    for (let i = 1; i <= attempts; i++) {
+        try {
+            const list = await withTimeout(fromDb(), timeoutMs);
+            if (Array.isArray(list) && list.length) return { list, source: 'database' };
+            lastErr = new Error('coleção vazia');
+            break;                                           // vazio não melhora tentando de novo
+        } catch (e) { lastErr = e; console.warn(`[data] ${label}: tentativa ${i}/${attempts} no banco falhou:`, e.message); }
+    }
+    console.warn(`[data] ${label}: banco indisponível (${lastErr?.message}) -> usando JSON local`);
+    return { list: await fromJson(), source: 'json' };
+};
+
+const COL = { loadCharacters: 'personagens', loadAux: 'auxiliares' };
+
+async function fetchList(fn, jsonUrl) {
+    try {
+        const db = await import('./db.js');
+        const list = await db[fn]();
+        return { list, source: db.dataSource[COL[fn]] || 'database' };
+    } catch (e) {                                            // nem o db.js carregou (ex.: CDN do Firebase bloqueada)
+        console.warn(`[data] db.js indisponível, usando ${jsonUrl}`, e);
+        const r = await fetch(jsonUrl);
+        if (!r.ok) throw new Error(`Falha ao carregar ${jsonUrl} (HTTP ${r.status})`);
+        return { list: await r.json(), source: 'json' };
+    }
+}
+
+let chars = null, auxes = null;
+export const getCharacters = () => (chars ||= fetchList('loadCharacters', 'json/personagens.json').catch(e => { chars = null; throw e; }));
+export const getAux = () => (auxes ||= fetchList('loadAux', 'json/auxiliares.json').catch(e => { auxes = null; throw e; }));
+
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+// O que chega pela rede/sessionStorage pode ser de outra fonte. Quem roda a partida (host) troca cada
+// personagem/auxiliar pela versão do catálogo, pelo id, para os DOIS lados lutarem com os mesmos dados.
+export const resolveTeam = (team, catalog) => team.map(c => { const f = catalog.find(x => x.id === c.id); return f ? clone(f) : c; });
+export const resolveAux = (aux, catalog) => (aux ? (catalog.find(x => x.id === aux.id) ? clone(catalog.find(x => x.id === aux.id)) : aux) : null);

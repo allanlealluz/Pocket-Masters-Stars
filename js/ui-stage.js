@@ -1,0 +1,125 @@
+// js/ui-stage.js — a ARENA: dois lutadores de pé, de frente um para o outro.
+// O DOM é criado uma vez e só atualizado (assim as animações não reiniciam a cada frame).
+import { state } from './state.js';
+
+const mem = {};   // memória por lado: quem estava em campo, HP e energia no frame anterior
+const STATUS_CLS = ['stunned', 'shield', 'haste', 'cursed', 'guard', 'vulnerable', 'counter'];
+
+// selos fixos embaixo do nome: o que está ativo AGORA naquele lado
+const BADGES = [
+    ['counter', '⚔️ CONTRA-ATAQUE', 'good'], ['shield', '🔰 ESCUDO', 'good'], ['guard', '🛡️ GUARDA', 'good'], ['haste', '⚡ PRESSA', 'good'],
+    ['stunned', '⛔ ATORDOADO', 'bad'], ['cursed', '☠️ MALDIÇÃO', 'bad'], ['vulnerable', '💔 VULNERÁVEL', 'bad'], ['weak', '📉 FRAQUEZA', 'bad'],
+    ['shock', '🔌 CHOQUE', 'bad'], ['buffBlock', '🚫 SEM BUFFS', 'bad'], ['switchBlock', '⛓️ SEM TROCA', 'bad']
+];
+
+const play = (el, frames, ms, fill) =>
+    el.animate(frames, { duration: ms, easing: 'ease-out', fill: fill || 'none' });
+
+function build(stage) {
+    const fighter = (role) => `
+        <div class="fighter ${role}">
+            <div class="f-plate">
+                <div class="f-name"><span></span><small></small></div>
+                <div class="f-hp"><i></i></div>
+                <div class="f-badges"></div>
+            </div>
+            <div class="f-cues"></div>
+            <div class="f-sprite"><img alt=""></div>
+            <div class="f-shadow"></div>
+            <div class="f-summon"></div>
+        </div>`;
+    stage.insertAdjacentHTML('afterbegin', `<div class="stage-vs">VS</div>${fighter('foe')}${fighter('me')}`);
+    stage.dataset.ready = '1';
+}
+
+function pop(f, txt, color) {
+    const n = document.createElement('div');
+    n.className = 'f-float';
+    n.textContent = txt;
+    n.style.color = color;
+    f.appendChild(n);
+    setTimeout(() => n.remove(), 900);
+}
+
+function updateFighter(stage, role, key) {
+    const p = state[key];
+    const c = p.team[p.activeIdx];
+    if (!c) return;
+
+    const f = stage.querySelector(`.fighter.${role}`);
+    const sprite = f.querySelector('.f-sprite');
+    const img = f.querySelector('img');
+    const dir = role === 'me' ? -1 : 1;              // para que lado o lutador "sai" da arena
+    const m = mem[role] || (mem[role] = { name: null });
+
+    // ----- TROCA DE LUTADOR: o antigo sai, o novo entra -----
+    if (m.name !== c.name) {
+        const first = m.name === null;
+        m.name = c.name; m.hp = c.hp; m.en = p.energy;
+        const enter = () => {
+            img.src = c.sprite || c.image || '';
+            play(sprite, [
+                { transform: `translateX(${-dir * 70}px) scale(.8)`, opacity: 0 },
+                { transform: 'none', opacity: 1 }
+            ], 380);
+        };
+        if (first) enter();
+        else {
+            const out = play(sprite, [
+                { transform: 'none', opacity: 1 },
+                { transform: `translateX(${dir * 70}px) scale(.8)`, opacity: 0 }
+            ], 220, 'forwards');
+            out.onfinish = () => { out.cancel(); enter(); };
+        }
+    }
+
+    // ----- PLACA (nome + HP) -----
+    const pct = Math.max(0, c.hp / (c.maxHp || 1));
+    f.querySelector('.f-name span').textContent = c.name;
+    f.querySelector('.f-name small').textContent = `${Math.ceil(c.hp)}/${c.maxHp}`;
+    const bar = f.querySelector('.f-hp i');
+    bar.style.width = `${pct * 100}%`;
+    bar.classList.toggle('low', pct <= 0.25);
+
+    // ----- REAÇÕES: dano, cura e ataque -----
+    const dHp = c.hp - m.hp;
+    if (dHp <= -1) {
+        pop(f, `-${Math.ceil(-dHp)}`, '#ff7675');
+        play(sprite, [
+            { transform: 'translateX(0)', filter: 'brightness(2.2)' },
+            { transform: 'translateX(-9px)' }, { transform: 'translateX(9px)' },
+            { transform: 'translateX(0)', filter: 'none' }
+        ], 280);
+    } else if (dHp >= 1) {
+        pop(f, `+${Math.floor(dHp)}`, '#55efc4');
+    }
+    if (p.energy < m.en - 8) {                       // gastou energia = usou skill: avança
+        play(sprite, [
+            { transform: 'none' },
+            { transform: `translateX(${-dir * 42}px) scale(1.08)` },
+            { transform: 'none' }
+        ], 320);
+    }
+    m.hp = c.hp; m.en = p.energy;
+
+    // ----- AURAS DE STATUS -----
+    const st = p.status || {};
+    STATUS_CLS.forEach(s => f.classList.toggle(`st-${s}`, !!st[s]));
+    const chips = BADGES.filter(([k]) => st[k] && st[k] !== 0).map(([, t, tone]) => `<span class="${tone}">${t}</span>`);
+    if (c.isToxic) chips.push('<span class="bad">🦠 VENENO</span>');
+    if (st.channel) chips.push('<span class="chan">🟣 CANALIZANDO</span>');
+    const html = chips.join('');
+    const bd = f.querySelector('.f-badges');
+    if (bd._h !== html) { bd.innerHTML = html; bd._h = html; }
+    f.classList.toggle('st-toxic', !!c.isToxic);
+    f.classList.toggle('st-shock', !!st.shock);
+    f.querySelector('.f-summon').textContent = p.summon ? p.summon.icon : '';
+}
+
+export function renderStage(meKey, foeKey) {
+    const stage = document.getElementById('stage');
+    if (!stage) return;
+    if (!stage.dataset.ready) build(stage);
+    updateFighter(stage, 'me', meKey);
+    updateFighter(stage, 'foe', foeKey);
+}

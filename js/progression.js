@@ -1,0 +1,91 @@
+// js/progression.js — regras de evolução do Modo História. Funções puras: sem DOM e sem localStorage.
+// Todo o balanceamento (XP, moedas, força dos inimigos) está nas constantes abaixo.
+import { RULES, PER_PT, EVA_CAP } from './balance.js';
+import { WORLDS, STAGES_PER_WORLD } from './story-data.js';
+
+// ----- raridade -----
+// O catálogo mistura "comum"/"normal" e "raro"/"rare"; aqui tudo vira normal | rare | epic | legendary
+export function rarityKey(r) {
+    const v = String(r || 'normal').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (v === 'comum') return 'normal';
+    if (v === 'raro') return 'rare';
+    if (v === 'epico') return 'epic';
+    if (v === 'lendario') return 'legendary';
+    return v;
+}
+export const isCommon = (c) => rarityKey(c.rarity) === 'normal';
+export const RARITY_LABEL = { normal: 'Comum', rare: 'Raro', epic: 'Épico', legendary: 'Lendário' };
+
+const MAX_LV = Object.fromEntries(Object.values(RULES).map(r => [r.db, r.maxLv]));
+export const maxLevel = (rk) => MAX_LV[rk] || 20;
+
+// ----- atributos e pontos -----
+export const STATS = ['vida', 'atq', 'esq', 'crit'];
+export const STAT_INFO = {
+    vida: { label: 'Vida',    icon: '❤️' },
+    atq:  { label: 'Ataque',  icon: '⚔️' },
+    esq:  { label: 'Esquiva', icon: '💨' },
+    crit: { label: 'Crítico', icon: '💥' }
+};
+
+// Cada nível acima do 1 dá 1 ponto (mesma regra do criador de fichas)
+export const spentTotal = (e) => STATS.reduce((a, k) => a + (e?.spent?.[k] || 0), 0);
+export const freePoints = (e) => Math.max(0, (e?.lv || 1) - 1 - spentTotal(e));
+
+// Atributo final = atributo do catálogo + pontos gastos x valor por ponto (balance.js).
+// Partimos do catálogo (e não da fórmula) porque alguns personagens têm atributos "fora da regra".
+export function applyProgress(char, entry) {
+    const c = JSON.parse(JSON.stringify(char));
+    const sp = entry?.spent || {};
+    const hp = (c.maxHp ?? c.hp) + (sp.vida || 0) * PER_PT.vida;
+    const eva = c.eva + (sp.esq || 0) * PER_PT.esq;
+    return {
+        ...c,
+        level: entry?.lv || 1,
+        hp, maxHp: hp,
+        atk: c.atk + (sp.atq || 0) * PER_PT.atq,
+        crit: c.crit + (sp.crit || 0) * PER_PT.crit,
+        // o teto de esquiva só limita o que veio dos pontos; quem já nasce acima dele não é reduzido
+        eva: sp.esq ? Math.min(eva, Math.max(EVA_CAP, c.eva)) : c.eva
+    };
+}
+
+// ----- XP -----
+export const XP_BASE = 40;     // XP para sair do nível 1
+export const XP_STEP = 20;     // cada nível seguinte pede isto a mais
+export const xpToNext = (lv) => XP_BASE + XP_STEP * (lv - 1);
+
+// ----- recompensas por vitória -----
+export const REPLAY_FACTOR = 0.3;   // fase já vencida paga 30%
+export const BOSS_COINS_MULT = 3;
+export const BOSS_XP_MULT = 2;
+
+// g = número global da fase (1 a 120): quanto mais longe, mais paga e mais forte é o inimigo
+export function globalStage(worldId, n) {
+    const i = WORLDS.findIndex(w => w.id === worldId);
+    return Math.max(0, i) * STAGES_PER_WORLD + n;
+}
+const scale = (v, replay) => Math.max(1, Math.round(v * (replay ? REPLAY_FACTOR : 1)));
+export const coinsFor = (g, boss, replay) => scale((10 + 2 * g) * (boss ? BOSS_COINS_MULT : 1), replay);
+export const xpFor    = (g, boss, replay) => scale((12 + g) * (boss ? BOSS_XP_MULT : 1), replay);
+
+// ----- inimigos ganham pontos extras conforme a fase -----
+export const ENEMY_PTS_PER_STAGE = 0.15;   // fase 120 = 18 pontos
+export const ENEMY_BOSS_BONUS = 3;
+export const enemyPoints = (g, boss) => Math.floor(g * ENEMY_PTS_PER_STAGE) + (boss ? ENEMY_BOSS_BONUS : 0);
+
+const SPEND_PATTERN = ['atq', 'vida', 'vida', 'atq', 'esq', 'vida', 'atq', 'crit'];
+export function enemySpent(pts) {
+    const s = { vida: 0, atq: 0, esq: 0, crit: 0 };
+    for (let i = 0; i < pts; i++) s[SPEND_PATTERN[i % SPEND_PATTERN.length]]++;
+    return s;
+}
+
+export function buildEnemyTeam(catalog, ids, g, boss) {
+    const pts = enemyPoints(g, boss);
+    return ids.map(id => {
+        const c = catalog.find(x => x.id === id);
+        if (!c) throw new Error(`Modo História: o personagem "${id}" não existe no catálogo.`);
+        return applyProgress(c, { lv: pts + 1, spent: enemySpent(pts) });
+    });
+}

@@ -1,0 +1,267 @@
+// node test/engine.test.mjs — testes do motor (sem navegador). Usa json/*.json se existirem; senão, fixtures embutidas.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { Battle } from '../js/engine/battle.js';
+import { AI } from '../js/engine/ai.js';
+import { describeSkill, describeEffect, skillBadges, matchups } from '../js/engine/describe.js';
+import { pickSource, resolveTeam, resolveAux } from '../js/data.js';
+
+const S = (name, cost, type, mult, hits, effects = [], extra = {}) => ({ name, cost, type, mult, hits, critBonus: 0, critMult: 1, effects, ...extra });
+const F = (name, role, type, hp, atk, crit, eva, skills) => ({ id: name, name, rarity: 'normal', level: 1, role, types: [type], image: '', hp, maxHp: hp, atk, crit, eva, skills });
+const fx = (type, o = {}) => ({ type, target: 'enemy', ...o });
+
+const FIXTURE_CHARS = [
+    F('Hera', 'Magico', 'Planta', 20, 10, 1, 7, [S('Esporos', 30, 'dmg', .5, 1, [{ type: 'status_set', status: 'toxic', val: true, target: 'enemy', duration: 3 }]), S('Síntese', 40, 'heal', 0, 0, [{ type: 'heal', value: 10, target: 'self' }]), S('Ira', 80, 'dmg', .7, 1, [fx('stun', { duration: 4 })], { aoe: true })]),
+    F('Billy', 'Lutador', 'Eletrico', 35, 10, 11, 11, [S('Corte', 25, 'dmg', .3, 1), S('Sobrecarga', 40, 'buff', 0, 0, [{ type: 'status_set', status: 'haste', val: true, target: 'self', duration: 10 }, { type: 'atk_boost', value: 4, target: 'self', duration: 4 }]), S('Trovão', 80, 'dmg', .3, 3, [fx('shock', { duration: 10, every: 2, lock: 1 })], { aoe: true })]),
+    F('Bleiker', 'Selvagem', 'Magico', 30, 9, 11, 15, [S('Ilusão', 30, 'buff', 0, 0, [{ type: 'summon', mode: 'retaliate', name: 'Ilusão', icon: '👤', atkPercent: 50, duration: 12, attacks: 3 }]), S('Roubo', 40, 'buff', 0, 0, [{ type: 'atk_boost', value: 4, target: 'self', duration: 6 }, { type: 'atk_reduction', value: 4, target: 'enemy', duration: 6 }]), S('Rajada', 70, 'dmg', .5, 4, [], { channel: true, channelMult: 3 })]),
+    F('Gladus', 'Heroi', 'Lutador', 85, 20, 1, 1, [S('Corte', 40, 'dmg', .4, 1, [fx('vulnerable', { duration: 2 })]), S('Pose', 50, 'buff', 0, 0, [{ type: 'status_set', status: 'counter', val: 10, target: 'self', duration: 8 }]), S('Extermínio', 100, 'dmg', .4, 3, [fx('stun', { duration: 3 }), fx('weak', { value: 10, duration: 5 })])]),
+    F('Ikki', 'Magico', 'Fogo', 30, 12, 1, 1, [S('Soco', 20, 'dmg', .4, 1), S('Bola', 40, 'dmg', 1.3, 1, [], { chargeRequired: 3, aoe: true }), S('Blaster', 80, 'dmg', .9, 1, [fx('stun', { duration: 1 })])]),
+    F('Xandão', 'Heroi', 'Luz', 60, 14, 5, 3, [S('Biceps', 40, 'debuff', 0, 0, [fx('stun', { duration: 3 })]), S('Socos', 60, 'dmg', .25, 5), S('Plana', 80, 'dmg', 1.2, 1, [fx('dispel')], { aoe: true, channel: true, channelMult: 3 })]),
+    F('Ashura', 'Mecanico', 'Neutro', 35, 8, -3, 9, [S('Soco', 20, 'dmg', .5, 1), S('Meditação', 50, 'heal', 0, 0, [{ type: 'heal_team', value: 10, target: 'self' }]), S('Mantra', 60, 'buff', 0, 0, [{ type: 'cleanse', target: 'self' }, fx('dispel')])]),
+    F('Kuai', 'Mecanico', 'Agua', 25, 9, 1, 7, [S('Lâmina', 20, 'dmg', .4, 1), S('Frio', 50, 'debuff', 0, 0, [fx('freeze_total')]), S('Zero', 80, 'dmg', .9, 1, [fx('freeze_half')], { critBonus: 10 })]),
+    F('Jason', 'Lutador', 'Fofo', 25, 7, 5, 5, [S('Madeirada', 20, 'dmg', .3, 1), S('Sabedoria', 35, 'buff', 0, 0, [{ type: 'atk_boost', value: 2, target: 'self', duration: 3 }, { type: 'crit_boost', value: 10, target: 'self', duration: 3 }]), S('Soco', 70, 'dmg', .8, 1, [fx('stun', { duration: 4 })])]),
+    F('Bat', 'Heroi', 'Terra', 35, 10, 1, 1, [S('Rebatedor', 30, 'buff', 0, 0, [{ type: 'counter', value: 15, target: 'self', duration: 2 }]), S('Luta', 40, 'heal', 0, 0, [{ type: 'heal', value: 10, target: 'self' }]), S('HomeRun', 70, 'dmg', .8, 1, [fx('atk_reduction', { value: 4, duration: 4 }), fx('stun', { duration: 4 })])])
+];
+const A = (id, name, o) => ({ id, name, icon: '🔧', chargeTime: 45, ...o });
+const FIXTURE_AUX = [
+    A('reator', 'Reator', { duration: 15, passive: { energyRegenMult: 2 } }),
+    A('pulso', 'Pulso', { duration: 20, onTick: { every: 5, effects: [{ type: 'damage', target: 'enemy', atkPercent: 25, min: 2 }, { type: 'status', target: 'enemy', status: 'cursed', duration: 4 }] } }),
+    A('fruto', 'Fruto', { duration: 10, passive: { atkBonus: 5 }, onUse: [{ type: 'stat_mod', stat: 'crit', value: 15, target: 'self', duration: 10 }, { type: 'status', target: 'self', status: 'shield', duration: 5 }] }),
+    A('golem', 'Golem', { duration: 20, passive: { damageTakenMult: 0.9 }, onTick: { every: 6, effects: [{ type: 'freeze_half', target: 'enemy' }] } }),
+    A('danca', 'Dançarino', { duration: 20, passive: { damageTakenMult: 0.85, reflectPercent: 30 }, onEvent: [{ event: 'owner_attacked', type: 'energy', target: 'self', value: 10 }] }),
+    A('escudo', 'Escudo', { onUse: [{ type: 'heal', target: 'self', value: 10 }, { type: 'status', target: 'self', status: 'shield', duration: 6 }] }),
+    A('espada', 'Espada', { duration: 20, passive: { damageTakenMult: 0.65, counterPercent: 60 } }),
+    A('diario', 'Diário', { duration: 25, passive: { damageDealtMult: 1.3 }, onTick: { every: 3, effects: [{ type: 'heal', target: 'self', value: 4, log: false }, { type: 'cleanse', target: 'self', statuses: ['cursed', 'stunned', 'vulnerable', 'weak', 'toxic'] }] } }),
+    A('sniper', 'Sniper', { duration: 14, passive: { guaranteedHit: true, critChanceMult: 1.5 }, onEvent: [{ event: 'owner_attacked', type: 'damage', target: 'enemy', value: 4 }] }),
+    A('calcinha', 'Calcinha', { duration: 25, passive: { damageTakenMult: 0.8 }, onTick: { every: 6, effects: [{ type: 'box', target: 'self' }] } }),
+    A('vestes', 'Vestes', { duration: 25, passive: { blockEnemyBuffs: 1, damageTakenMult: 0.9 } }),
+    A('chifre', 'Chifre', { duration: 15, passive: { atkBonus: 3, enemyAtkPenalty: 3 } }),
+    A('foice', 'Foice', { duration: 15, passive: { lifestealPercent: 20 }, onTick: { every: 3, effects: [{ type: 'drain', target: 'enemy', atkPercent: 25, percent: 100 }, { type: 'damage', aoe: true, atkPercent: 15, nth: 3 }] } })
+];
+const load = (p, fb) => (fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : fb);
+const CHARS = load(new URL('../json/personagens.json', import.meta.url), FIXTURE_CHARS);
+const AUXES = load(new URL('../json/auxiliares.json', import.meta.url), FIXTURE_AUX);
+console.log(`dados: ${CHARS.length} personagens, ${AUXES.length} auxiliares`);
+
+// ---------- helpers ----------
+// lutador "neutro" (sem vantagem de tipo, sem esquiva/crítico) para testes exatos
+const dummy = (name, skills, o = {}) => F(name, 'X', 'Y', o.hp ?? 100, o.atk ?? 10, 0, 0, skills);
+const run = (b, ms, step = 33) => { for (let t = 0; t < ms && !b.winner; t += step) b.tick(step); };
+const fill = (b, side) => { b.player(side).energy = 100; };
+const events = (b) => { const l = []; b.on(e => l.push(e)); return l; };
+let n = 0;
+const pending = [];
+const test = (name, fn) => { try { const r = fn(); if (r?.then) pending.push(r.then(() => { n++; console.log('  ✓', name); }).catch(e => { console.error('  ✗', name, '\n', e); process.exitCode = 1; })); else { n++; console.log('  ✓', name); } } catch (e) { console.error('  ✗', name, '\n', e); process.exitCode = 1; } };
+
+// ---------- testes ----------
+test('todos os efeitos dos dados reais normalizam e carregam', () => {
+    for (let i = 0; i + 2 < CHARS.length; i += 3) new Battle(CHARS.slice(i, i + 3), CHARS.slice(0, 3));
+    AUXES.forEach(a => new Battle([CHARS[0]], [CHARS[1]], { auxA: a }));
+});
+
+test('dano básico: atk × mult', () => {
+    const b = new Battle([dummy('A', [S('hit', 10, 'dmg', .5, 1)])], [dummy('B', [])]);
+    fill(b, 'a'); b.useSkill('a', 0);
+    assert.equal(b.player('b').fighter.hp, 95);
+});
+
+test('escudo bloqueia UM golpe e some', () => {
+    const b = new Battle([dummy('A', [S('hit', 10, 'dmg', .5, 1)])], [dummy('B', [S('sh', 10, 'buff', 0, 0, [{ type: 'status_set', status: 'shield', val: true, duration: 5000 }])])]);
+    fill(b, 'a'); fill(b, 'b'); b.useSkill('b', 0);
+    b.useSkill('a', 0); assert.equal(b.player('b').fighter.hp, 100);
+    b.useSkill('a', 0); assert.equal(b.player('b').fighter.hp, 95);
+});
+
+test('contra-ataque: leva 30%, devolve 70%, ganha energia, não usa skill', () => {
+    const b = new Battle([dummy('A', [S('hit', 10, 'dmg', 1, 1)])], [dummy('B', [S('ct', 10, 'buff', 0, 0, [{ type: 'status_set', status: 'counter', val: 10, duration: 8 }])])]);
+    fill(b, 'a'); b.player('b').energy = 50; b.useSkill('b', 0);
+    assert.equal(b.player('b').energy, 40);
+    assert.equal(b.useSkill('b', 0), false);
+    b.useSkill('a', 0);
+    assert.equal(b.player('b').fighter.hp, 97);   // 10 -> leva 3
+    assert.equal(b.player('a').fighter.hp, 93);   // devolve 7
+    assert.equal(b.player('b').energy, 50);
+});
+
+test('guarda reduz o dano pela metade', () => {
+    const b = new Battle([dummy('A', [S('hit', 10, 'dmg', 1, 1)])], [dummy('B', [S('g', 10, 'buff', 0, 0, [{ type: 'guard', duration: 5 }])])]);
+    fill(b, 'a'); fill(b, 'b'); b.useSkill('b', 0); b.useSkill('a', 0);
+    assert.equal(b.player('b').fighter.hp, 95);
+});
+
+test('veneno: 20% do dano por segundo, no banco também, e contagia na troca', () => {
+    const tox = [{ type: 'status_set', status: 'toxic', val: true, duration: 3 }];
+    const b = new Battle([dummy('A', [S('hit', 10, 'dmg', 5, 1, tox)])], [dummy('B1', []), dummy('B2', [])]);
+    fill(b, 'a'); b.useSkill('a', 0);                                    // 50 de dano -> dot 10
+    const P = b.player('b'); assert.equal(P.fighter.hp, 50); assert.ok(P.team[0].toxic);
+    run(b, 1100); assert.equal(P.team[0].hp, 40);
+    b.switchTo('b', 1); assert.ok(P.team[1].toxic, 'contagiou');
+    run(b, 1100); assert.equal(P.team[0].hp, 30);                         // continua no banco
+    assert.equal(P.team[1].hp, 90);
+    run(b, 5000); assert.equal(P.team[0].toxic, null);                    // acabou (3 pulsos)
+});
+
+test('stun de skill que mata NÃO pega em quem entra no lugar', () => {
+    const b = new Battle([dummy('A', [S('hit', 10, 'dmg', 20, 1, [fx('stun', { duration: 5 })])])], [dummy('B1', [], { hp: 5 }), dummy('B2', [])]);
+    fill(b, 'a'); b.useSkill('a', 0);
+    assert.equal(b.player('b').fighter.name, 'B2');
+    assert.equal(b.player('b').has('stunned'), false);
+});
+
+test('choque: dano a cada pulso e trava a energia', () => {
+    const b = new Battle([dummy('A', [S('s', 10, 'buff', 0, 0, [fx('shock', { duration: 6, every: 2, lock: 1 })])])], [dummy('B', [])]);
+    fill(b, 'a'); b.useSkill('a', 0); run(b, 2100);
+    const P = b.player('b'); assert.equal(P.fighter.hp, 99); assert.ok(P.has('energyLock'));
+    const e0 = P.energy; run(b, 500); assert.equal(P.energy, e0);
+});
+
+test('boneco assist ataca junto; retaliate revida e se desfaz após N ataques', () => {
+    const sm = (mode, extra = {}) => S('sm', 10, 'buff', 0, 0, [{ type: 'summon', mode, name: 'Bob', icon: '🪆', atkPercent: 100, duration: 20, ...extra }]);
+    let b = new Battle([dummy('A', [sm('assist'), S('hit', 10, 'dmg', .5, 1)])], [dummy('B', [])]);
+    fill(b, 'a'); b.useSkill('a', 0); b.useSkill('a', 1);
+    assert.equal(b.player('b').fighter.hp, 85);                           // 5 + 10 do boneco
+    b = new Battle([dummy('A', [S('hit', 10, 'dmg', .5, 1)])], [dummy('B', [sm('retaliate', { attacks: 2 })])]);
+    fill(b, 'a'); fill(b, 'b'); b.useSkill('b', 0);
+    b.useSkill('a', 0); b.useSkill('a', 0); assert.equal(b.player('a').fighter.hp, 80);
+    b.useSkill('a', 0); assert.equal(b.player('a').fighter.hp, 80);       // já se desfez
+});
+
+test('skill roxa: conjura em cost/(regen×vel), interrompe ao ser atingido', () => {
+    const ch = S('ch', 60, 'dmg', 1, 1, [], { channel: true, channelMult: 3 });
+    let b = new Battle([dummy('A', [ch])], [dummy('B', [])]);
+    fill(b, 'a'); b.useSkill('a', 0); run(b, 3000); assert.equal(b.player('b').fighter.hp, 100);
+    run(b, 1000); assert.equal(b.player('b').fighter.hp, 90);              // 60/(6×3) = 3,33s
+    b = new Battle([dummy('A', [ch])], [dummy('B', [S('hit', 10, 'dmg', .1, 1)])]);
+    fill(b, 'a'); fill(b, 'b'); b.useSkill('a', 0); run(b, 1000); b.useSkill('b', 0);
+    assert.equal(b.player('a').cast, null); run(b, 5000); assert.equal(b.player('b').fighter.hp, 100);   // nunca disparou
+});
+
+test('chargeRequired: só dispara na 3ª vez', () => {
+    const b = new Battle([dummy('A', [S('c', 10, 'dmg', 1, 1, [], { chargeRequired: 3 })])], [dummy('B', [])]);
+    fill(b, 'a');
+    b.useSkill('a', 0); b.useSkill('a', 0); assert.equal(b.player('b').fighter.hp, 100);
+    b.useSkill('a', 0); assert.equal(b.player('b').fighter.hp, 90);
+});
+
+test('dispel tira buffs; cleanse tira debuffs e veneno', () => {
+    const b = new Battle([dummy('A', [S('d', 10, 'debuff', 0, 0, [fx('dispel')]), S('c', 10, 'buff', 0, 0, [{ type: 'cleanse', target: 'self' }])])],
+        [dummy('B', [S('b', 10, 'buff', 0, 0, [{ type: 'atk_boost', value: 5, target: 'self', duration: 9 }]), S('x', 10, 'debuff', 0, 0, [fx('curse', { duration: 9 }), fx('stun', { duration: 9 })])])]);
+    fill(b, 'a'); fill(b, 'b'); b.useSkill('b', 0); assert.equal(b.player('b').stat('atk'), 15);
+    b.useSkill('a', 0); assert.equal(b.player('b').stat('atk'), 10);
+    b.player('a').energy = 100; b.player('b').energy = 100;
+    b.useSkill('b', 1);                                   // B amaldiçoa e atordoa... a si mesmo? não: alvo é o inimigo (A)
+    assert.ok(b.player('a').has('stunned'));
+    b.player('a').mods.forEach(m => m.left = 9999); b.player('a').energy = 100;
+    assert.equal(b.useSkill('a', 1), false);              // atordoado não usa skill
+});
+
+test('auxiliar: Vestes bloqueia buffs do inimigo; passivos somem ao acabar', () => {
+    const vestes = AUXES.find(a => a.id === 'vestes') || FIXTURE_AUX.find(a => a.id === 'vestes');
+    const b = new Battle([dummy('A', [])], [dummy('B', [S('sh', 10, 'buff', 0, 0, [{ type: 'status_set', status: 'shield', val: true, duration: 5000 }])])], { auxA: vestes });
+    const ev = events(b);
+    run(b, 56000); fill(b, 'b'); b.player('a').aux.charge = 100;
+    assert.ok(b.useAux('a')); b.useSkill('b', 0);
+    assert.ok(ev.some(e => e.type === 'buffBlocked'));
+    assert.equal(b.player('b').has('noBuffs'), true);
+    run(b, 26000); assert.equal(b.player('b').has('noBuffs'), false);
+});
+
+test('auxiliar: Dançarino reflete 30% e dá energia; Sniper nunca erra', () => {
+    const dan = AUXES.find(a => a.id === 'dancarino_pedras' || a.id === 'danca');
+    const b = new Battle([dummy('A', [S('hit', 10, 'dmg', 1, 1)])], [dummy('B', [])], { auxB: dan });
+    fill(b, 'a'); b.player('b').aux.charge = 100; b.useAux('b'); b.player('b').energy = 0;
+    b.useSkill('a', 0);
+    assert.equal(b.player('b').fighter.hp, 92);       // 10 × 0,85 = 8,5 → 8
+    assert.equal(b.player('a').fighter.hp, 98);       // reflexo: 30% de 8 = 2
+    assert.ok(b.player('b').energy >= 10);
+});
+
+test('caixas: crítico garante drop e o dono consegue pegar', () => {
+    const b = new Battle([F('A', 'X', 'Y', 100, 10, 100, 0, [S('hit', 10, 'dmg', .5, 1)])], [dummy('B', [])]);
+    fill(b, 'a'); b.useSkill('a', 0);
+    assert.ok(b.drops.length >= 1);
+    assert.equal(b.claimDrop('b', b.drops[0].id), false);              // não é dele
+    assert.ok(b.claimDrop('a', b.drops.find(d => d.owner === 'a').id));
+});
+
+test('determinismo: mesma semente, mesma partida', () => {
+    const play = (seed) => {
+        const b = new Battle(CHARS.slice(0, 3), CHARS.slice(3, 6), { seed, auxA: AUXES[0], auxB: AUXES[1] });
+        const a1 = new AI(b, 'a', { seed }), a2 = new AI(b, 'b', { seed });
+        for (let i = 0; i < 20000 && !b.winner; i++) { b.tick(33); a1.update(33); a2.update(33); }
+        return JSON.stringify({ ...b.snapshot(), logs: 0 });
+    };
+    assert.equal(play(7), play(7));
+});
+
+test('descrições: toda skill dos dados tem texto e nenhum efeito cai em "desconhecido"', () => {
+    for (const c of CHARS) for (const sk of c.skills) {
+        const lines = describeSkill(sk, c.atk);
+        assert.ok(lines.length > 0, `${c.name}/${sk.name} sem descrição`);
+        lines.forEach(l => assert.ok(!/undefined|NaN|\[object/.test(l), `${c.name}/${sk.name}: "${l}"`));
+        assert.ok(skillBadges(sk).length > 0);
+    }
+    assert.match(describeEffect({ type: 'status_set', status: 'counter', val: 10, duration: 8 }), /CONTRA-ATAQUE/);
+    const m = matchups({ role: 'Magico', types: ['Fogo'] });
+    assert.ok(m.strong.includes('Planta') && m.strong.includes('Selvagem') && m.weak.includes('Água'));
+});
+
+test('avisos: pose de contra-ataque, golpe em área, contra-ataque disparando e crítico viram cues', () => {
+    const b = new Battle([F('A', 'X', 'Y', 100, 10, 100, 0, [S('Área', 10, 'dmg', .5, 1, [], { aoe: true })])],
+        [dummy('B1', [S('Pose', 10, 'buff', 0, 0, [{ type: 'status_set', status: 'counter', val: 10, duration: 8 }])]), dummy('B2', [])]);
+    fill(b, 'a'); fill(b, 'b'); b.useSkill('b', 0);
+    assert.ok(b.cues.some(c => c.side === 'b' && /CONTRA-ATAQUE/.test(c.text)), 'pose anunciada');
+    b.useSkill('a', 0);
+    const t = b.cues.map(c => `${c.side}:${c.kind}:${c.text}`).join('|');
+    assert.match(t, /a:banner:Área/); assert.match(t, /ÁREA/); assert.match(t, /b:tag:⚔️ CONTRA-ATACOU/); assert.match(t, /CRÍTICO/);
+    assert.ok(b.cues.find(c => c.kind === 'banner' && c.text === 'Área').sub.includes('GOLPE EM ÁREA'));
+    assert.ok(b.snapshot().cues.length > 0 && b.snapshot().cues.every(c => c.id > 0), 'cues vão no snapshot');
+    assert.ok(b.logs.some(l => l.m.includes('TODA A EQUIPE')) && b.logs.some(l => l.m.includes('CONTRA-ATACOU')), 'log também');
+});
+
+test('dados: banco tem prioridade; JSON só se o banco falhar por completo', async () => {
+    const json = async () => [{ id: 'j' }], db = async () => [{ id: 'd' }];
+    assert.deepEqual(await pickSource({ fromDb: db, fromJson: json }), { list: [{ id: 'd' }], source: 'database' });
+    let n = 0;
+    const flaky = async () => { if (++n < 2) throw new Error('rede'); return [{ id: 'd' }]; };
+    assert.equal((await pickSource({ fromDb: flaky, fromJson: json })).source, 'database', 'tenta de novo antes de desistir');
+    let calls = 0; const dead = async () => { calls++; throw new Error('off'); };
+    assert.deepEqual(await pickSource({ fromDb: dead, fromJson: json }), { list: [{ id: 'j' }], source: 'json' });
+    assert.equal(calls, 2);
+    assert.equal((await pickSource({ fromDb: async () => [], fromJson: json })).source, 'json', 'coleção vazia');
+    const slow = () => new Promise(r => setTimeout(() => r([{ id: 'd' }]), 300));
+    assert.equal((await pickSource({ fromDb: slow, fromJson: json, timeoutMs: 50, attempts: 1 })).source, 'json', 'timeout');
+});
+
+test('dados: o host troca os times pelo catálogo (mesmo id = mesmos números dos dois lados)', () => {
+    const cat = [{ id: 'x', name: 'X', hp: 50, atk: 9 }];
+    const [r] = resolveTeam([{ id: 'x', name: 'X', hp: 1, atk: 99 }, { id: 'y' }], cat);
+    assert.equal(r.atk, 9);
+    assert.deepEqual(resolveTeam([{ id: 'y', atk: 3 }], cat), [{ id: 'y', atk: 3 }], 'id desconhecido mantém o enviado');
+    assert.equal(resolveAux({ id: 'a', duration: 1 }, [{ id: 'a', duration: 20 }]).duration, 20);
+    assert.equal(resolveAux(null, []), null);
+});
+
+// ---------- simulação: IA × IA ----------
+{
+    const N = 300, wins = {}, games = {}; let timeouts = 0, totalT = 0;
+    const rnd = (seed) => { let s = seed; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; };
+    const r = rnd(123);
+    const pick3 = () => [...CHARS].sort(() => r() - .5).slice(0, 3);
+    for (let g = 0; g < N; g++) {
+        const A3 = pick3(), B3 = pick3();
+        const b = new Battle(A3, B3, { seed: g + 1, auxA: AUXES[g % AUXES.length], auxB: AUXES[(g * 7 + 3) % AUXES.length] });
+        const ai = [new AI(b, 'a', { seed: g }), new AI(b, 'b', { seed: g + 99 })];
+        for (let i = 0; i < 18000 && !b.winner; i++) { b.tick(33); ai.forEach(x => x.update(33)); }
+        if (!b.winner) { timeouts++; continue; }
+        totalT += b.time;
+        (b.winner === 'a' ? A3 : B3).forEach(c => (wins[c.name] = (wins[c.name] || 0) + 1));
+        [...A3, ...B3].forEach(c => (games[c.name] = (games[c.name] || 0) + 1));
+    }
+    console.log(`\nsimulação: ${N} partidas, ${timeouts} sem fim em 10min, duração média ${(totalT / (N - timeouts) / 1000).toFixed(0)}s`);
+    assert.equal(timeouts, 0, 'alguma partida travou');
+    Object.keys(games).map(k => [k, wins[k] / games[k]]).sort((a, b) => b[1] - a[1])
+        .forEach(([k, v]) => console.log(`  ${k.padEnd(24)} ${(v * 100).toFixed(0)}% (${games[k]} aparições)`));
+}
+await Promise.all(pending);
+console.log(`\n${n} testes ok`);

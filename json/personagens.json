@@ -1,0 +1,1236 @@
+[
+  {
+    "id": "char_03",
+    "name": "Nikaido",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Fogo"
+    ],
+    "image": "img/nikaido_pixelart.png",
+    "hp": 25,
+    "maxHp": 25,
+    "atk": 10,
+    "crit": 11,
+    "eva": 15,
+    "skills": [
+      {
+        "name": "Faísca",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.2,
+        "hits": 2,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Chama da Vida",
+        "cost": 40,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal",
+            "value": 10,
+            "target": "self",
+            "duration": 0
+          }
+        ]
+      },
+      {
+        "name": "Olho Amaldiçoado",
+        "cost": 50,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          },
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_04",
+    "name": "Allone",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Agua"
+    ],
+    "image": "img/allone_pixelart.png",
+    "hp": 25,
+    "maxHp": 25,
+    "atk": 9,
+    "crit": 7,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Agulha de Mercúrio",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 1,
+        "critBonus": 20,
+        "critMult": 1
+      },
+      {
+        "name": "Replicador de Metal",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 4,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Vórtice Mercúrio",
+        "cost": 80,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 3,
+        "aoe": true,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "char_05",
+    "name": "Cyko Lumine",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Eletrico"
+    ],
+    "image": "img/cyko_pixelart.png",
+    "hp": 15,
+    "maxHp": 15,
+    "atk": 10,
+    "crit": 1,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Plasmático",
+        "cost": 10,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 10,
+            "target": "self",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Lâmina Cyko",
+        "cost": 30,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Assassino",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "char_06",
+    "name": "Jason Kyle",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Fofo"
+    ],
+    "image": "img/jason_pixelart.png",
+    "hp": 25,
+    "maxHp": 25,
+    "atk": 7,
+    "crit": 5,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Madeirada",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Sabedoria Aplicada",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 2,
+            "target": "self",
+            "duration": 3
+          },
+          {
+            "type": "crit_boost",
+            "value": 10,
+            "target": "self",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Soco Pesado",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.8,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_07",
+    "name": "Koudra Van Time",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Vento"
+    ],
+    "image": "img/koundra_pixelart.png",
+    "hp": 30,
+    "maxHp": 30,
+    "atk": 8,
+    "crit": 3,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Garra Espectral",
+        "cost": 20,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 2,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Chutão",
+        "cost": 35,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Zombar",
+        "cost": 50,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_reduction",
+            "value": 5,
+            "target": "enemy",
+            "duration": 6
+          },
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_08",
+    "name": "Gladus (Ork General)",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Lutador"
+    ],
+    "image": "img/gladus_pixelart.png",
+    "hp": 85,
+    "maxHp": 85,
+    "atk": 20,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Espada do Renegado: Corte Pesado",
+        "cost": 40,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      },
+      {
+        "name": "Pose de Contra-Ataque",
+        "cost": 50,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "counter",
+            "val": 10,
+            "target": "self",
+            "duration": 8
+          }
+        ]
+      },
+      {
+        "name": "Extermínio Total",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 3
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 5
+          },
+          {
+            "type": "weak",
+            "value": 10,
+            "target": "enemy",
+            "duration": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_10",
+    "name": "Kuai Liang",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Mecanico",
+    "types": [
+      "Agua"
+    ],
+    "image": "img/kuailiang_pixelart.png",
+    "hp": 25,
+    "maxHp": 25,
+    "atk": 9,
+    "crit": 1,
+    "eva": 7,
+    "skills": [
+      {
+        "name": "Lâmina de Gelo",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Frio Congelante",
+        "cost": 50,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "freeze_total",
+            "target": "enemy"
+          }
+        ]
+      },
+      {
+        "name": "Zero Absoluto",
+        "cost": 80,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "freeze_half",
+            "target": "enemy"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_11",
+    "name": "Ikki Kido",
+    "rarity": "comum",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Fogo"
+    ],
+    "image": "img/ikki_pixelart.png",
+    "hp": 30,
+    "maxHp": 30,
+    "atk": 12,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Soco flamejante",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Bola de fogo",
+        "cost": 40,
+        "type": "dmg",
+        "chargeRequired": 3,
+        "aoe": true,
+        "mult": 1.3,
+        "hits": 1,
+        "critBonus": 1,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Fire Blaster",
+        "cost": 80,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_12",
+    "name": "Metal Bat",
+    "rarity": "comum",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/metalbat_pixelart.png",
+    "hp": 35,
+    "maxHp": 35,
+    "atk": 10,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Pose de Rebatedor",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "counter",
+            "value": 15,
+            "target": "self",
+            "duration": 2
+          }
+        ]
+      },
+      {
+        "name": "Espírito de Luta",
+        "cost": 40,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal",
+            "value": 10,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Home Run Brutal",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.8,
+        "hits": 1,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_reduction",
+            "value": 4,
+            "target": "enemy",
+            "duration": 4
+          },
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_13",
+    "name": "Hera",
+    "rarity": "comum",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Planta"
+    ],
+    "image": "img/hera_pixelart.png",
+    "hp": 20,
+    "maxHp": 20,
+    "atk": 10,
+    "crit": 1,
+    "eva": 7,
+    "skills": [
+      {
+        "name": "Esporos Venenosos",
+        "cost": 30,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "toxic",
+            "val": true,
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Síntese Curativa",
+        "cost": 40,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal",
+            "value": 10,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Ira da Natureza",
+        "cost": 80,
+        "type": "dmg",
+        "aoe": true,
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_14",
+    "name": "Rubronir Tzar",
+    "rarity": "comum",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Agua"
+    ],
+    "image": "img/rubronir_pixelart.png",
+    "hp": 30,
+    "maxHp": 30,
+    "atk": 7,
+    "crit": 1,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Machado Glacial",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Nevoa gelida",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 20,
+            "target": "self",
+            "duration": 4
+          },
+          {
+            "type": "atk_boost",
+            "value": 4,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Fúria de Jotun",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 1.5,
+        "hits": 1,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "freeze_half",
+            "target": "enemy"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_15",
+    "name": "Billy Rhodes",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Eletrico"
+    ],
+    "image": "img/billy_rhodes_pixelart.png",
+    "hp": 35,
+    "maxHp": 35,
+    "atk": 10,
+    "crit": 11,
+    "eva": 11,
+    "skills": [
+      {
+        "name": "Corte Faiscante",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 1,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Sobrecarga Elétrica",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "haste",
+            "val": true,
+            "target": "self",
+            "duration": 10
+          },
+          {
+            "type": "atk_boost",
+            "value": 4,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Trovão em Cadeia",
+        "cost": 80,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 3,
+        "aoe": true,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "shock",
+            "target": "enemy",
+            "duration": 10,
+            "every": 2,
+            "lock": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_16",
+    "name": "Bleiker",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Magico"
+    ],
+    "image": "img/bleiker_pixelart.png",
+    "hp": 30,
+    "maxHp": 30,
+    "atk": 9,
+    "crit": 11,
+    "eva": 15,
+    "skills": [
+      {
+        "name": "Ilusão Física",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "summon",
+            "mode": "retaliate",
+            "name": "Ilusão",
+            "icon": "👤",
+            "atkPercent": 50,
+            "duration": 12,
+            "attacks": 3
+          }
+        ]
+      },
+      {
+        "name": "Roubo",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 4,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "atk_reduction",
+            "value": 4,
+            "target": "enemy",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Rajada de Ilusões",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 4,
+        "critBonus": 5,
+        "critMult": 1,
+        "channel": true,
+        "channelMult": 3,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "char_17",
+    "name": "Hanzo Hasashi",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Selvagem"
+    ],
+    "image": "img/hanzo_pixelart.png",
+    "hp": 20,
+    "maxHp": 20,
+    "atk": 10,
+    "crit": 1,
+    "eva": 7,
+    "skills": [
+      {
+        "name": "Corrente Dupla",
+        "cost": 35,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "channel": true,
+        "channelMult": 3,
+        "effects": []
+      },
+      {
+        "name": "Marca do Escorpião",
+        "cost": 45,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          },
+          {
+            "type": "atk_reduction",
+            "value": 4,
+            "target": "enemy",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Lâmina do Inferno",
+        "cost": 80,
+        "type": "dmg",
+        "mult": 1.5,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "char_18",
+    "name": "Blade Wolf",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Fogo"
+    ],
+    "image": "img/bladewolf_pixelart.png",
+    "hp": 35,
+    "maxHp": 35,
+    "atk": 10,
+    "crit": 8,
+    "eva": 8,
+    "skills": [
+      {
+        "name": "Corte de Lâmina",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Rajada de Lâminas",
+        "cost": 30,
+        "type": "dmg",
+        "chargeRequired": 3,
+        "aoe": true,
+        "mult": 1.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Pinga Boa",
+        "cost": 60,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal",
+            "value": 18,
+            "target": "self"
+          },
+          {
+            "type": "atk_boost",
+            "value": 4,
+            "target": "self",
+            "duration": 6
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_19",
+    "name": "Super Xandão",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Luz"
+    ],
+    "image": "img/superxandao_pixelart.png",
+    "hp": 60,
+    "maxHp": 60,
+    "atk": 14,
+    "crit": 5,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Double Biceps",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "5 Socos por Segundo",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.25,
+        "hits": 5,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "A Terra é Plana",
+        "cost": 80,
+        "type": "dmg",
+        "mult": 1.2,
+        "hits": 1,
+        "aoe": true,
+        "critBonus": 0,
+        "critMult": 1,
+        "channel": true,
+        "channelMult": 3,
+        "effects": [
+          {
+            "type": "dispel",
+            "target": "enemy"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_20",
+    "name": "Jack-x",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Mecanico",
+    "types": [
+      "Eletrico"
+    ],
+    "image": "img/jackx_pixelart.png",
+    "hp": 60,
+    "maxHp": 60,
+    "atk": 15,
+    "crit": 5,
+    "eva": -3,
+    "skills": [
+      {
+        "name": "Punho de Aço",
+        "cost": 35,
+        "type": "dmg",
+        "mult": 0.8,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      },
+      {
+        "name": "Pisão Sísmico",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 1.0,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "aoe": true,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Mega Soco",
+        "cost": 90,
+        "type": "dmg",
+        "mult": 1.6,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "shock",
+            "target": "enemy",
+            "duration": 8,
+            "every": 2,
+            "lock": 1
+          },
+          {
+            "type": "atk_reduction",
+            "value": 5,
+            "target": "enemy",
+            "duration": 8
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "char_21",
+    "name": "Ast Matter",
+    "rarity": "comum",
+    "level": 1,
+    "role": "Fofo",
+    "types": [
+      "Vento"
+    ],
+    "image": "img/astmatter_pixelart.png",
+    "hp": 25,
+    "maxHp": 25,
+    "atk": 9,
+    "crit": 5,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Chicote",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 25,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Malandragem",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "counter",
+            "value": 12,
+            "target": "self",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Chuva de fios",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.35,
+        "hits": 4,
+        "critBonus": 30,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "char_22",
+    "name": "Ashura",
+    "rarity": "comum",
+    "level": 1,
+    "role": "Mecanico",
+    "types": [
+      "Neutro"
+    ],
+    "image": "img/ashura_pixelart.png",
+    "hp": 35,
+    "maxHp": 35,
+    "atk": 8,
+    "crit": -3,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Soco do Monge",
+        "cost": 30,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Meditação Serena",
+        "cost": 50,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal_team",
+            "value": 10,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Mantra Purificador",
+        "cost": 60,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "cleanse",
+            "target": "self"
+          },
+          {
+            "type": "dispel",
+            "target": "enemy"
+          }
+        ]
+      }
+    ]
+  }
+]

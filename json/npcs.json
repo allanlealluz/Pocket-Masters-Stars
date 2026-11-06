@@ -1,0 +1,6608 @@
+[
+  {
+    "id": "npc_az_goblin_batedor",
+    "name": "Goblin Batedor",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Estradas de Azaroth",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/npcs/npc_az_goblin_batedor.png",
+    "hp": 20,
+    "maxHp": 20,
+    "atk": 11,
+    "crit": 13,
+    "eva": 11,
+    "skills": [
+      {
+        "name": "Adaga Enferrujada",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Passo Sombrio",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Fatal",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.2,
+        "hits": 1,
+        "critBonus": 20,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_az_goblin_arqueiro",
+    "name": "Goblin Arqueiro",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Estradas de Azaroth",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Planta"
+    ],
+    "image": "img/npcs/npc_az_goblin_arqueiro.svg",
+    "hp": 20,
+    "maxHp": 20,
+    "atk": 10,
+    "crit": 9,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Flecha Farpada",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Mira Firme",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "crit_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          },
+          {
+            "type": "eva_boost",
+            "value": 8,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Chuva de Projéteis",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 0.35,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_az_bandido",
+    "name": "Bandido de Estrada",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Estradas de Azaroth",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Neutro"
+    ],
+    "image": "img/npcs/npc_az_bandido.svg",
+    "hp": 32,
+    "maxHp": 32,
+    "atk": 8,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Machadada",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Fúria Contida",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 4,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Devastador",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_az_zarg",
+    "name": "Zarg, Rei Goblin",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Estradas de Azaroth",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/npcs/npc_az_zarg.png",
+    "hp": 48,
+    "maxHp": 48,
+    "atk": 10,
+    "crit": 5,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Grito de Guerra Goblin",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 5,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "crit_boost",
+            "value": 10,
+            "target": "self",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Saque Selvagem",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          }
+        ]
+      },
+      {
+        "name": "Horda Goblin",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_az_ork_guerreiro",
+    "name": "Ork Guerreiro",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Acampamentos Orks",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_az_ork_guerreiro.svg",
+    "hp": 32,
+    "maxHp": 32,
+    "atk": 8,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Clava Ork",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Fúria Contida",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 4,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Devastador",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_az_ork_xama",
+    "name": "Ork Xamã",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Acampamentos Orks",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/npcs/npc_az_ork_xama.svg",
+    "hp": 24,
+    "maxHp": 24,
+    "atk": 9,
+    "crit": 3,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Raio Tribal",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "toxic",
+            "val": true,
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Praga",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_reduction",
+            "value": 4,
+            "target": "enemy",
+            "duration": 5
+          },
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Feitiço Paralisante",
+        "cost": 55,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_az_ork_berserker",
+    "name": "Ork Berserker",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Acampamentos Orks",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_az_ork_berserker.svg",
+    "hp": 28,
+    "maxHp": 28,
+    "atk": 10,
+    "crit": 7,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Machado Duplo",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Sede de Sangue",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "haste",
+            "val": true,
+            "target": "self",
+            "duration": 8
+          },
+          {
+            "type": "atk_boost",
+            "value": 3,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Fúria Cega",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_az_valmont_soldado",
+    "name": "Soldado de Valmont",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Fortaleza de Valmont",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Luz"
+    ],
+    "image": "img/npcs/npc_az_valmont_soldado.svg",
+    "hp": 46,
+    "maxHp": 46,
+    "atk": 8,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Lança de Valmont",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Postura Defensiva",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "counter",
+            "value": 10,
+            "target": "self",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Pancada Pesada",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_az_valmont_arqueiro",
+    "name": "Arqueiro de Valmont",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Fortaleza de Valmont",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Vento"
+    ],
+    "image": "img/npcs/npc_az_valmont_arqueiro.svg",
+    "hp": 24,
+    "maxHp": 24,
+    "atk": 11,
+    "crit": 9,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Virote Real",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Mira Firme",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "crit_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          },
+          {
+            "type": "eva_boost",
+            "value": 8,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Chuva de Projéteis",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 0.35,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_az_valmont_clerigo",
+    "name": "Clérigo de Valmont",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Fortaleza de Valmont",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Luz"
+    ],
+    "image": "img/npcs/npc_az_valmont_clerigo.svg",
+    "hp": 34,
+    "maxHp": 34,
+    "atk": 9,
+    "crit": 3,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Martelo Sagrado",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Bênção de Grupo",
+        "cost": 45,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal_team",
+            "value": 8,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Castigo Divino",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_az_cavaleiro_valmont",
+    "name": "Cavaleiro de Valmont",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Fortaleza de Valmont",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Luz"
+    ],
+    "image": "img/npcs/npc_az_cavaleiro_valmont.svg",
+    "hp": 72,
+    "maxHp": 72,
+    "atk": 15,
+    "crit": 5,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Juramento de Valmont",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 5,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "crit_boost",
+            "value": 10,
+            "target": "self",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Lâmina de Valmont",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          }
+        ]
+      },
+      {
+        "name": "Carga Sagrada",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_az_sombra_rastejante",
+    "name": "Sombra Rastejante",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Trono do Rei Demônio",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_az_sombra_rastejante.svg",
+    "hp": 24,
+    "maxHp": 24,
+    "atk": 12,
+    "crit": 13,
+    "eva": 11,
+    "skills": [
+      {
+        "name": "Garra Sombria",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Passo Sombrio",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Fatal",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.2,
+        "hits": 1,
+        "critBonus": 20,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_az_cultista_trevas",
+    "name": "Cultista das Trevas",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Trono do Rei Demônio",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_az_cultista_trevas.svg",
+    "hp": 29,
+    "maxHp": 29,
+    "atk": 10,
+    "crit": 3,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Ritual Sombrio",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "toxic",
+            "val": true,
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Praga",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_reduction",
+            "value": 4,
+            "target": "enemy",
+            "duration": 5
+          },
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Feitiço Paralisante",
+        "cost": 55,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_az_besta_sombria",
+    "name": "Besta Sombria",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Trono do Rei Demônio",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_az_besta_sombria.svg",
+    "hp": 34,
+    "maxHp": 34,
+    "atk": 11,
+    "crit": 7,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Mordida das Trevas",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Sede de Sangue",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "haste",
+            "val": true,
+            "target": "self",
+            "duration": 8
+          },
+          {
+            "type": "atk_boost",
+            "value": 3,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Fúria Cega",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_az_rei_demonio",
+    "name": "Rei Demônio",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Trono do Rei Demônio",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_az_rei_demonio.svg",
+    "hp": 74,
+    "maxHp": 74,
+    "atk": 19,
+    "crit": 9,
+    "eva": 7,
+    "skills": [
+      {
+        "name": "Decreto das Trevas",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 3
+          },
+          {
+            "type": "atk_reduction",
+            "value": 5,
+            "target": "enemy",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Chama Infernal",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      },
+      {
+        "name": "Eclipse do Rei Demônio",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_cobrador",
+    "name": "Cobrador de Impostos",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Vilas Oprimidas",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Neutro"
+    ],
+    "image": "img/npcs/npc_sv_cobrador.svg",
+    "hp": 32,
+    "maxHp": 32,
+    "atk": 8,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Cajado de Cobrança",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Fúria Contida",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 4,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Devastador",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_capanga",
+    "name": "Capanga Contratado",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Vilas Oprimidas",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Neutro"
+    ],
+    "image": "img/npcs/npc_sv_capanga.svg",
+    "hp": 20,
+    "maxHp": 20,
+    "atk": 11,
+    "crit": 13,
+    "eva": 11,
+    "skills": [
+      {
+        "name": "Faca Curta",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Passo Sombrio",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Fatal",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.2,
+        "hits": 1,
+        "critBonus": 20,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_delator",
+    "name": "Delator da Coroa",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Vilas Oprimidas",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Fofo",
+    "types": [
+      "Vento"
+    ],
+    "image": "img/npcs/npc_sv_delator.svg",
+    "hp": 20,
+    "maxHp": 20,
+    "atk": 10,
+    "crit": 9,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Besta Leve",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Mira Firme",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "crit_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          },
+          {
+            "type": "eva_boost",
+            "value": 8,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Chuva de Projéteis",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 0.35,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_cacador_rebeldes",
+    "name": "Caçador de Rebeldes",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Vilas Oprimidas",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Vento"
+    ],
+    "image": "img/npcs/npc_sv_cacador_rebeldes.svg",
+    "hp": 46,
+    "maxHp": 46,
+    "atk": 11,
+    "crit": 13,
+    "eva": 13,
+    "skills": [
+      {
+        "name": "Armadilha de Ferro",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 20,
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "crit_boost",
+            "value": 20,
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Tiro Certeiro",
+        "cost": 65,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 2,
+        "critBonus": 15,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "toxic",
+            "val": true,
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Fim da Caçada",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 1.6,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 3
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_guarda",
+    "name": "Guarda da Oligarquia",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Guardas da Oligarquia",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Neutro"
+    ],
+    "image": "img/npcs/npc_sv_guarda.svg",
+    "hp": 38,
+    "maxHp": 38,
+    "atk": 7,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Espada Longa",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Postura Defensiva",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "counter",
+            "value": 10,
+            "target": "self",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Pancada Pesada",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_besteiro",
+    "name": "Besteiro Real",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Guardas da Oligarquia",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Vento"
+    ],
+    "image": "img/npcs/npc_sv_besteiro.svg",
+    "hp": 20,
+    "maxHp": 20,
+    "atk": 10,
+    "crit": 9,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Virote de Aço",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Mira Firme",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "crit_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          },
+          {
+            "type": "eva_boost",
+            "value": 8,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Chuva de Projéteis",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 0.35,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_sargento",
+    "name": "Sargento de Ferro",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Guardas da Oligarquia",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Mecanico",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/npcs/npc_sv_sargento.svg",
+    "hp": 32,
+    "maxHp": 32,
+    "atk": 8,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Maça de Ferro",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Fúria Contida",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 4,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Devastador",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_capitao_guarda",
+    "name": "Capitão da Guarda",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Guardas da Oligarquia",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/npcs/npc_sv_capitao_guarda.svg",
+    "hp": 68,
+    "maxHp": 68,
+    "atk": 12,
+    "crit": 3,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Formação Fechada",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 5,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "heal",
+            "value": 10,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Varredura da Guarda",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.8,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ],
+        "aoe": true
+      },
+      {
+        "name": "Muralha de Aço",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 1.2,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          },
+          {
+            "type": "weak",
+            "value": 8,
+            "target": "enemy",
+            "duration": 5
+          }
+        ],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_nobre_duelista",
+    "name": "Nobre Duelista",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Distrito dos Nobres",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Luz"
+    ],
+    "image": "img/npcs/npc_sv_nobre_duelista.svg",
+    "hp": 24,
+    "maxHp": 24,
+    "atk": 12,
+    "crit": 13,
+    "eva": 11,
+    "skills": [
+      {
+        "name": "Florete Dourado",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Passo Sombrio",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Fatal",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.2,
+        "hits": 1,
+        "critBonus": 20,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_mago_corte",
+    "name": "Mago da Corte",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Distrito dos Nobres",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_sv_mago_corte.svg",
+    "hp": 26,
+    "maxHp": 26,
+    "atk": 11,
+    "crit": 3,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Chama Ornamental",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Cura Menor",
+        "cost": 40,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal",
+            "value": 10,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Explosão Arcana",
+        "cost": 80,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_guarda_costas",
+    "name": "Guarda-costas Nobre",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Distrito dos Nobres",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/npcs/npc_sv_guarda_costas.svg",
+    "hp": 46,
+    "maxHp": 46,
+    "atk": 8,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Alabarda Cerimonial",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Postura Defensiva",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "counter",
+            "value": 10,
+            "target": "self",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Pancada Pesada",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_executor_coroa",
+    "name": "Executor da Coroa",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Distrito dos Nobres",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_sv_executor_coroa.svg",
+    "hp": 72,
+    "maxHp": 72,
+    "atk": 15,
+    "crit": 5,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Sentença Real",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 5,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "crit_boost",
+            "value": 10,
+            "target": "self",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Lâmina do Carrasco",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          }
+        ]
+      },
+      {
+        "name": "Execução Pública",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_oligarca_arcano",
+    "name": "Oligarca Arcano",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Salão dos Oligarcas",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Luz"
+    ],
+    "image": "img/npcs/npc_sv_oligarca_arcano.svg",
+    "hp": 34,
+    "maxHp": 34,
+    "atk": 9,
+    "crit": 3,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Cetro de Ouro",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Bênção de Grupo",
+        "cost": 45,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal_team",
+            "value": 8,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Castigo Divino",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_elite_coroa",
+    "name": "Elite da Coroa",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Salão dos Oligarcas",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Luz"
+    ],
+    "image": "img/npcs/npc_sv_elite_coroa.svg",
+    "hp": 34,
+    "maxHp": 34,
+    "atk": 11,
+    "crit": 7,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Espada de Honra",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Sede de Sangue",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "haste",
+            "val": true,
+            "target": "self",
+            "duration": 8
+          },
+          {
+            "type": "atk_boost",
+            "value": 3,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Fúria Cega",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_carrasco",
+    "name": "Carrasco Mascarado",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Salão dos Oligarcas",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_sv_carrasco.svg",
+    "hp": 38,
+    "maxHp": 38,
+    "atk": 9,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Machado do Carrasco",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Fúria Contida",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 4,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Devastador",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_conselho",
+    "name": "Conselho Oligarca",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Salão dos Oligarcas",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Neutro"
+    ],
+    "image": "img/npcs/npc_sv_conselho.svg",
+    "hp": 74,
+    "maxHp": 74,
+    "atk": 19,
+    "crit": 9,
+    "eva": 7,
+    "skills": [
+      {
+        "name": "Voto Unânime",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 3
+          },
+          {
+            "type": "atk_reduction",
+            "value": 5,
+            "target": "enemy",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Decreto de Ouro",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      },
+      {
+        "name": "Ordem Final do Conselho",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_mg_pescador",
+    "name": "Pescador Guerreiro",
+    "npc": true,
+    "world": "mitgard",
+    "arc": "Fiordes Gelados",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Agua"
+    ],
+    "image": "img/npcs/npc_mg_pescador.svg",
+    "hp": 32,
+    "maxHp": 32,
+    "atk": 8,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Arpão",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Fúria Contida",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 4,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Devastador",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_mg_arqueiro_fiorde",
+    "name": "Arqueiro dos Fiordes",
+    "npc": true,
+    "world": "mitgard",
+    "arc": "Fiordes Gelados",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Vento"
+    ],
+    "image": "img/npcs/npc_mg_arqueiro_fiorde.svg",
+    "hp": 20,
+    "maxHp": 20,
+    "atk": 10,
+    "crit": 9,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Flecha de Gelo",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Mira Firme",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "crit_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          },
+          {
+            "type": "eva_boost",
+            "value": 8,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Chuva de Projéteis",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 0.35,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_mg_lobo_branco",
+    "name": "Lobo Branco",
+    "npc": true,
+    "world": "mitgard",
+    "arc": "Fiordes Gelados",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Agua"
+    ],
+    "image": "img/npcs/npc_mg_lobo_branco.svg",
+    "hp": 20,
+    "maxHp": 20,
+    "atk": 11,
+    "crit": 13,
+    "eva": 11,
+    "skills": [
+      {
+        "name": "Mordida Gélida",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Passo Sombrio",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Fatal",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.2,
+        "hits": 1,
+        "critBonus": 20,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_mg_batedor_nivargar",
+    "name": "Batedor da Nivargar",
+    "npc": true,
+    "world": "mitgard",
+    "arc": "Fiordes Gelados",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Agua"
+    ],
+    "image": "img/npcs/npc_mg_batedor_nivargar.svg",
+    "hp": 46,
+    "maxHp": 46,
+    "atk": 11,
+    "crit": 13,
+    "eva": 13,
+    "skills": [
+      {
+        "name": "Rastro Gelado",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 20,
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "crit_boost",
+            "value": 20,
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Emboscada Nivargar",
+        "cost": 65,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 2,
+        "critBonus": 15,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "toxic",
+            "val": true,
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Golpe de Patrulha",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 1.6,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 3
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_mg_viking_berserker",
+    "name": "Viking Berserker",
+    "npc": true,
+    "world": "mitgard",
+    "arc": "Clãs Vikings",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_mg_viking_berserker.svg",
+    "hp": 28,
+    "maxHp": 28,
+    "atk": 10,
+    "crit": 7,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Machado de Guerra",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Sede de Sangue",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "haste",
+            "val": true,
+            "target": "self",
+            "duration": 8
+          },
+          {
+            "type": "atk_boost",
+            "value": 3,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Fúria Cega",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_mg_escudeiro",
+    "name": "Escudeiro Viking",
+    "npc": true,
+    "world": "mitgard",
+    "arc": "Clãs Vikings",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/npcs/npc_mg_escudeiro.svg",
+    "hp": 38,
+    "maxHp": 38,
+    "atk": 7,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Muro de Escudos",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Postura Defensiva",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "counter",
+            "value": 10,
+            "target": "self",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Pancada Pesada",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_mg_skald",
+    "name": "Skald de Guerra",
+    "npc": true,
+    "world": "mitgard",
+    "arc": "Clãs Vikings",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Eletrico"
+    ],
+    "image": "img/npcs/npc_mg_skald.svg",
+    "hp": 28,
+    "maxHp": 28,
+    "atk": 8,
+    "crit": 3,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Trovão Rúnico",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Bênção de Grupo",
+        "cost": 45,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal_team",
+            "value": 8,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Castigo Divino",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_mg_jarl",
+    "name": "Jarl dos Clãs do Norte",
+    "npc": true,
+    "world": "mitgard",
+    "arc": "Clãs Vikings",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Agua"
+    ],
+    "image": "img/npcs/npc_mg_jarl.svg",
+    "hp": 60,
+    "maxHp": 60,
+    "atk": 13,
+    "crit": 5,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Rugido do Jarl",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 5,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "crit_boost",
+            "value": 10,
+            "target": "self",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Martelo do Norte",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          }
+        ]
+      },
+      {
+        "name": "Tempestade de Aço",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_mg_ronin",
+    "name": "Ronin Errante",
+    "npc": true,
+    "world": "mitgard",
+    "arc": "Templo dos Samurais",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Neutro"
+    ],
+    "image": "img/npcs/npc_mg_ronin.svg",
+    "hp": 24,
+    "maxHp": 24,
+    "atk": 12,
+    "crit": 13,
+    "eva": 11,
+    "skills": [
+      {
+        "name": "Iaijutsu",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Passo Sombrio",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Fatal",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.2,
+        "hits": 1,
+        "critBonus": 20,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_mg_yumi",
+    "name": "Arqueiro Yumi",
+    "npc": true,
+    "world": "mitgard",
+    "arc": "Templo dos Samurais",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Vento"
+    ],
+    "image": "img/npcs/npc_mg_yumi.svg",
+    "hp": 24,
+    "maxHp": 24,
+    "atk": 11,
+    "crit": 9,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Flecha do Vento",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Mira Firme",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "crit_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          },
+          {
+            "type": "eva_boost",
+            "value": 8,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Chuva de Projéteis",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 0.35,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_mg_monge_guerreiro",
+    "name": "Monge Guerreiro",
+    "npc": true,
+    "world": "mitgard",
+    "arc": "Templo dos Samurais",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/npcs/npc_mg_monge_guerreiro.svg",
+    "hp": 46,
+    "maxHp": 46,
+    "atk": 8,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Punho de Pedra",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Postura Defensiva",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "counter",
+            "value": 10,
+            "target": "self",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Pancada Pesada",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_mg_samurai_corrompido",
+    "name": "Samurai Corrompido",
+    "npc": true,
+    "world": "mitgard",
+    "arc": "Templo dos Samurais",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_mg_samurai_corrompido.svg",
+    "hp": 68,
+    "maxHp": 68,
+    "atk": 17,
+    "crit": 13,
+    "eva": 13,
+    "skills": [
+      {
+        "name": "Névoa Carmesim",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 20,
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "crit_boost",
+            "value": 20,
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Katana Corrompida",
+        "cost": 65,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 2,
+        "critBonus": 15,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "toxic",
+            "val": true,
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Corte Sem Retorno",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 1.6,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 3
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_mg_corrompido",
+    "name": "Corrompido",
+    "npc": true,
+    "world": "mitgard",
+    "arc": "Coração Corrompido",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_mg_corrompido.svg",
+    "hp": 38,
+    "maxHp": 38,
+    "atk": 9,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Garra Corrompida",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Fúria Contida",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 4,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Devastador",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_mg_sacerdote_sombrio",
+    "name": "Sacerdote Sombrio",
+    "npc": true,
+    "world": "mitgard",
+    "arc": "Coração Corrompido",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_mg_sacerdote_sombrio.svg",
+    "hp": 29,
+    "maxHp": 29,
+    "atk": 10,
+    "crit": 3,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Cântico Sombrio",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "toxic",
+            "val": true,
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Praga",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_reduction",
+            "value": 4,
+            "target": "enemy",
+            "duration": 5
+          },
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Feitiço Paralisante",
+        "cost": 55,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_mg_draugr",
+    "name": "Draugr Corrompido",
+    "npc": true,
+    "world": "mitgard",
+    "arc": "Coração Corrompido",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_mg_draugr.svg",
+    "hp": 34,
+    "maxHp": 34,
+    "atk": 11,
+    "crit": 7,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Lâmina Morta",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Sede de Sangue",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "haste",
+            "val": true,
+            "target": "self",
+            "duration": 8
+          },
+          {
+            "type": "atk_boost",
+            "value": 3,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Fúria Cega",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_mg_senhor_sombra",
+    "name": "Senhor da Energia Sombria",
+    "npc": true,
+    "world": "mitgard",
+    "arc": "Coração Corrompido",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_mg_senhor_sombra.svg",
+    "hp": 74,
+    "maxHp": 74,
+    "atk": 19,
+    "crit": 9,
+    "eva": 7,
+    "skills": [
+      {
+        "name": "Drenar Energia",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 3
+          },
+          {
+            "type": "atk_reduction",
+            "value": 5,
+            "target": "enemy",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Pulso Sombrio Maior",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      },
+      {
+        "name": "Coração das Trevas",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_sb_sentinela",
+    "name": "Sentinela da Redoma",
+    "npc": true,
+    "world": "sabath",
+    "arc": "Redomas de Sabath",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Luz"
+    ],
+    "image": "img/npcs/npc_sb_sentinela.svg",
+    "hp": 38,
+    "maxHp": 38,
+    "atk": 7,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Lança de Luz",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Postura Defensiva",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "counter",
+            "value": 10,
+            "target": "self",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Pancada Pesada",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sb_aldeao_possuido",
+    "name": "Aldeão Possuído",
+    "npc": true,
+    "world": "sabath",
+    "arc": "Redomas de Sabath",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Fofo",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_sb_aldeao_possuido.svg",
+    "hp": 28,
+    "maxHp": 28,
+    "atk": 10,
+    "crit": 7,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Garras Trêmulas",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Sede de Sangue",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "haste",
+            "val": true,
+            "target": "self",
+            "duration": 8
+          },
+          {
+            "type": "atk_boost",
+            "value": 3,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Fúria Cega",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_sb_sombra_errante",
+    "name": "Sombra Errante",
+    "npc": true,
+    "world": "sabath",
+    "arc": "Redomas de Sabath",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_sb_sombra_errante.svg",
+    "hp": 20,
+    "maxHp": 20,
+    "atk": 11,
+    "crit": 13,
+    "eva": 11,
+    "skills": [
+      {
+        "name": "Toque Gélido",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Passo Sombrio",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Fatal",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.2,
+        "hits": 1,
+        "critBonus": 20,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_sb_guardiao_redoma",
+    "name": "Guardião da Redoma",
+    "npc": true,
+    "world": "sabath",
+    "arc": "Redomas de Sabath",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Luz"
+    ],
+    "image": "img/npcs/npc_sb_guardiao_redoma.svg",
+    "hp": 54,
+    "maxHp": 54,
+    "atk": 10,
+    "crit": 3,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Barreira de Sabath",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 5,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "heal",
+            "value": 10,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Pulso da Redoma",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.8,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ],
+        "aoe": true
+      },
+      {
+        "name": "Selo Absoluto",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 1.2,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          },
+          {
+            "type": "weak",
+            "value": 8,
+            "target": "enemy",
+            "duration": 5
+          }
+        ],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_sb_soldado_inq",
+    "name": "Soldado da Inquisição",
+    "npc": true,
+    "world": "sabath",
+    "arc": "A Inquisição",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Luz"
+    ],
+    "image": "img/npcs/npc_sb_soldado_inq.svg",
+    "hp": 38,
+    "maxHp": 38,
+    "atk": 7,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Espada Santa",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Postura Defensiva",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "counter",
+            "value": 10,
+            "target": "self",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Pancada Pesada",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sb_inquisidor_flamejante",
+    "name": "Inquisidor Flamejante",
+    "npc": true,
+    "world": "sabath",
+    "arc": "A Inquisição",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_sb_inquisidor_flamejante.svg",
+    "hp": 22,
+    "maxHp": 22,
+    "atk": 10,
+    "crit": 3,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Fogo Purificador",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Cura Menor",
+        "cost": 40,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal",
+            "value": 10,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Explosão Arcana",
+        "cost": 80,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sb_cacador_hereges",
+    "name": "Caçador de Hereges",
+    "npc": true,
+    "world": "sabath",
+    "arc": "A Inquisição",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Neutro"
+    ],
+    "image": "img/npcs/npc_sb_cacador_hereges.svg",
+    "hp": 20,
+    "maxHp": 20,
+    "atk": 10,
+    "crit": 9,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Virote Bento",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Mira Firme",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "crit_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          },
+          {
+            "type": "eva_boost",
+            "value": 8,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Chuva de Projéteis",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 0.35,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_sb_grande_inquisidor",
+    "name": "Grande Inquisidor",
+    "npc": true,
+    "world": "sabath",
+    "arc": "A Inquisição",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Luz"
+    ],
+    "image": "img/npcs/npc_sb_grande_inquisidor.svg",
+    "hp": 52,
+    "maxHp": 52,
+    "atk": 14,
+    "crit": 9,
+    "eva": 7,
+    "skills": [
+      {
+        "name": "Interrogatório",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 3
+          },
+          {
+            "type": "atk_reduction",
+            "value": 5,
+            "target": "enemy",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Chama da Purificação",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      },
+      {
+        "name": "Ressurreição de Sabath",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_sb_guerrilheiro",
+    "name": "Guerrilheiro da Oposição",
+    "npc": true,
+    "world": "sabath",
+    "arc": "A Oposição",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/npcs/npc_sb_guerrilheiro.svg",
+    "hp": 24,
+    "maxHp": 24,
+    "atk": 12,
+    "crit": 13,
+    "eva": 11,
+    "skills": [
+      {
+        "name": "Emboscada",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Passo Sombrio",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Fatal",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.2,
+        "hits": 1,
+        "critBonus": 20,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_sb_sabio_equilibrio",
+    "name": "Sábio do Equilíbrio",
+    "npc": true,
+    "world": "sabath",
+    "arc": "A Oposição",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Neutro"
+    ],
+    "image": "img/npcs/npc_sb_sabio_equilibrio.svg",
+    "hp": 34,
+    "maxHp": 34,
+    "atk": 9,
+    "crit": 3,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Cajado do Equilíbrio",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Bênção de Grupo",
+        "cost": 45,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal_team",
+            "value": 8,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Castigo Divino",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sb_guardiao_equilibrio",
+    "name": "Guardião do Equilíbrio",
+    "npc": true,
+    "world": "sabath",
+    "arc": "A Oposição",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Mecanico",
+    "types": [
+      "Neutro"
+    ],
+    "image": "img/npcs/npc_sb_guardiao_equilibrio.svg",
+    "hp": 46,
+    "maxHp": 46,
+    "atk": 8,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Escudo Rúnico",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Postura Defensiva",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "counter",
+            "value": 10,
+            "target": "self",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Pancada Pesada",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sb_lider_oposicao",
+    "name": "Líder da Oposição",
+    "npc": true,
+    "world": "sabath",
+    "arc": "A Oposição",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Neutro"
+    ],
+    "image": "img/npcs/npc_sb_lider_oposicao.svg",
+    "hp": 72,
+    "maxHp": 72,
+    "atk": 15,
+    "crit": 5,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Discurso Inflamado",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 5,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "crit_boost",
+            "value": 10,
+            "target": "self",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Golpe do Equilíbrio",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          }
+        ]
+      },
+      {
+        "name": "Balança Final",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sb_discipulo_umbra",
+    "name": "Discípulo de Umbra",
+    "npc": true,
+    "world": "sabath",
+    "arc": "Umbra",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_sb_discipulo_umbra.svg",
+    "hp": 29,
+    "maxHp": 29,
+    "atk": 10,
+    "crit": 3,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Chama Negra",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "toxic",
+            "val": true,
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Praga",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_reduction",
+            "value": 4,
+            "target": "enemy",
+            "duration": 5
+          },
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Feitiço Paralisante",
+        "cost": 55,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sb_besta_domada",
+    "name": "Besta Domada",
+    "npc": true,
+    "world": "sabath",
+    "arc": "Umbra",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_sb_besta_domada.svg",
+    "hp": 34,
+    "maxHp": 34,
+    "atk": 11,
+    "crit": 7,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Garra Domada",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Sede de Sangue",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "haste",
+            "val": true,
+            "target": "self",
+            "duration": 8
+          },
+          {
+            "type": "atk_boost",
+            "value": 3,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Fúria Cega",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_sb_sombra_servil",
+    "name": "Sombra Servil",
+    "npc": true,
+    "world": "sabath",
+    "arc": "Umbra",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Fofo",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_sb_sombra_servil.svg",
+    "hp": 24,
+    "maxHp": 24,
+    "atk": 12,
+    "crit": 13,
+    "eva": 11,
+    "skills": [
+      {
+        "name": "Lâmina de Sombra",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Passo Sombrio",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Fatal",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.2,
+        "hits": 1,
+        "critBonus": 20,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_sb_mestre_umbra",
+    "name": "Mestre de Umbra",
+    "npc": true,
+    "world": "sabath",
+    "arc": "Umbra",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_sb_mestre_umbra.svg",
+    "hp": 74,
+    "maxHp": 74,
+    "atk": 19,
+    "crit": 9,
+    "eva": 7,
+    "skills": [
+      {
+        "name": "Controle das Trevas",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 3
+          },
+          {
+            "type": "atk_reduction",
+            "value": 5,
+            "target": "enemy",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Tentáculos Sombrios",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      },
+      {
+        "name": "Redenção Sombria",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_bandido_sem_mana",
+    "name": "Bandido sem Mana",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Vilarejos de Tellus",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Neutro"
+    ],
+    "image": "img/npcs/npc_tl_bandido_sem_mana.svg",
+    "hp": 32,
+    "maxHp": 32,
+    "atk": 8,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Porrete",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Fúria Contida",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 4,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Devastador",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_aprendiz_fugitivo",
+    "name": "Aprendiz Fugitivo",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Vilarejos de Tellus",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_tl_aprendiz_fugitivo.svg",
+    "hp": 22,
+    "maxHp": 22,
+    "atk": 10,
+    "crit": 3,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Bola de Fogo Fraca",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Cura Menor",
+        "cost": 40,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal",
+            "value": 10,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Explosão Arcana",
+        "cost": 80,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_lobo_mana",
+    "name": "Lobo da Mana",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Vilarejos de Tellus",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Planta"
+    ],
+    "image": "img/npcs/npc_tl_lobo_mana.svg",
+    "hp": 28,
+    "maxHp": 28,
+    "atk": 10,
+    "crit": 7,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Mordida Mágica",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Sede de Sangue",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "haste",
+            "val": true,
+            "target": "self",
+            "duration": 8
+          },
+          {
+            "type": "atk_boost",
+            "value": 3,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Fúria Cega",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_aprendiz_rebelde",
+    "name": "Aprendiz Rebelde",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Vilarejos de Tellus",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Vento"
+    ],
+    "image": "img/npcs/npc_tl_aprendiz_rebelde.svg",
+    "hp": 42,
+    "maxHp": 42,
+    "atk": 11,
+    "crit": 9,
+    "eva": 7,
+    "skills": [
+      {
+        "name": "Rajada Instável",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 3
+          },
+          {
+            "type": "atk_reduction",
+            "value": 5,
+            "target": "enemy",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Tornado Rebelde",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      },
+      {
+        "name": "Mana Descontrolada",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_estudante_veterano",
+    "name": "Estudante Veterano",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Academia de Magia",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Agua"
+    ],
+    "image": "img/npcs/npc_tl_estudante_veterano.svg",
+    "hp": 22,
+    "maxHp": 22,
+    "atk": 10,
+    "crit": 3,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Jato de Água",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Cura Menor",
+        "cost": 40,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal",
+            "value": 10,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Explosão Arcana",
+        "cost": 80,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_familiar",
+    "name": "Familiar Mágico",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Academia de Magia",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Fofo",
+    "types": [
+      "Eletrico"
+    ],
+    "image": "img/npcs/npc_tl_familiar.svg",
+    "hp": 20,
+    "maxHp": 20,
+    "atk": 11,
+    "crit": 13,
+    "eva": 11,
+    "skills": [
+      {
+        "name": "Faísca Travessa",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Passo Sombrio",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Fatal",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.2,
+        "hits": 1,
+        "critBonus": 20,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_monitor",
+    "name": "Monitor da Academia",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Academia de Magia",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/npcs/npc_tl_monitor.svg",
+    "hp": 38,
+    "maxHp": 38,
+    "atk": 7,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Muralha de Terra",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Postura Defensiva",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "counter",
+            "value": 10,
+            "target": "self",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Pancada Pesada",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_reitor",
+    "name": "Reitor da Academia",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Academia de Magia",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Luz"
+    ],
+    "image": "img/npcs/npc_tl_reitor.svg",
+    "hp": 52,
+    "maxHp": 52,
+    "atk": 14,
+    "crit": 9,
+    "eva": 7,
+    "skills": [
+      {
+        "name": "Aula Magna",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 3
+          },
+          {
+            "type": "atk_reduction",
+            "value": 5,
+            "target": "enemy",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Grimório do Reitor",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      },
+      {
+        "name": "Prova Final",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_cavaleiro_aprendiz",
+    "name": "Cavaleiro Aprendiz",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Cavaleiros Mágicos",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_tl_cavaleiro_aprendiz.svg",
+    "hp": 34,
+    "maxHp": 34,
+    "atk": 11,
+    "crit": 7,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Espada Flamejante",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Sede de Sangue",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "haste",
+            "val": true,
+            "target": "self",
+            "duration": 8
+          },
+          {
+            "type": "atk_boost",
+            "value": 3,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Fúria Cega",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_arqueiro_magico",
+    "name": "Arqueiro Mágico",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Cavaleiros Mágicos",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Vento"
+    ],
+    "image": "img/npcs/npc_tl_arqueiro_magico.svg",
+    "hp": 24,
+    "maxHp": 24,
+    "atk": 11,
+    "crit": 9,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Flecha de Mana",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Mira Firme",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "crit_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          },
+          {
+            "type": "eva_boost",
+            "value": 8,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Chuva de Projéteis",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 0.35,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_curandeiro_real",
+    "name": "Curandeiro Real",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Cavaleiros Mágicos",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Luz"
+    ],
+    "image": "img/npcs/npc_tl_curandeiro_real.svg",
+    "hp": 34,
+    "maxHp": 34,
+    "atk": 9,
+    "crit": 3,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Toque Restaurador",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Bênção de Grupo",
+        "cost": 45,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal_team",
+            "value": 8,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Castigo Divino",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_capitao_cavaleiros",
+    "name": "Capitão dos Cavaleiros Mágicos",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Cavaleiros Mágicos",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_tl_capitao_cavaleiros.svg",
+    "hp": 72,
+    "maxHp": 72,
+    "atk": 15,
+    "crit": 5,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Grito do Capitão",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 5,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "crit_boost",
+            "value": 10,
+            "target": "self",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Lâmina de Mana",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          }
+        ]
+      },
+      {
+        "name": "Carga dos Cavaleiros",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_mago_elite",
+    "name": "Mago de Elite",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Torre dos Grimórios",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_tl_mago_elite.svg",
+    "hp": 29,
+    "maxHp": 29,
+    "atk": 10,
+    "crit": 3,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Maldição Arcana",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "toxic",
+            "val": true,
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Praga",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_reduction",
+            "value": 4,
+            "target": "enemy",
+            "duration": 5
+          },
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Feitiço Paralisante",
+        "cost": 55,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_grimorio_vivo",
+    "name": "Grimório Vivo",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Torre dos Grimórios",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Fofo",
+    "types": [
+      "Neutro"
+    ],
+    "image": "img/npcs/npc_tl_grimorio_vivo.svg",
+    "hp": 26,
+    "maxHp": 26,
+    "atk": 11,
+    "crit": 3,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Página Cortante",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Cura Menor",
+        "cost": 40,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal",
+            "value": 10,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Explosão Arcana",
+        "cost": 80,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_golem_runico",
+    "name": "Golem Rúnico",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Torre dos Grimórios",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Mecanico",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/npcs/npc_tl_golem_runico.svg",
+    "hp": 46,
+    "maxHp": 46,
+    "atk": 8,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Punho Rúnico",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Postura Defensiva",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "counter",
+            "value": 10,
+            "target": "self",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Pancada Pesada",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_mago_supremo",
+    "name": "Mago Supremo",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Torre dos Grimórios",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Luz"
+    ],
+    "image": "img/npcs/npc_tl_mago_supremo.svg",
+    "hp": 74,
+    "maxHp": 74,
+    "atk": 19,
+    "crit": 9,
+    "eva": 7,
+    "skills": [
+      {
+        "name": "Sabedoria Infinita",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 3
+          },
+          {
+            "type": "atk_reduction",
+            "value": 5,
+            "target": "enemy",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Grimório Proibido",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      },
+      {
+        "name": "Magia Suprema",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_cd_ladrao",
+    "name": "Ladrão de Rua",
+    "npc": true,
+    "world": "condor",
+    "arc": "Ruas da Cidade",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Neutro"
+    ],
+    "image": "img/npcs/npc_cd_ladrao.svg",
+    "hp": 20,
+    "maxHp": 20,
+    "atk": 11,
+    "crit": 13,
+    "eva": 11,
+    "skills": [
+      {
+        "name": "Faca de Ponta",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Passo Sombrio",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Fatal",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.2,
+        "hits": 1,
+        "critBonus": 20,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_cd_olheiro",
+    "name": "Olheiro da Quadrilha",
+    "npc": true,
+    "world": "condor",
+    "arc": "Ruas da Cidade",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Neutro"
+    ],
+    "image": "img/npcs/npc_cd_olheiro.svg",
+    "hp": 20,
+    "maxHp": 20,
+    "atk": 10,
+    "crit": 9,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Estilingue Pesado",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Mira Firme",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "crit_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          },
+          {
+            "type": "eva_boost",
+            "value": 8,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Chuva de Projéteis",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 0.35,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_cd_capanga_esquina",
+    "name": "Capanga de Esquina",
+    "npc": true,
+    "world": "condor",
+    "arc": "Ruas da Cidade",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Neutro"
+    ],
+    "image": "img/npcs/npc_cd_capanga_esquina.svg",
+    "hp": 32,
+    "maxHp": 32,
+    "atk": 8,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Barra de Ferro",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Fúria Contida",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 4,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Devastador",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_cd_lider_quadrilha",
+    "name": "Líder da Quadrilha",
+    "npc": true,
+    "world": "condor",
+    "arc": "Ruas da Cidade",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/npcs/npc_cd_lider_quadrilha.svg",
+    "hp": 48,
+    "maxHp": 48,
+    "atk": 10,
+    "crit": 5,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Ordem da Quadrilha",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 5,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "crit_boost",
+            "value": 10,
+            "target": "self",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Soco Inglês",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          }
+        ]
+      },
+      {
+        "name": "Rendição ou Bala",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_cd_soldado_faccao",
+    "name": "Soldado da Facção",
+    "npc": true,
+    "world": "condor",
+    "arc": "Facção do Tráfico",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_cd_soldado_faccao.svg",
+    "hp": 28,
+    "maxHp": 28,
+    "atk": 10,
+    "crit": 7,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Rajada de Pistola",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Sede de Sangue",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "haste",
+            "val": true,
+            "target": "self",
+            "duration": 8
+          },
+          {
+            "type": "atk_boost",
+            "value": 3,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Fúria Cega",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_cd_atirador_faccao",
+    "name": "Atirador da Facção",
+    "npc": true,
+    "world": "condor",
+    "arc": "Facção do Tráfico",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Eletrico"
+    ],
+    "image": "img/npcs/npc_cd_atirador_faccao.svg",
+    "hp": 20,
+    "maxHp": 20,
+    "atk": 10,
+    "crit": 9,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Tiro de Fuzil",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Mira Firme",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "crit_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          },
+          {
+            "type": "eva_boost",
+            "value": 8,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Chuva de Projéteis",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 0.35,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_cd_seguranca",
+    "name": "Segurança Pesado",
+    "npc": true,
+    "world": "condor",
+    "arc": "Facção do Tráfico",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/npcs/npc_cd_seguranca.svg",
+    "hp": 38,
+    "maxHp": 38,
+    "atk": 7,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Colete Blindado",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Postura Defensiva",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "counter",
+            "value": 10,
+            "target": "self",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Pancada Pesada",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_cd_matador_aluguel",
+    "name": "Matador de Aluguel",
+    "npc": true,
+    "world": "condor",
+    "arc": "Facção do Tráfico",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_cd_matador_aluguel.svg",
+    "hp": 57,
+    "maxHp": 57,
+    "atk": 14,
+    "crit": 13,
+    "eva": 13,
+    "skills": [
+      {
+        "name": "Silenciador",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 20,
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "crit_boost",
+            "value": 20,
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Tiro na Nuca",
+        "cost": 65,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 2,
+        "critBonus": 15,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "toxic",
+            "val": true,
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Contrato Fechado",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 1.6,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 3
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_cd_policial_corrupto",
+    "name": "Policial Corrupto",
+    "npc": true,
+    "world": "condor",
+    "arc": "Esquema na Polícia",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Neutro"
+    ],
+    "image": "img/npcs/npc_cd_policial_corrupto.svg",
+    "hp": 38,
+    "maxHp": 38,
+    "atk": 9,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Cassetete",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Fúria Contida",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 4,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Devastador",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_cd_investigador_vendido",
+    "name": "Investigador Vendido",
+    "npc": true,
+    "world": "condor",
+    "arc": "Esquema na Polícia",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Mecanico",
+    "types": [
+      "Eletrico"
+    ],
+    "image": "img/npcs/npc_cd_investigador_vendido.svg",
+    "hp": 29,
+    "maxHp": 29,
+    "atk": 10,
+    "crit": 3,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Grampo Ilegal",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "toxic",
+            "val": true,
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Praga",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_reduction",
+            "value": 4,
+            "target": "enemy",
+            "duration": 5
+          },
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Feitiço Paralisante",
+        "cost": 55,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_cd_atirador_tropa",
+    "name": "Atirador da Tropa",
+    "npc": true,
+    "world": "condor",
+    "arc": "Esquema na Polícia",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Vento"
+    ],
+    "image": "img/npcs/npc_cd_atirador_tropa.svg",
+    "hp": 24,
+    "maxHp": 24,
+    "atk": 11,
+    "crit": 9,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Tiro de Precisão",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Mira Firme",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "crit_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          },
+          {
+            "type": "eva_boost",
+            "value": 8,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Chuva de Projéteis",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 0.35,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "npc_cd_delegado",
+    "name": "Delegado Corrupto",
+    "npc": true,
+    "world": "condor",
+    "arc": "Esquema na Polícia",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Neutro"
+    ],
+    "image": "img/npcs/npc_cd_delegado.svg",
+    "hp": 72,
+    "maxHp": 72,
+    "atk": 15,
+    "crit": 5,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Carteirada",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_boost",
+            "value": 5,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "crit_boost",
+            "value": 10,
+            "target": "self",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Voz de Prisão",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          }
+        ]
+      },
+      {
+        "name": "Operação Abafa",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_cd_capanga_condor",
+    "name": "Capanga do Condor",
+    "npc": true,
+    "world": "condor",
+    "arc": "Sombra do Condor",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_cd_capanga_condor.svg",
+    "hp": 34,
+    "maxHp": 34,
+    "atk": 11,
+    "crit": 7,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Soco Sombrio",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Sede de Sangue",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "haste",
+            "val": true,
+            "target": "self",
+            "duration": 8
+          },
+          {
+            "type": "atk_boost",
+            "value": 3,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Fúria Cega",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_cd_assassino_condor",
+    "name": "Assassino do Condor",
+    "npc": true,
+    "world": "condor",
+    "arc": "Sombra do Condor",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_cd_assassino_condor.svg",
+    "hp": 24,
+    "maxHp": 24,
+    "atk": 12,
+    "crit": 13,
+    "eva": 11,
+    "skills": [
+      {
+        "name": "Lâmina Silenciosa",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Passo Sombrio",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Fatal",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.2,
+        "hits": 1,
+        "critBonus": 20,
+        "critMult": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_cd_hacker",
+    "name": "Hacker do Condor",
+    "npc": true,
+    "world": "condor",
+    "arc": "Sombra do Condor",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Mecanico",
+    "types": [
+      "Eletrico"
+    ],
+    "image": "img/npcs/npc_cd_hacker.svg",
+    "hp": 29,
+    "maxHp": 29,
+    "atk": 10,
+    "crit": 3,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Invasão de Sistema",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "toxic",
+            "val": true,
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Praga",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "atk_reduction",
+            "value": 4,
+            "target": "enemy",
+            "duration": 5
+          },
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Feitiço Paralisante",
+        "cost": 55,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_cd_condor",
+    "name": "O Condor",
+    "npc": true,
+    "world": "condor",
+    "arc": "Sombra do Condor",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_cd_condor.svg",
+    "hp": 80,
+    "maxHp": 80,
+    "atk": 20,
+    "crit": 13,
+    "eva": 13,
+    "skills": [
+      {
+        "name": "Sombra no Céu",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "eva_boost",
+            "value": 20,
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "crit_boost",
+            "value": 20,
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Garras do Condor",
+        "cost": 65,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 2,
+        "critBonus": 15,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "status_set",
+            "status": "toxic",
+            "val": true,
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Queda do Condor",
+        "cost": 100,
+        "type": "dmg",
+        "mult": 1.6,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 3
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  }
+]

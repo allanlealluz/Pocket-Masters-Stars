@@ -1,0 +1,93 @@
+// js/engine/describe.js — textos automáticos: o que cada skill/efeito FAZ, em português.
+// Pura (sem DOM): serve para a tela de informações do personagem e para os testes.
+import { normalize } from './effects.js';
+import { TYPE_ADVANTAGE } from './types.js';
+
+export const TYPE_LABEL = {
+    heroi: 'Herói', magico: 'Mágico', selvagem: 'Selvagem', fofo: 'Fofo', lutador: 'Lutador', mecanico: 'Mecânico',
+    fogo: 'Fogo', agua: 'Água', planta: 'Planta', eletrico: 'Elétrico', vento: 'Vento', terra: 'Terra',
+    trevas: 'Trevas', luz: 'Luz', neutro: 'Neutro'
+};
+const key = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+export const typeLabel = (s) => TYPE_LABEL[key(s)] || String(s);
+
+// Contra quem o lutador é forte/fraco (soma role + elemento, igual ao cálculo do combate).
+export function matchups(c) {
+    const mine = [c.role, ...(c.types || [])].map(key).filter(Boolean);
+    const strong = new Set(), weak = new Set();
+    for (const t of mine) {
+        (TYPE_ADVANTAGE[t] || []).forEach(x => strong.add(x));
+        for (const [k, beats] of Object.entries(TYPE_ADVANTAGE)) if (beats.includes(t)) weak.add(k);
+    }
+    return { strong: [...strong].map(typeLabel), weak: [...weak].map(typeLabel) };
+}
+
+const STAT = { atk: 'ATK', crit: 'Crítico', eva: 'Esquiva' };
+const dur = (e, fb) => (e.duration || fb ? ` por ${e.duration || fb}s` : '');
+
+export function describeEffect(raw) {
+    let e;
+    try { e = normalize(raw); } catch { return `Efeito: ${raw.type}`; }
+    const who = e.target === 'self' ? 'em si' : 'no inimigo';
+    const d = dur(e);
+    switch (e.type) {
+        case 'heal':         return `Cura ${e.value || 0} HP${e.atkPercent ? ` + ${e.atkPercent}% do ATK` : ''}`;
+        case 'heal_team':    return `Cura ${e.value} HP de cada aliado vivo`;
+        case 'energy':       return `${e.value >= 0 ? 'Ganha' : 'Perde'} ${Math.abs(e.value)} de energia ${who === 'em si' ? '' : 'do inimigo'}`.trim();
+        case 'stat':         return `${e.value > 0 ? '+' : ''}${e.value} de ${STAT[e.stat]} ${who}${d || ' por 5s'}`;
+        case 'weak':         return `Fraqueza${d || ' por 1s'}: ataques do inimigo causam -${Math.abs(e.value ?? 10)} de dano`;
+        case 'stun':         return `⛔ Atordoa o inimigo${dur(e, 1)}: não usa skill, não esquiva e não recupera energia`;
+        case 'curse':        return `☠️ Maldição${d || ' por 5s'}: energia do inimigo regenera pela metade`;
+        case 'vulnerable':   return `💔 Vulnerável${d || ' por 5s'}: inimigo recebe +50% de dano`;
+        case 'nobuffs':      return `🚫 Inimigo não consegue receber buffs${d}`;
+        case 'noswitch':     return `⛓️ Inimigo não consegue trocar de lutador${d}`;
+        case 'haste':        return `⚡ Pressa${d || ' por 5s'}: sua energia regenera 2x mais rápido`;
+        case 'shield':       return `🔰 Escudo${d || ' por 5s'}: bloqueia TODO o dano do próximo golpe`;
+        case 'guard':        return `🛡️ Guarda${d || ' por 5s'}: dano recebido ${e.value > 0 && e.value < 1 ? `x${e.value}` : 'pela metade'}`;
+        case 'counter':      return `⚔️ POSE DE CONTRA-ATAQUE${dur(e, 1)}: você não usa skills e regenera 4x mais devagar, mas recebe só 30% do dano e devolve 70%${(e.value ?? 10) > 0 ? `; ganha ${e.value ?? 10} de energia por golpe` : ''}`;
+        case 'dispel':       return '🧹 Remove todos os buffs do inimigo';
+        case 'cleanse':      return Array.isArray(e.statuses) ? '✨ Remove alguns debuffs de si' : '✨ Remove todos os seus debuffs e veneno';
+        case 'lifesteal':    return `🩸 Cura ${e.percent ?? e.value ?? 0}% do dano causado`;
+        case 'toxic':        return typeof e.value === 'number'
+            ? `🦠 Veneno: ${e.value} de dano por segundo durante ${e.duration || 5}s`
+            : `🦠 Veneno: 20% do dano causado, por segundo, durante ${e.duration || 5}s (passa para o reserva se ele entrar)`;
+        case 'shock':        return `🔌 Choque por ${e.duration || 5}s: a cada ${e.every || 2}s causa ${e.damage ?? 1} de dano e trava a barra de energia por ${e.lock ?? 1}s`;
+        case 'freeze_half':  return '❄️ Congela: o inimigo perde 50 de energia';
+        case 'freeze_total': return '❄️ Congelamento total: energia do inimigo vai a zero';
+        case 'damage':       return `Dano direto: ${e.atkPercent || 0}% do ATK${e.value ? ` + ${e.value}` : ''}${e.aoe ? ' em toda a equipe' : ''}${e.pierce ? ' (ignora escudo)' : ''}`;
+        case 'drain':        return `🩸 Dreno: ${e.atkPercent || 0}% do ATK e cura ${e.percent ?? 50}% do dano causado`;
+        case 'summon':       return `🪆 Invoca ${e.name || 'um boneco'}: ${e.mode === 'retaliate' ? 'revida quando sua equipe é atacada' : 'ataca junto com a equipe'} (${e.atkPercent ?? 50}% do ATK) por ${e.duration || 15}s${e.attacks ? `, até ${e.attacks} ataques` : ''}`;
+        case 'box':          return `🎁 Faz surgir ${e.count || 1} Caixa(s) Surpresa`;
+        default:             return `Efeito: ${e.type}`;
+    }
+}
+
+// Linhas explicando a skill. `atk` (opcional) mostra o dano aproximado por golpe.
+export function describeSkill(s, atk) {
+    const lines = [];
+    if (s.mult > 0 && s.type !== 'heal') {
+        const hits = s.hits || 1;
+        const per = atk ? ` (≈ ${Math.max(1, Math.floor(atk * s.mult))} por golpe, sem crítico/tipo)` : '';
+        lines.push(`Dano: ${hits > 1 ? `${hits} golpes de ` : ''}${Math.round(s.mult * 100)}% do ATK${per}`);
+        if (s.aoe) lines.push('🌪️ EM ÁREA: atinge TODA a equipe inimiga (com mais de um alvo, cada um leva metade do dano)');
+        if (s.critBonus) lines.push(`🎯 +${s.critBonus}% de chance de crítico`);
+        if (s.recoil) lines.push(`Você sofre ${s.recoil}% do dano causado`);
+    } else if (s.type === 'heal' && s.mult > 0) lines.push(`Cura ${Math.round(s.mult * 100)}% do ATK`);
+    if (s.channel) lines.push('🟣 SKILL ROXA: gasta a energia na hora, conjura sozinha e dispara quando terminar. Se você levar um golpe ou efeito inimigo, ela é CANCELADA');
+    if (s.chargeRequired) lines.push(`⏳ Precisa ser usada ${s.chargeRequired} vezes para disparar (as primeiras só carregam)`);
+    for (const ef of s.effects || []) { const t = describeEffect(ef); if (t) lines.push(t); }
+    return lines;
+}
+
+export function skillBadges(s) {
+    const b = [];
+    if (s.mult > 0 && s.type !== 'heal') b.push(s.aoe ? '🌪️ Área' : '🎯 Alvo único');
+    if ((s.hits || 1) > 1 && s.mult > 0) b.push(`×${s.hits} golpes`);
+    if (s.channel) b.push('🟣 Roxa');
+    if (s.chargeRequired) b.push(`⏳ ${s.chargeRequired} cargas`);
+    if (s.type === 'heal') b.push('💚 Cura');
+    if (s.type === 'buff') b.push('⬆️ Buff');
+    if (s.type === 'debuff') b.push('⬇️ Debuff');
+    if (!b.length) b.push('✨ Utilidade');
+    return b;
+}

@@ -1,0 +1,135 @@
+import { WORLDS, buildStages, STAGES_PER_WORLD, UNLOCK_WORLDS_IN_ORDER } from './story-data.js';
+import { STORY_KEY, addCoins, addXp, grantAux } from './save.js';
+import { globalStage, coinsFor, xpFor, buildEnemyTeam, enemyPoints } from './progression.js';
+
+const NOW = 'pocketStageNow';    // sessionStorage: fase que está sendo jogada agora
+
+// ----- progresso das fases (salvo no navegador) -----
+function read() {
+    try { return JSON.parse(localStorage.getItem(STORY_KEY)) || {}; } catch { return {}; }
+}
+export const clearedOf = (worldId) => read()[worldId] || 0;           // maior fase vencida
+export const stageUnlocked = (worldId, n) => n <= clearedOf(worldId) + 1;
+export const worldUnlocked = (i) =>
+    !UNLOCK_WORLDS_IN_ORDER || i === 0 || clearedOf(WORLDS[i - 1].id) >= STAGES_PER_WORLD;
+
+export function markCleared(worldId, n) {
+    try {
+        const d = read();
+        if (n > (d[worldId] || 0)) {
+            d[worldId] = n;
+            localStorage.setItem(STORY_KEY, JSON.stringify(d));
+        }
+    } catch (e) { console.warn('[story] não consegui salvar o progresso', e); }
+}
+export function resetProgress() {
+    try { localStorage.removeItem(STORY_KEY); } catch {}
+}
+
+// ----- fase atual (mapa -> seletor -> luta) -----
+export function setCurrentStage(worldId, n) {
+    sessionStorage.setItem(NOW, JSON.stringify({ worldId, n }));
+}
+export function clearCurrentStage() {
+    sessionStorage.removeItem(NOW);
+}
+// { world, stage } ou null quando NÃO está no Modo História
+export function getCurrentStage() {
+    try {
+        const { worldId, n } = JSON.parse(sessionStorage.getItem(NOW));
+        const world = WORLDS.find(w => w.id === worldId);
+        const stage = world && buildStages(world)[n - 1];
+        return stage ? { world, stage } : null;
+    } catch { return null; }
+}
+
+// O que a partida contra a IA precisa saber sobre a fase (use no startAIMatch):
+// { enemyTeam(catalogo) -> 3 inimigos JÁ com os pontos da fase, auxId, level, title } ou null
+// "catalogo" = personagens.json + npcs.json juntos (veja ENCAIXES.md)
+export function getStageSetup() {
+    const cur = getCurrentStage();
+    if (!cur) return null;
+    const { world, stage } = cur;
+    const g = globalStage(world.id, stage.n);
+    return {
+        enemyIds: stage.enemies,
+        enemyTeam: (catalog) => buildEnemyTeam(catalog, stage.enemies, g, stage.boss),
+        bonusPoints: enemyPoints(g, stage.boss),
+        auxId: stage.aux || null,
+        level: stage.level,
+        title: `${world.name} — ${stage.name}`
+    };
+}
+
+// ----- fim da partida (use no showGameOver) -----
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// nomes dos auxiliares para a tela de vitória (carrega em segundo plano; se falhar, mostra o id)
+let AUX_LIST = [];
+if (typeof fetch === 'function') fetch('json/auxiliares.json').then(r => r.json()).then(l => { AUX_LIST = l; }).catch(() => {});
+const auxLabel = (id) => { const a = AUX_LIST.find(x => x.id === id); return a ? `${a.icon} ${a.name}` : id; };
+
+let given = null;   // { key, html }: a recompensa é paga só uma vez por partida
+
+function sessionTeam() {
+    try { return JSON.parse(sessionStorage.getItem('myPocketTeam')) || []; } catch { return []; }
+}
+
+// Paga moedas e XP (se venceu), registra a fase e devolve o HTML da tela final.
+// Devolve null fora do Modo História (aí o ui.js mostra os botões normais).
+//   playerTeamIds: ids do seu time na luta (opcional: se faltar, lê o time salvo pelo seletor)
+export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
+    if (typeof playerTeamIds === 'string') { btnStyle = playerTeamIds; playerTeamIds = null; }   // chamada sem os ids
+    const cur = getCurrentStage();
+    if (!cur) return null;
+
+    const { world, stage } = cur;
+    const key = `${world.id}-${stage.n}-${isWinner}`;
+    if (given && given.key === key) return given.html;
+
+    const team = sessionTeam();
+    const ids = Array.isArray(playerTeamIds) ? playerTeamIds : team.map(c => c.id);
+    const names = Object.fromEntries(team.map(c => [c.id, c.name]));
+    let reward = '';
+
+    if (isWinner) {
+        const replay = stage.n <= clearedOf(world.id);        // antes de registrar a vitória
+        const g = globalStage(world.id, stage.n);
+        const coins = coinsFor(g, stage.boss, replay);
+        const xp = xpFor(g, stage.boss, replay);
+
+        addCoins(coins);
+        const ups = addXp(ids, xp);
+        markCleared(world.id, stage.n);
+        const newAux = (stage.drops || []).filter(grantAux);     // só os que você ainda não tinha
+
+        reward = `<p style="margin:0;color:#f1c40f;font-size:1.1rem">+${coins} 🪙 · +${xp} XP${replay ? ' (fase repetida)' : ''}</p>`
+            + newAux.map(id => `<p style="margin:0;color:#ffeaa7;font-size:1.05rem">🎁 Novo auxiliar: <b>${esc(auxLabel(id))}</b>!</p>`).join('')
+            + ups.map(u => `<p style="margin:0;color:#55efc4">⬆️ ${esc(names[u.id] || u.id)} subiu para o nível ${u.to}! +${u.to - u.from} ponto(s) para distribuir</p>`).join('');
+    }
+
+    const hasNext = isWinner && stage.n < STAGES_PER_WORLD;
+    const finished = isWinner && stage.n === STAGES_PER_WORLD;
+    const head = finished
+        ? `<p style="margin:0;color:#f1c40f;font-size:1.1rem">🎉 Você concluiu ${esc(world.name)}!</p>`
+        : `<p style="margin:0;color:#ccc">${world.icon} ${esc(world.name)} — ${esc(stage.name)}</p>`;
+
+    const html = `${head}${reward}
+        <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
+            ${hasNext ? `<button onclick="storyNext()" style="${btnStyle}">Próxima fase</button>` : ''}
+            <button onclick="location.reload()" style="${btnStyle}">${isWinner ? 'Jogar de novo' : 'Tentar de novo'}</button>
+            <button onclick="location.href='historia.html'" style="${btnStyle}">Mapa</button>
+            ${isWinner ? `<button onclick="location.href='colecao.html'" style="${btnStyle}">Coleção</button>` : ''}
+        </div>`;
+    given = { key, html };
+    return html;
+}
+
+// vai para a fase seguinte (volta ao seletor para escolher o time)
+if (typeof window !== 'undefined') {
+    window.storyNext = () => {
+        const cur = getCurrentStage();
+        if (!cur) return;
+        setCurrentStage(cur.world.id, cur.stage.n + 1);
+        location.href = 'seletor.html?modo=historia';
+    };
+}

@@ -1,0 +1,221 @@
+// js/engine/effects.js — REGISTRO DE EFEITOS. Uma mecânica nova = uma entrada aqui (e nada mais).
+// Skills, caixas e auxiliares usam o mesmo registro.
+import { Modifier } from './modifiers.js';
+
+export const EFFECTS = {};
+export const defineEffect = (type, def) => { EFFECTS[type] = def; };
+
+const ms = (ef, fallbackSec = 5) => (ef.duration || fallbackSec) * 1000;
+const give = (dst, o) => dst.addMod(new Modifier(o));
+// buff barrado por "noBuffs" -> avisa a UI
+const grant = (b, dst, o) => {
+    const ok = give(dst, o);
+    if (!ok) b.emit('buffBlocked', { side: dst.side, name: dst.fighter.name });
+    return ok;
+};
+
+// ================= CURA / ENERGIA =================
+defineEffect('heal', { target: 'self', apply({ b, dst, ef }) {
+    const f = dst.fighter;
+    if (!f.alive) return;
+    b.heal(dst, f, Math.floor(f.atk * (ef.atkPercent || 0) / 100) + (Number(ef.value) || 0));
+} });
+
+defineEffect('heal_team', { target: 'self', apply({ b, dst, ef }) {
+    dst.team.forEach(f => { if (f.alive) b.heal(dst, f, Number(ef.value) || 0); });
+} });
+
+defineEffect('energy', { target: 'self', apply({ b, dst, ef }) {
+    const v = Number(ef.value) || 0;
+    if (v > 0 && dst.has('noBuffs')) return b.emit('buffBlocked', { side: dst.side, name: dst.fighter.name });
+    dst.gain(v);
+} });
+
+defineEffect('freeze_half',  { target: 'enemy', apply({ b, dst }) { dst.energy = Math.max(0, dst.energy - 50); b.emit('freeze', { side: dst.side, name: dst.fighter.name, amount: 50 }); } });
+defineEffect('freeze_total', { target: 'enemy', apply({ b, dst }) { dst.energy = 0; b.emit('freeze', { side: dst.side, name: dst.fighter.name, amount: 100 }); } });
+
+// ================= ATRIBUTOS E STATUS =================
+defineEffect('stat', { target: 'self', apply({ b, dst, ef }) {
+    const v = Number(ef.value) || 0;
+    if (!v) return;
+    grant(b, dst, { durationMs: ms(ef), tag: v > 0 ? 'buff' : 'debuff', stats: { [ef.stat]: v } });
+} });
+
+defineEffect('weak', { target: 'enemy', apply({ dst, ef }) {                    // -ATK fixo
+    give(dst, { key: 'weak', durationMs: ms(ef, 1), tag: 'debuff', stats: { atk: -Math.abs(Number(ef.value ?? 10)) } });
+} });
+
+defineEffect('stun',       { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'stun', durationMs: ms(ef, 1), tag: 'debuff', flags: ['stunned'] }); } });
+defineEffect('curse',      { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'curse', durationMs: ms(ef), tag: 'debuff', mult: { regen: 0.5 } }); } });
+defineEffect('vulnerable', { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'vulnerable', durationMs: ms(ef), tag: 'debuff', mult: { taken: 1.5 } }); } });
+defineEffect('nobuffs',    { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'nobuffs', durationMs: ms(ef), tag: 'debuff', flags: ['noBuffs'] }); } });
+defineEffect('noswitch',   { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'noswitch', durationMs: ms(ef), tag: 'debuff', flags: ['noSwitch'] }); } });
+defineEffect('haste',      { target: 'self',  apply({ b, dst, ef }) { grant(b, dst, { key: 'haste', durationMs: ms(ef), tag: 'buff', mult: { regen: 2 } }); } });
+
+defineEffect('shield', { target: 'self', apply({ b, dst, ef }) {                // bloqueia o próximo golpe e some
+    grant(b, dst, { key: 'shield', durationMs: ms(ef), tag: 'buff', order: -10,
+        onIncoming(hit, m, owner) { if (hit.blocked || hit.pierce) return; hit.blocked = true; owner.removeMods(x => x === m); } });
+} });
+
+defineEffect('guard', { target: 'self', apply({ b, dst, ef }) {                 // dano pela metade (ou fração em value)
+    const keep = (ef.value > 0 && ef.value < 1) ? ef.value : 0.5;
+    grant(b, dst, { key: 'guard', durationMs: ms(ef), tag: 'buff', order: 10,
+        onIncoming(hit) { hit.amount = Math.max(1, Math.floor(hit.amount * keep)); hit.guarded = true; } });
+} });
+
+// Postura de contra-ataque: não usa skills, regen/4, leva 30% do golpe e devolve o resto; cada golpe dá energia (value).
+defineEffect('counter', { target: 'self', apply({ b, dst, ef }) {
+    const gain = Number(ef.value ?? 10);
+    grant(b, dst, { key: 'counter', durationMs: ms(ef, 1), tag: 'buff', flags: ['counterStance'], mult: { regen: 0.25 },
+        onIncoming(hit, m, owner, battle) {
+            if (hit.direct) return;
+            const taken = Math.max(1, Math.floor(hit.amount * 0.3));
+            const reflected = hit.amount - taken;
+            hit.reflect = (hit.reflect || 0) + reflected;
+            hit.amount = taken;
+            hit.countered = true;
+            battle.emit('countered', { side: owner.side, name: owner.fighter.name, taken, reflected });
+            if (gain > 0) owner.gain(gain);
+        } });
+} });
+
+defineEffect('dispel', { target: 'enemy', apply({ b, dst }) {
+    const n = dst.removeMods(m => m.tag === 'buff');
+    b.emit('dispel', { side: dst.side, name: dst.fighter.name, count: n });
+} });
+
+const CURE_KEYS = { cursed: 'curse', stunned: 'stun', buffBlock: 'nobuffs', switchBlock: 'noswitch' };
+defineEffect('cleanse', { target: 'self', apply({ b, dst, ef }) {
+    let n = 0;
+    if (Array.isArray(ef.statuses)) {                                           // lista explícita (auxiliares)
+        const keys = new Set(ef.statuses.map(s => CURE_KEYS[s] || s));
+        n += dst.removeMods(m => m.tag === 'debuff' && keys.has(m.key));
+        if (keys.has('toxic')) dst.team.forEach(f => { if (f.toxic) { f.toxic = null; n++; } });
+    } else {                                                                    // padrão: tudo que é debuff + veneno
+        n += dst.removeMods(m => m.tag === 'debuff');
+        dst.team.forEach(f => { if (f.toxic) { f.toxic = null; n++; } });
+    }
+    b.emit('cleanse', { side: dst.side, name: dst.fighter.name, count: n });
+} });
+
+// ================= DANO EM CADEIA =================
+// "damageMod": numa skill de DANO esses efeitos são tratados pelo skill.js (veneno por alvo, roubo de vida por golpe).
+defineEffect('lifesteal', { target: 'self', damageMod: true, apply() {} });
+
+defineEffect('toxic', { target: 'enemy', damageMod: true,
+    prep(e, raw) { e.value = typeof raw.value === 'number' ? raw.value : undefined; },   // sem value = 20% do dano causado
+    apply({ b, dst, ef }) { b.infect(dst, dst.fighter, Math.max(1, Number(ef.value) || 1), ef.duration || 5); } });
+
+defineEffect('shock', { target: 'enemy', apply({ b, dst, ef }) {
+    const every = (ef.every || 2) * 1000, lock = (ef.lock ?? 1) * 1000, dmg = ef.damage ?? 1;
+    let acc = 0;
+    give(dst, { key: 'shock', durationMs: (ef.duration || 5) * 1000, tag: 'debuff', flags: ['shocked'],
+        onTick(dt, m, owner, battle) {
+            acc += dt;
+            if (acc < every) return;
+            acc -= every;
+            const f = owner.fighter;
+            if (!f.alive) return;
+            battle.damageFighter(owner, f, dmg, { source: '⚡ CHOQUE' });
+            owner.addMod(new Modifier({ key: 'energyLock', durationMs: lock, tag: 'debuff', flags: ['energyLock'] }));
+            battle.checkDeaths(owner);
+        } });
+    b.emit('shockStart', { side: dst.side, name: dst.fighter.name, duration: ef.duration || 5 });
+} });
+
+// Dano direto (auxiliares, dreno): sem esquiva nem crítico, mas respeita escudo, vulnerável, guarda e "pierce".
+defineEffect('damage', { target: 'enemy', apply({ b, src, dst, ef }) {
+    const raw = Math.floor(src.stat('atk') * (ef.atkPercent || 0) / 100) + (ef.value || 0);
+    b.direct(src, dst, raw, { source: ef.source, pierce: ef.pierce, aoe: ef.aoe, min: ef.min });
+} });
+
+defineEffect('drain', { target: 'enemy', apply({ b, src, dst, ef }) {
+    const raw = Math.max(1, Math.floor(src.stat('atk') * (ef.atkPercent || 0) / 100) + (ef.value || 0));
+    const dealt = b.direct(src, dst, raw, { source: '🩸 Dreno' });
+    if (dealt > 0 && src.fighter.alive) b.heal(src, src.fighter, Math.max(1, Math.floor(dealt * (ef.percent ?? 50) / 100)), 'dreno');
+} });
+
+defineEffect('box', { target: 'self', apply({ b, src, ef }) {
+    for (let i = 0; i < Math.max(1, Number(ef.count) || 1); i++) b.spawnDrop(src.side, 'box');
+} });
+
+// Boneco: ataca junto com a equipe ("assist") ou revida quando a equipe é atacada ("retaliate").
+defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
+    const d = {
+        name: ef.name || 'Boneco', icon: ef.icon || '🪆', mode: ef.mode === 'retaliate' ? 'retaliate' : 'assist',
+        atkPercent: ef.atkPercent ?? (ef.value === undefined ? 50 : 0), value: ef.value ?? 0,
+        attacksLeft: Number(ef.attacks) > 0 ? Number(ef.attacks) : null
+    };
+    const strike = (P, foe, m, battle, why) => {
+        if (battle.winner || !P.fighter.alive || !foe.fighter.alive) return;
+        const raw = Math.max(1, Math.floor(P.stat('atk') * d.atkPercent / 100) + d.value);
+        battle.direct(P, foe, raw, { source: `${d.icon} ${d.name} ${why}`, dealt: false });
+        if (d.attacksLeft !== null && --d.attacksLeft <= 0) {
+            P.removeMods(x => x === m);
+            battle.emit('summonEnd', { side: P.side, name: d.name, icon: d.icon });
+        }
+    };
+    give(src, { key: 'summon', durationMs: (Number(ef.duration) > 0 ? Number(ef.duration) : 15) * 1000,
+        tag: 'summon', persist: true, replace: true, data: d,
+        afterSkill(ctx, m, P, battle) {
+            if (d.mode === 'assist' && ctx.attacker === P) strike(P, ctx.defender, m, battle, 'ataca junto');
+            else if (d.mode === 'retaliate' && ctx.defender === P && ctx.dealt > 0) strike(P, ctx.attacker, m, battle, 'revida');
+        } });
+    b.emit('summon', { side: src.side, name: d.name, icon: d.icon, mode: d.mode });
+} });
+
+// ================= NORMALIZAÇÃO (roda UMA vez, ao carregar o personagem) =================
+// Resolve apelidos, unidade de duração (sempre segundos) e alvo padrão. Efeito inválido estoura AQUI,
+// com mensagem clara (o criador.html pode chamar normalize() pra validar antes de salvar).
+const STAT_SHORTCUT = { atk_boost: ['atk', 1, 'self'], eva_boost: ['eva', 1, 'self'], crit_boost: ['crit', 1, 'self'], atk_reduction: ['atk', -1, 'enemy'] };
+const TYPE_ALIAS = { energy_gain: 'energy', stat_mod: 'stat', buff: 'stat', status: 'status_set' };
+const STATUS_ALIAS = { stunned: 'stun', cursed: 'curse', buffBlock: 'nobuffs', switchBlock: 'noswitch' };
+const STAT_ALIAS = { atk: 'atk', ataque: 'atk', atq: 'atk', crit: 'crit', critico: 'crit', 'crítico': 'crit', eva: 'eva', esq: 'eva', esquiva: 'eva' };
+const TARGET_ALIAS = { ally: 'self', team: 'self', foe: 'enemy', opponent: 'enemy' };
+
+export function normalize(raw) {
+    let e = { ...raw };
+    e.type = TYPE_ALIAS[e.type] || e.type;
+    if (e.value === undefined && typeof e.val === 'number') e.value = e.val;
+
+    if (e.type === 'crit_double') e = { ...e, type: 'stat', stat: 'crit', value: 100, target: 'self' };
+    const sc = STAT_SHORTCUT[e.type];
+    if (sc) e = { ...e, type: 'stat', stat: sc[0], value: sc[1] * Math.abs(Number(e.value ?? 0)), target: e.target ?? sc[2] };
+    if (e.type === 'status_set') e.type = STATUS_ALIAS[e.status] || e.status;
+    e.type = STATUS_ALIAS[e.type] || e.type;
+    // "drain" sem value/atkPercent é só um modificador de skill de dano (cura % do dano causado)
+    if (e.type === 'drain' && e.value === undefined && e.atkPercent === undefined) e = { ...e, type: 'lifesteal', percent: e.percent ?? 50, floor1: true };
+
+    const def = EFFECTS[e.type];
+    if (!def) throw new Error(`Efeito desconhecido: "${raw.type}${raw.status ? ':' + raw.status : ''}"`);
+
+    if (e.type === 'stat') {
+        e.stat = STAT_ALIAS[String(e.stat).toLowerCase()] || e.stat;
+        if (!['atk', 'crit', 'eva'].includes(e.stat)) throw new Error(`Atributo inválido em efeito "stat": "${raw.stat}"`);
+        e.value = Number(e.value ?? 0);
+    }
+    e.target = TARGET_ALIAS[e.target] || e.target || (e.type === 'stat' && e.value < 0 ? 'enemy' : def.target);
+    if (e.duration > 100) e.duration /= 1000;               // dado antigo em ms -> segundos
+    def.prep?.(e, raw);
+    return e;
+}
+
+// skipDamageMods: numa skill de dano, veneno/roubo de vida já foram tratados por golpe.
+// skipFoe: o alvo caiu durante a skill, então o que era "contra o inimigo" não vale para quem entrou no lugar.
+// Efeitos que a UI anuncia ("POSE DE CONTRA-ATAQUE", "ATORDOADO"...). Buff barrado por noBuffs não é anunciado.
+const ANNOUNCE = new Set(['stun', 'curse', 'vulnerable', 'nobuffs', 'noswitch', 'weak', 'haste', 'shield', 'guard', 'counter']);
+const BUFF_TYPES = new Set(['haste', 'shield', 'guard', 'counter']);
+
+export function runEffects(b, src, foe, effects = [], { skipDamageMods = false, skipFoe = false } = {}) {
+    for (const ef of effects) {
+        if (b.winner) return;
+        const def = EFFECTS[ef.type];
+        if (skipDamageMods && def.damageMod) continue;
+        const dst = ef.target === 'self' ? src : foe;
+        if (skipFoe && dst !== src) continue;
+        if (dst !== src) b.interrupt(dst, 'efeito inimigo');   // qualquer efeito hostil cancela a skill roxa
+        def.apply({ b, src, dst, ef });
+        if (ANNOUNCE.has(ef.type) && !(BUFF_TYPES.has(ef.type) && dst.has('noBuffs')))
+            b.emit('status', { side: dst.side, name: dst.fighter.name, kind: ef.type, duration: ef.duration });
+    }
+}

@@ -1,0 +1,90 @@
+/* CSS/info.css — tela de informações, avisos de combate, selos de status e aviso de fonte de dados. */
+
+/* ================= TELA DE INFORMAÇÕES ================= */
+#info-modal { position: fixed; inset: 0; z-index: 20000; background: rgba(0,0,0,.82); backdrop-filter: blur(3px);
+    display: flex; justify-content: center; align-items: center; padding: 10px; }
+.inf-card { position: relative; width: 100%; max-width: 480px; max-height: 94vh; display: flex; flex-direction: column;
+    background: #14161d; border: 1px solid #323238; border-radius: 14px; box-shadow: 0 10px 40px #000; color: #e1e1e6; font-family: 'Segoe UI', Roboto, sans-serif; }
+.inf-close { position: absolute; top: 8px; right: 8px; z-index: 2; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #2a2d38; color: #fff; font-size: 1rem; cursor: pointer; }
+.inf-tabs { display: flex; gap: 6px; padding: 8px 48px 0 10px; }
+.inf-tabs:empty { display: none; }
+.inf-tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; font-size: .62rem; color: #8b8b99;
+    background: #1c1e26; border: 2px solid transparent; border-radius: 8px; cursor: pointer; overflow: hidden; }
+.inf-tabs button img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #222; }
+.inf-tabs button span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.inf-tabs button.on { border-color: #00d2d3; color: #fff; }
+.inf-body { padding: 12px 14px 14px; overflow-y: auto; }
+.inf-note { padding: 6px 12px 10px; font-size: .7rem; color: #f1c40f; text-align: center; }
+.inf-top { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; padding-right: 30px; }
+.inf-top img { width: 84px; height: 84px; flex: none; object-fit: cover; border-radius: 10px; background: #222; border: 2px solid #323238; image-rendering: pixelated; }
+.inf-icon { width: 70px; height: 70px; flex: none; display: grid; place-items: center; font-size: 2.4rem; background: #1c1e26; border-radius: 10px; border: 2px solid #6c5ce7; }
+.inf-top h2 { margin: 0 0 4px; font-size: 1.25rem; }
+.inf-top small { color: #8b8b99; }
+.inf-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 3px; }
+.inf-tags .tag { font-size: .68rem; padding: 2px 7px; border-radius: 4px; background: #2a2d38; color: #ccc; }
+.inf-rar { font-size: .68rem; font-weight: 800; padding: 2px 7px; border-radius: 4px; background: #333; }
+.inf-rar.r-normal { color: #bdc3c7; } .inf-rar.r-rare { color: #f1c40f; } .inf-rar.r-epic { color: #b57cf0; }
+.inf-rar.r-legendary { color: #fff; background: linear-gradient(90deg, #ff7f00, #8b00ff); }
+.inf-stats { display: grid; gap: 5px; margin-bottom: 10px; }
+.inf-stat { display: grid; grid-template-columns: 82px 1fr 64px; align-items: center; gap: 8px; font-size: .8rem; }
+.inf-stat b { text-align: right; }
+.inf-bar { height: 9px; background: #0c0d11; border-radius: 5px; overflow: hidden; border: 1px solid #2c2f3a; }
+.inf-bar i { display: block; height: 100%; border-radius: 5px; }
+.inf-bar .hp { background: linear-gradient(90deg, #c0392b, #ff6b6b); } .inf-bar .atk { background: linear-gradient(90deg, #e67e22, #f6b93b); }
+.inf-bar .crit { background: linear-gradient(90deg, #d4ac0d, #f9e46b); } .inf-bar .eva { background: linear-gradient(90deg, #8e44ad, #c58cff); }
+.inf-match { padding: 8px 10px; margin-bottom: 8px; font-size: .78rem; line-height: 1.5; background: #1c1e26; border-radius: 8px; }
+.inf-match small { display: block; margin-top: 3px; color: #8b8b99; font-size: .66rem; }
+.inf-body h3 { margin: 12px 0 6px; font-size: .95rem; color: #00d2d3; }
+.inf-skills { display: grid; gap: 8px; }
+.inf-skill { padding: 9px 10px; background: #1c1e26; border-radius: 10px; border-left: 4px solid #555; }
+.inf-skill[data-type="dmg"] { border-color: #ff5e57; } .inf-skill[data-type="heal"] { border-color: #2ecc71; }
+.inf-skill[data-type="buff"] { border-color: #f6b93b; } .inf-skill[data-type="debuff"] { border-color: #a55eea; }
+.inf-skill-head { display: flex; align-items: center; gap: 8px; }
+.inf-skill-head b { flex: 1; font-size: .92rem; }
+.inf-n { width: 20px; height: 20px; display: grid; place-items: center; font-size: .7rem; font-weight: 900; background: #2a2d38; border-radius: 50%; }
+.inf-cost { font-family: monospace; font-size: .8rem; color: #00d2d3; }
+.inf-badges { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0 3px; }
+.inf-badges span { font-size: .64rem; padding: 1px 7px; border-radius: 9px; background: #2a2d38; color: #cfd3e0; }
+.inf-skill ul { margin: 4px 0 0; padding-left: 16px; font-size: .75rem; line-height: 1.45; color: #c8cbd6; }
+.inf-desc { margin: 4px 0; font-size: .78rem; color: #aab; font-style: italic; }
+
+/* botão ℹ️ */
+.info-btn { margin: 0 2px; padding: 0 5px; font-size: .8rem; line-height: 1.4; background: #2a2d38; color: #fff; border: 1px solid #444; border-radius: 6px; cursor: pointer; }
+.card-info { position: absolute; top: -8px; left: -8px; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 0; background: #2a2d38;
+    color: #fff; font-size: .8rem; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,.6); z-index: 3; }
+.card-info:hover { background: #00d2d3; }
+
+/* aviso de fonte de dados */
+.data-badge { max-width: 520px; margin: 0 auto 14px; padding: 8px 12px; font-size: .8rem; text-align: center; border-radius: 8px; }
+.data-badge.json { background: rgba(241,196,15,.12); border: 1px solid #f1c40f; color: #f6d365; }
+.data-badge.database { display: none; }
+
+/* ================= AVISOS DE COMBATE ================= */
+.f-badges { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+.f-badges:empty { display: none; }
+.f-badges span { font-size: .56rem; font-weight: 800; padding: 1px 5px; border-radius: 4px; background: #222; white-space: nowrap; }
+.f-badges .good { color: #55efc4; border: 1px solid #1d8f74; } .f-badges .bad { color: #ff9d9d; border: 1px solid #8f2d2d; }
+.f-badges .chan { color: #d2a8ff; border: 1px solid #6c3fb0; }
+
+.f-cues { position: absolute; top: 52px; left: 0; right: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: none; }
+.f-cue { padding: 3px 9px; font-size: .78rem; font-weight: 900; letter-spacing: .3px; border-radius: 6px; white-space: nowrap;
+    background: rgba(8,8,14,.88); border: 1px solid currentColor; text-shadow: 0 1px 0 #000; animation: cueIn 1.6s ease-out forwards; }
+.f-cue.good { color: #55efc4; } .f-cue.bad { color: #ff7675; } .f-cue.info { color: #dfe6e9; }
+@keyframes cueIn { 0% { transform: translateY(8px) scale(.7); opacity: 0; } 12% { transform: none; opacity: 1; } 70% { opacity: 1; } 100% { transform: translateY(-10px); opacity: 0; } }
+
+.skill-banner { position: absolute; top: 8px; left: 50%; z-index: 12; transform: translateX(-50%); max-width: 92%; padding: 6px 16px; text-align: center; pointer-events: none;
+    border-radius: 10px; background: rgba(8,8,14,.9); border: 2px solid var(--primary); animation: bannerIn 1.7s ease-out forwards; }
+.skill-banner.foe { border-color: var(--secondary); }
+.skill-banner b { display: block; font-size: 1.05rem; color: #fff; text-shadow: 0 0 8px currentColor; }
+.skill-banner small { display: block; font-size: .7rem; font-weight: 800; color: #f6b93b; }
+.skill-banner.t-heal b { color: #55efc4; } .skill-banner.t-buff b { color: #f6b93b; } .skill-banner.t-debuff b { color: #c58cff; }
+@keyframes bannerIn { 0% { transform: translate(-50%, -14px) scale(.8); opacity: 0; } 10% { transform: translate(-50%, 0) scale(1.06); opacity: 1; }
+    18% { transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; } 100% { transform: translate(-50%, 0); opacity: 0; } }
+
+/* aura de pose de contra-ataque (laranja) */
+.fighter.st-counter img { filter: drop-shadow(0 0 11px #ff9f43) brightness(1.1); }
+.fighter.st-counter .f-sprite::before { content: ''; position: absolute; inset: 2% 6%; border-radius: 50%; pointer-events: none;
+    border: 3px dashed rgba(255,159,67,.9); box-shadow: 0 0 16px rgba(255,159,67,.6); animation: spinRing 3s linear infinite; }
+@keyframes spinRing { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) { .f-cue, .skill-banner, .fighter.st-counter .f-sprite::before { animation-duration: .01s; } }

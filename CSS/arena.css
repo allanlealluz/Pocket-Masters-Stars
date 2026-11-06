@@ -1,0 +1,197 @@
+
+body { height: 100dvh; }
+#screen-arena { flex-direction: column; height: 100%; padding: 0; gap: 0; position: relative; overflow: hidden; background: #07080c; }
+
+/* ================= PALCO ================= */
+#stage {
+    position: relative; flex: 1 1 0; min-height: 170px; overflow: hidden;
+    background:
+        url('../img/arena_bg.png') center / cover no-repeat,
+        repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 2px, transparent 2px 56px) 0 58% / 100% 42% no-repeat,
+        radial-gradient(ellipse at 50% 100%, rgba(0,210,211,.28), transparent 62%),
+        linear-gradient(#150d2b 0%, #2a1a4d 45%, #3b2a63 58%, #14121d 58%, #0a0a11 100%);
+    border-block: 2px solid #000;
+}
+#stage::before { /* feixe de luz que varre a arena */
+    content: ''; position: absolute; inset: -20% 0; pointer-events: none; z-index: 1;
+    background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.07) 50%, transparent 60%);
+    animation: sweep 7s ease-in-out infinite alternate;
+}
+#stage::after { /* vinheta */
+    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 8;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55));
+}
+@keyframes sweep { from { transform: translateX(-35%); } to { transform: translateX(35%); } }
+.stage-vs { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 1;
+    font-size: 2.4rem; font-weight: 900; letter-spacing: 6px; color: rgba(255,255,255,.1); }
+
+/* ================= LUTADORES ================= */
+.fighter { position: absolute; width: 42%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; pointer-events: none; }
+.fighter.me  { --flip: 1;  left: 3%;  bottom: 4%;  height: 80%; z-index: 3; }
+.fighter.foe { --flip: -1; right: 3%; bottom: 16%; height: 68%; z-index: 2; } /* mais ao fundo = perspectiva */
+/* Se os seus sprites olham para a ESQUERDA, troque os valores de --flip acima (1 <-> -1). */
+
+.f-plate { width: 100%; max-width: 170px; padding: 4px 7px 5px; margin-bottom: 6px; z-index: 5;
+    border-radius: 8px; background: rgba(8,8,14,.8); border: 1px solid rgba(255,255,255,.14); }
+.fighter.me  .f-plate { border-left: 3px solid var(--primary); }
+.fighter.foe .f-plate { border-left: 3px solid var(--secondary); }
+.f-name { display: flex; justify-content: space-between; gap: 6px; font-size: .72rem; font-weight: 800; white-space: nowrap; }
+.f-name span { overflow: hidden; text-overflow: ellipsis; }
+.f-name small { color: #ff9d9d; }
+.f-hp { height: 7px; margin-top: 3px; background: #111; border-radius: 4px; overflow: hidden; }
+.f-hp i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff4d4d, #ff8a65); transition: width .25s; }
+.f-hp i.low { background: #ff1744; animation: blink .6s infinite alternate; }
+@keyframes blink { to { opacity: .45; } }
+
+.f-sprite { flex: 1; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: flex-end; position: relative; z-index: 2; }
+.f-sprite img { max-height: 100%; max-width: 100%; object-fit: contain; image-rendering: pixelated;
+    scale: var(--flip) 1; transform-origin: 50% 100%;
+    filter: drop-shadow(0 6px 6px rgba(0,0,0,.6)); animation: idle 2.2s ease-in-out infinite; }
+.fighter.foe .f-sprite img { animation-delay: -1.1s; }
+@keyframes idle { 50% { transform: translateY(-3px) scaleY(1.03); } }
+.f-shadow { position: absolute; bottom: -5px; left: 15%; width: 70%; height: 14px; border-radius: 50%;
+    background: radial-gradient(rgba(0,0,0,.65), transparent 70%); z-index: 1; }
+
+/* auras de status */
+.fighter.st-stunned img { filter: grayscale(1) brightness(.75); animation: dizzy .35s infinite alternate; }
+@keyframes dizzy { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+.fighter.st-haste img      { filter: drop-shadow(0 0 9px #f1c40f); }
+.fighter.st-cursed img     { filter: drop-shadow(0 0 9px #a29bfe) saturate(.6); }
+.fighter.st-toxic img      { filter: drop-shadow(0 0 9px #2ecc71); }
+.fighter.st-shock img      { filter: drop-shadow(0 0 11px #4aa8ff) brightness(1.25); }
+.fighter.st-vulnerable img { filter: drop-shadow(0 0 9px #ff4d4d); }
+.fighter.st-shield .f-sprite::after, .fighter.st-guard .f-sprite::after {
+    content: ''; position: absolute; inset: 4% 8%; border-radius: 50%; pointer-events: none;
+    border: 2px solid rgba(85,239,196,.85); box-shadow: inset 0 0 18px rgba(85,239,196,.5), 0 0 18px rgba(85,239,196,.5);
+    animation: pulse 1s ease-in-out infinite alternate; }
+.fighter.st-guard:not(.st-shield) .f-sprite::after { border-color: rgba(116,185,255,.85); box-shadow: inset 0 0 18px rgba(116,185,255,.5), 0 0 18px rgba(116,185,255,.5); }
+@keyframes pulse { to { opacity: .55; transform: scale(1.04); } }
+
+.f-float { position: absolute; left: 50%; top: 32%; z-index: 7; font-size: 1.5rem; font-weight: 900;
+    text-shadow: 0 2px 0 #000, 0 0 8px currentColor; animation: floatUp .9s ease-out forwards; }
+@keyframes floatUp {
+    from { transform: translate(-50%, 0) scale(.6); opacity: 0; }
+    15%  { transform: translate(-50%, -10px) scale(1.25); opacity: 1; }
+    to   { transform: translate(-50%, -64px) scale(1); opacity: 0; }
+}
+.f-summon { position: absolute; bottom: 6px; z-index: 4; font-size: 2rem; animation: bob 1.2s ease-in-out infinite alternate; }
+.fighter.me .f-summon { right: -4px; } .fighter.foe .f-summon { left: -4px; }
+@keyframes bob { to { transform: translateY(-8px); } }
+
+/* ================= CAIXAS / BATERIAS ================= */
+#box-container { position: absolute; inset: 0; pointer-events: none; z-index: 20; overflow: hidden; }
+.drop { position: absolute; font-size: 3.4rem; opacity: .2; animation: boxMove 2s infinite ease-in-out; }
+.drop.battery { font-size: 3rem; }
+.drop.mine { opacity: 1; cursor: pointer; pointer-events: auto; filter: drop-shadow(0 0 10px gold); }
+.drop.mine.battery { filter: drop-shadow(0 0 10px #00d2d3); }
+@keyframes boxMove {
+    0%, 100% { transform: translate(-50%, -50%) rotate(0); }
+    25% { transform: translate(-50%, -50%) translate(20px, -30px) rotate(-10deg); }
+    50% { transform: translate(-50%, -50%) translate(-25px, 15px) rotate(10deg); }
+    75% { transform: translate(-50%, -50%) translate(15px, 20px) rotate(-5deg); }
+}
+
+/* ================= HUDs ================= */
+.hud { flex: none; padding: 8px 10px; background: linear-gradient(#171923, #0e0f14); }
+.hud.foe { border-bottom: 2px solid var(--secondary); padding-block: 6px; }
+.hud.me  { border-top: 2px solid var(--primary); }
+.hud-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.hud .team-roster { margin: 0; padding: 0; border: 0; }
+.hud.foe .team-icon { width: 34px; height: 34px; }
+.hud-stats { display: flex; gap: 10px; font-size: .8rem; color: #aaa; }
+.hud-stats b { color: #fff; }
+.hud-name { margin: 6px 0 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 1rem; }
+.hud-name .tag { font-size: .62rem; }
+.buff-tag { font-size: .7rem; font-weight: bold; margin-left: 2px; }
+
+.hp-track { position: relative; height: 14px; background: #111; border: 1px solid #333; border-radius: 5px; overflow: hidden; }
+.hp-fill { height: 100%; background: linear-gradient(90deg, #c0392b, #e74c3c); transition: width .2s; }
+.hp-track span { position: absolute; inset: 0; display: grid; place-items: center; font-size: .65rem; font-weight: 900; text-shadow: 0 1px 2px #000; }
+
+/* ================= BARRA DE ENERGIA ================= */
+.energy { margin-top: 7px; padding-bottom: 2px; }
+.e-track { position: relative; height: 30px; border-radius: 9px; overflow: hidden;
+    background: #090a0f; border: 2px solid #2c2f3a; box-shadow: inset 0 3px 8px rgba(0,0,0,.85); }
+.e-fill { height: 100%; position: relative; transition: width .12s linear;
+    background: linear-gradient(180deg, #7ffcfc, #00d2d3 45%, #009ba0); box-shadow: 0 0 14px rgba(0,210,211,.75); }
+.e-fill::after { content: ''; position: absolute; right: 0; top: 0; bottom: 0; width: 6px; background: #fff; opacity: .75; filter: blur(2px); }
+.e-fill.fx-haste::after { inset: 0; width: auto; filter: none; opacity: 1; }
+.e-track::after { /* divisão em 5 blocos de 20 */
+    content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+    background: repeating-linear-gradient(90deg, transparent 0 calc(20% - 2px), rgba(0,0,0,.6) calc(20% - 2px) 20%); }
+.e-tick { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(255,255,255,.6); z-index: 3; }
+.e-val { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; padding-left: 10px;
+    font-size: 1rem; font-weight: 900; color: #fff; text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,.8); pointer-events: none; }
+.has-ready .e-fill { animation: readyGlow 1s ease-in-out infinite alternate; }
+@keyframes readyGlow { to { box-shadow: 0 0 24px rgba(0,255,255,.95); filter: brightness(1.18); } }
+
+.e-marks { position: relative; height: 22px; margin-top: 4px; }
+.e-mark { position: absolute; top: 0; transform: translateX(-50%); min-width: 22px; padding: 1px 6px; text-align: center;
+    border-radius: 11px; font-size: .68rem; font-weight: 800; background: #20222c; color: #6b6f80; border: 1px solid #333; transition: .15s; }
+.e-mark.ok { background: #00d2d3; color: #001214; border-color: #a5ffff; box-shadow: 0 0 9px rgba(0,210,211,.9); transform: translateX(-50%) translateY(-2px); }
+.e-mark.chan { border-color: #6c3fb0; }
+.e-mark.chan.ok { background: #a55eea; color: #fff; border-color: #e0b3ff; box-shadow: 0 0 9px rgba(165,94,234,.9); }
+
+.e-zone { position: absolute; top: 0; bottom: 0; z-index: 1; background: rgba(165,94,234,.35); }
+.e-chmark { position: absolute; top: 0; bottom: 0; width: 3px; z-index: 4; background: #a55eea; box-shadow: 0 0 8px #a55eea; }
+.e-cast { position: absolute; top: 0; bottom: 0; left: 0; z-index: 2;
+    background: linear-gradient(180deg, #d2a8ff, #a55eea 50%, #6c3fb0);
+    box-shadow: 0 0 10px rgba(165,94,234,.9); transition: width .05s linear; }
+.e-lock { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; pointer-events: none;
+    font-size: .7rem; font-weight: 900; color: #fff; text-shadow: 0 0 4px #0a58ff, 1px 1px 2px #000; }
+
+.is-haste .e-fill  { background: linear-gradient(180deg, #ffe680, #f1c40f 45%, #c98a00); box-shadow: 0 0 14px rgba(241,196,15,.8); }
+.is-curse .e-fill  { background: linear-gradient(180deg, #c4b8ff, #a29bfe 45%, #6c5ce7); box-shadow: 0 0 14px rgba(162,155,254,.7); }
+.is-stun .e-fill   { background: #636e72; box-shadow: none; }
+.is-shock .e-track { background: #071533; border-color: #4aa8ff; box-shadow: 0 0 6px rgba(74,168,255,.7), inset 0 3px 8px rgba(0,0,0,.85); }
+.is-shock .e-fill  { background: linear-gradient(180deg, #8cc8ff, #0a58ff); box-shadow: none; }
+.is-locked .e-track { box-shadow: 0 0 12px #4aa8ff; }
+
+/* ================= SKILLS ================= */
+.skills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+.skill { position: relative; overflow: hidden; min-height: 66px; padding: 6px 4px; border-radius: 10px;
+    display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+    background: #1b1d26; border: 2px solid #2c2f3a; color: #7d8294; cursor: pointer; touch-action: manipulation; transition: transform .1s; }
+.skill::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--fill, 0%);
+    background: rgba(0,210,211,.16); transition: height .12s linear; }
+.skill::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: #444; }
+.skill[data-type="dmg"]::after   { background: var(--secondary); }
+.skill[data-type="heal"]::after  { background: var(--heal); }
+.skill[data-type="debuff"]::after{ background: var(--debuff); }
+.skill[data-type="buff"]::after  { background: #f6b93b; }
+.skill > * { position: relative; pointer-events: none; }
+.s-num { position: absolute !important; top: 3px; left: 6px; font-size: .62rem; font-weight: 900; opacity: .6; }
+.s-name { font-size: .7rem; font-weight: 800; line-height: 1.1; color: #cfd3e0; }
+.s-cost { font-size: .66rem; font-family: monospace; margin-top: 2px; }
+.s-note { font-size: .55rem; color: #a55eea; }
+.s-prog { width: 90%; height: 4px; margin-top: 4px; background: #111; border-radius: 2px; overflow: hidden; }
+.s-prog i { display: block; height: 100%; background: #a55eea; }
+.s-dots { display: flex; justify-content: center; margin-top: 4px; }
+.s-dots i { width: 8px; height: 8px; margin: 0 2px; border-radius: 50%; border: 1px solid #f39c12; }
+.s-dots i.on { background: #f39c12; }
+.skill.chan { border-color: #5b3a8a; }
+.skill:active { transform: scale(.95); }
+.skill.ready { border-color: #00d2d3; color: #00d2d3; box-shadow: 0 0 12px rgba(0,210,211,.35); animation: readyPop 1.1s ease-in-out infinite alternate; }
+.skill.ready::before { background: rgba(0,210,211,.28); }
+.skill.chan.ready, .skill.casting { border-color: #c58cff; color: #d2a8ff; box-shadow: 0 0 12px rgba(165,94,234,.5); }
+.skill.chan.ready::before, .skill.casting::before { background: rgba(165,94,234,.25); }
+@keyframes readyPop { to { transform: translateY(-2px); } }
+
+/* ================= AUXILIAR / BONECO / LOG ================= */
+.aux { margin-top: 6px; display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; background: rgba(0,0,0,.3); border: 1px solid #333; }
+.aux.ready  { border-color: #55efc4; cursor: pointer; }
+.aux.active { border-color: #f1c40f; }
+.aux-icon { font-size: 1.3rem; pointer-events: none; }
+.aux-body { flex: 1; pointer-events: none; }
+.aux-row { display: flex; justify-content: space-between; font-size: .65rem; font-weight: bold; color: #ddd; }
+.aux-bar { height: 8px; margin-top: 3px; background: #111; border: 1px solid #333; border-radius: 3px; overflow: hidden; }
+.aux-bar i { display: block; height: 100%; background: linear-gradient(90deg, #6c5ce7, #a29bfe); }
+.aux.ready  .aux-bar i { background: linear-gradient(90deg, #27ae60, #55efc4); }
+.aux.active .aux-bar i { background: linear-gradient(90deg, #e67e22, #f1c40f); }
+.summon { margin-top: 6px; padding: 4px 8px; border-radius: 6px; background: rgba(108,92,231,.15); border: 1px dashed #a29bfe; font-size: .7rem; color: #d6d1ff; }
+
+#log-area { flex: none; height: 72px; padding: 4px 8px; overflow-y: auto; background: rgba(5,5,8,.95); border-top: 1px solid #222; font: .72rem monospace; }
+
+@media (prefers-reduced-motion: reduce) {
+    #stage::before, .f-sprite img, .skill.ready, .has-ready .e-fill, .drop { animation: none; }
+}

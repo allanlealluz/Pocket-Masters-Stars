@@ -1,0 +1,113 @@
+// js/engine/skill.js — resolução de uma skill, em etapas pequenas.
+//   resolveSkill -> (cura / só efeitos) | (cargas -> strike por golpe -> ganchos -> mortes -> recuo -> efeitos -> bonecos)
+//   strike: esquiva -> monta o golpe -> b.deliver (interrupção, defesas dos modificadores, dano)
+import { typeMult, typesOf } from './types.js';
+import { runEffects } from './effects.js';
+
+const CRIT_MULT = 1.5;   // o balance.js tem CRIT_DMG = 2.0, mas o combate antigo sempre usou 1.5. Troque aqui se quiser.
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+export function resolveSkill(b, side, skill) {
+    const A = b.player(side), D = b.foe(side);
+    const effects = skill.effects || [];
+
+    // ---- cura e skills sem dano (buff/debuff/boneco): só efeitos ----
+    if (skill.type === 'heal' || !(skill.mult > 0)) {
+        if (skill.type === 'heal' && skill.mult > 0) b.heal(A, A.fighter, Math.floor(A.fighter.atk * skill.mult) * (skill.hits || 1));
+        runEffects(b, A, D, effects);
+        return;
+    }
+
+    // ---- skills que precisam de várias cargas antes de disparar ----
+    if (skill.chargeRequired) {
+        A.charges++;
+        if (A.charges < skill.chargeRequired) {
+            b.emit('charging', { side, name: A.fighter.name, n: A.charges, of: skill.chargeRequired });
+            return;
+        }
+        A.charges = 0;
+        b.emit('fullCharge', { side, name: A.fighter.name });
+    } else A.charges = 0;
+
+    // ---- dano ----
+    const ctx = { skill, attacker: A, defender: D, dealt: 0, firstDealt: 0, crit: false, recoil: 0, backlashList: [],
+        backlash(amount, source) { if (amount > 0) this.backlashList.push({ amount, source }); } };
+    const attackerFront = A.fighter, front = D.fighter;
+    const targets = skill.aoe ? D.team.filter(f => f.alive) : [front];
+    const lifesteal = effects.find(e => e.type === 'lifesteal');
+    const toxic = effects.find(e => e.type === 'toxic');
+
+    for (const t of targets) {
+        const hits = [];
+        for (let h = 0; h < (skill.hits || 1) && t.alive; h++) {
+            const hit = strike(b, ctx, t, targets.length);
+            if (!hit) continue;
+            hits.push(hit);
+            if (lifesteal && hit.dealt > 0 && !hit.countered && A.fighter.alive) {
+                let v = Math.floor(hit.dealt * (lifesteal.percent ?? lifesteal.value ?? 0) / 100);
+                if (lifesteal.floor1) v = Math.max(1, v);
+                if (v > 0) b.heal(A, A.fighter, v, 'dreno');
+            }
+        }
+        const total = hits.reduce((a, h) => a + h.dealt, 0);
+        if (toxic && total > 0 && !hits.some(h => h.countered)) {
+            // por padrão 20% do dano causado no alvo; "value" numérico força um valor fixo
+            const dot = typeof toxic.value === 'number' ? Math.max(1, toxic.value) : Math.max(1, Math.floor(total * 0.2));
+            b.interrupt(D, 'efeito inimigo');
+            b.infect(D, t, dot, toxic.duration || 5);
+        }
+    }
+
+    if (ctx.dealt > 0) {
+        for (const m of [...A.mods]) m.onAttack?.(ctx, m, A, b);      // roubo de vida do auxiliar
+        for (const m of [...D.mods]) m.onAttacked?.(ctx, m, D, b);    // eventos/reflexo/contra-ataque do auxiliar
+    }
+    b.rollDrops(side, ctx.crit);
+
+    b.checkDeaths(D);
+    if (b.winner) return;
+
+    // ---- o que volta para quem atacou (recuo, contra-ataque, reflexos) ----
+    if (ctx.recoil > 0) ctx.backlash(ctx.recoil, 'recuo');
+    if (ctx.backlashList.length) {
+        for (const x of ctx.backlashList) {
+            if (A.fighter === attackerFront && attackerFront.alive) b.damageFighter(A, attackerFront, x.amount, { source: x.source });
+        }
+        b.checkDeaths(A);
+        if (b.winner) return;
+    }
+
+    runEffects(b, A, D, effects, { skipDamageMods: true, skipFoe: D.fighter !== front });
+    if (b.winner) return;
+
+    for (const m of [...A.mods]) m.afterSkill?.(ctx, m, A, b);        // bonecos
+    for (const m of [...D.mods]) m.afterSkill?.(ctx, m, D, b);
+}
+
+function strike(b, ctx, target, nTargets) {
+    const { skill, attacker: A, defender: D } = ctx;
+
+    // 1) esquiva (atordoado não esquiva; acerto garantido ignora)
+    const eva = (A.has('sureHit') || D.has('stunned')) ? 0 : clamp(target.eva + D.sum('stats', 'eva'), 0, 100) / 100;
+    if (b.rng.chance(eva)) { b.emit('dodge', { side: D.side, name: target.name }); return null; }
+
+    // 2) dano
+    const critChance = clamp((A.stat('crit') + (skill.critBonus || 0)) * (skill.critMult || 1) * A.mult('crit'), 0, 100) / 100;
+    const crit = b.rng.chance(critChance);
+    const hits = skill.hits || 1;
+    const tm = typeMult(typesOf(A.fighter), typesOf(target));
+    const raw = A.fighter.atk * skill.mult * A.mult('dealt') * tm * D.mult('taken')
+        * (nTargets > 1 ? 0.5 : 1) * (crit ? CRIT_MULT : 1)
+        + A.sum('stats', 'atk') / hits;                       // buff/nerf de ataque dividido entre os golpes
+    const hit = { amount: Math.max(1, Math.floor(raw)), crit, blocked: false, attacker: A, defender: D, target, skill, ctx, typeMult: tm };
+    if (crit) ctx.crit = true;
+
+    // 3) entrega (interrupção, defesas dos modificadores do alvo, aplicação)
+    b.deliver(hit);
+    if (hit.dealt > 0) {
+        ctx.dealt += hit.dealt;
+        if (!ctx.firstDealt && !hit.countered) ctx.firstDealt = hit.dealt;
+        if (skill.recoil) ctx.recoil += Math.floor(hit.dealt * skill.recoil / 100);
+    }
+    return hit;
+}

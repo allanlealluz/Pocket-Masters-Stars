@@ -1,0 +1,9 @@
+{
+  "name": "pocket-master-obj",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test/engine.test.mjs && node test/view-state.test.mjs",
+    "test:ui": "npm i --no-save jsdom && node test/ui-smoke.mjs"
+  }
+}

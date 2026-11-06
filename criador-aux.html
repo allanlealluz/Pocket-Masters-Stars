@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Criador de Auxiliares</title>
+<link rel="shortcut icon" href="img/logo_pocket_masters_sem_fundo.png" type="image/x-icon">
+<style>
+:root{--bg:#1e1e1e;--panel:#252526;--input-bg:#3c3c3c;--text:#d4d4d4;--accent:#007acc;--border:#454545;--ok:#55efc4;--warn:#f1c40f;--bad:#ff7675}
+*{box-sizing:border-box}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--text);padding:20px;display:flex;justify-content:center;margin:0}
+.container{width:100%;max-width:800px;background:var(--panel);padding:30px;border-radius:10px;border:1px solid var(--border);box-shadow:0 10px 20px rgba(0,0,0,.5)}
+h1{text-align:center;color:var(--accent);margin-top:0}
+h2{border-bottom:2px solid var(--accent);padding-bottom:8px;margin-top:28px;color:#fff;font-size:1.1rem}
+.row{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+.col{flex:1;min-width:150px}
+label{display:block;margin-bottom:4px;font-weight:bold;font-size:.85em}
+small{color:#8b8b99;font-weight:normal}
+input,select,textarea{width:100%;padding:9px;background:var(--input-bg);border:1px solid var(--border);color:#fff;border-radius:4px;font-size:1em;font-family:inherit}
+input[type=checkbox]{width:auto}
+label.chk{display:flex;gap:6px;align-items:center;font-weight:normal;margin:0}
+textarea{min-height:70px;font-family:Consolas,monospace;font-size:.85em}
+input:focus,select:focus,textarea:focus{outline:1px solid var(--accent)}
+button{padding:12px 18px;background:var(--accent);color:#fff;border:0;border-radius:5px;font-size:1em;cursor:pointer;font-weight:bold}
+button.sec{background:#444}
+button:disabled{opacity:.5;cursor:wait}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.bar button{flex:1;min-width:140px}
+#problems{margin-top:14px;font-size:.9em;line-height:1.5}
+#problems .e{color:var(--bad)}#problems .w{color:var(--warn)}#problems .o{color:var(--ok)}
+#out{background:#000;color:#ccc;font-family:Consolas,monospace;padding:14px;margin-top:14px;white-space:pre-wrap;border:1px solid #555;font-size:.8em;max-height:320px;overflow:auto}
+#status{margin-top:12px;text-align:center;font-weight:bold}
+details{margin-top:10px;background:#2d2d30;border-radius:6px;padding:8px 12px}
+summary{cursor:pointer;font-weight:bold}
+details pre{white-space:pre-wrap;font-size:.8em;color:#bbb}
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>Criador de Auxiliares</h1>
+
+    <div class="row">
+        <div class="col" style="flex:2"><label>Carregar um existente (para editar)</label>
+            <select id="existente"><option value="">— novo auxiliar —</option></select></div>
+        <div class="col" style="flex:0 0 auto;align-self:flex-end"><button class="sec" id="btnCarregar">Atualizar lista</button></div>
+    </div>
+
+    <h2>Básico</h2>
+    <div class="row">
+        <div class="col" style="flex:2"><label>Nome</label><input id="nome" placeholder="Ex: Gerador EMP"></div>
+        <div class="col"><label>Ícone (emoji)</label><input id="icone" placeholder="📡"></div>
+        <div class="col"><label>Id <small>(automático)</small></label><input id="id" placeholder="gerador_emp"></div>
+    </div>
+    <label>Descrição <small>(aparece no seletor)</small></label>
+    <textarea id="desc" placeholder="Por 16s, a cada 4s o oponente leva um choque... (Carga: 70s)"></textarea>
+    <div class="row">
+        <div class="col"><label>Tempo de carga (s) <small>até poder usar</small></label><input type="number" id="carga" value="60" min="1"></div>
+        <div class="col"><label>Duração (s) <small>0 = uso instantâneo</small></label><input type="number" id="duracao" value="15" min="0"></div>
+    </div>
+
+    <h2>Passivos <small>(valem enquanto o auxiliar está ATIVO; deixe em branco o que não usar)</small></h2>
+    <div class="row" id="passivos"></div>
+
+    <h2>Efeitos</h2>
+    <label>Ao usar <small>(roda uma vez, quando o jogador ativa) — lista JSON</small></label>
+    <textarea id="onUse" placeholder='[{"type":"heal","target":"self","value":10}]'></textarea>
+    <div class="row">
+        <div class="col" style="flex:0 0 150px"><label>A cada (s)</label><input type="number" id="tickEvery" placeholder="ex: 4" min="0"></div>
+        <div class="col"><label>Pulso <small>(roda a cada X segundos durante a duração) — lista JSON</small></label>
+            <textarea id="onTick" placeholder='[{"type":"damage","target":"enemy","atkPercent":25}]'></textarea></div>
+    </div>
+    <label>Quando acontecer algo <small>(ex: "owner_attacked" = você foi atacado) — lista JSON, cada efeito com "event"</small></label>
+    <textarea id="onEvent" placeholder='[{"event":"owner_attacked","type":"drain","target":"enemy","atkPercent":35,"percent":100}]'></textarea>
+
+    <details><summary>Exemplos de efeitos</summary><pre>
+{"type":"damage","target":"enemy","atkPercent":25,"min":2}      dano (aoe:true = toda a equipe, pierce:true = ignora escudo)
+{"type":"heal","target":"self","value":10}                       cura
+{"type":"status","target":"self","status":"shield","duration":6}   escudo / haste / guard / counter / stunned / cursed / vulnerable
+{"type":"stat_mod","stat":"atk","value":-3,"target":"self","duration":12}   buff/nerf (atk, crit, eva)
+{"type":"dispel","target":"enemy"}                               remove os buffs do alvo
+{"type":"cleanse","target":"self"}                               remove os debuffs do alvo
+{"type":"energy","target":"self","value":10}                     energia
+{"type":"shock","target":"enemy","duration":2,"every":1,"lock":1,"damage":1}   choque (trava a barra; também interrompe skill roxa)
+{"type":"drain","target":"enemy","atkPercent":35,"percent":100}  dano + cura em % do dano causado
+{"type":"freeze_half","target":"enemy"}                          tira 50 de energia
+{"type":"box","target":"self","count":1}                         caixa surpresa
+"nth": 3  em um efeito de pulso = só roda a cada 3 pulsos</pre></details>
+
+    <div class="bar">
+        <button id="btnValidar" class="sec">Validar</button>
+        <button id="btnCopiar" class="sec">Copiar JSON</button>
+        <button id="btnSalvar">SALVAR NO BANCO</button>
+    </div>
+    <div id="problems"></div>
+    <div id="status"></div>
+    <div id="out"></div>
+
+    <h2>Sincronizar com json/auxiliares.json</h2>
+    <p style="margin:0 0 10px;font-size:.9em;color:#8b8b99">Compara o arquivo com o banco e envia <b>só o que ainda não existe lá</b>. Nada é apagado.</p>
+    <label class="chk" style="margin-bottom:10px"><input type="checkbox" id="sobrescrever"> Também enviar os que já existem mas estão diferentes no arquivo (sobrescreve o do banco)</label>
+    <div class="bar" style="margin-top:0"><button id="btnComparar" class="sec">1. Ver o que falta no banco</button><button id="btnSync" disabled>2. Enviar</button></div>
+    <div id="syncInfo" style="margin-top:12px;font-size:.9em;line-height:1.6"></div>
+
+    <h2>Importar vários de uma vez</h2>
+    <label>Cole uma lista JSON de auxiliares <small>(ex: o conteúdo de json/auxiliares-novos.json)</small></label>
+    <textarea id="lote" style="min-height:90px" placeholder='[ { "id": "...", ... }, ... ]'></textarea>
+    <div class="bar"><button id="btnLote" class="sec">Enviar lista para o banco</button></div>
+</div>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const PASSIVOS = [
+    ['energyRegenMult', 'Energia ×', 'num'], ['damageDealtMult', 'Dano causado ×', 'num'], ['damageTakenMult', 'Dano sofrido ×', 'num'],
+    ['reflectPercent', 'Reflete % do dano', 'num'], ['lifestealPercent', 'Rouba % de vida', 'num'], ['counterPercent', 'Contra-ataca %', 'num'],
+    ['atkBonus', 'Bônus de ATK (pode ser negativo)', 'num'], ['enemyAtkPenalty', 'ATK do inimigo −', 'num'], ['critChanceMult', 'Chance de crítico ×', 'num'],
+    ['guaranteedHit', 'Nunca erra', 'chk'], ['blockEnemyBuffs', 'Inimigo não recebe buffs', 'chk'], ['ignoreShield', 'Ignora escudo (precisa de suporte no motor)', 'chk']
+];
+const TIPOS_CONHECIDOS = new Set(['damage','heal','heal_team','status','status_set','cleanse','energy','energy_gain','stat','stat_mod','buff','atk_boost','crit_boost','eva_boost','atk_reduction','crit_double','box','dispel','shock','drain','freeze_half','freeze_total','toxic','summon','stun','curse','vulnerable','weak','haste','guard','counter']);
+
+$('passivos').innerHTML = PASSIVOS.map(([k, l, t]) => t === 'num'
+    ? `<div class="col"><label>${l}</label><input type="number" step="any" id="p_${k}"></div>`
+    : `<div class="col"><label class="chk"><input type="checkbox" id="p_${k}"> ${l}</label></div>`).join('');
+
+const slug = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+let idManual = false;
+$('id').oninput = () => { idManual = true; };
+$('nome').oninput = () => { if (!idManual) $('id').value = slug($('nome').value); };
+
+const lista = (id, nome) => {
+    const t = $(id).value.trim();
+    if (!t) return [];
+    let v;
+    try { v = JSON.parse(t); } catch { throw new Error(`"${nome}": o JSON é inválido.`); }
+    if (!Array.isArray(v)) throw new Error(`"${nome}": precisa ser uma lista [ ... ].`);
+    return v;
+};
+
+function montar() {
+    const a = {
+        id: $('id').value.trim() || slug($('nome').value),
+        name: $('nome').value.trim(), icon: $('icone').value.trim() || '🔧', desc: $('desc').value.trim(),
+        chargeTime: Number($('carga').value) || 60
+    };
+    const dur = Number($('duracao').value) || 0;
+    if (dur > 0) a.duration = dur;
+    const passive = {};
+    for (const [k, , t] of PASSIVOS) {
+        const el = $('p_' + k);
+        if (t === 'chk') { if (el.checked) passive[k] = true; }
+        else if (el.value !== '') passive[k] = Number(el.value);
+    }
+    if (Object.keys(passive).length) a.passive = passive;
+    const onUse = lista('onUse', 'Ao usar'), onTick = lista('onTick', 'Pulso'), onEvent = lista('onEvent', 'Quando acontecer algo');
+    if (onUse.length) a.onUse = onUse;
+    if (onTick.length) a.onTick = { every: Number($('tickEvery').value) || 0, effects: onTick };
+    if (onEvent.length) a.onEvent = onEvent;
+    return a;
+}
+
+function validar(a) {
+    const e = [], w = [];
+    if (!a.name) e.push('Falta o nome.');
+    if (!a.id) e.push('Falta o id.');
+    if (!/^[a-z0-9_]+$/.test(a.id || '')) e.push('O id só pode ter letras minúsculas, números e _.');
+    if (!a.desc) w.push('Sem descrição: o jogador não vai saber o que ele faz.');
+    const temEfeito = a.passive || a.onUse || a.onTick || a.onEvent;
+    if (!temEfeito) e.push('O auxiliar não faz nada: preencha um passivo ou algum efeito.');
+    if (a.passive && !a.duration) e.push('Passivos só valem enquanto o auxiliar está ativo, então precisam de duração maior que 0.');
+    if (a.onEvent && !a.duration) e.push('Efeitos "quando acontecer algo" só funcionam com o auxiliar ativo: defina uma duração.');
+    if (a.onTick) {
+        if (!a.onTick.every) e.push('Pulso: preencha "A cada (s)".');
+        if (!a.duration) e.push('Pulso precisa de duração maior que 0.');
+        else if (a.onTick.every && a.duration < a.onTick.every) e.push('A duração é menor que o intervalo do pulso: ele nunca dispara.');
+        else if (a.onTick.every) w.push(`O pulso vai disparar ${Math.floor(a.duration / a.onTick.every)} vez(es).`);
+    }
+    (a.onEvent || []).forEach((x, i) => { if (!x.event) e.push(`Evento #${i + 1}: falta o campo "event".`); });
+    const todos = [...(a.onUse || []), ...(a.onTick?.effects || []), ...(a.onEvent || [])];
+    todos.forEach((x, i) => {
+        if (!x.type) e.push(`Efeito #${i + 1}: falta o "type".`);
+        else if (!TIPOS_CONHECIDOS.has(x.type)) w.push(`Efeito "${x.type}": tipo que eu não conheço (confira se o motor suporta).`);
+        if (x.target && !['self', 'enemy'].includes(x.target)) w.push(`Efeito "${x.type}": target "${x.target}" não é self nem enemy.`);
+    });
+    if (a.passive?.ignoreShield) w.push('"Ignora escudo" só funciona se o motor tiver suporte a essa chave.');
+    return { e, w };
+}
+
+function mostrar(a, v) {
+    $('out').textContent = a ? JSON.stringify(a, null, 2) : '';
+    $('problems').innerHTML = [...v.e.map(x => `<div class="e">❌ ${x}</div>`), ...v.w.map(x => `<div class="w">⚠️ ${x}</div>`),
+        v.e.length ? '' : '<div class="o">✅ Pronto para salvar.</div>'].join('');
+}
+function tentar() {
+    let a;
+    try { a = montar(); } catch (err) { mostrar(null, { e: [err.message], w: [] }); return null; }
+    const v = validar(a);
+    mostrar(a, v);
+    return v.e.length ? null : a;
+}
+$('btnValidar').onclick = tentar;
+$('btnCopiar').onclick = async () => { const a = tentar(); if (a) { try { await navigator.clipboard.writeText(JSON.stringify(a, null, 2)); $('status').textContent = 'JSON copiado.'; } catch { $('status').textContent = 'Não consegui copiar; selecione o texto abaixo.'; } } };
+
+// ---------- banco ----------
+let db = null;
+async function banco() {
+    if (db) return db;
+    db = await import('./js/db.js');
+    if (!db.saveAux || !db.auxExists) {
+        db = null;
+        throw new Error('O js/db.js ainda não tem saveAux e auxExists. Adicione as 2 linhas indicadas e recarregue.');
+    }
+    return db;
+}
+
+$('btnSalvar').onclick = async () => {
+    const a = tentar(); if (!a) return;
+    const st = $('status'), btn = $('btnSalvar');
+    btn.disabled = true; st.textContent = 'Salvando no Firebase...';
+    try {
+        const d = await banco();
+        if (await d.auxExists(a.id) && !confirm(`Já existe "${a.id}" no banco. Sobrescrever?`)) { st.textContent = 'Não salvo (já existia).'; return; }
+        await d.saveAux(a);
+        st.textContent = `✅ ${a.name} salvo no banco (id: ${a.id}). Para ele ser ganho na história, coloque o id em "drops" de um chefe no story-data.js.`;
+        carregarLista();
+    } catch (err) { console.error(err); st.textContent = '❌ ' + err.message; }
+    finally { btn.disabled = false; }
+};
+
+$('btnLote').onclick = async () => {
+    const st = $('status'), btn = $('btnLote');
+    let itens;
+    try { itens = JSON.parse($('lote').value); if (!Array.isArray(itens) || !itens.length) throw 0; } catch { return alert('Cole uma lista JSON válida.'); }
+    const erros = itens.flatMap(a => validar(a).e.map(m => `${a.id || '?'}: ${m}`));
+    if (erros.length) return alert('Corrija antes de enviar:\n\n' + erros.join('\n'));
+    if (!confirm(`Enviar ${itens.length} auxiliar(es) para o banco? Os que já existem serão sobrescritos.`)) return;
+    btn.disabled = true; st.textContent = 'Enviando...';
+    try { const d = await import('./js/db.js'); await d.uploadAll('auxiliares', itens); st.textContent = `✅ ${itens.length} auxiliar(es) enviado(s).`; carregarLista(); }
+    catch (err) { console.error(err); st.textContent = '❌ ' + err.message; }
+    finally { btn.disabled = false; }
+};
+
+// ---------- sincronizar o arquivo com o banco ----------
+const canon = (o) => Array.isArray(o) ? o.map(canon)
+    : (o && typeof o === 'object') ? Object.fromEntries(Object.keys(o).sort().map(k => [k, canon(o[k])])) : o;
+const igual = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
+let pendentes = [];
+
+$('btnComparar').onclick = async () => {
+    const info = $('syncInfo'), send = $('btnSync');
+    send.disabled = true; pendentes = []; info.textContent = 'Comparando...';
+    try {
+        const r = await fetch('json/auxiliares.json');
+        if (!r.ok) throw new Error(`Não achei json/auxiliares.json (HTTP ${r.status}). A página precisa estar rodando num servidor.`);
+        const arquivo = await r.json();
+        const { getAux } = await import('./js/data.js');
+        const banco = await getAux();
+        if (banco.source === 'json') throw new Error('Não consegui ler o banco (a lista veio do JSON local). Sem isso eu não sei o que já existe lá. Tente de novo.');
+
+        const noBanco = new Map(banco.list.map(a => [a.id, a]));
+        const novos = arquivo.filter(a => !noBanco.has(a.id));
+        const mudados = arquivo.filter(a => noBanco.has(a.id) && !igual(a, { ...noBanco.get(a.id), id: a.id }));
+        const lista = [...novos, ...($('sobrescrever').checked ? mudados : [])];
+
+        const ruins = lista.map(a => ({ a, e: validar(a).e })).filter(x => x.e.length);
+        pendentes = lista.filter(a => !ruins.some(x => x.a === a));
+        const nome = (a) => `${a.icon || ''} ${a.name || a.id}`;
+        info.innerHTML = [
+            `<div>No arquivo: <b>${arquivo.length}</b> · No banco: <b>${banco.list.length}</b></div>`,
+            novos.length ? `<div class="o">➕ Novos (vão ser enviados): ${novos.map(nome).join(', ')}</div>` : '<div>Nenhum auxiliar novo.</div>',
+            mudados.length ? `<div class="w">✏️ Já existem mas estão diferentes no arquivo: ${mudados.map(nome).join(', ')}${$('sobrescrever').checked ? ' (serão sobrescritos)' : ' (ficam como estão; marque a caixa acima para sobrescrever)'}</div>` : '',
+            ...ruins.map(x => `<div class="e">❌ ${x.a.id || '?'} não vai: ${x.e.join('; ')}</div>`)
+        ].join('');
+        send.disabled = !pendentes.length;
+        send.textContent = `2. Enviar ${pendentes.length} para o banco`;
+    } catch (err) { console.error(err); info.innerHTML = `<div class="e">❌ ${err.message}</div>`; }
+};
+
+$('btnSync').onclick = async () => {
+    if (!pendentes.length) return;
+    const st = $('status'), btn = $('btnSync');
+    btn.disabled = true; st.textContent = 'Enviando...';
+    try {
+        const d = await import('./js/db.js');
+        await d.uploadAll('auxiliares', pendentes);
+        st.textContent = `✅ ${pendentes.length} auxiliar(es) enviado(s): ${pendentes.map(a => a.id).join(', ')}`;
+        pendentes = []; btn.textContent = '2. Enviar'; $('syncInfo').innerHTML = '<div class="o">Pronto. Clique em "Ver o que falta" para conferir.</div>';
+        carregarLista();
+    } catch (err) { console.error(err); st.textContent = '❌ ' + err.message; btn.disabled = false; }
+};
+
+// ---------- editar um existente ----------
+let existentes = [];
+async function carregarLista() {
+    try {
+        const d = await import('./js/db.js');
+        existentes = await d.loadAux();
+        $('existente').innerHTML = '<option value="">— novo auxiliar —</option>' + existentes.map(a => `<option value="${a.id}">${a.icon || ''} ${a.name}</option>`).join('');
+    } catch (err) { console.warn('[criador-aux] não consegui listar', err); }
+}
+$('btnCarregar').onclick = carregarLista;
+$('existente').onchange = () => {
+    const a = existentes.find(x => x.id === $('existente').value);
+    if (!a) return;
+    idManual = true;
+    $('nome').value = a.name || ''; $('icone').value = a.icon || ''; $('id').value = a.id; $('desc').value = a.desc || '';
+    $('carga').value = a.chargeTime ?? 60; $('duracao').value = a.duration ?? 0;
+    for (const [k, , t] of PASSIVOS) { const v = a.passive?.[k]; if (t === 'chk') $('p_' + k).checked = !!v; else $('p_' + k).value = v ?? ''; }
+    const j = (v) => (v && v.length ? JSON.stringify(v, null, 1) : '');
+    $('onUse').value = j(a.onUse); $('onEvent').value = j(a.onEvent);
+    $('tickEvery').value = a.onTick?.every ?? ''; $('onTick').value = j(a.onTick?.effects);
+    tentar();
+};
+carregarLista();
+</script>
+</body>
+</html>

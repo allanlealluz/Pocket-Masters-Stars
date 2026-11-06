@@ -1,0 +1,41 @@
+/* CSS/seletor-ai.css — escolha do nível da IA (só aparece em seletor.html?modo=ia) */
+#ia-level { display: none; flex-direction: column; align-items: center; }
+
+#ia-roster {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    justify-content: center; max-width: 900px;
+    margin-bottom: 30px;
+}
+
+.lvl-card {
+    --c: #00d2d3;
+    width: 190px;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    border: 2px solid var(--c); border-radius: 10px;
+    padding: 12px;
+    background: rgba(34, 34, 34, 0.85);
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    position: relative;
+    user-select: none;
+}
+.lvl-card:hover { transform: translateY(-3px); }
+.lvl-card[data-lvl="koudra"] { --c: #2ecc71; }
+.lvl-card[data-lvl="hanzo"]  { --c: #f1c40f; }
+.lvl-card[data-lvl="allone"] { --c: #e74c3c; }
+
+.lvl-card img {
+    width: 64px; height: 64px;
+    object-fit: cover; border-radius: 6px;
+    background: #333; margin-bottom: 8px;
+}
+.lvl-card h3 { margin: 0; font-size: 15px; color: var(--c); }
+.lvl-card .lvl-tag { margin: 2px 0 6px; font-size: 12px; font-weight: bold; color: #ccc; }
+.lvl-card p { margin: 0; font-size: 12px; color: #ccc; line-height: 1.35; }
+
+.lvl-card.selected {
+    outline: 3px solid var(--c);
+    box-shadow: 0 0 15px var(--c);
+}
+.lvl-card .check-mark { background: var(--c); }
+.lvl-card.selected .check-mark { display: block; }
