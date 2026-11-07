@@ -5,7 +5,7 @@
 //
 // O localStorage é um CACHE da conta do jogador. Quem envia para o banco é o js/cloud.js,
 // avisado pelo gancho abaixo a cada gravação.
-import { rarityKey, maxLevel, xpToNext, freePoints, isCommon, STATS } from './progression.js';
+import { rarityKey, maxLevel, xpToNext, freePoints, isCommon, STATS, atCap } from './progression.js';
 import { rollChest } from './chests.js';
 import { STARTER_AUX, WORLDS } from './story-data.js';
 import { TRAINER, trainingCost, maxLevels, trainingWins } from './trainer.js';
@@ -130,10 +130,13 @@ export function addXp(ids, amount) {
 }
 
 // ----- pontos -----
-export function spendPoint(id, stat) {
+// char = ficha do catálogo (precisa dela para saber se esquiva/crítico já chegaram no teto de 75).
+// Devolve false se não há ponto livre, se o atributo é inválido ou se ele já está no máximo.
+export function spendPoint(id, stat, char) {
     if (!STATS.includes(stat)) return false;
     const p = getProfile(), e = p.chars[id];
     if (!e || freePoints(e) <= 0) return false;
+    if (atCap(char, e, stat)) return false;
     e.spent[stat] = (e.spent[stat] || 0) + 1;
     save(p);
     return true;

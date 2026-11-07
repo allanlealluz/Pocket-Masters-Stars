@@ -3,9 +3,9 @@
 //   strike: esquiva -> monta o golpe -> b.deliver (interrupção, defesas dos modificadores, dano)
 import { typeMult, typesOf } from './types.js';
 import { runEffects } from './effects.js';
+import { evaChance, critChance } from '../balance.js';
 
 const CRIT_MULT = 1.5;   // o balance.js tem CRIT_DMG = 2.0, mas o combate antigo sempre usou 1.5. Troque aqui se quiser.
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 export function resolveSkill(b, side, skill) {
     const A = b.player(side), D = b.foe(side);
@@ -88,13 +88,12 @@ export function resolveSkill(b, side, skill) {
 function strike(b, ctx, target, nTargets) {
     const { skill, attacker: A, defender: D } = ctx;
 
-    // 1) esquiva (atordoado não esquiva; acerto garantido ignora)
-    const eva = (A.has('sureHit') || D.has('stunned')) ? 0 : clamp(target.eva + D.sum('stats', 'eva'), 0, 100) / 100;
+    // 1) esquiva (atordoado não esquiva; acerto garantido ignora). A chance tem teto (EVA_CAP): nunca é 100%.
+    const eva = (A.has('sureHit') || D.has('stunned')) ? 0 : evaChance(target.eva + D.sum('stats', 'eva'));
     if (b.rng.chance(eva)) { b.emit('dodge', { side: D.side, name: target.name }); return null; }
 
-    // 2) dano
-    const critChance = clamp((A.stat('crit') + (skill.critBonus || 0)) * (skill.critMult || 1) * A.mult('crit'), 0, 100) / 100;
-    const crit = b.rng.chance(critChance);
+    // 2) dano. A chance de crítico também tem teto (CRIT_CAP), contando bônus da skill, buffs e multiplicadores.
+    const crit = b.rng.chance(critChance((A.stat('crit') + (skill.critBonus || 0)) * (skill.critMult || 1) * A.mult('crit')));
     const hits = skill.hits || 1;
     const tm = typeMult(typesOf(A.fighter), typesOf(target));
     // base = ATK × mult + (vida que o alvo JÁ perdeu × missingHp). O extra entra antes de tipo/crítico/buffs,

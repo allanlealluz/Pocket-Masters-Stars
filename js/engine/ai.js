@@ -9,6 +9,7 @@
 // O nível de dificuldade (js/ai-levels.js) liga e desliga cada uma dessas percepções.
 import { makeRng } from './rng.js';
 import { typeMult, typesOf } from './types.js';
+import { evaChance, critChance } from '../balance.js';
 
 const BASE_REGEN = 6;   // energia por segundo (igual ao player.js)
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -109,10 +110,11 @@ export class AI {
     }
 
     // Dano esperado de uma skill de A contra D (tipo, esquiva, crítico, escudo, vulnerável, vida restante).
+    // Esquiva e crítico usam os mesmos tetos do combate (EVA_CAP / CRIT_CAP) e a mesma fórmula do strike().
     dmgOf(A, D, s) {
         const f = A.fighter, t = D.fighter, hits = s.hits || 1;
-        const eva = D.has('stunned') ? 0 : clamp(t.eva + D.sum('stats', 'eva'), 0, 100) / 100;
-        const crit = clamp(A.stat('crit') + (s.critBonus || 0), 0, 100) / 100;
+        const eva = D.has('stunned') ? 0 : evaChance(t.eva + D.sum('stats', 'eva'));
+        const crit = critChance((A.stat('crit') + (s.critBonus || 0)) * (s.critMult || 1) * A.mult('crit'));
         const targets = s.aoe ? D.team.filter(x => x.alive) : [t];
         const shield = D.mods.some(m => m.key === 'shield');
         let exp = 0, kill = false;
@@ -162,7 +164,7 @@ export class AI {
         const { P, F, c, t } = S, L = this.L;
         const d = clamp(Number(ef.duration) || 5, 1, 20);
         const self = ef.target === 'self';
-        const foeEva = clamp(t.eva + F.sum('stats', 'eva'), 0, 100) / 100;
+        const foeEva = evaChance(t.eva + F.sum('stats', 'eva'));                // mesmo teto do combate (EVA_CAP)
         const foeSec = S.foeDpe * S.foeRate;                                    // dano por segundo que ele consegue dar
         const mySec = S.myDpe * S.myRate;
         const keyOn = (Q) => Q.mods.some(m => m.key === ef.type && m.left > 600);   // já está ativo (e vai durar)

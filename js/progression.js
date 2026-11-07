@@ -1,6 +1,6 @@
 // js/progression.js — regras de evolução do Modo História. Funções puras: sem DOM e sem localStorage.
 // Todo o balanceamento (XP, moedas, força dos inimigos) está nas constantes abaixo.
-import { RULES, PER_PT, EVA_CAP } from './balance.js';
+import { RULES, PER_PT, EVA_CAP, CRIT_CAP } from './balance.js';
 import { WORLDS, STAGES_PER_WORLD } from './story-data.js';
 
 // ----- raridade -----
@@ -39,15 +39,27 @@ export function applyProgress(char, entry) {
     const sp = entry?.spent || {};
     const hp = (c.maxHp ?? c.hp) + (sp.vida || 0) * PER_PT.vida;
     const eva = c.eva + (sp.esq || 0) * PER_PT.esq;
+    const crit = c.crit + (sp.crit || 0) * PER_PT.crit;
     return {
         ...c,
         level: entry?.lv || 1,
         hp, maxHp: hp,
         atk: c.atk + (sp.atq || 0) * PER_PT.atq,
-        crit: c.crit + (sp.crit || 0) * PER_PT.crit,
-        // o teto de esquiva só limita o que veio dos pontos; quem já nasce acima dele não é reduzido
+        // o teto de crítico/esquiva só limita o que veio dos pontos; quem já nasce acima dele não é reduzido
+        crit: sp.crit ? Math.min(crit, Math.max(CRIT_CAP, c.crit)) : c.crit,
         eva: sp.esq ? Math.min(eva, Math.max(EVA_CAP, c.eva)) : c.eva
     };
+}
+
+// Atributos com teto (em %): esquiva e crítico param em 75. O jogador não consegue passar disso.
+export const STAT_CAP = { esq: EVA_CAP, crit: CRIT_CAP };
+const STAT_FIELD = { esq: 'eva', crit: 'crit' };
+
+// true se o atributo já está no teto (mais pontos nele não rendem nada). Vida e ataque nunca têm teto.
+export function atCap(char, entry, stat) {
+    const cap = STAT_CAP[stat];
+    if (!cap || !char) return false;
+    return applyProgress(char, entry)[STAT_FIELD[stat]] >= cap;
 }
 
 // ----- XP -----

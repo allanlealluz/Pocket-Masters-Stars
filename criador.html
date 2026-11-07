@@ -32,6 +32,7 @@ button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:wait}
 #status{margin-top:12px;text-align:center;font-weight:bold}
 #output{background:#000;color:#ccc;font-family:Consolas,monospace;padding:20px;margin-top:20px;white-space:pre-wrap;border:1px solid #555;display:none}
 
+#imgPrev{width:64px;height:64px;object-fit:contain;image-rendering:pixelated;background:#111;border:1px solid var(--border);border-radius:6px}
 /* efeitos */
 .fx-box{background:#2d2d30;border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:4px}
 .fx-bar{display:flex;gap:8px}
@@ -66,6 +67,18 @@ button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:wait}
         <div class="col" id="colElemento"><label>Elemento</label><select id="selectElemento"></select></div>
         <div class="col" id="colFuncao2" style="display:none"><label>Função Secundária</label><select id="selectFuncao2"></select></div>
     </div>
+
+    <div class="row">
+        <div class="col" style="flex:2"><label>Arquivo da imagem <small style="font-weight:normal;color:#8b8b99">(opcional)</small></label><input type="file" id="imgFile" accept="image/*"></div>
+        <div class="col"><label>Salvar a imagem em</label>
+            <select id="imgMode">
+                <option value="path">Só o caminho/URL digitado</option>
+                <option value="folder">Pasta img do projeto</option>
+                <option value="db">Banco de dados (dentro da ficha)</option>
+            </select></div>
+        <div class="col" style="flex:0 0 72px"><img id="imgPrev" alt="" style="display:none"></div>
+    </div>
+    <p class="fx-empty" id="imgNote" style="margin:-6px 0 10px"></p>
 
     <h2>Distribuição de Pontos</h2>
     <div class="points-info" id="ptsDisplay"></div>
@@ -372,10 +385,104 @@ Crítico: ${c.crit}
 ${sk}`.trim();
 }
 
+// ---------- imagem ----------
+// pasta: grava o arquivo em img/ pelo navegador (Chrome/Edge; nos outros, baixa o arquivo para você mover)
+// banco: guarda a imagem como data URI no campo "image" da ficha (limite abaixo; pixel art costuma ter poucos KB)
+const MAX_DB_BYTES = 120 * 1024;
+const CAN_FOLDER = typeof window.showDirectoryPicker === 'function';
+let dirHandle = null;
+const imgFile = () => $('imgFile').files[0] || null;
+const extOf = (f) => ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg' }[f.type] || 'png');
+const kb = (n) => Math.round(n / 1024);
+
+function imgNote() {
+    const f = imgFile(), m = $('imgMode').value;
+    $('imgNote').textContent = m === 'folder'
+        ? (CAN_FOLDER ? 'Ao salvar, o navegador pede a pasta do projeto (ou a pasta img) para gravar o arquivo. Depois, publique a pasta img junto com o site.'
+            : 'Este navegador não grava em pastas (use Chrome ou Edge). O arquivo será baixado para você colocar em img/.')
+        : m === 'db'
+            ? `A imagem vai dentro da ficha no banco${f ? ` (${kb(f.size)} KB, máximo ${kb(MAX_DB_BYTES)} KB)` : ` (máximo ${kb(MAX_DB_BYTES)} KB)`}. Carrega junto com o catálogo, então prefira imagens pequenas.`
+            : 'Só o caminho/URL digitado em "Imagem" é salvo; o arquivo não é enviado.';
+}
+$('imgMode').onchange = imgNote;
+$('imgFile').onchange = () => {
+    const f = imgFile();
+    $('imgPrev').style.display = f ? '' : 'none';
+    if (f) {
+        $('imgPrev').src = URL.createObjectURL(f);
+        if ($('imgMode').value === 'path') $('imgMode').value = CAN_FOLDER ? 'folder' : 'db';
+    }
+    imgNote();
+};
+imgNote();
+
+function baixar(f, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(f);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+// Devolve uma frase para o status. Preenche c.image com o que deve ir para o banco.
+async function storeImage(c) {
+    const mode = $('imgMode').value, f = imgFile();
+    if (mode === 'path') return '';
+    if (!f) throw new Error('Escolha o arquivo da imagem (ou mude o destino para "Só o caminho/URL").');
+    if (!f.type.startsWith('image/')) throw new Error('O arquivo precisa ser uma imagem.');
+
+    if (mode === 'db') {
+        if (f.size > MAX_DB_BYTES) throw new Error(`A imagem tem ${kb(f.size)} KB e o limite para guardar no banco é ${kb(MAX_DB_BYTES)} KB. Reduza o arquivo ou use "Pasta img do projeto".`);
+        c.image = await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onload = () => res(r.result);
+            r.onerror = () => rej(new Error('Não consegui ler a imagem.'));
+            r.readAsDataURL(f);
+        });
+        return `Imagem guardada no banco (${kb(f.size)} KB).`;
+    }
+
+    // pasta: se o campo "Imagem" já tem img/arquivo.ext, usa esse nome; senão cria <id>_pixelart.<ext>
+    const typed = $('imagem').value.trim().match(/^img\/([\w.\-]+)$/);
+    const name = typed ? typed[1] : `${c.id}_pixelart.${extOf(f)}`;
+    c.image = `img/${name}`;
+    $('imagem').value = c.image;
+
+    if (CAN_FOLDER) {
+        try {
+            if (!dirHandle) dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+            if (dirHandle.name !== 'img') {
+                try { await dirHandle.getFileHandle('index.html'); }
+                catch {
+                    if (!confirm('Esta pasta não parece ser a do projeto (não tem index.html). Gravar mesmo assim?')) { dirHandle = null; throw new Error('Gravação cancelada.'); }
+                }
+            }
+            const dir = dirHandle.name === 'img' ? dirHandle : await dirHandle.getDirectoryHandle('img', { create: true });
+            let exists = true;
+            try { await dir.getFileHandle(name); } catch { exists = false; }
+            if (exists && !confirm(`Já existe img/${name}. Substituir?`)) throw new Error('Gravação cancelada (o arquivo já existia).');
+            const w = await (await dir.getFileHandle(name, { create: true })).createWritable();
+            await w.write(f);
+            await w.close();
+            return `Imagem gravada em img/${name}.`;
+        } catch (e) {
+            if (e.name === 'AbortError') throw new Error('Você cancelou a escolha da pasta. Nada foi salvo.');
+            if (/^Gravação cancelada/.test(e.message)) throw e;
+            console.warn('[criador] não consegui gravar na pasta, baixando o arquivo', e);
+        }
+    }
+    baixar(f, name);
+    return `Imagem baixada como ${name}: coloque na pasta img/ do projeto.`;
+}
+
 // ---------- gerar + salvar ----------
 $('btnGerar').onclick = async () => {
     let c;
     try { c = buildChar(); } catch (e) { return alert(e.message); }
+
+    // a imagem vem primeiro: escolher a pasta precisa acontecer logo após o clique
+    let imgMsg = '';
+    try { imgMsg = await storeImage(c); } catch (e) { return alert(e.message); }
 
     const out = $('output');
     out.textContent = fichaTexto(c);
@@ -391,7 +498,7 @@ $('btnGerar').onclick = async () => {
             return;
         }
         await saveCharacter(c);
-        st.textContent = `✅ ${c.name} salvo no banco (id: ${c.id}) e ficha copiada!`;
+        st.textContent = `✅ ${c.name} salvo no banco (id: ${c.id}) e ficha copiada!${imgMsg ? ' ' + imgMsg : ''}`;
     } catch (e) {
         console.error(e);
         st.textContent = '❌ Ficha gerada, mas não foi possível salvar: confira a config e as regras do Firebase em js/db.js.';
