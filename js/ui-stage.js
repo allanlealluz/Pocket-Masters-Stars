@@ -2,6 +2,7 @@
 // O DOM é criado uma vez e só atualizado (assim as animações não reiniciam a cada frame).
 import { state } from './state.js';
 import { imgSrc } from './img.js';
+import { typeMult, typesOf } from './engine/types.js';
 
 const mem = {};   // memória por lado: quem estava em campo, HP e energia no frame anterior
 const STATUS_CLS = ['stunned', 'shield', 'haste', 'cursed', 'guard', 'vulnerable', 'counter'];
@@ -20,6 +21,7 @@ function build(stage) {
     const fighter = (role) => `
         <div class="fighter ${role}">
             <div class="f-plate">
+                <div class="f-match"></div>
                 <div class="f-name"><span></span><small></small></div>
                 <div class="f-hp"><i></i></div>
                 <div class="f-badges"></div>
@@ -42,7 +44,7 @@ function pop(f, txt, color) {
     setTimeout(() => n.remove(), 900);
 }
 
-function updateFighter(stage, role, key) {
+function updateFighter(stage, role, key, otherKey) {
     const p = state[key];
     const c = p.team[p.activeIdx];
     if (!c) return;
@@ -52,6 +54,30 @@ function updateFighter(stage, role, key) {
     const img = f.querySelector('img');
     const dir = role === 'me' ? -1 : 1;              // para que lado o lutador "sai" da arena
     const m = mem[role] || (mem[role] = { name: null });
+
+    // ----- SELO DE TIPO: usa o MESMO multiplicador do log ("Efetivo", "Pouco efetivo") -----
+    // 👍 = causo mais dano nele | 👍👍 = super efetivo (×2 ou mais)
+    // 👎 = causo menos dano     | 👎👎 = muito menos (×0,5 ou menos) | nada = neutro (×1)
+    const o = state[otherKey];
+    const oc = o?.team?.[o.activeIdx];
+    let kind = '', n = 0;
+    if (oc) {
+        const mult = typeMult(typesOf(c), typesOf(oc));
+        if (mult > 1) { kind = 'good'; n = mult >= 2 ? 2 : 1; }
+        else if (mult < 1) { kind = 'bad'; n = mult <= 0.5 ? 2 : 1; }
+    }
+    const sig = `${kind}${n}`;
+    if (m.match !== sig) {
+        m.match = sig;
+        const badge = f.querySelector('.f-match');
+        badge.className = `f-match ${kind}`;
+        badge.textContent = (kind === 'good' ? '👍' : '👎').repeat(n);
+        badge.title = kind === 'good' ? (n > 1 ? 'Super efetivo contra o oponente' : 'Vantagem de tipo') : kind === 'bad' ? (n > 1 ? 'Muito pouco efetivo contra o oponente' : 'Desvantagem de tipo') : '';
+        // com dois joinhas o círculo vira uma pílula
+        badge.style.width = n > 1 ? 'auto' : '';
+        badge.style.padding = n > 1 ? '0 6px' : '';
+        badge.style.borderRadius = n > 1 ? '13px' : '';
+    }
 
     // ----- TROCA DE LUTADOR: o antigo sai, o novo entra -----
     if (m.name !== c.name) {
@@ -121,6 +147,6 @@ export function renderStage(meKey, foeKey) {
     const stage = document.getElementById('stage');
     if (!stage) return;
     if (!stage.dataset.ready) build(stage);
-    updateFighter(stage, 'me', meKey);
-    updateFighter(stage, 'foe', foeKey);
+    updateFighter(stage, 'me', meKey, foeKey);
+    updateFighter(stage, 'foe', foeKey, meKey);
 }

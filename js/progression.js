@@ -81,11 +81,13 @@ export function enemySpent(pts) {
     return s;
 }
 
-export function buildEnemyTeam(catalog, ids, g, boss) {
-    const pts = enemyPoints(g, boss);
+// extra: { [idDoInimigo]: pontosExtras } — usado pelos minichefes (events.js) para reforçar o personagem da frente.
+export function buildEnemyTeam(catalog, ids, g, boss, extra = {}) {
+    const base = enemyPoints(g, boss);
     return ids.map(id => {
         const c = catalog.find(x => x.id === id);
         if (!c) throw new Error(`Modo História: o personagem "${id}" não existe no catálogo.`);
+        const pts = base + (extra[id] || 0);
         return applyProgress(c, { lv: pts + 1, spent: enemySpent(pts) });
     });
 }

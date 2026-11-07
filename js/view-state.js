@@ -16,6 +16,7 @@ function side(S, statics) {
         status: {
             stunned: flag('stunned'), cursed: has('curse'), vulnerable: has('vulnerable'), weak: has('weak') ? 1 : 0,
             shield: has('shield'), haste: has('haste'), guard: has('guard'), counter: has('counter'),
+            regen: has('regen'), bulwark: has('bulwark'),
             buffBlock: has('nobuffs'), switchBlock: has('noswitch'), healBlock: 0,
             shock: has('shock') ? {} : null, shockLock: lock ? lock.left : 0,
             charges: S.charges,

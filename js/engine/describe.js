@@ -33,6 +33,7 @@ export function describeEffect(raw) {
     switch (e.type) {
         case 'heal':         return `Cura ${e.value || 0} HP${e.atkPercent ? ` + ${e.atkPercent}% do ATK` : ''}`;
         case 'heal_team':    return `Cura ${e.value} HP de cada aliado vivo`;
+        case 'regen':        return `🌿 Regeneração${dur(e, 10)}: cura ${e.value || 0} HP de cada aliado vivo a cada ${e.every || 2}s (continua mesmo se o lutador da frente cair)`;
         case 'energy':       return `${e.value >= 0 ? 'Ganha' : 'Perde'} ${Math.abs(e.value)} de energia ${who === 'em si' ? '' : 'do inimigo'}`.trim();
         case 'stat':         return `${e.value > 0 ? '+' : ''}${e.value} de ${STAT[e.stat]} ${who}${d || ' por 5s'}`;
         case 'weak':         return `Fraqueza${d || ' por 1s'}: ataques do inimigo causam -${Math.abs(e.value ?? 10)} de dano`;
@@ -45,6 +46,10 @@ export function describeEffect(raw) {
         case 'shield':       return `🔰 Escudo${d || ' por 5s'}: bloqueia TODO o dano do próximo golpe`;
         case 'guard':        return `🛡️ Guarda${d || ' por 5s'}: dano recebido ${e.value > 0 && e.value < 1 ? `x${e.value}` : 'pela metade'}`;
         case 'counter':      return `⚔️ POSE DE CONTRA-ATAQUE${dur(e, 1)}: você não usa skills e regenera 4x mais devagar, mas recebe só 30% do dano e devolve 70%${(e.value ?? 10) > 0 ? `; ganha ${e.value ?? 10} de energia por golpe` : ''}`;
+        case 'bulwark': {
+            const per = e.reducePerHit ?? 8, max = e.maxStacks ?? 5, heal = e.healPerHit ?? 3;
+            return `🧱 POSTURA DE MURALHA${dur(e, 8)}: a cada golpe que você sofre, recebe -${per}% de dano (acumula até ${max}x, no máximo -60%)${heal > 0 ? ` e se cura ${heal} HP` : ''}. Você continua usando skills`;
+        }
         case 'dispel':       return '🧹 Remove todos os buffs do inimigo';
         case 'cleanse':      return Array.isArray(e.statuses) ? '✨ Remove alguns debuffs de si' : '✨ Remove todos os seus debuffs e veneno';
         case 'lifesteal':    return `🩸 Cura ${e.percent ?? e.value ?? 0}% do dano causado`;
@@ -55,7 +60,7 @@ export function describeEffect(raw) {
         case 'freeze_half':  return '❄️ Congela: o inimigo perde 50 de energia';
         case 'freeze_total': return '❄️ Congelamento total: energia do inimigo vai a zero';
         case 'damage':       return `Dano direto: ${e.atkPercent || 0}% do ATK${e.value ? ` + ${e.value}` : ''}${e.aoe ? ' em toda a equipe' : ''}${e.pierce ? ' (ignora escudo)' : ''}`;
-        case 'drain':        return `🩸 Dreno: ${e.atkPercent || 0}% do ATK e cura ${e.percent ?? 50}% do dano causado`;
+        case 'drain':        return `🩸 Dreno${e.aoe ? ' em área' : ''}: ${e.atkPercent || 0}% do ATK${e.aoe ? ' em TODA a equipe inimiga' : ''} e cura ${e.percent ?? 50}% do dano${e.aoe ? ' total' : ''} causado`;
         case 'summon':       return `🪆 Invoca ${e.name || 'um boneco'}: ${e.mode === 'retaliate' ? 'revida quando sua equipe é atacada' : 'ataca junto com a equipe'} (${e.atkPercent ?? 50}% do ATK) por ${e.duration || 15}s${e.attacks ? `, até ${e.attacks} ataques` : ''}`;
         case 'box':          return `🎁 Faz surgir ${e.count || 1} Caixa(s) Surpresa`;
         default:             return `Efeito: ${e.type}`;
@@ -69,6 +74,7 @@ export function describeSkill(s, atk) {
         const hits = s.hits || 1;
         const per = atk ? ` (≈ ${Math.max(1, Math.floor(atk * s.mult))} por golpe, sem crítico/tipo)` : '';
         lines.push(`Dano: ${hits > 1 ? `${hits} golpes de ` : ''}${Math.round(s.mult * 100)}% do ATK${per}`);
+        if (s.missingHp > 0) lines.push(`⚖️ JUÍZO: cada golpe causa +${Math.round(s.missingHp * 100)}% da vida que o alvo já perdeu como dano extra`);
         if (s.aoe) lines.push('🌪️ EM ÁREA: atinge TODA a equipe inimiga (com mais de um alvo, cada um leva metade do dano)');
         if (s.critBonus) lines.push(`🎯 +${s.critBonus}% de chance de crítico`);
         if (s.recoil) lines.push(`Você sofre ${s.recoil}% do dano causado`);
@@ -83,6 +89,7 @@ export function skillBadges(s) {
     const b = [];
     if (s.mult > 0 && s.type !== 'heal') b.push(s.aoe ? '🌪️ Área' : '🎯 Alvo único');
     if ((s.hits || 1) > 1 && s.mult > 0) b.push(`×${s.hits} golpes`);
+    if (s.missingHp > 0 && s.mult > 0) b.push('⚖️ Juízo');
     if (s.channel) b.push('🟣 Roxa');
     if (s.chargeRequired) b.push(`⏳ ${s.chargeRequired} cargas`);
     if (s.type === 'heal') b.push('💚 Cura');

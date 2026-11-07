@@ -1,3 +1,4 @@
+import './cloud.js';   // registra o gancho que envia moedas/XP/vitórias para a conta (sem isso a luta só grava no aparelho)
 import { getCurrentStage, storyGameOver } from './story.js';
 import { noteBattle } from './events.js';
 import { state } from './state.js';

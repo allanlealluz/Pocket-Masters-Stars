@@ -36,6 +36,7 @@ const T = {
     buffBlocked: (e) => [`🚫 Buff bloqueado em ${e.name}!`, C.dmg],
     summon:      (e) => [`${e.icon} ${e.name} foi invocado! (${e.mode === 'assist' ? 'ataca junto com a equipe' : 'revida quando a equipe é atacada'})`, C.buff],
     summonEnd:   (e) => [`${e.icon} ${e.name} se desfez.`, C.dim],
+    mech:        (e) => [`👑 ${e.name}: ${e.title}${e.sub ? ' — ' + e.sub : ''}`, C.dmg],
     drop:        (e) => [e.kind === 'battery' ? `🔋 Uma Bateria apareceu para a equipe ${team(e.side)}!` : `🎁 Uma Caixa Surpresa apareceu para a equipe ${team(e.side)}!`, C.buff],
     boxOpen:     (e) => [e.good ? '🎁 A caixa concedeu um BUFF!' : '🎁 A caixa amaldiçoou o inimigo!', e.good ? C.buff : C.dmg],
     battery:     (e) => [`🔋 Bateria! ${e.name} +${e.amount}%`, C.buff],
@@ -61,6 +62,7 @@ export function cueOf(e) {
             if (e.aoe && e.type !== 'cast') out.push(tag(e.side === 'a' ? 'b' : 'a', '🌪️ ATINGIDO EM ÁREA', 'bad'));
             return out;
         }
+        case 'mech':        return e.title ? [{ side: e.side, kind: 'banner', text: e.title, sub: e.sub || '', tone: e.tone || 'dmg' }] : [];
         case 'status':      return TAG_TXT[e.kind] ? [tag(e.side, TAG_TXT[e.kind], ['haste', 'shield', 'guard', 'counter'].includes(e.kind) ? 'good' : 'bad')] : [];
         case 'countered':   return [tag(e.side, '⚔️ CONTRA-ATACOU!', 'good')];
         case 'dodge':       return [tag(e.side, '💨 ESQUIVOU!', 'info')];

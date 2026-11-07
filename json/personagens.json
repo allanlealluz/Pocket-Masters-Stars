@@ -1232,5 +1232,168 @@
         ]
       }
     ]
+  },
+  {
+    "id": "mina",
+    "name": "Miná",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Magico",
+    "types": ["Planta"],
+    "image": "img/mina_pixelart.png",
+    "hp": 50,
+    "maxHp": 50,
+    "atk": 15,
+    "crit": 1,
+    "eva": 61,
+    "skills": [
+      {
+        "name": "Seiva Vital",
+        "cost": 40,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "desc": "O coração da natureza pulsa e regenera toda a equipe aos poucos.",
+        "effects": [
+          { "type": "regen", "target": "self", "value": 4, "every": 3, "duration": 12 }
+        ]
+      },
+      {
+        "name": "Esporos da Floresta",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "aoe": true,
+        "critBonus": 0,
+        "critMult": 1,
+        "desc": "Uma nuvem de esporos envenena toda a equipe inimiga.",
+        "effects": [
+          { "type": "toxic", "value": 2, "target": "enemy", "duration": 5 }
+        ]
+      },
+      {
+        "name": "Raízes Vorazes",
+        "cost": 90,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "desc": "Raízes agarram o alvo e sugam a vida dele.",
+        "effects": [
+          { "type": "drain", "percent": 50 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ragnar",
+    "name": "Ragnar",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Lutador",
+    "types": ["Terra"],
+    "image": "img/ragnar_pixelart.png",
+    "hp": 65,
+    "maxHp": 65,
+    "atk": 12,
+    "crit": 6,
+    "eva": 6,
+    "skills": [
+      {
+        "name": "Postura de Muralha",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "desc": "Cada golpe recebido endurece a pele e cura o guerreiro.",
+        "effects": [
+          { "type": "bulwark", "target": "self", "duration": 10, "reducePerHit": 8, "maxStacks": 5, "healPerHit": 3 }
+        ]
+      },
+      {
+        "name": "Despertar das raizes",
+        "cost": 50,
+        "type": "dmg",
+        "mult": 0.9,
+        "aoe": true,
+        "hits": 1,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      },
+       {
+        "name": "Amor da natureza",
+        "cost": 70,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "desc": "O coração da natureza pulsa e regenera toda a equipe aos poucos.",
+        "effects": [
+          { "type": "regen", "target": "self", "value": 4, "every": 3, "duration": 12 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dante_paladino_negro",
+    "name": "Dante, o Paladino Negro",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Heroi",
+    "types": ["Trevas"],
+    "image": "img/dante_paladino_negro_pixelart.png",
+    "hp": 40,
+    "maxHp": 40,
+    "atk": 15,
+    "crit": 11,
+    "eva": 11,
+    "skills": [
+      {
+        "name": "Lâmina Sombria",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "desc": "Um corte que bebe a vida do inimigo.",
+        "effects": [
+          { "type": "drain", "percent": 50 }
+        ]
+      },
+      {
+        "name": "Eu amaldiçoou",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          { "type": "curse", "target": "enemy", "duration": 8 },
+          { "type": "atk_reduction", "value": 3, "target": "enemy", "duration": 6 }
+        ]
+      },
+      {
+        "name": "Juízo Final",
+        "cost": 90,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 5,
+        "critMult": 1,
+        "missingHp": 0.4,
+        "desc": "Quanto mais ferido o inimigo, mais forte é a sentença.",
+        "effects": []
+      }
+    ]
   }
 ]

@@ -10,6 +10,7 @@ import { Player } from './player.js';
 import { resolveSkill } from './skill.js';
 import { narrate, cueOf } from './narrator.js';
 import { spawnDrop, rollDrops, claimDrop, tickDrops } from './drops.js';
+import { syncMechanics } from './mechanics.js';
 
 const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
@@ -33,6 +34,9 @@ export class Battle {
             if (this.logs.length > 20) this.logs.pop();
         });
         this.emit('start');
+        // mecânicas de chefe: instala as do lutador que começa em campo (e do inimigo, por causa das auras)
+        syncMechanics(this, this.players.a);
+        syncMechanics(this, this.players.b);
     }
 
     // Mesmo aviso (mesmo lado e texto) em menos de 0,5s não repete: golpes múltiplos não enchem a tela.
@@ -73,6 +77,7 @@ export class Battle {
         if (from.toxic && !target.toxic) this.infect(P, target, from.toxic.dmg, from.toxic.ticks);   // contágio
         P.active = idx;
         P.switchCd = 3000;
+        syncMechanics(this, P);                                  // mecânicas do chefe que saiu somem, as do que entrou começam
         this.emit('switch', { side, name: target.name });
         return true;
     }
@@ -211,6 +216,7 @@ export class Battle {
             this.emit('winner', { side: this.winner });
         } else {
             P.active = next;
+            syncMechanics(this, P);                                  // chefe que caiu leva a aura embora; o que entra instala as dele
             this.emit('switch', { side: P.side, name: P.fighter.name, forced: true });
         }
     }

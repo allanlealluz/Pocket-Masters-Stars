@@ -32,6 +32,7 @@
         .stage.boss.done { background: rgba(241,196,15,.1); }
         .stage:disabled { opacity: .3; cursor: not-allowed; }
         .hint { background: var(--surface); border: 1px dashed var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; font-size: .88rem; color: #c9c9d3; line-height: 1.45; }
+        .event-wrap { display: flex; justify-content: center; margin-bottom: 18px; }
     </style>
 </head>
 <body>
@@ -49,6 +50,7 @@
     import { getProfile, chooseBase, resetAll } from './js/save.js';
     import { isCommon } from './js/progression.js';
     import { clearedOf, worldUnlocked, stageUnlocked, setCurrentStage, clearCurrentStage } from './js/story.js';
+    import { pendingEvent, resolveAbandoned, takeMessage, eventCardHtml } from './js/events.js';
     import { AI_LEVELS } from './js/ai-levels.js';
     import { topbar, cardHtml, esc } from './js/meta-ui.js';
     import { showCharInfo } from './js/ui-info.js';
@@ -106,7 +108,9 @@
         $('title').textContent = 'Modo História';
         $('sub').textContent = `Escolha um mundo. Cada um tem ${STAGES_PER_WORLD} fases em 4 arcos, com um chefe no fim de cada arco.`;
 
-        $('view').innerHTML = `<div class="worlds">` + WORLDS.map((w, i) => {
+        // recado de um evento que acabou de ser resolvido (fuga, abandono...) e oferta de evento ainda pendente
+        const msg = takeMessage(), pend = pendingEvent();
+        const worlds = `<div class="worlds">` + WORLDS.map((w, i) => {
             const open = worldUnlocked(i), done = clearedOf(w.id);
             return `<button class="world" data-i="${i}" style="--c:${w.color}" ${open ? '' : 'disabled'}>
                 <div class="ico">${open ? w.icon : '🔒'}</div>
@@ -116,6 +120,11 @@
                 <div class="bar"><i style="width:${(done / STAGES_PER_WORLD) * 100}%; background:${w.color}"></i></div>
             </button>`;
         }).join('') + `</div>`;
+
+        $('view').innerHTML =
+            (msg ? `<div class="hint">${esc(msg)}</div>` : '') +
+            (pend && !pend.started ? `<div class="event-wrap">${eventCardHtml(pend)}</div>` : '') +
+            worlds;
         $('view').querySelectorAll('.world:not(:disabled)').forEach(b => b.onclick = () => showStages(WORLDS[b.dataset.i]));
 
         $('foot').innerHTML = `<button class="link" id="reset">Apagar tudo (progresso, moedas e personagens)</button>`;
@@ -146,7 +155,7 @@
         }).join('');
 
         $('view').innerHTML = `<div style="--c:${w.color}"><div class="lore">${esc(w.desc)}</div>
-            <div class="hint">💡 Vencer dá 🪙 moedas (para a Loja) e XP para o seu time. Fases já vencidas pagam menos. Os inimigos ficam mais fortes a cada fase.</div>
+            <div class="hint">💡 Vencer dá 🪙 moedas (para a Loja) e XP para o seu time. Fases já vencidas pagam menos. Os inimigos ficam mais fortes a cada fase. De vez em quando surge uma emboscada ou um minichefe depois de uma vitória.</div>
             ${arcs}</div>`;
 
         $('view').querySelectorAll('.stage:not(:disabled)').forEach(b => b.onclick = () => {
@@ -155,7 +164,10 @@
         });
     }
 
-    function init() { getProfile().baseDone ? showWorlds() : showBase(); }
+    function init() {
+        resolveAbandoned();   // luta de evento começada e nunca terminada (aba fechada, voltar do navegador) = derrota
+        getProfile().baseDone ? showWorlds() : showBase();
+    }
 
     // Login (Google ou e-mail/senha) e progresso da conta: só abre o mapa depois disso.
     await requireLogin();

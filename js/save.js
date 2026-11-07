@@ -10,6 +10,7 @@ import { STARTER_AUX, WORLDS } from './story-data.js';
 
 export const PROFILE_KEY = 'pocketProfile';
 export const STORY_KEY = 'pocketStory';   // progresso das fases (usado por story.js)
+export const EVENTS_KEY = 'pocketEvents'; // evento pendente / cooldown (usado por events.js; só neste aparelho)
 export const START_COINS = 0;
 
 // ----- gancho de sincronização (registrado pelo cloud.js) -----
@@ -139,8 +140,12 @@ export function resetPoints(id) {
     return true;
 }
 
-// Apaga tudo do Modo História (perfil + progresso das fases). Com conta logada, apaga na nuvem também.
+// Apaga tudo do Modo História (perfil + progresso das fases + eventos). Com conta logada, apaga na nuvem também.
 export function resetAll() {
-    try { localStorage.removeItem(PROFILE_KEY); localStorage.removeItem(STORY_KEY); } catch {}
+    try {
+        localStorage.removeItem(PROFILE_KEY);
+        localStorage.removeItem(STORY_KEY);
+        localStorage.removeItem(EVENTS_KEY);
+    } catch {}
     notifyChange();
 }

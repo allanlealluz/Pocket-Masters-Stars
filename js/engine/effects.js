@@ -25,6 +25,22 @@ defineEffect('heal_team', { target: 'self', apply({ b, dst, ef }) {
     dst.team.forEach(f => { if (f.alive) b.heal(dst, f, Number(ef.value) || 0); });
 } });
 
+// Cura contínua: a cada `every` s (padrão 2) cura `value` HP de CADA aliado vivo, durante `duration` s (padrão 10).
+// Continua mesmo se o lutador da frente cair (persist). É um buff: dispel remove e noBuffs bloqueia.
+defineEffect('regen', { target: 'self', apply({ b, dst, ef }) {
+    const v = Math.max(0, Number(ef.value) || 0), every = Math.max(1, Number(ef.every) || 2) * 1000;
+    if (!v) return;
+    let acc = 0;
+    grant(b, dst, { key: 'regen', durationMs: ms(ef, 10), tag: 'buff', persist: true, replace: true,
+        onTick(dt, m, owner, battle) {
+            acc += dt;
+            while (acc >= every && !battle.winner) {
+                acc -= every;
+                owner.team.forEach(f => { if (f.alive) battle.heal(owner, f, v, 'regeneração'); });
+            }
+        } });
+} });
+
 defineEffect('energy', { target: 'self', apply({ b, dst, ef }) {
     const v = Number(ef.value) || 0;
     if (v > 0 && dst.has('noBuffs')) return b.emit('buffBlocked', { side: dst.side, name: dst.fighter.name });
@@ -79,6 +95,25 @@ defineEffect('counter', { target: 'self', apply({ b, dst, ef }) {
         } });
 } });
 
+// Postura de muralha: cada golpe que o lutador (o que usou a skill) recebe empilha defesa (-reducePerHit% de dano recebido,
+// até maxStacks, no máximo -60%) e o cura em healPerHit HP DEPOIS do dano. Diferente do contra-ataque, ele continua usando skills.
+// Golpe bloqueado por escudo não conta. Se ele sair de campo, a postura acaba.
+defineEffect('bulwark', { target: 'self', apply({ b, dst, ef }) {
+    const f = dst.fighter;
+    const per = Math.max(0, Number(ef.reducePerHit ?? 8)) / 100;
+    const max = Math.max(1, Number(ef.maxStacks) || 5);
+    const heal = Math.max(0, Number(ef.healPerHit ?? 3));
+    const data = { stacks: 0 };
+    grant(b, dst, { key: 'bulwark', durationMs: ms(ef, 8), tag: 'buff', replace: true, data, mult: { taken: 1 },
+        onTick(dt, m, owner) { if (owner.fighter !== f) m.left = 0; },
+        onIncoming(hit, m, owner) {
+            if (hit.target !== f || !f.alive) return;
+            data.stacks = Math.min(max, data.stacks + 1);
+            m.mult.taken = Math.max(0.4, Math.round((1 - data.stacks * per) * 100) / 100);
+            if (heal > 0) (hit.after ||= []).push((h, battle) => { if (f.alive) battle.heal(owner, f, heal, 'muralha'); });
+        } });
+} });
+
 defineEffect('dispel', { target: 'enemy', apply({ b, dst }) {
     const n = dst.removeMods(m => m.tag === 'buff');
     b.emit('dispel', { side: dst.side, name: dst.fighter.name, count: n });
@@ -129,9 +164,10 @@ defineEffect('damage', { target: 'enemy', apply({ b, src, dst, ef }) {
     b.direct(src, dst, raw, { source: ef.source, pierce: ef.pierce, aoe: ef.aoe, min: ef.min });
 } });
 
+// Dreno: dano direto + cura em % do dano causado. Com "aoe": true acerta toda a equipe inimiga e cura pela SOMA dos danos.
 defineEffect('drain', { target: 'enemy', apply({ b, src, dst, ef }) {
     const raw = Math.max(1, Math.floor(src.stat('atk') * (ef.atkPercent || 0) / 100) + (ef.value || 0));
-    const dealt = b.direct(src, dst, raw, { source: '🩸 Dreno' });
+    const dealt = b.direct(src, dst, raw, { source: '🩸 Dreno', aoe: ef.aoe });
     if (dealt > 0 && src.fighter.alive) b.heal(src, src.fighter, Math.max(1, Math.floor(dealt * (ef.percent ?? 50) / 100)), 'dreno');
 } });
 
@@ -203,8 +239,8 @@ export function normalize(raw) {
 // skipDamageMods: numa skill de dano, veneno/roubo de vida já foram tratados por golpe.
 // skipFoe: o alvo caiu durante a skill, então o que era "contra o inimigo" não vale para quem entrou no lugar.
 // Efeitos que a UI anuncia ("POSE DE CONTRA-ATAQUE", "ATORDOADO"...). Buff barrado por noBuffs não é anunciado.
-const ANNOUNCE = new Set(['stun', 'curse', 'vulnerable', 'nobuffs', 'noswitch', 'weak', 'haste', 'shield', 'guard', 'counter']);
-const BUFF_TYPES = new Set(['haste', 'shield', 'guard', 'counter']);
+const ANNOUNCE = new Set(['stun', 'curse', 'vulnerable', 'nobuffs', 'noswitch', 'weak', 'haste', 'shield', 'guard', 'counter', 'regen', 'bulwark']);
+const BUFF_TYPES = new Set(['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark']);
 
 export function runEffects(b, src, foe, effects = [], { skipDamageMods = false, skipFoe = false } = {}) {
     for (const ef of effects) {
