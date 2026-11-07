@@ -1,6 +1,8 @@
 // js/ui-info.js — tela de informações do personagem: retrato, stats, tipos, habilidades explicadas.
 // Serve para o seletor e para a batalha (com abas para ver o time inteiro).
 import { describeSkill, skillBadges, matchups, typeLabel } from './engine/describe.js';
+import { describeMechanic } from './engine/mechanics.js';
+import { imgSrc } from './img.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const RARITY = { normal: 'Comum', comum: 'Comum', rare: 'Raro', epic: 'Épico', legendary: 'Lendário' };
@@ -20,9 +22,10 @@ function charHtml(c, live) {
             ${s.desc ? `<p class="inf-desc">${esc(s.desc)}</p>` : ''}
             <ul>${describeSkill(s, c.atk).map(l => `<li>${esc(l)}</li>`).join('')}</ul>
         </div>`).join('');
+    const mech = (c.mechanics || []).map(d => `<li>${esc(describeMechanic(d))}</li>`).join('');
     return `
         <div class="inf-top">
-            <img src="${esc(c.image || 'https://via.placeholder.com/96')}" alt="">
+            <img src="${imgSrc(c)}" alt="">
             <div>
                 <h2>${esc(c.name)}</h2>
                 <div class="inf-tags"><span class="inf-rar r-${esc(rarityKey(c.rarity))}">${RARITY[String(c.rarity).toLowerCase()] || esc(c.rarity || 'Comum')}</span>${tags}</div>
@@ -40,6 +43,7 @@ function charHtml(c, live) {
             <div>⚠️ <b>Fraco contra:</b> ${m.weak.length ? esc(m.weak.join(', ')) : '—'}</div>
             <small>Cada vantagem de tipo dá +50% de dano; cada desvantagem, −25%. Vale a soma de função + elemento.</small>
         </div>
+        ${mech ? `<h3>👑 Mecânicas do chefe</h3><ul>${mech}</ul>` : ''}
         <h3>Habilidades</h3>
         <div class="inf-skills">${skills}</div>`;
 }
@@ -64,7 +68,7 @@ function open(innerFn, { tabs = null, note = '' } = {}) {
     };
     if (tabs) tabs.forEach((t, i) => {
         const b = document.createElement('button');
-        b.innerHTML = `<img src="${esc(t.image || 'https://via.placeholder.com/40')}" alt=""><span>${esc(t.name)}</span>`;
+        b.innerHTML = `<img src="${imgSrc(t)}" alt=""><span>${esc(t.name)}</span>`;
         b.onclick = () => show(i);
         tabsEl.appendChild(b);
     });

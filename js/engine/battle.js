@@ -54,7 +54,10 @@ export class Battle {
         if (this.winner || !skill || !f.alive || P.has('stunned') || P.has('counterStance') || P.cast || P.energy < skill.cost) return false;
         P.energy -= skill.cost;
         if (skill.channel) {
-            P.cast = { idx, prog: 0, need: Math.min(100, skill.cost), speed: skill.channelMult || 3 };
+            // Skill roxa: a energia é gasta agora; uma barra roxa enche de `from` até `from + need` (onde a energia estava)
+            // e, ao terminar, a energia gasta VOLTA. Durante a conjuração a energia não regenera.
+            // Se for interrompida, a energia gasta se perde.
+            P.cast = { idx, prog: 0, need: Math.min(100, skill.cost), speed: skill.channelMult || 3, from: P.energy };
             this.emit('cast', { side, name: f.name, skill: skill.name, aoe: !!skill.aoe, hits: skill.hits || 1 });
         } else {
             this.emit('skill', { side, name: f.name, skill: skill.name, aoe: !!skill.aoe, hits: skill.hits || 1, stype: skill.type });
@@ -173,17 +176,20 @@ export class Battle {
             const P = this.players[side];
             P.switchCd = Math.max(0, P.switchCd - dt);
             const rate = P.regenPerSec();
-            P.gain(rate * dt / 1000);
-            if (P.cast) {                                   // a conjuração anda numa faixa própria, não mexe na energia
+            if (P.cast) {
+                // conjurando: a energia NÃO regenera; a barra roxa anda no lugar dela (mesma velocidade de regen × velocidade da skill)
                 P.cast.prog += rate * P.cast.speed * dt / 1000;
                 if (P.cast.prog >= P.cast.need) {
-                    const { idx } = P.cast;
+                    const { idx, need } = P.cast;
                     P.cast = null;
+                    P.gain(need);                                   // a energia gasta volta
                     const sk = P.fighter.skills[idx];
                     this.emit('release', { side, name: P.fighter.name, skill: sk.name, aoe: !!sk.aoe, hits: sk.hits || 1, stype: sk.type });
                     resolveSkill(this, side, sk);
                     if (this.winner) return;
                 }
+            } else {
+                P.gain(rate * dt / 1000);
             }
             P.tickMods(dt, this);
             if (this.winner) return;
@@ -216,7 +222,7 @@ export class Battle {
             stats: { atk: P.sum('stats', 'atk'), crit: P.sum('stats', 'crit'), eva: P.sum('stats', 'eva') },
             mods: P.mods.map(m => ({ key: m.key, tag: m.tag, left: Number.isFinite(m.left) ? m.left : null, flags: [...m.flags], data: m.data })),
             aux: P.aux ? P.aux.snapshot() : null,
-            team: P.team.map(f => ({ name: f.name, hp: f.hp, maxHp: f.maxHp, toxic: !!f.toxic }))
+            team: P.team.map(f => ({ name: f.name, hp: f.hp, maxHp: f.maxHp, toxic: !!f.toxic, charges: f.skills.map(s => s.charges || 0) }))
         });
         return {
             time: this.time, winner: this.winner, a: snap(this.players.a), b: snap(this.players.b),

@@ -3,6 +3,7 @@ import { state } from './state.js';
 import { energyBar } from './ui-energy.js';
 import { skillsGrid, auxPanel, summonPanel } from './ui-skills.js';
 import { ph, tagSpan } from './ui-util.js';
+import { imgSrc } from './img.js';
 
 function rosterHtml(p, key, mine) {
     return p.team.map((c, i) => {
@@ -12,7 +13,7 @@ function rosterHtml(p, key, mine) {
         const click = canSwitch ? `onmousedown="switchChar('${key}', ${i})" ontouchstart="switchChar('${key}', ${i})" oncontextmenu="showInfo('${key}', ${i}); return false;"`
             : !mine ? `onclick="showInfo('${key}', ${i})"` : '';   // reserva do inimigo: toque para ver quem é
         const style = cooling ? 'filter:brightness(.4); cursor:wait;' : canSwitch ? 'cursor:pointer;' : '';
-        return `<img src="${c.image || 'https://via.placeholder.com/45'}" class="${cl}" style="${style}" ${click} title="${c.name}">`;
+        return `<img src="${imgSrc(c)}" class="${cl}" style="${style}" ${click} title="${c.name}">`;
     }).join('');
 }
 

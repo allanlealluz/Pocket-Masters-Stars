@@ -1,10 +1,11 @@
 import { WORLDS, buildStages, STAGES_PER_WORLD, UNLOCK_WORLDS_IN_ORDER } from './story-data.js';
-import { STORY_KEY, addCoins, addXp, grantAux, notifyChange } from './save.js';
+import { STORY_KEY, addCoins, addXp, grantAux } from './save.js';
 import { globalStage, coinsFor, xpFor, buildEnemyTeam, enemyPoints } from './progression.js';
+import { NOW_KEY as NOW, eventStage, beginEvent, rollEvent, eventCardHtml, eventOver } from './events.js';
 
-const NOW = 'pocketStageNow';    // sessionStorage: fase que está sendo jogada agora
+// NOW (sessionStorage): fase que está sendo jogada agora. { worldId, n } ou { worldId, n, event } para eventos.
 
-// ----- progresso das fases (cache no navegador; o js/cloud.js envia para a conta) -----
+// ----- progresso das fases (salvo no navegador) -----
 function read() {
     try { return JSON.parse(localStorage.getItem(STORY_KEY)) || {}; } catch { return {}; }
 }
@@ -19,13 +20,11 @@ export function markCleared(worldId, n) {
         if (n > (d[worldId] || 0)) {
             d[worldId] = n;
             localStorage.setItem(STORY_KEY, JSON.stringify(d));
-            notifyChange();
         }
     } catch (e) { console.warn('[story] não consegui salvar o progresso', e); }
 }
 export function resetProgress() {
     try { localStorage.removeItem(STORY_KEY); } catch {}
-    notifyChange();
 }
 
 // ----- fase atual (mapa -> seletor -> luta) -----
@@ -35,12 +34,13 @@ export function setCurrentStage(worldId, n) {
 export function clearCurrentStage() {
     sessionStorage.removeItem(NOW);
 }
-// { world, stage } ou null quando NÃO está no Modo História
+// { world, stage } ou null quando NÃO está no Modo História. Em evento, stage.kind = 'ambush' | 'miniboss'.
 export function getCurrentStage() {
     try {
-        const { worldId, n } = JSON.parse(sessionStorage.getItem(NOW));
+        const { worldId, n, event } = JSON.parse(sessionStorage.getItem(NOW));
         const world = WORLDS.find(w => w.id === worldId);
-        const stage = world && buildStages(world)[n - 1];
+        if (!world) return null;
+        const stage = event ? eventStage(event) : buildStages(world)[n - 1];
         return stage ? { world, stage } : null;
     } catch { return null; }
 }
@@ -52,10 +52,12 @@ export function getStageSetup() {
     const cur = getCurrentStage();
     if (!cur) return null;
     const { world, stage } = cur;
+    // evento: se a página recarregou no meio da luta, conta como fuga e volta ao mapa
+    if (stage.kind && !beginEvent(stage.id)) { location.replace('historia.html'); return null; }
     const g = globalStage(world.id, stage.n);
     return {
         enemyIds: stage.enemies,
-        enemyTeam: (catalog) => buildEnemyTeam(catalog, stage.enemies, g, stage.boss),
+        enemyTeam: (catalog) => buildEnemyTeam(catalog, stage.enemies, g, stage.boss, stage.extra || {}),
         bonusPoints: enemyPoints(g, stage.boss),
         auxId: stage.aux || null,
         level: stage.level,
@@ -85,13 +87,22 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
     if (!cur) return null;
 
     const { world, stage } = cur;
-    const key = `${world.id}-${stage.n}-${isWinner}`;
+    const key = `${stage.id}-${isWinner}`;
     if (given && given.key === key) return given.html;
 
     const team = sessionTeam();
     const ids = Array.isArray(playerTeamIds) ? playerTeamIds : team.map(c => c.id);
     const names = Object.fromEntries(team.map(c => [c.id, c.name]));
+
+    // ----- luta de EVENTO (emboscada / minichefe): regras próprias em events.js -----
+    if (stage.kind) {
+        const html = eventOver({ win: isWinner, world, stage, ids, btn: btnStyle || undefined });
+        given = { key, html };
+        return html;
+    }
+
     let reward = '';
+    let ev = null;
 
     if (isWinner) {
         const replay = stage.n <= clearedOf(world.id);        // antes de registrar a vitória
@@ -107,6 +118,8 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
         reward = `<p style="margin:0;color:#f1c40f;font-size:1.1rem">+${coins} 🪙 · +${xp} XP${replay ? ' (fase repetida)' : ''}</p>`
             + newAux.map(id => `<p style="margin:0;color:#ffeaa7;font-size:1.05rem">🎁 Novo auxiliar: <b>${esc(auxLabel(id))}</b>!</p>`).join('')
             + ups.map(u => `<p style="margin:0;color:#55efc4">⬆️ ${esc(names[u.id] || u.id)} subiu para o nível ${u.to}! +${u.to - u.from} ponto(s) para distribuir</p>`).join('');
+
+        ev = rollEvent(world, stage);                            // depois de pagar: pode surgir emboscada ou minichefe
     }
 
     const hasNext = isWinner && stage.n < STAGES_PER_WORLD;
@@ -115,13 +128,16 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
         ? `<p style="margin:0;color:#f1c40f;font-size:1.1rem">🎉 Você concluiu ${esc(world.name)}!</p>`
         : `<p style="margin:0;color:#ccc">${world.icon} ${esc(world.name)} — ${esc(stage.name)}</p>`;
 
-    const html = `${head}${reward}
+    // com evento pendente, a escolha vem primeiro (sem "Próxima fase" para escapar dele)
+    const tail = ev ? eventCardHtml(ev, btnStyle || undefined) : `
         <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
             ${hasNext ? `<button onclick="storyNext()" style="${btnStyle}">Próxima fase</button>` : ''}
             <button onclick="location.reload()" style="${btnStyle}">${isWinner ? 'Jogar de novo' : 'Tentar de novo'}</button>
             <button onclick="location.href='historia.html'" style="${btnStyle}">Mapa</button>
             ${isWinner ? `<button onclick="location.href='colecao.html'" style="${btnStyle}">Coleção</button>` : ''}
         </div>`;
+
+    const html = `${head}${reward}${tail}`;
     given = { key, html };
     return html;
 }

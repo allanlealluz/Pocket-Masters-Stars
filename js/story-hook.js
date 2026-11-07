@@ -1,8 +1,6 @@
 import { getCurrentStage, storyGameOver } from './story.js';
-
-// Modo História: carrega a sincronização com a conta (registra o gancho que envia o progresso para o banco).
-// Import dinâmico para o PvP e o "Contra a IA" não dependerem do Firebase Auth.
-if (getCurrentStage()) import('./cloud.js').then(m => m.requireLogin()).catch(e => console.warn('[cloud]', e));
+import { noteBattle } from './events.js';
+import { state } from './state.js';
 
 function handle(overlay) {
     if (overlay.dataset.story) return;                 // já tratado
@@ -11,6 +9,11 @@ function handle(overlay) {
 
     const isWinner = /VENCEU/i.test(overlay.textContent);
     const btnStyle = overlay.querySelector('button')?.getAttribute('style') || '';
+
+    // dados da luta para o minichefe (bônus de captura por lutadores vivos e por rapidez)
+    const me = state.p1;
+    noteBattle({ alive: me ? me.team.filter(c => c.hp > 0).length : 0, time: state.time || Infinity });
+
     const html = storyGameOver(isWinner, btnStyle);    // paga só uma vez por partida (cache interno)
     if (!html) return;
 

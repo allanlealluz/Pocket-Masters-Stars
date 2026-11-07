@@ -6,6 +6,7 @@
     <title>Modo História - Pocket Masters</title>
     <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
     <link rel="stylesheet" href="CSS/meta.css">
+    <link rel="stylesheet" href="CSS/info.css">
     <style>
         .worlds { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
         .world { text-align: left; background: var(--surface); color: var(--text); border: 1px solid var(--border);
@@ -50,6 +51,7 @@
     import { clearedOf, worldUnlocked, stageUnlocked, setCurrentStage, clearCurrentStage } from './js/story.js';
     import { AI_LEVELS } from './js/ai-levels.js';
     import { topbar, cardHtml, esc } from './js/meta-ui.js';
+    import { showCharInfo } from './js/ui-info.js';
     import { requireLogin } from './js/cloud.js';
 
     const $ = (id) => document.getElementById(id);
@@ -61,7 +63,7 @@
         setTop();
         $('back').hidden = true;
         $('title').textContent = 'Escolha seu time base';
-        $('sub').textContent = 'Antes de começar, escolha 3 personagens comuns. Eles serão o seu time inicial: ganham XP lutando e você distribui os pontos. Outros personagens vêm dos baús.';
+        $('sub').textContent = 'Antes de começar, escolha 3 personagens comuns. Eles serão o seu time inicial: ganham XP lutando e você distribui os pontos. Outros personagens vêm dos baús. Toque em ℹ️ para ver o que cada um faz.';
         $('foot').innerHTML = '';
         $('view').innerHTML = '<p class="msg">Carregando personagens…</p>';
 
@@ -79,8 +81,12 @@
         const draw = () => {
             $('view').innerHTML = `<div class="mgrid">${commons.map(c => cardHtml(c, { sel: picked.has(c.id) })).join('')}</div>`;
             $('foot').innerHTML = `<button class="primary" id="ok" ${picked.size === 3 ? '' : 'disabled'}>Começar com este time (${picked.size}/3)</button>`;
-            $('view').querySelectorAll('.mcard').forEach(b => b.onclick = () => {
+            $('view').querySelectorAll('.mcard').forEach(b => b.onclick = (ev) => {
                 const id = b.dataset.id;
+                if (ev.target.closest('[data-info]')) {                 // ℹ️: abre a ficha sem marcar o personagem
+                    showCharInfo(commons, commons.findIndex(c => c.id === id));
+                    return;
+                }
                 if (picked.has(id)) picked.delete(id);
                 else if (picked.size < 3) picked.add(id);
                 draw();

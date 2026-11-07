@@ -1,4 +1,3 @@
-
 body { height: 100dvh; }
 #screen-arena { flex-direction: column; height: 100%; padding: 0; gap: 0; position: relative; overflow: hidden; background: #07080c; }
 
@@ -31,7 +30,7 @@ body { height: 100dvh; }
 .fighter.foe { --flip: -1; right: 3%; bottom: 16%; height: 68%; z-index: 2; } /* mais ao fundo = perspectiva */
 /* Se os seus sprites olham para a ESQUERDA, troque os valores de --flip acima (1 <-> -1). */
 
-.f-plate { width: 100%; max-width: 170px; padding: 4px 7px 5px; margin-bottom: 6px; z-index: 5;
+.f-plate { position: relative; width: 100%; max-width: 170px; padding: 4px 7px 5px; margin-bottom: 6px; z-index: 5;
     border-radius: 8px; background: rgba(8,8,14,.8); border: 1px solid rgba(255,255,255,.14); }
 .fighter.me  .f-plate { border-left: 3px solid var(--primary); }
 .fighter.foe .f-plate { border-left: 3px solid var(--secondary); }
@@ -42,6 +41,14 @@ body { height: 100dvh; }
 .f-hp i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff4d4d, #ff8a65); transition: width .25s; }
 .f-hp i.low { background: #ff1744; animation: blink .6s infinite alternate; }
 @keyframes blink { to { opacity: .45; } }
+
+/* selo de vantagem de tipo: 👍 verde = vantagem, 👎 vermelho = desvantagem, nada = neutro */
+.f-match { position: absolute; top: -12px; right: -10px; z-index: 6; width: 26px; height: 26px;
+    display: none; place-items: center; font-size: .85rem; border-radius: 50%;
+    border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.6); }
+.f-match.good { display: grid; background: #2ecc71; animation: matchPop .35s ease-out; }
+.f-match.bad  { display: grid; background: #e74c3c; animation: matchPop .35s ease-out; }
+@keyframes matchPop { from { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.2); } to { transform: none; opacity: 1; } }
 
 .f-sprite { flex: 1; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: flex-end; position: relative; z-index: 2; }
 .f-sprite img { max-height: 100%; max-width: 100%; object-fit: contain; image-rendering: pixelated;
@@ -193,5 +200,5 @@ body { height: 100dvh; }
 #log-area { flex: none; height: 72px; padding: 4px 8px; overflow-y: auto; background: rgba(5,5,8,.95); border-top: 1px solid #222; font: .72rem monospace; }
 
 @media (prefers-reduced-motion: reduce) {
-    #stage::before, .f-sprite img, .skill.ready, .has-ready .e-fill, .drop { animation: none; }
+    #stage::before, .f-sprite img, .skill.ready, .has-ready .e-fill, .drop, .f-match { animation: none; }
 }

@@ -4,7 +4,8 @@ function side(S, statics) {
     const find = (k) => S.mods.find(m => m.key === k);
     const has = (k) => !!find(k);
     const flag = (f) => S.mods.some(m => m.flags.includes(f));
-    const team = statics.team.map((d, i) => ({ ...d, hp: S.team[i].hp, maxHp: S.team[i].maxHp, isToxic: S.team[i].toxic }));
+    // charges: cargas guardadas de cada skill (por lutador), na mesma ordem de skills
+    const team = statics.team.map((d, i) => ({ ...d, hp: S.team[i].hp, maxHp: S.team[i].maxHp, isToxic: S.team[i].toxic, charges: S.team[i].charges || [] }));
     const cast = S.cast;
     const sm = find('summon');
     const lock = find('energyLock');
@@ -18,7 +19,8 @@ function side(S, statics) {
             buffBlock: has('nobuffs'), switchBlock: has('noswitch'), healBlock: 0,
             shock: has('shock') ? {} : null, shockLock: lock ? lock.left : 0,
             charges: S.charges,
-            channel: cast ? { idx: cast.idx, name: team[S.active].skills[cast.idx].name, from: 0, target: 0, prog: Math.min(100, cast.prog / cast.need * 100) } : null
+            // from..target = trecho da barra de energia que a barra roxa vai preencher; prog = % já preenchido
+            channel: cast ? { idx: cast.idx, name: team[S.active].skills[cast.idx].name, from: cast.from ?? 0, target: Math.min(100, (cast.from ?? 0) + cast.need), prog: Math.min(100, cast.prog / cast.need * 100) } : null
         },
         aux: S.aux,
         summon: sm ? { name: sm.data.name, icon: sm.data.icon, mode: sm.data.mode, timeLeft: sm.left, attacksLeft: sm.data.attacksLeft } : null

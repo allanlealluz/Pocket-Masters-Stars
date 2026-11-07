@@ -19,15 +19,16 @@ export function resolveSkill(b, side, skill) {
     }
 
     // ---- skills que precisam de várias cargas antes de disparar ----
+    // As cargas ficam GUARDADAS na própria skill do lutador: não zeram ao usar outra skill nem ao trocar de lutador.
     if (skill.chargeRequired) {
-        A.charges++;
-        if (A.charges < skill.chargeRequired) {
-            b.emit('charging', { side, name: A.fighter.name, n: A.charges, of: skill.chargeRequired });
+        skill.charges = (skill.charges || 0) + 1;
+        if (skill.charges < skill.chargeRequired) {
+            b.emit('charging', { side, name: A.fighter.name, n: skill.charges, of: skill.chargeRequired });
             return;
         }
-        A.charges = 0;
+        skill.charges = 0;
         b.emit('fullCharge', { side, name: A.fighter.name });
-    } else A.charges = 0;
+    }
 
     // ---- dano ----
     const ctx = { skill, attacker: A, defender: D, dealt: 0, firstDealt: 0, crit: false, recoil: 0, backlashList: [],

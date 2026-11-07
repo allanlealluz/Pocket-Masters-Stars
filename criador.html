@@ -54,6 +54,13 @@ button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:wait}
     <h2>Distribuição de Pontos</h2>
     <div class="points-info" id="ptsDisplay"></div>
     <div class="row" id="stats"></div>
+    <label>Ajuste manual dos atributos finais <small style="font-weight:normal;color:#8b8b99">(opcional: deixe em branco para usar o cálculo; aceita 0 e negativos)</small></label>
+    <div class="row2">
+        <input type="number" id="o_vida" placeholder="Vida">
+        <input type="number" id="o_atq" placeholder="Ataque">
+        <input type="number" id="o_esq" placeholder="Esquiva">
+        <input type="number" id="o_crit" placeholder="Crítico">
+    </div>
 
     <h2>Habilidades</h2>
     <div id="skills"></div>
@@ -96,6 +103,10 @@ $('skills').innerHTML = SK_TITLES.map((t, i) => `
             <input type="number" id="s${i}_cb" placeholder="Bônus crítico">
             <label class="chk"><input type="checkbox" id="s${i}_aoe"> Em área</label>
         </div>
+        <div class="row2">
+            <input type="number" id="s${i}_carga" placeholder="Cargas p/ disparar (2+)" min="2">
+            <input type="number" id="s${i}_drain" placeholder="Drena energia por golpe" min="1">
+        </div>
         <textarea id="s${i}_desc" placeholder="Descrição (efeito/dano)"></textarea>
         <textarea id="s${i}_fx" placeholder='Efeitos em JSON (obrigatório para cura/buff/debuff). Ex: [{"type":"heal","value":10,"target":"self"}]'></textarea>
     </div>`).join('');
@@ -103,7 +114,8 @@ $('skills').innerHTML = SK_TITLES.map((t, i) => `
 // ---------- cálculo ----------
 const num = (id) => parseInt($(id).value) || 0;
 const pts = () => Object.fromEntries(STATS.map(([k]) => [k, num('p_' + k)]));
-const statsFinal = () => { const p = pts(); return Object.fromEntries(STATS.map(([k]) => [k, BASE[k] + p[k] * PER_PT[k]])); };
+const ov = (k) => { const v = $('o_' + k).value; return v === '' ? null : parseInt(v); };
+const statsFinal = () => { const p = pts(); return Object.fromEntries(STATS.map(([k]) => [k, ov(k) ?? (BASE[k] + p[k] * PER_PT[k])])); };
 const totalPts = () => RULES[$('raridade').value].pts + (num('nivel') || 1) - 1;
 const restantes = () => totalPts() - Object.values(pts()).reduce((a, b) => a + b, 0);
 
@@ -127,7 +139,7 @@ function toggleEspec() {
 }
 $('raridade').oninput = atualizarRegras;
 $('tipoEspec').oninput = toggleEspec;
-['nivel', ...STATS.map(([k]) => 'p_' + k)].forEach(id => $(id).oninput = calcular);
+['nivel', ...STATS.map(([k]) => 'p_' + k), ...STATS.map(([k]) => 'o_' + k)].forEach(id => $(id).oninput = calcular);
 
 // ---------- montagem do personagem ----------
 const slug = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
@@ -150,6 +162,8 @@ function buildSkill(i) {
         critBonus: parseInt(n('cb')) || 0, critMult: 1, effects, desc: n('desc').trim()
     };
     if (dmg && $(`s${i}_aoe`).checked) s.aoe = true;
+    const cg = parseInt(n('carga')); if (dmg && cg > 1) s.chargeRequired = cg;
+    const dr = parseInt(n('drain')); if (dmg && dr > 0) s.drainEnergy = dr;
     return s;
 }
 

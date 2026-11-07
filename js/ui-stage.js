@@ -1,6 +1,7 @@
 // js/ui-stage.js — a ARENA: dois lutadores de pé, de frente um para o outro.
 // O DOM é criado uma vez e só atualizado (assim as animações não reiniciam a cada frame).
 import { state } from './state.js';
+import { imgSrc } from './img.js';
 
 const mem = {};   // memória por lado: quem estava em campo, HP e energia no frame anterior
 const STATUS_CLS = ['stunned', 'shield', 'haste', 'cursed', 'guard', 'vulnerable', 'counter'];
@@ -57,7 +58,7 @@ function updateFighter(stage, role, key) {
         const first = m.name === null;
         m.name = c.name; m.hp = c.hp; m.en = p.energy;
         const enter = () => {
-            img.src = c.sprite || c.image || '';
+            img.src = imgSrc(c);                      // sem imagem (ou imagem que já falhou) = boneco em branco
             play(sprite, [
                 { transform: `translateX(${-dir * 70}px) scale(.8)`, opacity: 0 },
                 { transform: 'none', opacity: 1 }

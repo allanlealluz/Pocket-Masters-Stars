@@ -6,6 +6,7 @@
     <title>Coleção - Pocket Masters</title>
     <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
     <link rel="stylesheet" href="CSS/meta.css">
+    <link rel="stylesheet" href="CSS/info.css">
     <style>
         .count { color: var(--dim); font-size: .9rem; margin-bottom: 14px; }
         .xp { margin: 10px 0 4px; } .xp-txt { font-size: .75rem; color: var(--dim); margin-bottom: 14px; }
@@ -24,7 +25,7 @@
 <main>
     <nav class="topbar" id="top"></nav>
     <h1>🧑‍🤝‍🧑 Coleção</h1>
-    <p class="sub">Toque em um personagem para distribuir pontos. Cada nível dá 1 ponto. Você pode resetar e redistribuir quando quiser.</p>
+    <p class="sub">Toque em um personagem para distribuir pontos, ou em ℹ️ para ver o que ele faz. Cada nível dá 1 ponto. Você pode resetar e redistribuir quando quiser.</p>
     <div class="count" id="count"></div>
     <div id="view"><p class="msg">Carregando…</p></div>
 </main>
@@ -36,6 +37,7 @@
     import { getProfile, spendPoint, resetPoints } from './js/save.js';
     import { applyProgress, freePoints, xpToNext, maxLevel, spentTotal, STATS, STAT_INFO, rarityKey, RARITY_LABEL } from './js/progression.js';
     import { topbar, cardHtml, esc } from './js/meta-ui.js';
+    import { showCharInfo } from './js/ui-info.js';
     import { requireLogin } from './js/cloud.js';
 
     const $ = (id) => document.getElementById(id);
@@ -43,8 +45,16 @@
     if (!getProfile().baseDone) location.replace('historia.html');
     $('top').innerHTML = topbar('colecao');
 
-    let catalog = [], openId = null;
+    let catalog = [], openId = null, infoList = [];
     const KEYMAP = { vida: 'maxHp', atq: 'atk', esq: 'eva', crit: 'crit' };
+
+    // Ficha detalhada (a mesma do seletor): só os seus personagens, já com nível e pontos aplicados.
+    function openInfo(id) {
+        const p = getProfile();
+        infoList = catalog.filter(c => p.chars[c.id]).map(c => applyProgress(c, p.chars[c.id]));
+        const i = infoList.findIndex(c => c.id === id);
+        if (i >= 0) showCharInfo(infoList, i);
+    }
 
     function renderGrid() {
         const p = getProfile();
@@ -55,7 +65,10 @@
             .map(c => cardHtml(c, { lv: p.chars[c.id].lv, pts: freePoints(p.chars[c.id]) }));
         const missing = catalog.filter(c => !p.chars[c.id]).map(c => cardHtml(c, { locked: true }));
         $('view').innerHTML = `<div class="mgrid">${own.join('')}${missing.join('')}</div>`;
-        $('view').querySelectorAll('button.mcard').forEach(b => b.onclick = () => openPanel(b.dataset.id));
+        $('view').querySelectorAll('button.mcard').forEach(b => b.onclick = (ev) => {
+            if (ev.target.closest('[data-info]')) openInfo(b.dataset.id);   // ℹ️: ficha detalhada
+            else openPanel(b.dataset.id);                                  // resto da carta: distribuir pontos
+        });
     }
 
     function openPanel(id) {
@@ -86,18 +99,20 @@
             ${rows}
             <div class="skills">${(c.skills || []).map((s, i) => `<div><b>${i + 1}. ${esc(s.name)}</b> · ${s.cost} de energia</div>`).join('')}</div>
             <div class="actions">
+                <button class="ghost" id="details">ℹ️ Detalhes</button>
                 <button class="ghost" id="reset" ${spentTotal(e) ? '' : 'disabled'}>↺ Resetar pontos</button>
                 <button class="primary" id="close">Fechar</button>
             </div>`;
         $('modal').hidden = false;
 
         p.querySelectorAll('.plus').forEach(b => b.onclick = () => { spendPoint(id, b.dataset.stat); openPanel(id); renderGrid(); });
+        $('details').onclick = () => openInfo(id);
         $('reset').onclick = () => { resetPoints(id); openPanel(id); renderGrid(); };
         $('close').onclick = closePanel;
     }
     function closePanel() { $('modal').hidden = true; openId = null; }
     $('modal').onclick = (ev) => { if (ev.target === $('modal')) closePanel(); };
-    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closePanel(); });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !document.getElementById('info-modal')) closePanel(); });
 
     try {
         catalog = (await getCharacters()).list;

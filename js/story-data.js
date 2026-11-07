@@ -137,10 +137,10 @@ export const AUX_PER_WORLD = 6;
 // FALTAM OS IDS de: Astral (azaroth), Jacob Wolf (mitgard), Gusttavo (sabath). Cole aqui quando tiver.
 // Sem mundo ainda: char_19 (Super Xandão).
 export const WORLD_CHARS = {
-    azaroth:     ['char_03', 'char_08', 'char_22', 'char_13'],                      // Nikaido, Gladus, Ashura, Hera
-    silversword: [],
+    azaroth:     ['char_03', 'char_08', 'char_22', 'char_13','astral','refel_pinheiro'],                      // Nikaido, Gladus, Ashura, Hera
+    silversword: ['dante_gladus'],
     mitgard:     ['char_14', 'char_18'],                                            // Rubronir Tzar, Blade Wolf
-    sabath:      ['char_15', 'char_16', 'char_12'],                                 // Billy Rhodes, Bleiker, Metal Bat
+    sabath:      ['char_15', 'char_16', 'char_12', "char_19",'gusttavo'],                                 // Billy Rhodes, Bleiker, Metal Bat
     tellus:      ['char_04', 'char_05', 'char_11', 'char_06', 'char_07', 'char_21'], // Allone, Cyko, Ikki, Jason, Koudra, Ast Matter
     condor:      ['char_17', 'char_20', 'char_10']                                  // Hanzo, Jack-x, Kuai Liang
 };

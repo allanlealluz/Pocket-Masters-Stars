@@ -1,5 +1,6 @@
 // js/ui-energy.js — barra de energia: grande, em blocos de 20, com marcadores numerados
 // que mostram em que ponto cada skill (1, 2, 3) fica disponível.
+// Skill roxa: a energia gasta sai da barra e uma barra ROXA enche de volta até onde a energia estava.
 import { state } from './state.js';
 import { ph } from './ui-util.js';
 
@@ -19,7 +20,7 @@ export function energyBar(p, c) {
 
     const cls = ['energy',
         shocked && 'is-shock', locked && 'is-locked', st.stunned && 'is-stun', st.cursed && 'is-curse',
-        st.haste && 'is-haste', ch && 'is-channel', anyReady && !st.stunned && 'has-ready'
+        st.haste && 'is-haste', ch && 'is-channel', anyReady && !st.stunned && !ch && 'has-ready'
     ].filter(Boolean).join(' ');
 
     const cost = (s) => Math.min(100, s.cost);
@@ -27,9 +28,11 @@ export function energyBar(p, c) {
     const marks = c.skills.map((s, i) =>
         `<span class="e-mark ${e >= s.cost ? 'ok' : ''} ${s.channel ? 'chan' : ''}" style="left:${cost(s)}%">${i + 1}</span>`).join('');
 
-    // a conjuração agora tem barra própria (no botão da skill); a zona roxa só existe se o motor mandar from/target
+    // conjuração: zona roxa translúcida (todo o trecho), marcador no fim e a barra roxa enchendo de from até target
     const chFx = ch && ch.target > ch.from
-        ? `<div class="e-zone" style="left:${ch.from}%; width:${Math.max(0, ch.target - ch.from)}%"></div><div class="e-chmark" style="left:${ch.target}%"></div>`
+        ? `<div class="e-zone" style="left:${ch.from}%; width:${ch.target - ch.from}%"></div>`
+          + `<div class="e-cast" style="left:${ch.from}%; width:${(ch.target - ch.from) * Math.max(0, Math.min(100, ch.prog || 0)) / 100}%"></div>`
+          + `<div class="e-chmark" style="left:${ch.target}%"></div>`
         : '';
     const shockFx = shocked ? `<div class="fx-shock-bar ${locked ? 'locked' : ''}" style="${ph(locked ? 180 : 360)}"></div>` : '';
     const hasteFx = st.haste && !shocked;

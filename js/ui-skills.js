@@ -11,7 +11,7 @@ export function skillsGrid(p, c, key) {
 
         let extra = '';
         if (s.chargeRequired) {
-            const on = p.status.charges || 0;
+            const on = (c.charges && c.charges[i]) || 0;               // cargas guardadas DESTA skill
             extra += `<div class="s-dots">${Array.from({ length: s.chargeRequired }, (_, k) => `<i class="${k < on ? 'on' : ''}"></i>`).join('')}</div>`;
         }
         if (casting) {

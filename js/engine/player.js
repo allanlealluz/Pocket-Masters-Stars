@@ -8,7 +8,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 export class Fighter {
     constructor(data) {
-        Object.assign(this, structuredClone(data));
+        Object.assign(this, structuredClone(data));            // inclui "mechanics" (chefes)
         this.maxHp = data.maxHp ?? data.hp;
         this.hp = data.hp ?? this.maxHp;
         this.skills = (data.skills || []).map(s => ({ ...s, effects: (s.effects || []).map(normalize) }));
@@ -42,6 +42,7 @@ export class Player {
     // ---- modificadores ----
     addMod(m) {
         if (m.tag === 'buff' && this.has('noBuffs')) return false;          // bloqueio de buff: UM lugar só
+        for (const fl of m.flags) if (this.has(`immune:${fl}`)) return false;   // imunidade (chefes): "immune:stunned" etc.
         const i = m.key ? this.mods.findIndex(x => x.key === m.key) : -1;
         if (i < 0) this.mods.push(m);
         else if (m.replace) this.mods[i] = m;
