@@ -1,5 +1,5 @@
 import { WORLDS, buildStages, STAGES_PER_WORLD, UNLOCK_WORLDS_IN_ORDER } from './story-data.js';
-import { STORY_KEY, addCoins, addXp, grantAux } from './save.js';
+import { STORY_KEY, addCoins, addXp, grantAux, tickTraining } from './save.js';
 import { globalStage, coinsFor, xpFor, buildEnemyTeam, enemyPoints } from './progression.js';
 import { NOW_KEY as NOW, eventStage, beginEvent, rollEvent, eventCardHtml, eventOver } from './events.js';
 
@@ -94,6 +94,9 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
     const ids = Array.isArray(playerTeamIds) ? playerTeamIds : team.map(c => c.id);
     const names = Object.fromEntries(team.map(c => [c.id, c.name]));
 
+    // Treinador: toda vitória (fase comum, repetida ou evento) aproxima da volta de quem está treinando
+    const trained = isWinner ? tickTraining() : [];
+
     // ----- luta de EVENTO (emboscada / minichefe): regras próprias em events.js -----
     if (stage.kind) {
         const html = eventOver({ win: isWinner, world, stage, ids, btn: btnStyle || undefined });
@@ -117,7 +120,8 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
 
         reward = `<p style="margin:0;color:#f1c40f;font-size:1.1rem">+${coins} 🪙 · +${xp} XP${replay ? ' (fase repetida)' : ''}</p>`
             + newAux.map(id => `<p style="margin:0;color:#ffeaa7;font-size:1.05rem">🎁 Novo auxiliar: <b>${esc(auxLabel(id))}</b>!</p>`).join('')
-            + ups.map(u => `<p style="margin:0;color:#55efc4">⬆️ ${esc(names[u.id] || u.id)} subiu para o nível ${u.to}! +${u.to - u.from} ponto(s) para distribuir</p>`).join('');
+            + ups.map(u => `<p style="margin:0;color:#55efc4">⬆️ ${esc(names[u.id] || u.id)} subiu para o nível ${u.to}! +${u.to - u.from} ponto(s) para distribuir</p>`).join('')
+            + (trained.length ? `<p style="margin:0;color:#74b9ff">🏋️ Um treino terminou! Busque no Treinador.</p>` : '');
 
         ev = rollEvent(world, stage);                            // depois de pagar: pode surgir emboscada ou minichefe
     }

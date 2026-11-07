@@ -1,4 +1,4 @@
-// js/meta-ui.js — peças de interface compartilhadas por historia.html, loja.html e colecao.html
+// js/meta-ui.js — peças de interface compartilhadas por historia.html, loja.html, colecao.html e treinador.html
 import { getProfile } from './save.js';
 import { rarityKey, RARITY_LABEL } from './progression.js';
 import { imgSrc } from './img.js';
@@ -8,8 +8,8 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp
 // nome do jogador guardado pelo cloud.js (lido direto do cache para não importar o cloud.js aqui)
 const userName = () => { try { return localStorage.getItem('pocketUsername') || ''; } catch { return ''; } };
 
-// Barra de navegação com as moedas, o nome da conta e o botão Sair. active: 'mapa' | 'loja' | 'colecao'
-// Qualquer elemento com data-logout é tratado pelo cloud.js (as 3 páginas que usam esta barra já importam o cloud.js).
+// Barra de navegação com as moedas, o nome da conta e o botão Sair. active: 'mapa' | 'loja' | 'colecao' | 'treinador'
+// Qualquer elemento com data-logout é tratado pelo cloud.js (as páginas que usam esta barra já importam o cloud.js).
 export function topbar(active) {
     const tab = (href, label, key) => `<a class="tab ${active === key ? 'on' : ''}" href="${href}">${label}</a>`;
     const name = userName();
@@ -17,6 +17,7 @@ export function topbar(active) {
         ${tab('historia.html', '📜 Mapa', 'mapa')}
         ${tab('loja.html', '🎁 Loja', 'loja')}
         ${tab('colecao.html', '🧑‍🤝‍🧑 Coleção', 'colecao')}
+        ${tab('treinador.html', '🏋️ Treinador', 'treinador')}
         <span class="coins" id="coins">🪙 ${getProfile().coins}</span>
         ${name ? `<span style="color:var(--dim);font-size:.85rem" title="Conta logada">👤 ${esc(name)}</span>` : ''}
         <a class="tab" href="#" data-logout title="Sair da conta">🚪 Sair</a>`;

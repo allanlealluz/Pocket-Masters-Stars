@@ -26,11 +26,27 @@ input:focus,select:focus,textarea:focus{outline:1px solid var(--accent)}
 .stat-header{display:flex;justify-content:space-between;align-items:center}
 .stat-val{font-size:1.5em;font-weight:bold}
 .points-info{text-align:center;padding:10px;background:rgba(0,122,204,.2);border-radius:5px;margin:20px 0;font-weight:bold}
-.sk{margin-bottom:22px}
+.sk{margin-bottom:26px}
 button{width:100%;padding:15px;background:var(--accent);color:#fff;border:none;border-radius:5px;font-size:1.2em;cursor:pointer;margin-top:20px;font-weight:bold}
 button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:wait}
 #status{margin-top:12px;text-align:center;font-weight:bold}
 #output{background:#000;color:#ccc;font-family:Consolas,monospace;padding:20px;margin-top:20px;white-space:pre-wrap;border:1px solid #555;display:none}
+
+/* efeitos */
+.fx-box{background:#2d2d30;border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:4px}
+.fx-bar{display:flex;gap:8px}
+.fx-bar select{flex:1}
+.fx-box button{width:auto;padding:8px 12px;margin-top:0;font-size:.9em}
+.fx-box button.ghost{background:#444;padding:4px 9px}
+.fx-box button.del{background:#8b2f2f;padding:4px 9px}
+.fx-card{background:#333;border-left:4px solid var(--accent);border-radius:6px;padding:10px;margin-top:8px}
+.fx-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.fx-head span{display:flex;gap:4px}
+.fx-params{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pm{flex:1;min-width:120px;font-size:.78em;color:#aaa;font-weight:normal;margin:0}
+.pm input,.pm select{margin-top:3px;padding:7px;font-size:1.05em}
+.fx-desc{margin-top:8px;font-size:.82em;color:#9fd3ff}
+.fx-empty{margin:8px 2px 0;font-size:.85em;color:#8b8b99}
 </style>
 </head>
 <body>
@@ -73,15 +89,112 @@ button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:wait}
 <script type="module">
 import { RULES, BASE, PER_PT } from './js/balance.js';
 import { saveCharacter, characterExists } from './js/db.js';
+import { normalize } from './js/engine/effects.js';
+import { describeEffect } from './js/engine/describe.js';
 
 const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const FUNCOES = [['Selvagem','Selvagem'],['Lutador','Lutador'],['Magico','Mágico'],['Heroi','Herói'],['Mecanico','Mecânico'],['Fofo','Fofo']];
 const ELEMENTOS = ['Eletrico','Fogo','Agua','Planta','Vento','Terra','Trevas','Luz','Neutro'];
 const STATS = [['vida','❤️ Vida','hp'],['atq','⚔️ Ataque','atk'],['esq','💨 Esquiva','esq'],['crit','💥 Crítico','crit']];
 const SK_TITLES = ['Habilidade 1 (Defesa/Utilidade)','Habilidade 2 (Dano Principal)','Habilidade 3 (Ultimate)'];
 const opts = (arr) => arr.map(o => Array.isArray(o) ? `<option value="${o[0]}">${o[1]}</option>` : `<option>${o}</option>`).join('');
 
-// ---------- montagem da tela ----------
+// ================= CATÁLOGO DE EFEITOS =================
+// Para criar um efeito novo no motor (effects.js), basta acrescentar uma entrada aqui.
+//   g: grupo da lista | icon/label: como aparece | target: alvo padrão
+//   p: parâmetros. t: num | sel | txt. req = obrigatório. nz = não pode ser 0. def = valor inicial ('' = vazio/opcional)
+const N = (key, label, def, o = {}) => ({ key, label, t: 'num', def, ...o });
+const S = (key, label, options, def) => ({ key, label, t: 'sel', options, def });
+const X = (key, label, def) => ({ key, label, t: 'txt', def });
+const DUR = (def) => N('duration', 'Duração (s)', def, { req: true });
+const TG = S('target', 'Alvo', [['self', 'Em si'], ['enemy', 'No inimigo']], 'self');
+const TGE = S('target', 'Alvo', [['self', 'Em si'], ['enemy', 'No inimigo']], 'enemy');
+
+const FX = {
+    heal:         { g: 'Cura e energia', icon: '💚', label: 'Cura', target: 'self', any: ['value', 'atkPercent'],
+                    p: [N('value', 'HP curados', 10), N('atkPercent', '+ % do ATK', '')] },
+    heal_team:    { g: 'Cura e energia', icon: '💞', label: 'Cura da equipe', target: 'self', p: [N('value', 'HP por aliado vivo', 10, { req: true })] },
+    regen:        { g: 'Cura e energia', icon: '🌿', label: 'Regeneração (cura contínua da equipe)', target: 'self',
+                    p: [N('value', 'HP por pulso', 4, { req: true }), N('every', 'A cada (s)', 2), DUR(10)] },
+    energy:       { g: 'Cura e energia', icon: '⚡', label: 'Energia (negativo tira)', target: 'self', p: [TG, N('value', 'Quantidade', 10, { req: true, nz: true })] },
+
+    stat:         { g: 'Atributos e buffs', icon: '📊', label: 'Alterar atributo (buff/nerf)', target: 'self',
+                    p: [S('stat', 'Atributo', [['atk', 'Ataque'], ['crit', 'Crítico'], ['eva', 'Esquiva']], 'atk'), N('value', 'Valor (negativo = nerf)', 3, { req: true, nz: true }), DUR(5), TG] },
+    haste:        { g: 'Atributos e buffs', icon: '⚡', label: 'Pressa (energia 2x)', target: 'self', p: [DUR(5)] },
+    shield:       { g: 'Atributos e buffs', icon: '🔰', label: 'Escudo (bloqueia 1 golpe)', target: 'self', p: [DUR(5)] },
+    guard:        { g: 'Atributos e buffs', icon: '🛡️', label: 'Guarda (reduz dano)', target: 'self', p: [DUR(5), N('value', 'Fração recebida (0 a 1; vazio = 0,5)', '')] },
+    counter:      { g: 'Atributos e buffs', icon: '⚔️', label: 'Pose de contra-ataque', target: 'self', p: [DUR(2), N('value', 'Energia por golpe', 10)] },
+    bulwark:      { g: 'Atributos e buffs', icon: '🧱', label: 'Postura de muralha', target: 'self',
+                    p: [DUR(8), N('reducePerHit', '% menos dano por golpe', 8), N('maxStacks', 'Máx. acúmulos', 5), N('healPerHit', 'Cura por golpe', 3)] },
+    cleanse:      { g: 'Atributos e buffs', icon: '✨', label: 'Purificar (tira seus debuffs)', target: 'self', p: [] },
+
+    stun:         { g: 'Debuffs e controle', icon: '⛔', label: 'Atordoar', target: 'enemy', p: [DUR(2)] },
+    curse:        { g: 'Debuffs e controle', icon: '☠️', label: 'Maldição (energia pela metade)', target: 'enemy', p: [DUR(5)] },
+    vulnerable:   { g: 'Debuffs e controle', icon: '💔', label: 'Vulnerável (+50% de dano)', target: 'enemy', p: [DUR(5)] },
+    weak:         { g: 'Debuffs e controle', icon: '📉', label: 'Fraqueza (dano dele cai)', target: 'enemy', p: [N('value', 'Dano reduzido', 10, { req: true }), DUR(5)] },
+    nobuffs:      { g: 'Debuffs e controle', icon: '🚫', label: 'Bloquear buffs', target: 'enemy', p: [DUR(5)] },
+    noswitch:     { g: 'Debuffs e controle', icon: '⛓️', label: 'Bloquear troca', target: 'enemy', p: [DUR(5)] },
+    dispel:       { g: 'Debuffs e controle', icon: '🧹', label: 'Remover buffs do inimigo', target: 'enemy', p: [] },
+    freeze_half:  { g: 'Debuffs e controle', icon: '❄️', label: 'Congelar (−50 de energia)', target: 'enemy', p: [] },
+    freeze_total: { g: 'Debuffs e controle', icon: '🧊', label: 'Congelamento total (energia a 0)', target: 'enemy', p: [] },
+    shock:        { g: 'Debuffs e controle', icon: '🔌', label: 'Choque (trava a energia)', target: 'enemy',
+                    p: [DUR(5), N('every', 'A cada (s)', 2), N('lock', 'Trava (s)', 1), N('damage', 'Dano por choque', 1)] },
+
+    toxic:        { g: 'Dano em cadeia', icon: '🦠', label: 'Veneno', target: 'enemy', p: [N('value', 'Dano/s fixo (vazio = 20% do dano causado)', ''), DUR(5)] },
+    drain:        { g: 'Dano em cadeia', icon: '🩸', label: 'Roubo de vida (só skill de Dano)', target: 'self', dmgOnly: true, p: [N('percent', '% do dano causado', 50, { req: true })] },
+
+    summon:       { g: 'Especiais', icon: '🪆', label: 'Invocar boneco', target: 'self',
+                    p: [S('mode', 'Modo', [['assist', 'Ataca junto'], ['retaliate', 'Revida']], 'assist'), X('name', 'Nome', 'Boneco'), X('icon', 'Ícone', '🪆'),
+                        N('atkPercent', '% do ATK por ataque', 50), DUR(15), N('attacks', 'Máx. ataques (vazio = sem limite)', '')] },
+    box:          { g: 'Especiais', icon: '🎁', label: 'Caixa surpresa', target: 'self', p: [N('count', 'Quantidade', 1)] }
+};
+const GROUPS = [...new Set(Object.values(FX).map(d => d.g))];
+const FX_OPTIONS = GROUPS.map(g => `<optgroup label="${g}">${Object.entries(FX).filter(([, d]) => d.g === g).map(([k, d]) => `<option value="${k}">${d.icon} ${d.label}</option>`).join('')}</optgroup>`).join('');
+
+// vals (o que está nos campos) -> efeito no formato do motor
+function toEffect(type, vals) {
+    const d = FX[type], e = { type, target: d.target };
+    for (const p of d.p) {
+        const v = vals[p.key];
+        if (v === '' || v == null) { if (p.req) throw new Error(`preencha "${p.label}".`); continue; }
+        if (p.t === 'num') {
+            if (!Number.isFinite(Number(v))) throw new Error(`"${p.label}" precisa ser um número.`);
+            if (p.nz && Number(v) === 0) throw new Error(`"${p.label}" não pode ser 0.`);
+            e[p.key] = Number(v);
+        } else e[p.key] = v;
+    }
+    if (d.any && !d.any.some(k => e[k] !== undefined)) throw new Error('preencha ao menos um valor.');
+    return e;
+}
+const newFx = (type) => ({ type, vals: Object.fromEntries(FX[type].p.map(p => [p.key, p.def])) });
+function descOf(x) {
+    try { return describeEffect(toEffect(x.type, x.vals)); } catch (err) { return '⚠️ ' + err.message; }
+}
+
+// ================= EFEITOS POR HABILIDADE (estado) =================
+const fx = [[], [], []];
+
+const paramHtml = (i, j, p, v) => {
+    const at = `data-fx="${i}:${j}:${p.key}"`;
+    if (p.t === 'sel') return `<label class="pm">${p.label}<select ${at}>${p.options.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
+    if (p.t === 'txt') return `<label class="pm">${p.label}<input ${at} value="${esc(v)}"></label>`;
+    return `<label class="pm">${p.label}<input type="number" step="any" ${at} value="${esc(v)}"></label>`;
+};
+
+function drawFx(i) {
+    $(`s${i}_fxlist`).innerHTML = fx[i].length ? fx[i].map((x, j) => {
+        const d = FX[x.type];
+        return `<div class="fx-card">
+            <div class="fx-head"><b>${d.icon} ${d.label}</b>
+                <span><button type="button" class="ghost" data-mv="${i}:${j}:-1" title="Subir">↑</button><button type="button" class="ghost" data-mv="${i}:${j}:1" title="Descer">↓</button><button type="button" class="del" data-del="${i}:${j}" title="Remover">✕</button></span></div>
+            ${d.p.length ? `<div class="fx-params">${d.p.map(p => paramHtml(i, j, p, x.vals[p.key])).join('')}</div>` : ''}
+            <div class="fx-desc" id="d_${i}_${j}">${esc(descOf(x))}</div>
+        </div>`;
+    }).join('') : `<p class="fx-empty">Nenhum efeito ainda. Escolha um na lista e clique em "+ Adicionar efeito".</p>`;
+}
+
+// ================= MONTAGEM DA TELA =================
 $('raridade').innerHTML = Object.entries(RULES).map(([k, r]) => `<option value="${k}">${k} (${r.pts} pts | Max Lv ${r.maxLv})</option>`).join('');
 $('funcao1').innerHTML = $('selectFuncao2').innerHTML = opts(FUNCOES);
 $('selectElemento').innerHTML = opts(ELEMENTOS);
@@ -97,19 +210,66 @@ $('skills').innerHTML = SK_TITLES.map((t, i) => `
             <input type="number" id="s${i}_custo" placeholder="Custo (energia)" min="1" max="100" style="flex:2">
             <select id="s${i}_tipo" style="flex:2"><option value="dmg">Dano</option><option value="heal">Cura</option><option value="buff">Buff</option><option value="debuff">Debuff</option></select>
         </div>
-        <div class="row2">
-            <input type="number" id="s${i}_mult" placeholder="Mult. de dano (ex: 0.4)" step="0.1" min="0">
-            <input type="number" id="s${i}_hits" placeholder="Hits" min="1">
-            <input type="number" id="s${i}_cb" placeholder="Bônus crítico">
-            <label class="chk"><input type="checkbox" id="s${i}_aoe"> Em área</label>
-        </div>
-        <div class="row2">
-            <input type="number" id="s${i}_carga" placeholder="Cargas p/ disparar (2+)" min="2">
-            <input type="number" id="s${i}_drain" placeholder="Drena energia por golpe" min="1">
+        <div id="s${i}_dmg">
+            <div class="row2">
+                <input type="number" id="s${i}_mult" placeholder="Mult. de dano (ex: 0.4)" step="0.1" min="0">
+                <input type="number" id="s${i}_hits" placeholder="Hits" min="1">
+                <input type="number" id="s${i}_cb" placeholder="Bônus crítico">
+                <label class="chk"><input type="checkbox" id="s${i}_aoe"> Em área</label>
+            </div>
+            <div class="row2">
+                <input type="number" id="s${i}_carga" placeholder="Cargas p/ disparar (2+)" min="2">
+                <input type="number" id="s${i}_drain" placeholder="Drena energia por golpe" min="1">
+                <input type="number" id="s${i}_missing" placeholder="Juízo: % da vida perdida (ex: 40)" min="1">
+            </div>
+            <div class="row2">
+                <label class="chk"><input type="checkbox" id="s${i}_roxa"> Skill roxa (canaliza)</label>
+                <input type="number" id="s${i}_cmult" placeholder="Velocidade da roxa (padrão 3)" step="0.5" min="0.5">
+                <input type="number" id="s${i}_recoil" placeholder="Recuo: % do dano que você sofre" min="1">
+            </div>
         </div>
         <textarea id="s${i}_desc" placeholder="Descrição (efeito/dano)"></textarea>
-        <textarea id="s${i}_fx" placeholder='Efeitos em JSON (obrigatório para cura/buff/debuff). Ex: [{"type":"heal","value":10,"target":"self"}]'></textarea>
+        <div class="fx-box">
+            <div class="fx-bar">
+                <select id="s${i}_fxsel">${FX_OPTIONS}</select>
+                <button type="button" data-add="${i}">+ Adicionar efeito</button>
+            </div>
+            <div id="s${i}_fxlist"></div>
+        </div>
     </div>`).join('');
+
+SK_TITLES.forEach((_, i) => {
+    const sync = () => { $(`s${i}_dmg`).style.display = $(`s${i}_tipo`).value === 'dmg' ? '' : 'none'; };
+    $(`s${i}_tipo`).onchange = sync;
+    sync();
+    drawFx(i);
+});
+
+$('skills').addEventListener('click', (ev) => {
+    const b = ev.target.closest('button[data-add],button[data-del],button[data-mv]');
+    if (!b) return;
+    if (b.dataset.add !== undefined) {
+        const i = +b.dataset.add;
+        fx[i].push(newFx($(`s${i}_fxsel`).value));
+        drawFx(i);
+    } else if (b.dataset.del !== undefined) {
+        const [i, j] = b.dataset.del.split(':').map(Number);
+        fx[i].splice(j, 1);
+        drawFx(i);
+    } else {
+        const [i, j, dir] = b.dataset.mv.split(':').map(Number), k = j + dir;
+        if (k < 0 || k >= fx[i].length) return;
+        [fx[i][j], fx[i][k]] = [fx[i][k], fx[i][j]];
+        drawFx(i);
+    }
+});
+$('skills').addEventListener('input', (ev) => {
+    const k = ev.target.dataset.fx;
+    if (!k) return;
+    const [i, j, key] = k.split(':');
+    fx[i][j].vals[key] = ev.target.value;
+    $(`d_${i}_${j}`).textContent = descOf(fx[i][j]);
+});
 
 // ---------- cálculo ----------
 const num = (id) => parseInt($(id).value) || 0;
@@ -149,21 +309,32 @@ function buildSkill(i) {
     const name = n('nome').trim();
     if (!name) throw new Error(`Habilidade ${i + 1}: falta o nome.`);
     const type = n('tipo'), dmg = type === 'dmg';
-    let effects = [];
-    if (n('fx').trim()) {
-        try { effects = JSON.parse(n('fx')); } catch { throw new Error(`Habilidade ${i + 1}: o JSON de efeitos é inválido.`); }
-        if (!Array.isArray(effects)) throw new Error(`Habilidade ${i + 1}: os efeitos precisam ser uma lista [ ... ].`);
-    }
-    if (!dmg && !effects.length) throw new Error(`Habilidade ${i + 1}: ${type} precisa de efeitos em JSON.`);
+
+    const effects = fx[i].map((x) => {
+        const d = FX[x.type];
+        try {
+            if (d.dmgOnly && !dmg) throw new Error('só funciona em skill de Dano.');
+            const e = toEffect(x.type, x.vals);
+            normalize(e);                                  // o motor valida o efeito antes de salvar
+            return e;
+        } catch (err) { throw new Error(`Habilidade ${i + 1} (${d.label}): ${err.message}`); }
+    });
+    if (!dmg && !effects.length) throw new Error(`Habilidade ${i + 1}: ${type} precisa de pelo menos um efeito.`);
+
     const s = {
         name, cost: Math.min(100, Math.max(1, parseInt(n('custo')) || 20)), type,
         mult: dmg ? (parseFloat(n('mult')) || 0.3) : 0,
         hits: dmg ? Math.max(1, parseInt(n('hits')) || 1) : 0,
-        critBonus: parseInt(n('cb')) || 0, critMult: 1, effects, desc: n('desc').trim()
+        critBonus: dmg ? (parseInt(n('cb')) || 0) : 0, critMult: 1, effects, desc: n('desc').trim()
     };
-    if (dmg && $(`s${i}_aoe`).checked) s.aoe = true;
-    const cg = parseInt(n('carga')); if (dmg && cg > 1) s.chargeRequired = cg;
-    const dr = parseInt(n('drain')); if (dmg && dr > 0) s.drainEnergy = dr;
+    if (dmg) {
+        if ($(`s${i}_aoe`).checked) s.aoe = true;
+        const cg = parseInt(n('carga')); if (cg > 1) s.chargeRequired = cg;
+        const dr = parseInt(n('drain')); if (dr > 0) s.drainEnergy = dr;
+        const ms = parseFloat(n('missing')); if (ms > 0) s.missingHp = ms / 100;          // 40 -> 0.4
+        const rc = parseInt(n('recoil')); if (rc > 0) s.recoil = rc;
+        if ($(`s${i}_roxa`).checked) { s.channel = true; s.channelMult = parseFloat(n('cmult')) || 3; }
+    }
     return s;
 }
 
@@ -187,7 +358,7 @@ function buildChar() {
 
 function fichaTexto(c) {
     const dupla = $('tipoEspec').value === 'Dupla';
-    const sk = c.skills.map(s => `\n${s.name}:\nEfeito/dano: ${s.desc}\nGasta: ${s.cost} de barra`).join('\n');
+    const sk = c.skills.map(s => `\n${s.name}:\nEfeito/dano: ${s.desc}${s.effects.length ? '\n' + s.effects.map(e => '• ' + describeEffect(e)).join('\n') : ''}\nGasta: ${s.cost} de barra`).join('\n');
     return `Raridade: ${$('raridade').value}
 Nível: ${c.level}
 Nome: ${c.name}

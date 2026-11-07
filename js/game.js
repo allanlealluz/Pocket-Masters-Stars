@@ -8,7 +8,7 @@ import { render, showGameOver } from './ui.js';
 import { getCharacters, getAux, resolveTeam, resolveAux } from './data.js';
 import { withNpcs } from './npcs.js';
 import { applyProgress } from './progression.js';
-import { getProfile, ownsAux } from './save.js';
+import { getProfile, ownsAux, isTraining } from './save.js';
 import { getStageSetup } from './story.js';
 import { AI_LEVELS, clampLevel, getAILevel, rarityAllowed } from './ai-levels.js';
 
@@ -134,6 +134,9 @@ export async function startAIMatch() {
 
         if (story) {
             // MODO HISTÓRIA
+            // Quem está com o Treinador não pode lutar (o time pode estar desatualizado no sessionStorage).
+            const busy = myLocalTeam.find(m => isTraining(m.id));
+            if (busy) throw new Error(`${busy.name} está em treino com o Treinador.`);
             // Seu time: catálogo + nível/pontos salvos no perfil (a evolução entra aqui).
             const owned = getProfile().chars;
             teamA = myLocalTeam.map(m => applyProgress(c.list.find(x => x.id === m.id) || m, owned[m.id]));

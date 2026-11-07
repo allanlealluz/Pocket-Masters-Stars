@@ -40,10 +40,11 @@
         // Modo História exige: time base escolhido + uma fase escolhida no mapa. Senão volta ao mapa.
         if (MODO === 'historia' && (!STORY || !getProfile().baseDone)) location.replace('historia.html');
 
-        // No Modo História só aparecem os personagens que você TEM, já com nível e pontos aplicados
+        // No Modo História só aparecem os personagens que você TEM (e que não estão com o Treinador),
+        // já com nível e pontos aplicados
         const doJogador = (list) => {
             const p = getProfile();
-            return list.filter(c => p.chars[c.id]).map(c => applyProgress(c, p.chars[c.id]));
+            return list.filter(c => p.chars[c.id] && !p.training.some(t => t.id === c.id)).map(c => applyProgress(c, p.chars[c.id]));
         };
 
         let allCharacters = [];
@@ -197,7 +198,8 @@
             box.style.alignItems = 'center';
             box.innerHTML = `<span style="color:#ccc;font-weight:bold">Inimigos: ${lv.icon} ${lv.name}${stage.boss ? ' · 👑 Chefe: ' + esc(stage.name) : ''}</span>
                 <a href="historia.html" style="color:#8b8b99;font-size:.85rem">← Voltar ao mapa</a>
-                <a href="colecao.html" style="color:#8b8b99;font-size:.85rem">⭐ = tem pontos para distribuir (Coleção)</a>`;
+                <a href="colecao.html" style="color:#8b8b99;font-size:.85rem">⭐ = tem pontos para distribuir (Coleção)</a>
+                <a href="treinador.html" style="color:#8b8b99;font-size:.85rem">🏋️ Treinador (quem está treinando não aparece aqui)</a>`;
         } else if (VS_IA) {
             document.getElementById('titulo').textContent = 'Monte sua Equipe (vs IA)';
             const box = document.getElementById('ai-level');

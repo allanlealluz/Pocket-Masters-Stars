@@ -34,7 +34,7 @@
 
 <script type="module">
     import { getCharacters } from './js/data.js';
-    import { getProfile, spendPoint, resetPoints } from './js/save.js';
+    import { getProfile, spendPoint, resetPoints, isTraining } from './js/save.js';
     import { applyProgress, freePoints, xpToNext, maxLevel, spentTotal, STATS, STAT_INFO, rarityKey, RARITY_LABEL } from './js/progression.js';
     import { topbar, cardHtml, esc } from './js/meta-ui.js';
     import { showCharInfo } from './js/ui-info.js';
@@ -76,7 +76,8 @@
         const c = catalog.find(x => x.id === id), e = getProfile().chars[id];
         if (!c || !e) return;
         const rk = rarityKey(c.rarity), max = maxLevel(e.r), atMax = e.lv >= max;
-        const fin = applyProgress(c, e), free = freePoints(e);
+        const away = isTraining(id);                                  // com o Treinador: não distribui nem reseta
+        const fin = applyProgress(c, e), free = away ? 0 : freePoints(e);
         const need = xpToNext(e.lv);
 
         const rows = STATS.map(k => {
@@ -95,12 +96,12 @@
             <small style="color:var(--dim)"><span class="rar">${RARITY_LABEL[rk]}</span> · ${esc(c.role)} · ${esc((c.types || []).join('/'))}</small>
             <div style="margin-top:8px;font-weight:800;color:var(--cyan)">Nível ${e.lv}${atMax ? ' (máximo)' : ` / ${max}`}</div>
             ${atMax ? '' : `<div class="xp bar"><i style="width:${(e.xp / need) * 100}%"></i></div><div class="xp-txt">${e.xp} / ${need} XP</div>`}
-            <div class="free ${free ? 'has' : ''}">${free} ponto${free === 1 ? '' : 's'} para distribuir</div>
+            ${away ? '<div class="free">🏋️ Em treino: volte depois para distribuir pontos</div>' : `<div class="free ${free ? 'has' : ''}">${free} ponto${free === 1 ? '' : 's'} para distribuir</div>`}
             ${rows}
             <div class="skills">${(c.skills || []).map((s, i) => `<div><b>${i + 1}. ${esc(s.name)}</b> · ${s.cost} de energia</div>`).join('')}</div>
             <div class="actions">
                 <button class="ghost" id="details">ℹ️ Detalhes</button>
-                <button class="ghost" id="reset" ${spentTotal(e) ? '' : 'disabled'}>↺ Resetar pontos</button>
+                <button class="ghost" id="reset" ${spentTotal(e) && !away ? '' : 'disabled'}>↺ Resetar pontos</button>
                 <button class="primary" id="close">Fechar</button>
             </div>`;
         $('modal').hidden = false;

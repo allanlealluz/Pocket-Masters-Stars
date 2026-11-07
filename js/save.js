@@ -1,5 +1,6 @@
 // Formato salvo:
 // { v: 1, coins: 0, baseDone: false, aux: ["<id do auxiliar ganho>"],
+//   training: [{ id, from, levels, winsLeft, cost }],
 //   chars: { "<id>": { r: "normal", lv: 1, xp: 0, spent: { vida: 0, atq: 0, esq: 0, crit: 0 } } } }
 //
 // O localStorage é um CACHE da conta do jogador. Quem envia para o banco é o js/cloud.js,
@@ -7,6 +8,7 @@
 import { rarityKey, maxLevel, xpToNext, freePoints, isCommon, STATS } from './progression.js';
 import { rollChest } from './chests.js';
 import { STARTER_AUX, WORLDS } from './story-data.js';
+import { TRAINER, trainingCost, maxLevels, trainingWins } from './trainer.js';
 
 export const PROFILE_KEY = 'pocketProfile';
 export const STORY_KEY = 'pocketStory';   // progresso das fases (usado por story.js)
@@ -19,12 +21,16 @@ export const setChangeHook = (fn) => { changeHook = fn; };
 export const notifyChange = () => { try { changeHook?.(); } catch (e) { console.warn('[save] gancho falhou', e); } };
 
 const emptySpent = () => ({ vida: 0, atq: 0, esq: 0, crit: 0 });
-const emptyProfile = () => ({ v: 1, coins: START_COINS, baseDone: false, chars: {}, aux: [] });
+const emptyProfile = () => ({ v: 1, coins: START_COINS, baseDone: false, chars: {}, aux: [], training: [] });
 
 export function getProfile() {
     try {
         const d = JSON.parse(localStorage.getItem(PROFILE_KEY));
-        if (d && d.v === 1 && d.chars) { if (!Array.isArray(d.aux)) d.aux = []; return d; }   // perfis antigos não tinham aux
+        if (d && d.v === 1 && d.chars) {
+            if (!Array.isArray(d.aux)) d.aux = [];                 // perfis antigos não tinham aux
+            if (!Array.isArray(d.training)) d.training = [];       // nem training
+            return d;
+        }
     } catch {}
     return emptyProfile();
 }
@@ -138,6 +144,54 @@ export function resetPoints(id) {
     e.spent = emptySpent();
     save(p);
     return true;
+}
+
+// ----- treinador -----
+// O personagem paga na hora, sai do time e só volta (com os níveis) quando as vitórias acabam e o jogador o busca.
+export const trainingOf = (id) => getProfile().training.find(t => t.id === id) || null;
+export const isTraining = (id) => !!trainingOf(id);
+
+// Devolve { ok:true, cost } ou { ok:false, reason: 'owned' | 'busy' | 'slots' | 'team' | 'max' | 'coins' }
+export function startTraining(id, levels) {
+    const p = getProfile(), e = p.chars[id];
+    if (!e) return { ok: false, reason: 'owned' };
+    if (p.training.some(t => t.id === id)) return { ok: false, reason: 'busy' };
+    if (p.training.length >= TRAINER.slots) return { ok: false, reason: 'slots' };
+    if (Object.keys(p.chars).length - p.training.length - 1 < TRAINER.minTeam) return { ok: false, reason: 'team' };
+    const n = Math.floor(levels);
+    if (!(n >= 1) || n > maxLevels(e)) return { ok: false, reason: 'max' };
+    const cost = trainingCost(e, n);
+    if (p.coins < cost) return { ok: false, reason: 'coins' };
+    p.coins -= cost;
+    p.training.push({ id, from: e.lv, levels: n, winsLeft: trainingWins(n), cost });
+    save(p);
+    return { ok: true, cost };
+}
+
+// Chame a cada vitória no Modo História. Devolve os ids que terminaram o treino agora.
+export function tickTraining() {
+    const p = getProfile();
+    if (!p.training.length) return [];
+    const done = [];
+    p.training.forEach(t => { if (t.winsLeft > 0 && --t.winsLeft === 0) done.push(t.id); });
+    save(p);
+    return done;
+}
+
+// Só funciona com o treino concluído. Devolve { id, from, to } ou null.
+export function collectTraining(id) {
+    const p = getProfile();
+    const i = p.training.findIndex(t => t.id === id);
+    if (i < 0 || p.training[i].winsLeft > 0) return null;
+    const [t] = p.training.splice(i, 1);
+    const e = p.chars[id];
+    if (e) {
+        const max = maxLevel(e.r);
+        e.lv = Math.min(max, e.lv + t.levels);
+        if (e.lv >= max) e.xp = 0;                 // o XP guardado continua, a não ser que chegue ao teto
+    }
+    save(p);
+    return { id, from: t.from, to: e ? e.lv : t.from };
 }
 
 // Apaga tudo do Modo História (perfil + progresso das fases + eventos). Com conta logada, apaga na nuvem também.
