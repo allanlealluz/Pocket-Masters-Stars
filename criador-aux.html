@@ -9,9 +9,10 @@
 :root{--bg:#1e1e1e;--panel:#252526;--input-bg:#3c3c3c;--text:#d4d4d4;--accent:#007acc;--border:#454545;--ok:#55efc4;--warn:#f1c40f;--bad:#ff7675}
 *{box-sizing:border-box}
 body{font-family:'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--text);padding:20px;display:flex;justify-content:center;margin:0}
-.container{width:100%;max-width:800px;background:var(--panel);padding:30px;border-radius:10px;border:1px solid var(--border);box-shadow:0 10px 20px rgba(0,0,0,.5)}
+.container{width:100%;max-width:820px;background:var(--panel);padding:30px;border-radius:10px;border:1px solid var(--border);box-shadow:0 10px 20px rgba(0,0,0,.5)}
 h1{text-align:center;color:var(--accent);margin-top:0}
 h2{border-bottom:2px solid var(--accent);padding-bottom:8px;margin-top:28px;color:#fff;font-size:1.1rem}
+h3{margin:18px 0 2px;color:#fff;font-size:.98rem}
 .row{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px}
 .col{flex:1;min-width:150px}
 label{display:block;margin-bottom:4px;font-weight:bold;font-size:.85em}
@@ -19,8 +20,8 @@ small{color:#8b8b99;font-weight:normal}
 input,select,textarea{width:100%;padding:9px;background:var(--input-bg);border:1px solid var(--border);color:#fff;border-radius:4px;font-size:1em;font-family:inherit}
 input[type=checkbox]{width:auto}
 label.chk{display:flex;gap:6px;align-items:center;font-weight:normal;margin:0}
-textarea{min-height:70px;font-family:Consolas,monospace;font-size:.85em}
-input:focus,select:focus,textarea:focus{outline:1px solid var(--accent)}
+textarea{min-height:70px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent)}
 button{padding:12px 18px;background:var(--accent);color:#fff;border:0;border-radius:5px;font-size:1em;cursor:pointer;font-weight:bold}
 button.sec{background:#444}
 button:disabled{opacity:.5;cursor:wait}
@@ -32,7 +33,27 @@ button:disabled{opacity:.5;cursor:wait}
 #status{margin-top:12px;text-align:center;font-weight:bold}
 details{margin-top:10px;background:#2d2d30;border-radius:6px;padding:8px 12px}
 summary{cursor:pointer;font-weight:bold}
-details pre{white-space:pre-wrap;font-size:.8em;color:#bbb}
+.hint{margin:2px 0 8px;font-size:.84em;color:#8b8b99;line-height:1.45}
+
+/* construtor de efeitos */
+.fx-box{background:#2d2d30;border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:6px}
+.fx-bar{display:flex;gap:8px}
+.fx-bar select{flex:1}
+.fx-box button{padding:8px 12px;font-size:.9em}
+.fx-box button.ghost{background:#444;padding:4px 9px}
+.fx-box button.del{background:#8b2f2f;padding:4px 9px}
+.fx-card{background:#333;border-left:4px solid var(--accent);border-radius:6px;padding:10px;margin-top:8px}
+.fx-card.self-dmg{border-left-color:var(--bad)}
+.fx-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.fx-head span{display:flex;gap:4px}
+.fx-params{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pm{flex:1;min-width:130px;font-size:.78em;color:#aaa;font-weight:normal;margin:0}
+.pm input,.pm select{margin-top:3px;padding:7px;font-size:1.05em}
+.pm.chk{display:flex;align-items:center;gap:6px;min-width:130px;padding-top:16px}
+.fx-desc{margin-top:8px;font-size:.82em;color:#9fd3ff}
+.fx-empty{margin:8px 2px 0;font-size:.85em;color:#8b8b99}
+.ref li{margin:6px 0;font-size:.85em;line-height:1.4}
+.ref ul{padding-left:18px;margin:6px 0}
 </style>
 </head>
 <body>
@@ -62,29 +83,22 @@ details pre{white-space:pre-wrap;font-size:.8em;color:#bbb}
     <div class="row" id="passivos"></div>
 
     <h2>Efeitos</h2>
-    <label>Ao usar <small>(roda uma vez, quando o jogador ativa) — lista JSON</small></label>
-    <textarea id="onUse" placeholder='[{"type":"heal","target":"self","value":10}]'></textarea>
-    <div class="row">
-        <div class="col" style="flex:0 0 150px"><label>A cada (s)</label><input type="number" id="tickEvery" placeholder="ex: 4" min="0"></div>
-        <div class="col"><label>Pulso <small>(roda a cada X segundos durante a duração) — lista JSON</small></label>
-            <textarea id="onTick" placeholder='[{"type":"damage","target":"enemy","atkPercent":25}]'></textarea></div>
-    </div>
-    <label>Quando acontecer algo <small>(ex: "owner_attacked" = você foi atacado) — lista JSON, cada efeito com "event"</small></label>
-    <textarea id="onEvent" placeholder='[{"event":"owner_attacked","type":"drain","target":"enemy","atkPercent":35,"percent":100}]'></textarea>
+    <p class="hint">Escolha o efeito na lista, clique em "+ Adicionar" e preencha os campos. A frase azul mostra, em português, o que o efeito vai fazer. Use ↑ ↓ para mudar a ordem.</p>
 
-    <details><summary>Exemplos de efeitos</summary><pre>
-{"type":"damage","target":"enemy","atkPercent":25,"min":2}      dano (aoe:true = toda a equipe, pierce:true = ignora escudo)
-{"type":"heal","target":"self","value":10}                       cura
-{"type":"status","target":"self","status":"shield","duration":6}   escudo / haste / guard / counter / stunned / cursed / vulnerable
-{"type":"stat_mod","stat":"atk","value":-3,"target":"self","duration":12}   buff/nerf (atk, crit, eva)
-{"type":"dispel","target":"enemy"}                               remove os buffs do alvo
-{"type":"cleanse","target":"self"}                               remove os debuffs do alvo
-{"type":"energy","target":"self","value":10}                     energia
-{"type":"shock","target":"enemy","duration":2,"every":1,"lock":1,"damage":1}   choque (trava a barra; também interrompe skill roxa)
-{"type":"drain","target":"enemy","atkPercent":35,"percent":100}  dano + cura em % do dano causado
-{"type":"freeze_half","target":"enemy"}                          tira 50 de energia
-{"type":"box","target":"self","count":1}                         caixa surpresa
-"nth": 3  em um efeito de pulso = só roda a cada 3 pulsos</pre></details>
+    <h3>Ao usar</h3>
+    <p class="hint">Roda uma vez, quando o jogador ativa o auxiliar.</p>
+    <div class="fx-box" data-list="onUse"><div class="fx-bar"><select data-sel></select><button type="button" data-add>+ Adicionar</button></div><div data-cards></div></div>
+
+    <h3>Pulso (a cada X segundos)</h3>
+    <p class="hint">Roda várias vezes durante a duração. Precisa de duração maior que 0.</p>
+    <div class="row" style="margin-top:6px"><div class="col" style="flex:0 0 160px"><label>A cada (s)</label><input type="number" id="tickEvery" placeholder="ex: 4" min="0" step="any"></div></div>
+    <div class="fx-box" data-list="onTick"><div class="fx-bar"><select data-sel></select><button type="button" data-add>+ Adicionar</button></div><div data-cards></div></div>
+
+    <h3>Quando acontecer algo</h3>
+    <p class="hint">Roda cada vez que o evento acontece, com o auxiliar ativo. Hoje o jogo só reconhece "você foi atacado" (alvo "No inimigo" = quem te atacou).</p>
+    <div class="fx-box" data-list="onEvent"><div class="fx-bar"><select data-sel></select><button type="button" data-add>+ Adicionar</button></div><div data-cards></div></div>
+
+    <details class="ref"><summary>Referência: todos os efeitos disponíveis</summary><div id="ref"></div></details>
 
     <div class="bar">
         <button id="btnValidar" class="sec">Validar</button>
@@ -108,32 +122,195 @@ details pre{white-space:pre-wrap;font-size:.8em;color:#bbb}
 </div>
 
 <script type="module">
+import { normalize } from './js/engine/effects.js';
+import { describeEffect } from './js/engine/describe.js';
+
 const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ================= PASSIVOS =================
 const PASSIVOS = [
     ['energyRegenMult', 'Energia ×', 'num'], ['damageDealtMult', 'Dano causado ×', 'num'], ['damageTakenMult', 'Dano sofrido ×', 'num'],
     ['reflectPercent', 'Reflete % do dano', 'num'], ['lifestealPercent', 'Rouba % de vida', 'num'], ['counterPercent', 'Contra-ataca %', 'num'],
     ['atkBonus', 'Bônus de ATK (pode ser negativo)', 'num'], ['enemyAtkPenalty', 'ATK do inimigo −', 'num'], ['critChanceMult', 'Chance de crítico ×', 'num'],
     ['guaranteedHit', 'Nunca erra', 'chk'], ['blockEnemyBuffs', 'Inimigo não recebe buffs', 'chk'], ['ignoreShield', 'Ignora escudo (precisa de suporte no motor)', 'chk']
 ];
-const TIPOS_CONHECIDOS = new Set(['damage','heal','heal_team','status','status_set','cleanse','energy','energy_gain','stat','stat_mod','buff','atk_boost','crit_boost','eva_boost','atk_reduction','crit_double','box','dispel','shock','drain','freeze_half','freeze_total','toxic','summon','stun','curse','vulnerable','weak','haste','guard','counter']);
-
 $('passivos').innerHTML = PASSIVOS.map(([k, l, t]) => t === 'num'
     ? `<div class="col"><label>${l}</label><input type="number" step="any" id="p_${k}"></div>`
     : `<div class="col"><label class="chk"><input type="checkbox" id="p_${k}"> ${l}</label></div>`).join('');
 
+// ================= CATÁLOGO DE EFEITOS =================
+// Efeito novo no motor (effects.js) = uma entrada aqui.
+//   g: grupo | icon/label | target: alvo padrão | p: parâmetros | any: precisa de ao menos um destes
+//   parâmetro: t = num | sel | txt | chk ; req = obrigatório ; nz = não pode ser 0 ; def = valor inicial ('' = opcional)
+const N = (key, label, def, o = {}) => ({ key, label, t: 'num', def, ...o });
+const S = (key, label, options, def) => ({ key, label, t: 'sel', options, def });
+const X = (key, label, def) => ({ key, label, t: 'txt', def });
+const C = (key, label) => ({ key, label, t: 'chk', def: false });
+const DUR = (def) => N('duration', 'Duração (s)', def, { req: true });
+const TG = S('target', 'Alvo', [['self', 'Em si'], ['enemy', 'No inimigo']], 'self');
+
+const FX = {
+    heal:         { g: 'Cura e energia', icon: '💚', label: 'Cura', target: 'self', any: ['value', 'atkPercent'],
+                    p: [N('value', 'HP curados', 10), N('atkPercent', '+ % do ATK', '')] },
+    heal_team:    { g: 'Cura e energia', icon: '💞', label: 'Cura da equipe', target: 'self', p: [N('value', 'HP por aliado vivo', 10, { req: true })] },
+    regen:        { g: 'Cura e energia', icon: '🌿', label: 'Regeneração (cura contínua da equipe)', target: 'self',
+                    p: [N('value', 'HP por pulso', 4, { req: true }), N('every', 'A cada (s)', 2), DUR(10)] },
+    energy:       { g: 'Cura e energia', icon: '⚡', label: 'Energia (negativo tira)', target: 'self', p: [TG, N('value', 'Quantidade', 10, { req: true, nz: true })] },
+
+    damage:       { g: 'Dano', icon: '💥', label: 'Dano direto (inclui dano em si mesmo)', target: 'enemy', any: ['atkPercent', 'value'],
+                    p: [S('target', 'Alvo', [['enemy', 'No inimigo'], ['self', 'Em si (dano de custo)']], 'enemy'),
+                        N('atkPercent', '% do ATK', 25), N('value', '+ dano fixo', ''), N('min', 'Dano mínimo (padrão 1)', ''),
+                        C('aoe', 'Em área (toda a equipe do alvo)'), C('pierce', 'Ignora escudo')] },
+    drain:        { g: 'Dano', icon: '🩸', label: 'Dreno (dano + cura)', target: 'enemy', any: ['atkPercent', 'value'],
+                    p: [N('atkPercent', '% do ATK', 25), N('value', '+ dano fixo', ''), N('percent', '% do dano que vira cura', 100), C('aoe', 'Em área')] },
+    toxic:        { g: 'Dano', icon: '🦠', label: 'Veneno', target: 'enemy', p: [N('value', 'Dano por segundo', 2, { req: true }), DUR(5)] },
+    shock:        { g: 'Dano', icon: '🔌', label: 'Choque (trava a energia)', target: 'enemy',
+                    p: [DUR(5), N('every', 'A cada (s)', 2), N('lock', 'Trava (s)', 1), N('damage', 'Dano por choque', 1)] },
+
+    stat:         { g: 'Atributos e buffs', icon: '📊', label: 'Alterar atributo (buff/nerf)', target: 'self',
+                    p: [S('stat', 'Atributo', [['atk', 'Ataque'], ['crit', 'Crítico'], ['eva', 'Esquiva']], 'atk'), N('value', 'Valor (negativo = nerf)', 3, { req: true, nz: true }), DUR(5), TG] },
+    haste:        { g: 'Atributos e buffs', icon: '⚡', label: 'Pressa (energia 2x)', target: 'self', p: [DUR(5)] },
+    shield:       { g: 'Atributos e buffs', icon: '🔰', label: 'Escudo (bloqueia 1 golpe)', target: 'self', p: [DUR(5)] },
+    guard:        { g: 'Atributos e buffs', icon: '🛡️', label: 'Guarda (reduz dano)', target: 'self', p: [DUR(5), N('value', 'Fração recebida (0 a 1; vazio = 0,5)', '')] },
+    counter:      { g: 'Atributos e buffs', icon: '⚔️', label: 'Pose de contra-ataque', target: 'self', p: [DUR(2), N('value', 'Energia por golpe', 10)] },
+    bulwark:      { g: 'Atributos e buffs', icon: '🧱', label: 'Postura de muralha', target: 'self',
+                    p: [DUR(8), N('reducePerHit', '% menos dano por golpe', 8), N('maxStacks', 'Máx. acúmulos', 5), N('healPerHit', 'Cura por golpe', 3)] },
+    cleanse:      { g: 'Atributos e buffs', icon: '✨', label: 'Purificar (tira seus debuffs e veneno)', target: 'self', p: [] },
+
+    stun:         { g: 'Debuffs e controle', icon: '⛔', label: 'Atordoar', target: 'enemy', p: [DUR(2)] },
+    curse:        { g: 'Debuffs e controle', icon: '☠️', label: 'Maldição (energia pela metade)', target: 'enemy', p: [DUR(5)] },
+    vulnerable:   { g: 'Debuffs e controle', icon: '💔', label: 'Vulnerável (+50% de dano)', target: 'enemy', p: [DUR(5)] },
+    weak:         { g: 'Debuffs e controle', icon: '📉', label: 'Fraqueza (dano dele cai)', target: 'enemy', p: [N('value', 'Dano reduzido', 10, { req: true }), DUR(5)] },
+    nobuffs:      { g: 'Debuffs e controle', icon: '🚫', label: 'Bloquear buffs', target: 'enemy', p: [DUR(5)] },
+    noswitch:     { g: 'Debuffs e controle', icon: '⛓️', label: 'Bloquear troca', target: 'enemy', p: [DUR(5)] },
+    dispel:       { g: 'Debuffs e controle', icon: '🧹', label: 'Remover buffs do inimigo', target: 'enemy', p: [] },
+    freeze_half:  { g: 'Debuffs e controle', icon: '❄️', label: 'Congelar (−50 de energia)', target: 'enemy', p: [] },
+    freeze_total: { g: 'Debuffs e controle', icon: '🧊', label: 'Congelamento total (energia a 0)', target: 'enemy', p: [] },
+
+    summon:       { g: 'Especiais', icon: '🪆', label: 'Invocar boneco', target: 'self',
+                    p: [S('mode', 'Modo', [['assist', 'Ataca junto'], ['retaliate', 'Revida']], 'assist'), X('name', 'Nome', 'Boneco'), X('icon', 'Ícone', '🪆'),
+                        N('atkPercent', '% do ATK por ataque', 50), DUR(15), N('attacks', 'Máx. ataques (vazio = sem limite)', '')] },
+    box:          { g: 'Especiais', icon: '🎁', label: 'Caixa surpresa', target: 'self', p: [N('count', 'Quantidade', 1)] }
+};
+const GROUPS = [...new Set(Object.values(FX).map(d => d.g))];
+const FX_OPTIONS = GROUPS.map(g => `<optgroup label="${g}">${Object.entries(FX).filter(([, d]) => d.g === g).map(([k, d]) => `<option value="${k}">${d.icon} ${d.label}</option>`).join('')}</optgroup>`).join('');
+const EVENTS = [['owner_attacked', 'Quando você é atacado']];
+
+// vals (campos) -> efeito no formato do motor
+function toEffect(type, vals) {
+    const d = FX[type], e = { type, target: d.target };
+    for (const p of d.p) {
+        const v = vals[p.key];
+        if (p.t === 'chk') { if (v) e[p.key] = true; continue; }
+        if (v === '' || v == null) { if (p.req) throw new Error(`preencha "${p.label}".`); continue; }
+        if (p.t === 'num') {
+            if (!Number.isFinite(Number(v))) throw new Error(`"${p.label}" precisa ser um número.`);
+            if (p.nz && Number(v) === 0) throw new Error(`"${p.label}" não pode ser 0.`);
+            e[p.key] = Number(v);
+        } else e[p.key] = v;
+    }
+    if (d.any && !d.any.some(k => e[k] !== undefined)) throw new Error('preencha ao menos um valor.');
+    return e;
+}
+const defaults = (type) => Object.fromEntries(FX[type].p.map(p => [p.key, p.def]));
+const newFx = (type) => ({ type, vals: defaults(type), nth: '', event: 'owner_attacked' });
+const isSelfDmg = (x) => x.type === 'damage' && x.vals.target === 'self';
+
+function descOf(x) {
+    try {
+        const e = toEffect(x.type, x.vals);
+        let t = describeEffect(e);
+        if (isSelfDmg(x)) t = `💢 Dano em você mesmo: ${e.atkPercent || 0}% do SEU ATK${e.value ? ` + ${e.value}` : ''}${e.aoe ? ' em TODA a sua equipe' : ''}. Passa por escudo e guarda.`;
+        return t;
+    } catch (err) { return '⚠️ ' + err.message; }
+}
+
+// referência: texto automático de cada efeito com os valores iniciais
+$('ref').innerHTML = GROUPS.map(g => `<h3>${g}</h3><ul>${Object.entries(FX).filter(([, d]) => d.g === g).map(([k, d]) => {
+    let t; try { t = describeEffect(toEffect(k, defaults(k))); } catch { t = ''; }
+    return `<li><b>${d.icon} ${d.label}</b><br><small>${esc(t)}</small></li>`;
+}).join('')}</ul>`).join('');
+
+// ================= ESTADO + TELA DOS EFEITOS =================
+const LISTS = ['onUse', 'onTick', 'onEvent'];
+const lists = { onUse: [], onTick: [], onEvent: [] };
+
+const paramHtml = (list, j, p, v) => {
+    const at = `data-fx="${list}:${j}:${p.key}"`;
+    if (p.t === 'sel') return `<label class="pm">${p.label}<select ${at}>${p.options.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
+    if (p.t === 'txt') return `<label class="pm">${p.label}<input ${at} value="${esc(v)}"></label>`;
+    if (p.t === 'chk') return `<label class="pm chk"><input type="checkbox" ${at} ${v ? 'checked' : ''}> ${p.label}</label>`;
+    return `<label class="pm">${p.label}<input type="number" step="any" ${at} value="${esc(v)}"></label>`;
+};
+
+function draw(list) {
+    const cards = document.querySelector(`[data-list="${list}"] [data-cards]`);
+    cards.innerHTML = lists[list].length ? lists[list].map((x, j) => {
+        const d = FX[x.type];
+        const extra = [];
+        if (list === 'onEvent') extra.push(`<label class="pm">Evento<select data-fx="${list}:${j}:event">${EVENTS.map(([k, l]) => `<option value="${k}" ${k === x.event ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`);
+        if (list === 'onTick') extra.push(`<label class="pm">Só a cada N pulsos (vazio = todo pulso)<input type="number" min="2" data-fx="${list}:${j}:nth" value="${esc(x.nth)}"></label>`);
+        return `<div class="fx-card ${isSelfDmg(x) ? 'self-dmg' : ''}">
+            <div class="fx-head"><b>${d.icon} ${d.label}</b>
+                <span><button type="button" class="ghost" data-mv="${list}:${j}:-1" title="Subir">↑</button><button type="button" class="ghost" data-mv="${list}:${j}:1" title="Descer">↓</button><button type="button" class="del" data-del="${list}:${j}" title="Remover">✕</button></span></div>
+            ${d.p.length || extra.length ? `<div class="fx-params">${extra.join('')}${d.p.map(p => paramHtml(list, j, p, x.vals[p.key])).join('')}</div>` : ''}
+            <div class="fx-desc" id="d_${list}_${j}">${esc(descOf(x))}</div>
+        </div>`;
+    }).join('') : `<p class="fx-empty">Nenhum efeito ainda.</p>`;
+}
+
+LISTS.forEach(l => {
+    document.querySelector(`[data-list="${l}"] [data-sel]`).innerHTML = FX_OPTIONS;
+    draw(l);
+});
+
+document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button[data-add],button[data-del],button[data-mv]');
+    if (!b) return;
+    if (b.hasAttribute('data-add')) {
+        const l = b.closest('[data-list]').dataset.list;
+        lists[l].push(newFx(b.closest('[data-list]').querySelector('[data-sel]').value));
+        draw(l);
+    } else if (b.dataset.del !== undefined) {
+        const [l, j] = b.dataset.del.split(':'); lists[l].splice(+j, 1); draw(l);
+    } else {
+        const [l, j, dir] = b.dataset.mv.split(':'), a = +j, k = a + +dir;
+        if (k < 0 || k >= lists[l].length) return;
+        [lists[l][a], lists[l][k]] = [lists[l][k], lists[l][a]];
+        draw(l);
+    }
+});
+function onField(ev) {
+    const k = ev.target.dataset?.fx;
+    if (!k) return;
+    const [l, j, key] = k.split(':'), x = lists[l][+j];
+    const v = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value;
+    if (key === 'nth' || key === 'event') x[key] = v; else x.vals[key] = v;
+    $(`d_${l}_${j}`).textContent = descOf(x);
+    if (key === 'target') draw(l);                       // troca a cor do cartão (dano em si)
+}
+document.addEventListener('input', onField);
+document.addEventListener('change', onField);
+
+// ================= MONTAR / VALIDAR =================
 const slug = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 let idManual = false;
 $('id').oninput = () => { idManual = true; };
 $('nome').oninput = () => { if (!idManual) $('id').value = slug($('nome').value); };
 
-const lista = (id, nome) => {
-    const t = $(id).value.trim();
-    if (!t) return [];
-    let v;
-    try { v = JSON.parse(t); } catch { throw new Error(`"${nome}": o JSON é inválido.`); }
-    if (!Array.isArray(v)) throw new Error(`"${nome}": precisa ser uma lista [ ... ].`);
-    return v;
-};
+const NOMES = { onUse: 'Ao usar', onTick: 'Pulso', onEvent: 'Quando acontecer algo' };
+function efeitos(list) {
+    return lists[list].map((x, j) => {
+        try {
+            const e = toEffect(x.type, x.vals);
+            normalize(e);                                  // o motor valida antes de salvar
+            if (list === 'onTick' && Number(x.nth) > 1) e.nth = Number(x.nth);
+            if (list === 'onEvent') e.event = x.event;
+            return e;
+        } catch (err) { throw new Error(`${NOMES[list]}, efeito #${j + 1} (${FX[x.type].label}): ${err.message}`); }
+    });
+}
 
 function montar() {
     const a = {
@@ -150,7 +327,7 @@ function montar() {
         else if (el.value !== '') passive[k] = Number(el.value);
     }
     if (Object.keys(passive).length) a.passive = passive;
-    const onUse = lista('onUse', 'Ao usar'), onTick = lista('onTick', 'Pulso'), onEvent = lista('onEvent', 'Quando acontecer algo');
+    const onUse = efeitos('onUse'), onTick = efeitos('onTick'), onEvent = efeitos('onEvent');
     if (onUse.length) a.onUse = onUse;
     if (onTick.length) a.onTick = { every: Number($('tickEvery').value) || 0, effects: onTick };
     if (onEvent.length) a.onEvent = onEvent;
@@ -163,8 +340,7 @@ function validar(a) {
     if (!a.id) e.push('Falta o id.');
     if (!/^[a-z0-9_]+$/.test(a.id || '')) e.push('O id só pode ter letras minúsculas, números e _.');
     if (!a.desc) w.push('Sem descrição: o jogador não vai saber o que ele faz.');
-    const temEfeito = a.passive || a.onUse || a.onTick || a.onEvent;
-    if (!temEfeito) e.push('O auxiliar não faz nada: preencha um passivo ou algum efeito.');
+    if (!(a.passive || a.onUse || a.onTick || a.onEvent)) e.push('O auxiliar não faz nada: preencha um passivo ou algum efeito.');
     if (a.passive && !a.duration) e.push('Passivos só valem enquanto o auxiliar está ativo, então precisam de duração maior que 0.');
     if (a.onEvent && !a.duration) e.push('Efeitos "quando acontecer algo" só funcionam com o auxiliar ativo: defina uma duração.');
     if (a.onTick) {
@@ -177,8 +353,8 @@ function validar(a) {
     const todos = [...(a.onUse || []), ...(a.onTick?.effects || []), ...(a.onEvent || [])];
     todos.forEach((x, i) => {
         if (!x.type) e.push(`Efeito #${i + 1}: falta o "type".`);
-        else if (!TIPOS_CONHECIDOS.has(x.type)) w.push(`Efeito "${x.type}": tipo que eu não conheço (confira se o motor suporta).`);
-        if (x.target && !['self', 'enemy'].includes(x.target)) w.push(`Efeito "${x.type}": target "${x.target}" não é self nem enemy.`);
+        else { try { normalize(x); } catch (err) { e.push(`Efeito #${i + 1}: ${err.message}`); } }
+        if (x.type === 'damage' && x.target === 'self') w.push('Há dano em quem usa o auxiliar. Ele pode derrubar o lutador da frente (e a equipe, se for em área).');
     });
     if (a.passive?.ignoreShield) w.push('"Ignora escudo" só funciona se o motor tiver suporte a essa chave.');
     return { e, w };
@@ -186,7 +362,7 @@ function validar(a) {
 
 function mostrar(a, v) {
     $('out').textContent = a ? JSON.stringify(a, null, 2) : '';
-    $('problems').innerHTML = [...v.e.map(x => `<div class="e">❌ ${x}</div>`), ...v.w.map(x => `<div class="w">⚠️ ${x}</div>`),
+    $('problems').innerHTML = [...v.e.map(x => `<div class="e">❌ ${esc(x)}</div>`), ...[...new Set(v.w)].map(x => `<div class="w">⚠️ ${esc(x)}</div>`),
         v.e.length ? '' : '<div class="o">✅ Pronto para salvar.</div>'].join('');
 }
 function tentar() {
@@ -199,7 +375,7 @@ function tentar() {
 $('btnValidar').onclick = tentar;
 $('btnCopiar').onclick = async () => { const a = tentar(); if (a) { try { await navigator.clipboard.writeText(JSON.stringify(a, null, 2)); $('status').textContent = 'JSON copiado.'; } catch { $('status').textContent = 'Não consegui copiar; selecione o texto abaixo.'; } } };
 
-// ---------- banco ----------
+// ================= BANCO =================
 let db = null;
 async function banco() {
     if (db) return db;
@@ -252,10 +428,10 @@ $('btnComparar').onclick = async () => {
         if (!r.ok) throw new Error(`Não achei json/auxiliares.json (HTTP ${r.status}). A página precisa estar rodando num servidor.`);
         const arquivo = await r.json();
         const { getAux } = await import('./js/data.js');
-        const banco = await getAux();
-        if (banco.source === 'json') throw new Error('Não consegui ler o banco (a lista veio do JSON local). Sem isso eu não sei o que já existe lá. Tente de novo.');
+        const bd = await getAux();
+        if (bd.source === 'json') throw new Error('Não consegui ler o banco (a lista veio do JSON local). Sem isso eu não sei o que já existe lá. Tente de novo.');
 
-        const noBanco = new Map(banco.list.map(a => [a.id, a]));
+        const noBanco = new Map(bd.list.map(a => [a.id, a]));
         const novos = arquivo.filter(a => !noBanco.has(a.id));
         const mudados = arquivo.filter(a => noBanco.has(a.id) && !igual(a, { ...noBanco.get(a.id), id: a.id }));
         const lista = [...novos, ...($('sobrescrever').checked ? mudados : [])];
@@ -264,14 +440,14 @@ $('btnComparar').onclick = async () => {
         pendentes = lista.filter(a => !ruins.some(x => x.a === a));
         const nome = (a) => `${a.icon || ''} ${a.name || a.id}`;
         info.innerHTML = [
-            `<div>No arquivo: <b>${arquivo.length}</b> · No banco: <b>${banco.list.length}</b></div>`,
+            `<div>No arquivo: <b>${arquivo.length}</b> · No banco: <b>${bd.list.length}</b></div>`,
             novos.length ? `<div class="o">➕ Novos (vão ser enviados): ${novos.map(nome).join(', ')}</div>` : '<div>Nenhum auxiliar novo.</div>',
             mudados.length ? `<div class="w">✏️ Já existem mas estão diferentes no arquivo: ${mudados.map(nome).join(', ')}${$('sobrescrever').checked ? ' (serão sobrescritos)' : ' (ficam como estão; marque a caixa acima para sobrescrever)'}</div>` : '',
-            ...ruins.map(x => `<div class="e">❌ ${x.a.id || '?'} não vai: ${x.e.join('; ')}</div>`)
+            ...ruins.map(x => `<div class="e">❌ ${esc(x.a.id || '?')} não vai: ${esc(x.e.join('; '))}</div>`)
         ].join('');
         send.disabled = !pendentes.length;
         send.textContent = `2. Enviar ${pendentes.length} para o banco`;
-    } catch (err) { console.error(err); info.innerHTML = `<div class="e">❌ ${err.message}</div>`; }
+    } catch (err) { console.error(err); info.innerHTML = `<div class="e">❌ ${esc(err.message)}</div>`; }
 };
 
 $('btnSync').onclick = async () => {
@@ -287,16 +463,32 @@ $('btnSync').onclick = async () => {
     } catch (err) { console.error(err); st.textContent = '❌ ' + err.message; btn.disabled = false; }
 };
 
-// ---------- editar um existente ----------
+// ================= EDITAR UM EXISTENTE =================
 let existentes = [];
 async function carregarLista() {
     try {
         const d = await import('./js/db.js');
         existentes = await d.loadAux();
-        $('existente').innerHTML = '<option value="">— novo auxiliar —</option>' + existentes.map(a => `<option value="${a.id}">${a.icon || ''} ${a.name}</option>`).join('');
+        $('existente').innerHTML = '<option value="">— novo auxiliar —</option>' + existentes.map(a => `<option value="${esc(a.id)}">${esc(a.icon || '')} ${esc(a.name)}</option>`).join('');
     } catch (err) { console.warn('[criador-aux] não consegui listar', err); }
 }
 $('btnCarregar').onclick = carregarLista;
+
+// efeito salvo -> cartão. Aceita apelidos antigos ("status", "stat_mod"...) porque passa pelo normalize().
+function lerEfeitos(list, arr, pulados) {
+    lists[list] = [];
+    for (const raw of arr || []) {
+        try {
+            const n = normalize(raw);
+            const d = FX[n.type];
+            if (!d) throw new Error('sem cartão');
+            const vals = {};
+            for (const p of d.p) vals[p.key] = p.t === 'chk' ? !!n[p.key] : (n[p.key] ?? (p.key === 'target' ? d.target : ''));
+            lists[list].push({ type: n.type, vals, nth: raw.nth ?? '', event: raw.event || 'owner_attacked' });
+        } catch { pulados.push(`${NOMES[list]}: ${raw.type}${raw.status ? ':' + raw.status : ''}`); }
+    }
+}
+
 $('existente').onchange = () => {
     const a = existentes.find(x => x.id === $('existente').value);
     if (!a) return;
@@ -304,10 +496,14 @@ $('existente').onchange = () => {
     $('nome').value = a.name || ''; $('icone').value = a.icon || ''; $('id').value = a.id; $('desc').value = a.desc || '';
     $('carga').value = a.chargeTime ?? 60; $('duracao').value = a.duration ?? 0;
     for (const [k, , t] of PASSIVOS) { const v = a.passive?.[k]; if (t === 'chk') $('p_' + k).checked = !!v; else $('p_' + k).value = v ?? ''; }
-    const j = (v) => (v && v.length ? JSON.stringify(v, null, 1) : '');
-    $('onUse').value = j(a.onUse); $('onEvent').value = j(a.onEvent);
-    $('tickEvery').value = a.onTick?.every ?? ''; $('onTick').value = j(a.onTick?.effects);
+    const pulados = [];
+    lerEfeitos('onUse', a.onUse, pulados);
+    lerEfeitos('onEvent', a.onEvent, pulados);
+    lerEfeitos('onTick', a.onTick?.effects, pulados);
+    $('tickEvery').value = a.onTick?.every ?? '';
+    LISTS.forEach(draw);
     tentar();
+    if (pulados.length) $('problems').insertAdjacentHTML('beforeend', `<div class="w">⚠️ Estes efeitos não têm cartão e foram ignorados (salvar vai removê-los): ${esc(pulados.join(', '))}</div>`);
 };
 carregarLista();
 </script>

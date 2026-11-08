@@ -100,7 +100,7 @@ button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:wait}
 </div>
 
 <script type="module">
-import { RULES, BASE, PER_PT } from './js/balance.js';
+import { RULES, BASE, PER_PT, EVA_CAP, CRIT_CAP } from './js/balance.js';
 import { saveCharacter, characterExists } from './js/db.js';
 import { normalize } from './js/engine/effects.js';
 import { describeEffect } from './js/engine/describe.js';
@@ -110,6 +110,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 const FUNCOES = [['Selvagem','Selvagem'],['Lutador','Lutador'],['Magico','Mágico'],['Heroi','Herói'],['Mecanico','Mecânico'],['Fofo','Fofo']];
 const ELEMENTOS = ['Eletrico','Fogo','Agua','Planta','Vento','Terra','Trevas','Luz','Neutro'];
 const STATS = [['vida','❤️ Vida','hp'],['atq','⚔️ Ataque','atk'],['esq','💨 Esquiva','esq'],['crit','💥 Crítico','crit']];
+const CAP = { esq: EVA_CAP, crit: CRIT_CAP };   // teto de esquiva e crítico (vida e ataque não têm)
 const SK_TITLES = ['Habilidade 1 (Defesa/Utilidade)','Habilidade 2 (Dano Principal)','Habilidade 3 (Ultimate)'];
 const opts = (arr) => arr.map(o => Array.isArray(o) ? `<option value="${o[0]}">${o[1]}</option>` : `<option>${o}</option>`).join('');
 
@@ -251,6 +252,12 @@ $('skills').innerHTML = SK_TITLES.map((t, i) => `
         </div>
     </div>`).join('');
 
+STATS.forEach(([k]) => {
+    if (CAP[k] === undefined) return;
+    $('p_' + k).max = Math.floor((CAP[k] - BASE[k]) / PER_PT[k]);   // esquiva/crítico: 14 pontos = 71
+    $('o_' + k).max = CAP[k];
+});
+
 SK_TITLES.forEach((_, i) => {
     const sync = () => { $(`s${i}_dmg`).style.display = $(`s${i}_tipo`).value === 'dmg' ? '' : 'none'; };
     $(`s${i}_tipo`).onchange = sync;
@@ -288,7 +295,13 @@ $('skills').addEventListener('input', (ev) => {
 const num = (id) => parseInt($(id).value) || 0;
 const pts = () => Object.fromEntries(STATS.map(([k]) => [k, num('p_' + k)]));
 const ov = (k) => { const v = $('o_' + k).value; return v === '' ? null : parseInt(v); };
-const statsFinal = () => { const p = pts(); return Object.fromEntries(STATS.map(([k]) => [k, ov(k) ?? (BASE[k] + p[k] * PER_PT[k])])); };
+const statsFinal = () => {
+    const p = pts();
+    return Object.fromEntries(STATS.map(([k]) => {
+        const v = ov(k) ?? (BASE[k] + p[k] * PER_PT[k]);
+        return [k, CAP[k] !== undefined ? Math.min(v, CAP[k]) : v];
+    }));
+};
 const totalPts = () => RULES[$('raridade').value].pts + (num('nivel') || 1) - 1;
 const restantes = () => totalPts() - Object.values(pts()).reduce((a, b) => a + b, 0);
 
@@ -297,7 +310,9 @@ function calcular() {
     $('ptsDisplay').textContent = `Pontos Disponíveis: ${r} / ${totalPts()}`;
     $('ptsDisplay').style.background = r < 0 ? 'rgba(255,85,85,.2)' : 'rgba(0,122,204,.2)';
     const s = statsFinal();
-    STATS.forEach(([k]) => { $('r_' + k).textContent = s[k]; });
+    STATS.forEach(([k]) => {
+        $('r_' + k).textContent = s[k] + (CAP[k] !== undefined && s[k] >= CAP[k] ? ' (MÁX)' : '');
+    });
 }
 function atualizarRegras() {
     const max = RULES[$('raridade').value].maxLv;
@@ -355,6 +370,10 @@ function buildChar() {
     const nome = $('nome').value.trim();
     if (!nome) throw new Error('Digite o nome do personagem.');
     if (restantes() < 0) throw new Error('Você gastou mais pontos do que tem.');
+    for (const k of ['esq', 'crit']) {
+        const bruto = ov(k) ?? (BASE[k] + pts()[k] * PER_PT[k]);
+        if (bruto > CAP[k]) throw new Error(`${k === 'esq' ? 'Esquiva' : 'Crítico'} não pode passar de ${CAP[k]} (você colocou ${bruto}).`);
+    }
     const id = slug(nome);
     if (!id) throw new Error('O nome precisa ter letras ou números.');
     const dupla = $('tipoEspec').value === 'Dupla';

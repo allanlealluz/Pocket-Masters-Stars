@@ -1,0 +1,27 @@
+/* CSS/coliseu.css — Modo Coliseu: plaquinha da arena na luta + a página coliseu.html */
+#arena-chip { position: absolute; top: 6px; left: 6px; z-index: 11; max-width: 56%; padding: 4px 8px; border-radius: 8px; pointer-events: none;
+    background: rgba(8,8,14,.88); border: 1px solid #f1c40f; display: flex; flex-direction: column; gap: 1px; }
+#arena-chip.champ { border-color: #ff7675; }
+#arena-chip b { font-size: .7rem; color: #fff; }
+#arena-chip small { font-size: .58rem; line-height: 1.2; color: #c9c9d3; }
+#arena-chip b + small + b { margin-top: 3px; padding-top: 3px; border-top: 1px solid #333; }
+
+.run { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+.run div { padding: 10px 4px; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
+.run b { display: block; font-size: 1.3rem; color: var(--cyan); }
+.run small { color: var(--dim); font-size: .7rem; }
+.next { display: flex; gap: 14px; align-items: center; padding: 14px; margin-bottom: 16px; background: var(--surface); border: 2px solid var(--border); border-radius: 12px; }
+.next.champ { border-color: #ff7675; box-shadow: 0 0 14px rgba(255,118,117,.3); }
+.next img { width: 84px; height: 84px; flex: none; object-fit: cover; border-radius: 10px; background: #222; image-rendering: pixelated; }
+.next .ico { width: 84px; height: 84px; flex: none; display: grid; place-items: center; font-size: 2.6rem; background: #14161d; border-radius: 10px; }
+.next h2 { font-size: 1.1rem; margin-bottom: 3px; }
+.next p { color: #c9c9d3; font-size: .85rem; line-height: 1.4; }
+.sect { margin: 22px 0 8px; font-size: .95rem; color: var(--cyan); }
+.rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.rule { padding: 8px 10px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font-size: .8rem; color: #c9c9d3; line-height: 1.35; }
+.rule b { display: block; color: var(--text); margin-bottom: 2px; }
+.champs { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.champ-card { padding: 10px; text-align: center; background: var(--surface); border: 2px solid var(--border); border-radius: 10px; font-size: .75rem; color: #c9c9d3; }
+.champ-card.done { border-color: var(--ok); }
+.champ-card img { width: 64px; height: 64px; border-radius: 8px; image-rendering: pixelated; background: #222; }
+.champ-card b { display: block; margin: 4px 0 2px; color: var(--text); font-size: .85rem; }

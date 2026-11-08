@@ -13,7 +13,8 @@ try {
     if (storedAux) myLocalAux = JSON.parse(storedAux);
 } catch(e) { console.error(e); }
 
-if (!myLocalTeam || myLocalTeam.length !== 3) {
+const _minTeam = sessionStorage.getItem('pocketMode') === 'coliseu' ? 1 : 3;   // Coliseu aceita de 1 a 3 lutadores
+if (!myLocalTeam || myLocalTeam.length < _minTeam || myLocalTeam.length > 3) {
     alert("Nenhuma equipe encontrada! Redirecionando para a seleção...");
     window.location.href = 'seletor.html';
 }

@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="CSS/fx.css">
     <link rel="stylesheet" href="CSS/arena.css">
     <link rel="stylesheet" href="CSS/info.css">
+    <link rel="stylesheet" href="CSS/coliseu.css">
 </head>
 <body>
 
@@ -37,10 +38,11 @@
         import { myLocalTeam } from './js/state.js';
         import { initNet, startAIMatch } from './js/game.js';
         import { imgSrc } from './js/img.js';
-        import './js/story-hook.js';   // Modo História: registra vitória, moedas e XP
+        import './js/story-hook.js';
+        import './js/coliseu-hook.js';   // Modo Coliseu: recompensas e botões do fim da luta   // Modo História: registra vitória, moedas e XP
 
         window.initNet = initNet;
-        if (sessionStorage.getItem('pocketMode') === 'ia') startAIMatch();   // modo contra a IA: pula a tela de sala
+        if (['ia', 'coliseu'].includes(sessionStorage.getItem('pocketMode'))) startAIMatch();   // modo contra a IA: pula a tela de sala
 
         document.getElementById('team-preview').innerHTML = myLocalTeam.map(c =>
             `<img src="${imgSrc(c)}" style="width:45px; height:45px; border-radius:50%; border:2px solid #aaa;">`

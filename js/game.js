@@ -11,6 +11,7 @@ import { applyProgress } from './progression.js';
 import { getProfile, ownsAux, isTraining } from './save.js';
 import { getStageSetup } from './story.js';
 import { AI_LEVELS, clampLevel, getAILevel, rarityAllowed } from './ai-levels.js';
+import { isColiseu, buildColiseuMatch } from './coliseu-run.js';
 
 const STEP = 33, SYNC_EVERY = 2;                       // simula a 30/s, manda snapshot a ~15/s
 const $ = (id) => document.getElementById(id);
@@ -130,9 +131,17 @@ export async function startAIMatch() {
     try {
         const [c, a] = await Promise.all([getCharacters(), getAux()]);          // mesmo catálogo do seletor: banco primeiro
         const seed = Date.now();
-        let teamA, auxA, teamB, auxB, lvl;
+        let teamA, auxA, teamB, auxB, lvl, arena = null;
 
-        if (story) {
+        if (isColiseu() && !story) {
+            // MODO COLISEU: rival de nível/raridade parecidos + dinâmica de arena (ou campeão a cada 5 lutas)
+            const m = await buildColiseuMatch({ team: myLocalTeam, catalog: c.list, seed });
+            teamA = m.teamA; teamB = m.teamB; arena = m.arena;
+            auxA = myLocalAux && ownsAux(myLocalAux.id) ? resolveAux(myLocalAux, a.list) : null;   // só auxiliares que você ganhou
+            auxB = null;
+            lvl = AI_LEVELS[m.aiLevel];
+            document.title = m.title;
+        } else if (story) {
             // MODO HISTÓRIA
             // Quem está com o Treinador não pode lutar (o time pode estar desatualizado no sessionStorage).
             const busy = myLocalTeam.find(m => isTraining(m.id));
@@ -158,12 +167,12 @@ export async function startAIMatch() {
         }
 
         statics = { a: { team: teamA }, b: { team: teamB } };
-        battle = new Battle(teamA, teamB, { seed, auxA, auxB });
+        battle = new Battle(teamA, teamB, { seed, auxA, auxB, arena });
         ai = new AI(battle, 'b', { seed, level: lvl });                         // reação, esperteza, trocas... vêm do nível
         startHost();
     } catch (e) {
         console.error(e);
         alert('Não foi possível iniciar a partida' + (story ? ' da fase' : ' contra a IA') + ': ' + e.message);
-        location.href = story ? 'historia.html' : 'index.html';
+        location.href = isColiseu() ? 'coliseu.html' : story ? 'historia.html' : 'index.html';
     }
 }

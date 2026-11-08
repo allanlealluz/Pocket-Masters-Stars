@@ -31,6 +31,7 @@ function side(S, statics) {
 export function toLegacyState(snap, statics) {
     return {
         running: !snap.winner,
+        arena: snap.arena || null,
         time: snap.time,
         cues: (snap.cues || []).map(c => ({ ...c, key: KEY[c.side] })),
         winner: snap.winner ? KEY[snap.winner] : undefined,

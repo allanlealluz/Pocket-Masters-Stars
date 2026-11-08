@@ -20,6 +20,7 @@ export function topbar(active) {
         ${tab('treinador.html', '🏋️ Treinador', 'treinador')}
         <span class="coins" id="coins">🪙 ${getProfile().coins}</span>
         ${name ? `<span style="color:var(--dim);font-size:.85rem" title="Conta logada">👤 ${esc(name)}</span>` : ''}
+        ${tab('coliseu.html', '🏟️ Coliseu', 'coliseu')}
         <a class="tab" href="#" data-logout title="Sair da conta">🚪 Sair</a>`;
 }
 export const refreshCoins = () => {

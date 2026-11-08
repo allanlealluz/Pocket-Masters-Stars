@@ -12,6 +12,7 @@ const TAG_TXT = {
 const team = (s) => (s === 'a' ? 'AZUL' : 'VERMELHA');
 
 const T = {
+    arena:       (e) => (e.text ? [e.text, C.buff] : null),
     start:       () => ['A Batalha Começou!', C.buff],
     skill:       (e) => [e.aoe ? `🌪️ ${e.name} usou ${e.skill} atacando TODA A EQUIPE!` : `⚔️ ${e.name} usou ${e.skill}!`, C.buff],
     status:      (e) => [`${e.name}: ${STATUS_TXT[e.kind] || e.kind}${e.duration ? ` (${e.duration}s)` : ''}`, ['haste', 'shield', 'guard', 'counter'].includes(e.kind) ? C.buff : C.dmg],
@@ -55,6 +56,7 @@ export function narrate(e) {
 export function cueOf(e) {
     const tag = (side, text, tone = 'info') => ({ side, kind: 'tag', text, tone });
     switch (e.type) {
+        case 'arena':       return e.tag ? [tag(e.side, e.tag, e.tone || 'info')] : [];
         case 'skill': case 'release': case 'cast': {
             const sub = [e.type === 'cast' ? '🟣 CANALIZANDO...' : e.type === 'release' ? '🟣 LIBERADA!' : '',
                 e.aoe ? '🌪️ GOLPE EM ÁREA' : '', e.hits > 1 ? `${e.hits} golpes` : ''].filter(Boolean).join(' · ');

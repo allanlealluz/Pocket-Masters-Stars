@@ -3,6 +3,7 @@ import { renderStage } from './ui-stage.js';
 import { renderHud } from './ui-hud.js';
 import { renderBoxes } from './ui-drops.js';
 import { renderCues } from './ui-cues.js';
+import { renderArena } from './ui-arena.js';
 import { showCharInfo } from './ui-info.js';
 
 export { renderBoxes };
@@ -17,6 +18,7 @@ export function render() {
     renderHud('hud-me', me, true);    
     renderBoxes();
     renderCues(me);
+    renderArena();
     document.getElementById('log-area').innerHTML =
         state.logs.map(l => `<div style="border-bottom:1px solid #222; padding:2px 0; color:${l.c}">[${l.t}] ${l.m}</div>`).join('');
 }

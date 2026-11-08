@@ -10,12 +10,13 @@ import { Player } from './player.js';
 import { resolveSkill } from './skill.js';
 import { narrate, cueOf } from './narrator.js';
 import { spawnDrop, rollDrops, claimDrop, tickDrops } from './drops.js';
+import { Arena } from './arena.js';
 import { syncMechanics } from './mechanics.js';
 
 const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 export class Battle {
-    constructor(teamA, teamB, { seed = 1, auxA = null, auxB = null } = {}) {
+    constructor(teamA, teamB, { seed = 1, auxA = null, auxB = null, arena = null } = {}) {
         this.rng = makeRng(seed);
         this.players = { a: new Player(teamA, 'a', auxA), b: new Player(teamB, 'b', auxB) };
         this.listeners = [];
@@ -33,6 +34,7 @@ export class Battle {
             this.logs.unshift({ t: clock(this.time), m: l.m, c: l.c, ts: Date.now() });
             if (this.logs.length > 20) this.logs.pop();
         });
+        this.arena = arena ? new Arena(this, arena) : null;     // Modo Coliseu: dinâmica da arena + campeão
         this.emit('start');
         // mecânicas de chefe: instala as do lutador que começa em campo (e do inimigo, por causa das auras)
         syncMechanics(this, this.players.a);
@@ -120,7 +122,7 @@ export class Battle {
     }
 
     heal(P, f, v, source = null) {
-        const add = Math.max(0, Math.min(f.maxHp - f.hp, v));
+        const add = Math.max(0, Math.min(f.maxHp - f.hp, Math.floor(v * (this.arena?.healMult ?? 1))));
         f.hp += add;
         this.emit('heal', { side: P.side, name: f.name, amount: add, source });
         return add;
@@ -203,6 +205,7 @@ export class Battle {
             P.aux?.tick(dt, this, P);
             if (this.winner) return;
         }
+        this.arena?.tick(dt);
         tickDrops(this, dt);
     }
 
@@ -233,7 +236,7 @@ export class Battle {
         return {
             time: this.time, winner: this.winner, a: snap(this.players.a), b: snap(this.players.b),
             drops: this.drops.map(d => ({ id: d.id, owner: d.owner, kind: d.kind, x: d.x, y: d.y, left: d.left })),
-            logs: this.logs, cues: this.cues
+            logs: this.logs, cues: this.cues, arena: this.arena ? this.arena.snapshot() : null
         };
     }
 }

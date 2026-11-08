@@ -25,7 +25,7 @@ export function spawnDrop(b, side, kind) {
 
 // Chamado depois de toda skill de dano: crítico garante caixa; bateria só se o auxiliar ainda precisa.
 export function rollDrops(b, side, crit) {
-    if (crit || b.rng.chance(BOX_CHANCE)) spawnDrop(b, side, 'box');
+    if (crit || b.rng.chance(b.arena?.boxChance ?? BOX_CHANCE)) spawnDrop(b, side, 'box');
     const aux = b.player(side).aux;
     if (aux && (aux.active || aux.charge < 100) && b.rng.chance(BATTERY_CHANCE)) spawnDrop(b, side, 'battery');
 }

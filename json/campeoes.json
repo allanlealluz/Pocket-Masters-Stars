@@ -1,0 +1,411 @@
+[
+  {
+    "id": "camp_colosso",
+    "name": "Colosso de Pedra",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/npcs/camp_colosso.svg",
+    "icon": "🗿",
+    "mech": "colosso",
+    "rule": "fury",
+    "desc": "Imune a atordoamento. A cada 15s assume postura de contra-ataque.",
+    "hp": 40,
+    "maxHp": 40,
+    "atk": 12,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Punho de Granito",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 5,
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Pele de Pedra",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "guard",
+            "target": "self",
+            "duration": 6,
+            "value": 0.4
+          },
+          {
+            "type": "cleanse",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Terremoto",
+        "cost": 40,
+        "type": "dmg",
+        "mult": 1.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ],
+        "aoe": true,
+        "chargeRequired": 3
+      }
+    ]
+  },
+  {
+    "id": "camp_ceifador",
+    "name": "Ceifador",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/camp_ceifador.svg",
+    "icon": "💀",
+    "mech": "ceifador",
+    "rule": "crit",
+    "desc": "Rouba 15% do dano que causa. Abaixo de 50% de vida entra em frenesi.",
+    "hp": 32,
+    "maxHp": 32,
+    "atk": 13,
+    "crit": 9,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Foice Giratória",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.35,
+        "hits": 2,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Marca da Morte",
+        "cost": 35,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 5
+          },
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Colheita de Almas",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.8,
+        "hits": 1,
+        "critBonus": 15,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 50,
+            "floor1": true
+          }
+        ],
+        "channel": true,
+        "channelMult": 3
+      }
+    ]
+  },
+  {
+    "id": "camp_hidra",
+    "name": "Hidra",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Agua"
+    ],
+    "image": "img/npcs/camp_hidra.svg",
+    "icon": "🐍",
+    "mech": "hidra",
+    "rule": "chests",
+    "desc": "A cada 20s nasce uma cabeça que revida 3 golpes. Veneno em área.",
+    "hp": 38,
+    "maxHp": 38,
+    "atk": 11,
+    "crit": 3,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Mordida Tripla",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.35,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Regeneração",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal",
+            "target": "self",
+            "value": 14
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Sopro Venenoso",
+        "cost": 50,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "duration": 5,
+            "value": 2
+          },
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 4,
+            "duration": 5
+          }
+        ],
+        "aoe": true
+      }
+    ]
+  },
+  {
+    "id": "camp_oraculo",
+    "name": "Oráculo",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Luz"
+    ],
+    "image": "img/npcs/camp_oraculo.svg",
+    "icon": "🔮",
+    "mech": "oraculo",
+    "rule": "glass",
+    "desc": "A cada 10s remove os seus buffs; a cada 30s sela os seus buffs por 8s.",
+    "hp": 30,
+    "maxHp": 30,
+    "atk": 14,
+    "crit": 9,
+    "eva": 7,
+    "skills": [
+      {
+        "name": "Raio Profético",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 1,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Visão do Fim",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": -20,
+            "target": "enemy",
+            "duration": 6
+          },
+          {
+            "type": "stat",
+            "stat": "crit",
+            "value": -15,
+            "target": "enemy",
+            "duration": 6
+          },
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Sentença do Oráculo",
+        "cost": 80,
+        "type": "dmg",
+        "mult": 2,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ],
+        "channel": true,
+        "channelMult": 4
+      }
+    ]
+  },
+  {
+    "id": "camp_tempestade",
+    "name": "Tempestade Viva",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Eletrico"
+    ],
+    "image": "img/npcs/camp_tempestade.svg",
+    "icon": "⚡",
+    "mech": "tempestade",
+    "rule": "tide",
+    "desc": "A cada 12s um choque cai em quem está na frente e trava a energia.",
+    "hp": 34,
+    "maxHp": 34,
+    "atk": 12,
+    "crit": 5,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Relâmpago",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Olho da Tempestade",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": 25,
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "shield",
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Cadeia de Raios",
+        "cost": 45,
+        "type": "dmg",
+        "mult": 1.3,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "shock",
+            "target": "enemy",
+            "duration": 6,
+            "every": 2,
+            "lock": 1,
+            "damage": 1
+          }
+        ],
+        "aoe": true,
+        "chargeRequired": 3
+      }
+    ]
+  }
+]
