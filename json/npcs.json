@@ -13,9 +13,9 @@
       "Terra"
     ],
     "image": "img/npcs/npc_az_goblin_batedor.png",
-    "hp": 20,
-    "maxHp": 20,
-    "atk": 11,
+    "hp": 18,
+    "maxHp": 18,
+    "atk": 10,
     "crit": 13,
     "eva": 11,
     "skills": [
@@ -27,11 +27,17 @@
         "hits": 1,
         "critBonus": 10,
         "critMult": 1,
-        "effects": []
+        "effects": [
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
       },
       {
         "name": "Passo Sombrio",
-        "cost": 30,
+        "cost": 25,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -39,7 +45,15 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "eva_boost",
+            "type": "stat",
+            "stat": "eva",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          },
+          {
+            "type": "stat",
+            "stat": "crit",
             "value": 15,
             "target": "self",
             "duration": 4
@@ -47,12 +61,12 @@
         ]
       },
       {
-        "name": "Golpe Fatal",
-        "cost": 70,
+        "name": "Facada nas Costas",
+        "cost": 55,
         "type": "dmg",
-        "mult": 1.2,
+        "mult": 1,
         "hits": 1,
-        "critBonus": 20,
+        "critBonus": 25,
         "critMult": 1,
         "effects": []
       }
@@ -89,38 +103,35 @@
         "effects": []
       },
       {
-        "name": "Mira Firme",
+        "name": "Mira nos Joelhos",
         "cost": 35,
-        "type": "buff",
+        "type": "debuff",
         "mult": 0,
         "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "crit_boost",
-            "value": 15,
-            "target": "self",
-            "duration": 4
-          },
-          {
-            "type": "eva_boost",
-            "value": 8,
-            "target": "self",
-            "duration": 4
+            "type": "stat",
+            "stat": "eva",
+            "value": -20,
+            "target": "enemy",
+            "duration": 5
           }
         ]
       },
       {
-        "name": "Chuva de Projéteis",
-        "cost": 75,
+        "name": "Chuva de Flechas",
+        "cost": 60,
         "type": "dmg",
-        "mult": 0.35,
+        "mult": 0.55,
         "hits": 3,
         "critBonus": 0,
         "critMult": 1,
         "effects": [],
-        "aoe": true
+        "aoe": true,
+        "channel": true,
+        "channelMult": 4
       }
     ]
   },
@@ -138,8 +149,8 @@
       "Neutro"
     ],
     "image": "img/npcs/npc_az_bandido.svg",
-    "hp": 32,
-    "maxHp": 32,
+    "hp": 34,
+    "maxHp": 34,
     "atk": 8,
     "crit": 1,
     "eva": 1,
@@ -155,7 +166,7 @@
         "effects": []
       },
       {
-        "name": "Fúria Contida",
+        "name": "Guarda Improvisada",
         "cost": 30,
         "type": "buff",
         "mult": 0,
@@ -164,26 +175,25 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_boost",
-            "value": 4,
+            "type": "guard",
             "target": "self",
             "duration": 4
           }
         ]
       },
       {
-        "name": "Golpe Devastador",
-        "cost": 60,
+        "name": "Roubo de Carteira",
+        "cost": 35,
         "type": "dmg",
-        "mult": 0.9,
+        "mult": 0.5,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "stun",
+            "type": "energy",
             "target": "enemy",
-            "duration": 2
+            "value": -20
           }
         ]
       }
@@ -203,15 +213,15 @@
       "Terra"
     ],
     "image": "img/npcs/npc_az_zarg.png",
-    "hp": 48,
-    "maxHp": 48,
+    "hp": 50,
+    "maxHp": 50,
     "atk": 10,
     "crit": 5,
     "eva": 3,
     "skills": [
       {
         "name": "Grito de Guerra Goblin",
-        "cost": 40,
+        "cost": 35,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -219,14 +229,14 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_boost",
-            "value": 5,
+            "type": "stat",
+            "stat": "atk",
+            "value": 4,
             "target": "self",
             "duration": 6
           },
           {
-            "type": "crit_boost",
-            "value": 10,
+            "type": "haste",
             "target": "self",
             "duration": 6
           }
@@ -234,7 +244,7 @@
       },
       {
         "name": "Saque Selvagem",
-        "cost": 60,
+        "cost": 45,
         "type": "dmg",
         "mult": 0.6,
         "hits": 2,
@@ -242,32 +252,32 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "stun",
-            "target": "enemy",
-            "duration": 1
+            "type": "box",
+            "target": "self",
+            "count": 1
           }
         ]
       },
       {
         "name": "Horda Goblin",
-        "cost": 100,
+        "cost": 80,
         "type": "dmg",
-        "mult": 0.5,
-        "hits": 3,
+        "mult": 0.4,
+        "hits": 2,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "stun",
-            "target": "enemy",
-            "duration": 2
-          },
-          {
-            "type": "vulnerable",
-            "target": "enemy",
-            "duration": 4
+            "type": "summon",
+            "target": "self",
+            "mode": "assist",
+            "name": "Goblin da Horda",
+            "icon": "👺",
+            "atkPercent": 50,
+            "duration": 15
           }
-        ]
+        ],
+        "aoe": true
       }
     ]
   },
@@ -285,9 +295,9 @@
       "Fogo"
     ],
     "image": "img/npcs/npc_az_ork_guerreiro.svg",
-    "hp": 32,
-    "maxHp": 32,
-    "atk": 8,
+    "hp": 36,
+    "maxHp": 36,
+    "atk": 9,
     "crit": 1,
     "eva": 1,
     "skills": [
@@ -302,29 +312,29 @@
         "effects": []
       },
       {
-        "name": "Fúria Contida",
-        "cost": 30,
-        "type": "buff",
+        "name": "Rugido Intimidador",
+        "cost": 35,
+        "type": "debuff",
         "mult": 0,
         "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_boost",
-            "value": 4,
-            "target": "self",
-            "duration": 4
+            "type": "weak",
+            "target": "enemy",
+            "value": 6,
+            "duration": 5
           }
         ]
       },
       {
-        "name": "Golpe Devastador",
-        "cost": 60,
+        "name": "Esmagar Crânio",
+        "cost": 70,
         "type": "dmg",
-        "mult": 0.9,
+        "mult": 1.2,
         "hits": 1,
-        "critBonus": 0,
+        "critBonus": 5,
         "critMult": 1,
         "effects": [
           {
@@ -366,16 +376,14 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "status_set",
-            "status": "toxic",
-            "val": true,
+            "type": "toxic",
             "target": "enemy",
             "duration": 3
           }
         ]
       },
       {
-        "name": "Praga",
+        "name": "Praga dos Ancestrais",
         "cost": 40,
         "type": "debuff",
         "mult": 0,
@@ -384,36 +392,36 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_reduction",
-            "value": 4,
+            "type": "curse",
             "target": "enemy",
             "duration": 5
           },
           {
-            "type": "curse",
+            "type": "stat",
+            "stat": "atk",
+            "value": -4,
             "target": "enemy",
-            "duration": 3
+            "duration": 5
           }
         ]
       },
       {
-        "name": "Feitiço Paralisante",
-        "cost": 55,
-        "type": "debuff",
+        "name": "Totem de Cura",
+        "cost": 50,
+        "type": "heal",
         "mult": 0,
         "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "stun",
-            "target": "enemy",
-            "duration": 2
+            "type": "heal_team",
+            "target": "self",
+            "value": 8
           },
           {
-            "type": "vulnerable",
-            "target": "enemy",
-            "duration": 3
+            "type": "cleanse",
+            "target": "self"
           }
         ]
       }
@@ -459,14 +467,13 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "status_set",
-            "status": "haste",
-            "val": true,
+            "type": "haste",
             "target": "self",
             "duration": 8
           },
           {
-            "type": "atk_boost",
+            "type": "stat",
+            "stat": "atk",
             "value": 3,
             "target": "self",
             "duration": 4
@@ -475,13 +482,14 @@
       },
       {
         "name": "Fúria Cega",
-        "cost": 70,
+        "cost": 55,
         "type": "dmg",
-        "mult": 0.7,
-        "hits": 2,
-        "critBonus": 5,
+        "mult": 0.45,
+        "hits": 3,
+        "critBonus": 0,
         "critMult": 1,
-        "effects": []
+        "effects": [],
+        "recoil": 25
       }
     ]
   },
@@ -501,7 +509,7 @@
     "image": "img/npcs/npc_az_valmont_soldado.svg",
     "hp": 46,
     "maxHp": 46,
-    "atk": 8,
+    "atk": 9,
     "crit": 1,
     "eva": 1,
     "skills": [
@@ -516,7 +524,7 @@
         "effects": []
       },
       {
-        "name": "Postura Defensiva",
+        "name": "Escudo de Valmont",
         "cost": 35,
         "type": "buff",
         "mult": 0,
@@ -525,18 +533,17 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "counter",
-            "value": 10,
+            "type": "shield",
             "target": "self",
-            "duration": 5
+            "duration": 6
           }
         ]
       },
       {
-        "name": "Pancada Pesada",
-        "cost": 70,
+        "name": "Investida em Formação",
+        "cost": 65,
         "type": "dmg",
-        "mult": 0.7,
+        "mult": 0.9,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
@@ -544,7 +551,7 @@
           {
             "type": "vulnerable",
             "target": "enemy",
-            "duration": 5
+            "duration": 3
           }
         ]
       }
@@ -574,15 +581,15 @@
         "name": "Virote Real",
         "cost": 20,
         "type": "dmg",
-        "mult": 0.5,
+        "mult": 0.3,
         "hits": 2,
         "critBonus": 5,
         "critMult": 1,
         "effects": []
       },
       {
-        "name": "Mira Firme",
-        "cost": 35,
+        "name": "Olho de Águia",
+        "cost": 30,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -590,29 +597,31 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "crit_boost",
-            "value": 40,
+            "type": "stat",
+            "stat": "crit",
+            "value": 20,
             "target": "self",
-            "duration": 8
+            "duration": 5
           },
           {
-            "type": "eva_boost",
-            "value": 10,
+            "type": "stat",
+            "stat": "atk",
+            "value": 2,
             "target": "self",
-            "duration": 8
+            "duration": 5
           }
         ]
       },
       {
-        "name": "Chuva de Projéteis",
-        "cost": 75,
+        "name": "Disparo de Balista",
+        "cost": 35,
         "type": "dmg",
-        "mult": 0.30,
-        "hits": 6,
-        "critBonus": 0,
+        "mult": 2.2,
+        "hits": 1,
+        "critBonus": 10,
         "critMult": 1,
         "effects": [],
-        "aoe": true
+        "chargeRequired": 2
       }
     ]
   },
@@ -632,7 +641,7 @@
     "image": "img/npcs/npc_az_valmont_clerigo.svg",
     "hp": 34,
     "maxHp": 34,
-    "atk": 9,
+    "atk": 10,
     "crit": 3,
     "eva": 3,
     "skills": [
@@ -647,7 +656,7 @@
         "effects": []
       },
       {
-        "name": "Bênção de Grupo",
+        "name": "Bênção de Valmont",
         "cost": 45,
         "type": "heal",
         "mult": 0,
@@ -657,7 +666,11 @@
         "effects": [
           {
             "type": "heal_team",
-            "value": 10,
+            "target": "self",
+            "value": 8
+          },
+          {
+            "type": "cleanse",
             "target": "self"
           }
         ]
@@ -666,17 +679,23 @@
         "name": "Castigo Divino",
         "cost": 70,
         "type": "dmg",
-        "mult": 0.7,
+        "mult": 1.8,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
+            "type": "dispel",
+            "target": "enemy"
+          },
+          {
             "type": "vulnerable",
             "target": "enemy",
             "duration": 3
           }
-        ]
+        ],
+        "channel": true,
+        "channelMult": 3
       }
     ]
   },
@@ -694,8 +713,8 @@
       "Luz"
     ],
     "image": "img/npcs/npc_az_cavaleiro_valmont.svg",
-    "hp": 72,
-    "maxHp": 72,
+    "hp": 70,
+    "maxHp": 70,
     "atk": 15,
     "crit": 5,
     "eva": 3,
@@ -710,21 +729,21 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_boost",
-            "value": 5,
+            "type": "shield",
             "target": "self",
-            "duration": 12
+            "duration": 6
           },
           {
-            "type": "crit_boost",
-            "value": 10,
+            "type": "stat",
+            "stat": "atk",
+            "value": 5,
             "target": "self",
-            "duration": 12
+            "duration": 6
           }
         ]
       },
       {
-        "name": "Lâmina de Valmont",
+        "name": "Lâmina Consagrada",
         "cost": 50,
         "type": "dmg",
         "mult": 0.6,
@@ -733,15 +752,16 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "stun",
-            "target": "enemy",
-            "duration": 4
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 50,
+            "floor1": true
           }
         ]
       },
       {
         "name": "Carga Sagrada",
-        "cost": 80,
+        "cost": 90,
         "type": "dmg",
         "mult": 0.5,
         "hits": 3,
@@ -751,14 +771,17 @@
           {
             "type": "stun",
             "target": "enemy",
-            "duration": 3
+            "duration": 2
           },
           {
             "type": "vulnerable",
             "target": "enemy",
-            "duration": 8
+            "duration": 4
           }
-        ]
+        ],
+        "aoe": true,
+        "channel": true,
+        "channelMult": 4
       }
     ]
   },
@@ -776,8 +799,8 @@
       "Trevas"
     ],
     "image": "img/npcs/npc_az_sombra_rastejante.svg",
-    "hp": 24,
-    "maxHp": 24,
+    "hp": 22,
+    "maxHp": 22,
     "atk": 12,
     "crit": 13,
     "eva": 11,
@@ -793,8 +816,8 @@
         "effects": []
       },
       {
-        "name": "Passo Sombrio",
-        "cost": 40,
+        "name": "Fundir-se à Escuridão",
+        "cost": 30,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -802,22 +825,37 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "eva_boost",
-            "value": 45,
+            "type": "stat",
+            "stat": "eva",
+            "value": 20,
             "target": "self",
-            "duration": 7
+            "duration": 4
+          },
+          {
+            "type": "stat",
+            "stat": "crit",
+            "value": 100,
+            "target": "self",
+            "duration": 4
           }
         ]
       },
       {
-        "name": "Golpe Fatal",
-        "cost": 70,
+        "name": "Golpe das Trevas",
+        "cost": 55,
         "type": "dmg",
-        "mult": 1.2,
+        "mult": 1,
         "hits": 1,
         "critBonus": 20,
         "critMult": 1,
-        "effects": []
+        "effects": [
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 40,
+            "floor1": true
+          }
+        ]
       }
     ]
   },
@@ -835,9 +873,9 @@
       "Trevas"
     ],
     "image": "img/npcs/npc_az_cultista_trevas.svg",
-    "hp": 29,
-    "maxHp": 29,
-    "atk": 10,
+    "hp": 30,
+    "maxHp": 30,
+    "atk": 12,
     "crit": 3,
     "eva": 5,
     "skills": [
@@ -851,16 +889,14 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "status_set",
-            "status": "toxic",
-            "val": true,
+            "type": "toxic",
             "target": "enemy",
-            "duration": 3
+            "duration": 4
           }
         ]
       },
       {
-        "name": "Praga",
+        "name": "Pacto Maldito",
         "cost": 40,
         "type": "debuff",
         "mult": 0,
@@ -869,38 +905,27 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_reduction",
-            "value": 4,
+            "type": "curse",
             "target": "enemy",
             "duration": 5
           },
           {
-            "type": "curse",
+            "type": "vulnerable",
             "target": "enemy",
-            "duration": 6
+            "duration": 4
           }
         ]
       },
       {
-        "name": "Feitiço Paralisante",
-        "cost": 55,
-        "type": "debuff",
-        "mult": 0,
-        "hits": 0,
+        "name": "Sacrifício Profano",
+        "cost": 50,
+        "type": "dmg",
+        "mult": 1.6,
+        "hits": 1,
         "critBonus": 0,
         "critMult": 1,
-        "effects": [
-          {
-            "type": "stun",
-            "target": "enemy",
-            "duration": 3
-          },
-          {
-            "type": "vulnerable",
-            "target": "enemy",
-            "duration": 7
-          }
-        ]
+        "effects": [],
+        "recoil": 40
       }
     ]
   },
@@ -918,8 +943,8 @@
       "Trevas"
     ],
     "image": "img/npcs/npc_az_besta_sombria.svg",
-    "hp": 34,
-    "maxHp": 34,
+    "hp": 38,
+    "maxHp": 38,
     "atk": 11,
     "crit": 7,
     "eva": 3,
@@ -932,10 +957,17 @@
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
-        "effects": []
+        "effects": [
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 30,
+            "floor1": true
+          }
+        ]
       },
       {
-        "name": "Sede de Sangue",
+        "name": "Uivo Sombrio",
         "cost": 30,
         "type": "buff",
         "mult": 0,
@@ -944,14 +976,13 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "status_set",
-            "status": "haste",
-            "val": true,
+            "type": "haste",
             "target": "self",
             "duration": 8
           },
           {
-            "type": "atk_boost",
+            "type": "stat",
+            "stat": "atk",
             "value": 3,
             "target": "self",
             "duration": 6
@@ -959,14 +990,21 @@
         ]
       },
       {
-        "name": "Fúria Cega",
-        "cost": 70,
+        "name": "Dilacerar",
+        "cost": 65,
         "type": "dmg",
-        "mult": 0.7,
-        "hits": 2,
-        "critBonus": 15,
+        "mult": 0.4,
+        "hits": 4,
+        "critBonus": 10,
         "critMult": 1,
-        "effects": []
+        "effects": [
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 5,
+            "duration": 5
+          }
+        ]
       }
     ]
   },
@@ -984,39 +1022,38 @@
       "Trevas"
     ],
     "image": "img/npcs/npc_az_rei_demonio.svg",
-    "hp": 80,
-    "maxHp": 80,
+    "hp": 74,
+    "maxHp": 74,
     "atk": 19,
     "crit": 9,
     "eva": 7,
     "skills": [
       {
-        "name": "Decreto das Trevas",
-        "cost": 40,
-        "type": "debuff",
+        "name": "Legião de Imps",
+        "cost": 35,
+        "type": "buff",
         "mult": 0,
         "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "curse",
-            "target": "enemy",
-            "duration": 5
-          },
-          {
-            "type": "atk_reduction",
-            "value": 5,
-            "target": "enemy",
-            "duration": 6
+            "type": "summon",
+            "target": "self",
+            "mode": "retaliate",
+            "name": "Imp Infernal",
+            "icon": "👿",
+            "atkPercent": 60,
+            "duration": 15,
+            "attacks": 3
           }
         ]
       },
       {
         "name": "Chama Infernal",
-        "cost": 60,
+        "cost": 55,
         "type": "dmg",
-        "mult": 1,
+        "mult": 0.9,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
@@ -1024,15 +1061,20 @@
           {
             "type": "stun",
             "target": "enemy",
-            "duration": 5
+            "duration": 2
+          },
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 4
           }
         ]
       },
       {
         "name": "Eclipse do Rei Demônio",
-        "cost": 80,
+        "cost": 100,
         "type": "dmg",
-        "mult": 0.7,
+        "mult": 0.6,
         "hits": 3,
         "critBonus": 0,
         "critMult": 1,
@@ -1040,10 +1082,17 @@
           {
             "type": "vulnerable",
             "target": "enemy",
-            "duration": 15
+            "duration": 4
+          },
+          {
+            "type": "nobuffs",
+            "target": "enemy",
+            "duration": 5
           }
         ],
-        "aoe": true
+        "aoe": true,
+        "channel": true,
+        "channelMult": 4
       }
     ]
   },
@@ -1061,8 +1110,8 @@
       "Neutro"
     ],
     "image": "img/npcs/npc_sv_cobrador.svg",
-    "hp": 32,
-    "maxHp": 32,
+    "hp": 34,
+    "maxHp": 34,
     "atk": 8,
     "crit": 1,
     "eva": 1,
@@ -1078,35 +1127,46 @@
         "effects": []
       },
       {
-        "name": "Fúria Contida",
-        "cost": 30,
-        "type": "buff",
+        "name": "Taxa Abusiva",
+        "cost": 35,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "energy",
+            "target": "enemy",
+            "value": -25
+          },
+          {
+            "type": "energy",
+            "target": "self",
+            "value": 10
+          }
+        ]
+      },
+      {
+        "name": "Dívida Impagável",
+        "cost": 45,
+        "type": "debuff",
         "mult": 0,
         "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_boost",
-            "value": 4,
-            "target": "self",
-            "duration": 4
-          }
-        ]
-      },
-      {
-        "name": "Golpe Devastador",
-        "cost": 60,
-        "type": "dmg",
-        "mult": 1.3,
-        "hits": 1,
-        "critBonus": 0,
-        "critMult": 1,
-        "effects": [
-          {
-            "type": "stun",
+            "type": "curse",
             "target": "enemy",
-            "duration": 4
+            "duration": 5
+          },
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": -10,
+            "target": "enemy",
+            "duration": 5
           }
         ]
       }
@@ -1126,11 +1186,11 @@
       "Neutro"
     ],
     "image": "img/npcs/npc_sv_capanga.svg",
-    "hp": 20,
-    "maxHp": 20,
-    "atk": 11,
-    "crit": 13,
-    "eva": 11,
+    "hp": 26,
+    "maxHp": 26,
+    "atk": 10,
+    "crit": 9,
+    "eva": 5,
     "skills": [
       {
         "name": "Faca Curta",
@@ -1143,8 +1203,8 @@
         "effects": []
       },
       {
-        "name": "Passo Sombrio",
-        "cost": 30,
+        "name": "Postura de Briga",
+        "cost": 35,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -1152,22 +1212,28 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "eva_boost",
-            "value": 35,
+            "type": "counter",
             "target": "self",
-            "duration": 8
+            "value": 15,
+            "duration": 3
           }
         ]
       },
       {
-        "name": "Golpe Fatal",
-        "cost": 70,
+        "name": "Pancada Dupla",
+        "cost": 55,
         "type": "dmg",
-        "mult": 1.2,
-        "hits": 1,
-        "critBonus": 20,
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 5,
         "critMult": 1,
-        "effects": []
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          }
+        ]
       }
     ]
   },
@@ -1187,7 +1253,7 @@
     "image": "img/npcs/npc_sv_delator.svg",
     "hp": 20,
     "maxHp": 20,
-    "atk": 10,
+    "atk": 9,
     "crit": 9,
     "eva": 9,
     "skills": [
@@ -1202,8 +1268,31 @@
         "effects": []
       },
       {
-        "name": "Mira Firme",
+        "name": "Denúncia Falsa",
         "cost": 35,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "noswitch",
+            "target": "enemy",
+            "duration": 6
+          },
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": -10,
+            "target": "enemy",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Chamar a Guarda",
+        "cost": 50,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -1211,29 +1300,15 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "crit_boost",
-            "value": 15,
+            "type": "summon",
             "target": "self",
-            "duration": 4
-          },
-          {
-            "type": "eva_boost",
-            "value": 8,
-            "target": "self",
-            "duration": 4
+            "mode": "assist",
+            "name": "Guarda Convocado",
+            "icon": "💂",
+            "atkPercent": 45,
+            "duration": 12
           }
         ]
-      },
-      {
-        "name": "Chuva de Projéteis",
-        "cost": 75,
-        "type": "dmg",
-        "mult": 0.35,
-        "hits": 3,
-        "critBonus": 0,
-        "critMult": 1,
-        "effects": [],
-        "aoe": true
       }
     ]
   },
@@ -1260,64 +1335,59 @@
       {
         "name": "Armadilha de Ferro",
         "cost": 35,
-        "type": "buff",
+        "type": "debuff",
         "mult": 0,
         "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "eva_boost",
-            "value": 20,
-            "target": "self",
-            "duration": 5
+            "type": "noswitch",
+            "target": "enemy",
+            "duration": 8
           },
           {
-            "type": "crit_boost",
-            "value": 20,
-            "target": "self",
+            "type": "stat",
+            "stat": "eva",
+            "value": -20,
+            "target": "enemy",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Flecha Envenenada",
+        "cost": 50,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 2,
+        "critBonus": 15,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "toxic",
+            "target": "enemy",
             "duration": 5
           }
         ]
       },
       {
         "name": "Tiro Certeiro",
-        "cost": 65,
+        "cost": 75,
         "type": "dmg",
-        "mult": 0.7,
-        "hits": 2,
-        "critBonus": 45,
-        "critMult": 1,
-        "effects": [
-          {
-            "type": "status_set",
-            "status": "toxic",
-            "val": true,
-            "target": "enemy",
-            "duration": 3
-          }
-        ]
-      },
-      {
-        "name": "Fim da Caçada",
-        "cost": 100,
-        "type": "dmg",
-        "mult": 1.6,
+        "mult": 2,
         "hits": 1,
-        "critBonus": 0,
+        "critBonus": 20,
         "critMult": 1,
         "effects": [
-          {
-            "type": "stun",
-            "target": "enemy",
-            "duration": 3
-          },
           {
             "type": "vulnerable",
             "target": "enemy",
             "duration": 4
           }
-        ]
+        ],
+        "channel": true,
+        "channelMult": 3
       }
     ]
   },
@@ -1335,9 +1405,9 @@
       "Neutro"
     ],
     "image": "img/npcs/npc_sv_guarda.svg",
-    "hp": 38,
-    "maxHp": 38,
-    "atk": 7,
+    "hp": 42,
+    "maxHp": 42,
+    "atk": 8,
     "crit": 1,
     "eva": 1,
     "skills": [
@@ -1362,15 +1432,15 @@
         "effects": [
           {
             "type": "counter",
-            "value": 10,
             "target": "self",
+            "value": 10,
             "duration": 3
           }
         ]
       },
       {
-        "name": "Pancada Pesada",
-        "cost": 70,
+        "name": "Pancada de Escudo",
+        "cost": 55,
         "type": "dmg",
         "mult": 0.7,
         "hits": 1,
@@ -1378,9 +1448,9 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "vulnerable",
+            "type": "stun",
             "target": "enemy",
-            "duration": 3
+            "duration": 2
           }
         ]
       }
@@ -1400,11 +1470,11 @@
       "Vento"
     ],
     "image": "img/npcs/npc_sv_besteiro.svg",
-    "hp": 20,
-    "maxHp": 20,
+    "hp": 22,
+    "maxHp": 22,
     "atk": 10,
     "crit": 9,
-    "eva": 9,
+    "eva": 7,
     "skills": [
       {
         "name": "Virote de Aço",
@@ -1417,38 +1487,37 @@
         "effects": []
       },
       {
-        "name": "Mira Firme",
+        "name": "Besta Pesada",
         "cost": 35,
-        "type": "buff",
+        "type": "dmg",
+        "mult": 2.2,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [],
+        "chargeRequired": 2
+      },
+      {
+        "name": "Virote Paralisante",
+        "cost": 45,
+        "type": "debuff",
         "mult": 0,
         "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "crit_boost",
-            "value": 15,
-            "target": "self",
-            "duration": 4
+            "type": "damage",
+            "target": "enemy",
+            "atkPercent": 35,
+            "source": "🏹 Virote Paralisante"
           },
           {
-            "type": "eva_boost",
-            "value": 8,
-            "target": "self",
-            "duration": 4
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
           }
         ]
-      },
-      {
-        "name": "Chuva de Projéteis",
-        "cost": 75,
-        "type": "dmg",
-        "mult": 0.35,
-        "hits": 3,
-        "critBonus": 0,
-        "critMult": 1,
-        "effects": [],
-        "aoe": true
       }
     ]
   },
@@ -1466,10 +1535,10 @@
       "Terra"
     ],
     "image": "img/npcs/npc_sv_sargento.svg",
-    "hp": 32,
-    "maxHp": 32,
-    "atk": 8,
-    "crit": 1,
+    "hp": 38,
+    "maxHp": 38,
+    "atk": 9,
+    "crit": 3,
     "eva": 1,
     "skills": [
       {
@@ -1483,7 +1552,7 @@
         "effects": []
       },
       {
-        "name": "Fúria Contida",
+        "name": "Ordem de Avançar",
         "cost": 30,
         "type": "buff",
         "mult": 0,
@@ -1492,26 +1561,37 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_boost",
+            "type": "stat",
+            "stat": "atk",
             "value": 4,
             "target": "self",
-            "duration": 4
+            "duration": 5
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 5
           }
         ]
       },
       {
-        "name": "Golpe Devastador",
+        "name": "Golpe de Comando",
         "cost": 60,
         "type": "dmg",
-        "mult": 0.9,
+        "mult": 0.8,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "stun",
+            "type": "dispel",
+            "target": "enemy"
+          },
+          {
+            "type": "weak",
             "target": "enemy",
-            "duration": 2
+            "value": 6,
+            "duration": 5
           }
         ]
       }
@@ -1547,23 +1627,29 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_boost",
-            "value": 5,
+            "type": "guard",
             "target": "self",
             "duration": 6
           },
           {
             "type": "heal",
-            "value": 10,
-            "target": "self"
+            "target": "self",
+            "value": 10
+          },
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 4,
+            "target": "self",
+            "duration": 6
           }
         ]
       },
       {
         "name": "Varredura da Guarda",
-        "cost": 60,
+        "cost": 35,
         "type": "dmg",
-        "mult": 0.8,
+        "mult": 1.4,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
@@ -1574,17 +1660,23 @@
             "duration": 2
           }
         ],
-        "aoe": true
+        "aoe": true,
+        "chargeRequired": 3
       },
       {
         "name": "Muralha de Aço",
-        "cost": 100,
+        "cost": 80,
         "type": "dmg",
-        "mult": 1.2,
-        "hits": 1,
+        "mult": 1,
+        "hits": 2,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
+          {
+            "type": "noswitch",
+            "target": "enemy",
+            "duration": 8
+          },
           {
             "type": "vulnerable",
             "target": "enemy",
@@ -1592,12 +1684,11 @@
           },
           {
             "type": "weak",
-            "value": 8,
             "target": "enemy",
+            "value": 8,
             "duration": 5
           }
-        ],
-        "aoe": true
+        ]
       }
     ]
   },
@@ -1632,7 +1723,7 @@
         "effects": []
       },
       {
-        "name": "Passo Sombrio",
+        "name": "Postura de Riposta",
         "cost": 30,
         "type": "buff",
         "mult": 0,
@@ -1641,22 +1732,35 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "eva_boost",
-            "value": 15,
+            "type": "counter",
             "target": "self",
-            "duration": 4
+            "value": 20,
+            "duration": 3
+          },
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": 10,
+            "target": "self",
+            "duration": 3
           }
         ]
       },
       {
-        "name": "Golpe Fatal",
-        "cost": 70,
+        "name": "Estocada Fatal",
+        "cost": 60,
         "type": "dmg",
-        "mult": 1.2,
+        "mult": 1.1,
         "hits": 1,
-        "critBonus": 20,
-        "critMult": 1,
-        "effects": []
+        "critBonus": 30,
+        "critMult": 1.5,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
       }
     ]
   },
@@ -1674,9 +1778,9 @@
       "Fogo"
     ],
     "image": "img/npcs/npc_sv_mago_corte.svg",
-    "hp": 26,
-    "maxHp": 26,
-    "atk": 11,
+    "hp": 28,
+    "maxHp": 28,
+    "atk": 12,
     "crit": 3,
     "eva": 3,
     "skills": [
@@ -1691,7 +1795,19 @@
         "effects": []
       },
       {
-        "name": "Cura Menor",
+        "name": "Bola de Fogo da Corte",
+        "cost": 40,
+        "type": "dmg",
+        "mult": 1.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [],
+        "aoe": true,
+        "chargeRequired": 3
+      },
+      {
+        "name": "Cura Real",
         "cost": 40,
         "type": "heal",
         "mult": 0,
@@ -1701,24 +1817,12 @@
         "effects": [
           {
             "type": "heal",
-            "value": 10,
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "name": "Explosão Arcana",
-        "cost": 80,
-        "type": "dmg",
-        "mult": 0.9,
-        "hits": 1,
-        "critBonus": 0,
-        "critMult": 1,
-        "effects": [
+            "target": "self",
+            "value": 10
+          },
           {
-            "type": "vulnerable",
-            "target": "enemy",
-            "duration": 3
+            "type": "cleanse",
+            "target": "self"
           }
         ]
       }
@@ -1738,9 +1842,9 @@
       "Terra"
     ],
     "image": "img/npcs/npc_sv_guarda_costas.svg",
-    "hp": 46,
-    "maxHp": 46,
-    "atk": 8,
+    "hp": 48,
+    "maxHp": 48,
+    "atk": 10,
     "crit": 1,
     "eva": 1,
     "skills": [
@@ -1755,7 +1859,7 @@
         "effects": []
       },
       {
-        "name": "Postura Defensiva",
+        "name": "Interposição",
         "cost": 35,
         "type": "buff",
         "mult": 0,
@@ -1764,26 +1868,31 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "counter",
-            "value": 10,
+            "type": "guard",
             "target": "self",
-            "duration": 3
+            "duration": 5,
+            "value": 0.4
           }
         ]
       },
       {
-        "name": "Pancada Pesada",
-        "cost": 70,
+        "name": "Agarrão Real",
+        "cost": 50,
         "type": "dmg",
-        "mult": 0.7,
+        "mult": 0.6,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "vulnerable",
+            "type": "noswitch",
             "target": "enemy",
-            "duration": 3
+            "duration": 8
+          },
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
           }
         ]
       }
@@ -1812,62 +1921,58 @@
       {
         "name": "Sentença Real",
         "cost": 40,
-        "type": "buff",
+        "type": "debuff",
         "mult": 0,
         "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_boost",
-            "value": 5,
-            "target": "self",
+            "type": "vulnerable",
+            "target": "enemy",
             "duration": 6
           },
           {
-            "type": "crit_boost",
-            "value": 10,
-            "target": "self",
+            "type": "nobuffs",
+            "target": "enemy",
             "duration": 6
           }
         ]
       },
       {
         "name": "Lâmina do Carrasco",
-        "cost": 60,
+        "cost": 55,
         "type": "dmg",
         "mult": 0.6,
         "hits": 2,
-        "critBonus": 5,
+        "critBonus": 10,
         "critMult": 1,
         "effects": [
           {
-            "type": "stun",
-            "target": "enemy",
-            "duration": 1
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 35,
+            "floor1": true
           }
         ]
       },
       {
         "name": "Execução Pública",
-        "cost": 100,
+        "cost": 80,
         "type": "dmg",
-        "mult": 0.5,
-        "hits": 3,
-        "critBonus": 0,
+        "mult": 1.8,
+        "hits": 1,
+        "critBonus": 20,
         "critMult": 1,
         "effects": [
           {
             "type": "stun",
             "target": "enemy",
             "duration": 2
-          },
-          {
-            "type": "vulnerable",
-            "target": "enemy",
-            "duration": 4
           }
-        ]
+        ],
+        "channel": true,
+        "channelMult": 3
       }
     ]
   },
@@ -1887,9 +1992,9 @@
     "image": "img/npcs/npc_sv_oligarca_arcano.svg",
     "hp": 34,
     "maxHp": 34,
-    "atk": 9,
+    "atk": 12,
     "crit": 3,
-    "eva": 3,
+    "eva": 5,
     "skills": [
       {
         "name": "Cetro de Ouro",
@@ -1902,8 +2007,28 @@
         "effects": []
       },
       {
-        "name": "Bênção de Grupo",
+        "name": "Suborno Arcano",
         "cost": 45,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "dispel",
+            "target": "enemy"
+          },
+          {
+            "type": "nobuffs",
+            "target": "enemy",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Bênção da Fortuna",
+        "cost": 55,
         "type": "heal",
         "mult": 0,
         "hits": 0,
@@ -1912,24 +2037,13 @@
         "effects": [
           {
             "type": "heal_team",
-            "value": 8,
-            "target": "self"
-          }
-        ]
-      },
-      {
-        "name": "Castigo Divino",
-        "cost": 70,
-        "type": "dmg",
-        "mult": 0.7,
-        "hits": 1,
-        "critBonus": 0,
-        "critMult": 1,
-        "effects": [
+            "target": "self",
+            "value": 10
+          },
           {
-            "type": "vulnerable",
-            "target": "enemy",
-            "duration": 3
+            "type": "shield",
+            "target": "self",
+            "duration": 5
           }
         ]
       }
@@ -1951,9 +2065,9 @@
     "image": "img/npcs/npc_sv_elite_coroa.svg",
     "hp": 34,
     "maxHp": 34,
-    "atk": 11,
+    "atk": 12,
     "crit": 7,
-    "eva": 3,
+    "eva": 5,
     "skills": [
       {
         "name": "Espada de Honra",
@@ -1966,7 +2080,7 @@
         "effects": []
       },
       {
-        "name": "Sede de Sangue",
+        "name": "Disciplina de Elite",
         "cost": 30,
         "type": "buff",
         "mult": 0,
@@ -1975,27 +2089,26 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "status_set",
-            "status": "haste",
-            "val": true,
+            "type": "haste",
             "target": "self",
             "duration": 8
           },
           {
-            "type": "atk_boost",
-            "value": 3,
+            "type": "stat",
+            "stat": "crit",
+            "value": 15,
             "target": "self",
-            "duration": 4
+            "duration": 6
           }
         ]
       },
       {
-        "name": "Fúria Cega",
+        "name": "Golpe da Coroa",
         "cost": 70,
         "type": "dmg",
-        "mult": 0.5,
-        "hits": 2,
-        "critBonus": 5,
+        "mult": 0.35,
+        "hits": 5,
+        "critBonus": 10,
         "critMult": 1,
         "effects": []
       }
@@ -2015,9 +2128,9 @@
       "Trevas"
     ],
     "image": "img/npcs/npc_sv_carrasco.svg",
-    "hp": 38,
-    "maxHp": 38,
-    "atk": 9,
+    "hp": 42,
+    "maxHp": 42,
+    "atk": 11,
     "crit": 1,
     "eva": 1,
     "skills": [
@@ -2032,27 +2145,31 @@
         "effects": []
       },
       {
-        "name": "Fúria Contida",
-        "cost": 30,
-        "type": "buff",
+        "name": "Corrente do Carrasco",
+        "cost": 40,
+        "type": "debuff",
         "mult": 0,
         "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_boost",
-            "value": 4,
-            "target": "self",
-            "duration": 4
+            "type": "noswitch",
+            "target": "enemy",
+            "duration": 8
+          },
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 5
           }
         ]
       },
       {
-        "name": "Golpe Devastador",
-        "cost": 60,
+        "name": "Guilhotina",
+        "cost": 40,
         "type": "dmg",
-        "mult": 0.9,
+        "mult": 2.4,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
@@ -2060,9 +2177,10 @@
           {
             "type": "stun",
             "target": "enemy",
-            "duration": 2
+            "duration": 1
           }
-        ]
+        ],
+        "chargeRequired": 2
       }
     ]
   },
@@ -2098,29 +2216,44 @@
           {
             "type": "curse",
             "target": "enemy",
-            "duration": 3
+            "duration": 5
           },
           {
-            "type": "atk_reduction",
-            "value": 5,
+            "type": "nobuffs",
+            "target": "enemy",
+            "duration": 6
+          },
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": -5,
             "target": "enemy",
             "duration": 6
           }
         ]
       },
       {
-        "name": "Decreto de Ouro",
-        "cost": 60,
-        "type": "dmg",
-        "mult": 0.9,
-        "hits": 1,
+        "name": "Guarda do Conselho",
+        "cost": 55,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "stun",
-            "target": "enemy",
-            "duration": 2
+            "type": "summon",
+            "target": "self",
+            "mode": "assist",
+            "name": "Guarda de Elite",
+            "icon": "💂",
+            "atkPercent": 60,
+            "duration": 15
+          },
+          {
+            "type": "shield",
+            "target": "self",
+            "duration": 5
           }
         ]
       },
@@ -2128,8 +2261,8 @@
         "name": "Ordem Final do Conselho",
         "cost": 100,
         "type": "dmg",
-        "mult": 0.45,
-        "hits": 3,
+        "mult": 0.5,
+        "hits": 4,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
@@ -2137,9 +2270,15 @@
             "type": "vulnerable",
             "target": "enemy",
             "duration": 4
+          },
+          {
+            "type": "dispel",
+            "target": "enemy"
           }
         ],
-        "aoe": true
+        "aoe": true,
+        "channel": true,
+        "channelMult": 4
       }
     ]
   },
@@ -2157,8 +2296,8 @@
       "Agua"
     ],
     "image": "img/npcs/npc_mg_pescador.svg",
-    "hp": 32,
-    "maxHp": 32,
+    "hp": 34,
+    "maxHp": 34,
     "atk": 8,
     "crit": 1,
     "eva": 1,
@@ -2174,24 +2313,30 @@
         "effects": []
       },
       {
-        "name": "Fúria Contida",
-        "cost": 30,
-        "type": "buff",
-        "mult": 0,
-        "hits": 0,
+        "name": "Rede de Pesca",
+        "cost": 35,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_boost",
-            "value": 4,
-            "target": "self",
-            "duration": 4
+            "type": "noswitch",
+            "target": "enemy",
+            "duration": 6
+          },
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": -15,
+            "target": "enemy",
+            "duration": 5
           }
         ]
       },
       {
-        "name": "Golpe Devastador",
+        "name": "Maré Gélida",
         "cost": 60,
         "type": "dmg",
         "mult": 0.9,
@@ -2200,9 +2345,8 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "stun",
-            "target": "enemy",
-            "duration": 2
+            "type": "freeze_half",
+            "target": "enemy"
           }
         ]
       }
@@ -2239,8 +2383,29 @@
         "effects": []
       },
       {
-        "name": "Mira Firme",
+        "name": "Flecha Congelante",
         "cost": 35,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "damage",
+            "target": "enemy",
+            "atkPercent": 25,
+            "source": "🏹 Flecha Congelante"
+          },
+          {
+            "type": "freeze_half",
+            "target": "enemy"
+          }
+        ]
+      },
+      {
+        "name": "Vento Favorável",
+        "cost": 30,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -2248,29 +2413,18 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "crit_boost",
-            "value": 15,
+            "type": "haste",
             "target": "self",
-            "duration": 4
+            "duration": 7
           },
           {
-            "type": "eva_boost",
-            "value": 8,
+            "type": "stat",
+            "stat": "crit",
+            "value": 15,
             "target": "self",
-            "duration": 4
+            "duration": 6
           }
         ]
-      },
-      {
-        "name": "Chuva de Projéteis",
-        "cost": 75,
-        "type": "dmg",
-        "mult": 0.35,
-        "hits": 3,
-        "critBonus": 0,
-        "critMult": 1,
-        "effects": [],
-        "aoe": true
       }
     ]
   },
@@ -2290,8 +2444,8 @@
     "image": "img/npcs/npc_mg_lobo_branco.svg",
     "hp": 20,
     "maxHp": 20,
-    "atk": 11,
-    "crit": 13,
+    "atk": 10,
+    "crit": 11,
     "eva": 11,
     "skills": [
       {
@@ -2302,10 +2456,17 @@
         "hits": 1,
         "critBonus": 10,
         "critMult": 1,
-        "effects": []
+        "effects": [
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 40,
+            "floor1": true
+          }
+        ]
       },
       {
-        "name": "Passo Sombrio",
+        "name": "Uivo da Matilha",
         "cost": 30,
         "type": "buff",
         "mult": 0,
@@ -2314,20 +2475,26 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "eva_boost",
+            "type": "haste",
+            "target": "self",
+            "duration": 8
+          },
+          {
+            "type": "stat",
+            "stat": "eva",
             "value": 15,
             "target": "self",
-            "duration": 4
+            "duration": 5
           }
         ]
       },
       {
-        "name": "Golpe Fatal",
-        "cost": 70,
+        "name": "Salto Fatal",
+        "cost": 55,
         "type": "dmg",
-        "mult": 1.2,
+        "mult": 1.1,
         "hits": 1,
-        "critBonus": 20,
+        "critBonus": 25,
         "critMult": 1,
         "effects": []
       }
@@ -2363,13 +2530,15 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "eva_boost",
+            "type": "stat",
+            "stat": "eva",
             "value": 20,
             "target": "self",
             "duration": 5
           },
           {
-            "type": "crit_boost",
+            "type": "stat",
+            "stat": "crit",
             "value": 20,
             "target": "self",
             "duration": 5
@@ -2377,36 +2546,33 @@
         ]
       },
       {
-        "name": "Emboscada Nivargar",
-        "cost": 65,
+        "name": "Lâmina Envenenada",
+        "cost": 55,
         "type": "dmg",
-        "mult": 0.7,
+        "mult": 0.6,
         "hits": 2,
         "critBonus": 15,
         "critMult": 1,
         "effects": [
           {
-            "type": "status_set",
-            "status": "toxic",
-            "val": true,
+            "type": "toxic",
             "target": "enemy",
-            "duration": 3
+            "duration": 4
           }
         ]
       },
       {
         "name": "Golpe de Patrulha",
-        "cost": 100,
+        "cost": 90,
         "type": "dmg",
-        "mult": 1.6,
+        "mult": 1.4,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "stun",
-            "target": "enemy",
-            "duration": 3
+            "type": "freeze_total",
+            "target": "enemy"
           },
           {
             "type": "vulnerable",
@@ -2431,8 +2597,8 @@
       "Fogo"
     ],
     "image": "img/npcs/npc_mg_viking_berserker.svg",
-    "hp": 28,
-    "maxHp": 28,
+    "hp": 30,
+    "maxHp": 30,
     "atk": 10,
     "crit": 7,
     "eva": 3,
@@ -2448,7 +2614,7 @@
         "effects": []
       },
       {
-        "name": "Sede de Sangue",
+        "name": "Transe de Berserker",
         "cost": 30,
         "type": "buff",
         "mult": 0,
@@ -2457,29 +2623,36 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "status_set",
-            "status": "haste",
-            "val": true,
+            "type": "haste",
             "target": "self",
             "duration": 8
           },
           {
-            "type": "atk_boost",
-            "value": 3,
+            "type": "stat",
+            "stat": "atk",
+            "value": 4,
             "target": "self",
-            "duration": 4
+            "duration": 5
           }
         ]
       },
       {
-        "name": "Fúria Cega",
-        "cost": 70,
+        "name": "Machado de Valhalla",
+        "cost": 30,
         "type": "dmg",
-        "mult": 0.5,
-        "hits": 2,
-        "critBonus": 5,
+        "mult": 2.4,
+        "hits": 1,
+        "critBonus": 0,
         "critMult": 1,
-        "effects": []
+        "effects": [
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 40,
+            "floor1": true
+          }
+        ],
+        "chargeRequired": 2
       }
     ]
   },
@@ -2497,9 +2670,9 @@
       "Terra"
     ],
     "image": "img/npcs/npc_mg_escudeiro.svg",
-    "hp": 38,
-    "maxHp": 38,
-    "atk": 7,
+    "hp": 42,
+    "maxHp": 42,
+    "atk": 8,
     "crit": 1,
     "eva": 1,
     "skills": [
@@ -2514,7 +2687,7 @@
         "effects": []
       },
       {
-        "name": "Postura Defensiva",
+        "name": "Parede de Escudos",
         "cost": 35,
         "type": "buff",
         "mult": 0,
@@ -2523,16 +2696,15 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "counter",
-            "value": 10,
+            "type": "shield",
             "target": "self",
-            "duration": 3
+            "duration": 6
           }
         ]
       },
       {
-        "name": "Pancada Pesada",
-        "cost": 70,
+        "name": "Investida de Escudo",
+        "cost": 60,
         "type": "dmg",
         "mult": 0.7,
         "hits": 1,
@@ -2540,9 +2712,15 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "vulnerable",
+            "type": "stun",
             "target": "enemy",
-            "duration": 3
+            "duration": 2
+          },
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 5,
+            "duration": 5
           }
         ]
       }
@@ -2564,7 +2742,7 @@
     "image": "img/npcs/npc_mg_skald.svg",
     "hp": 28,
     "maxHp": 28,
-    "atk": 8,
+    "atk": 9,
     "crit": 3,
     "eva": 3,
     "skills": [
@@ -2579,34 +2757,42 @@
         "effects": []
       },
       {
-        "name": "Bênção de Grupo",
-        "cost": 45,
-        "type": "heal",
+        "name": "Canção de Guerra",
+        "cost": 40,
+        "type": "buff",
         "mult": 0,
         "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
+            "type": "energy",
+            "target": "self",
+            "value": 20
+          },
+          {
             "type": "heal_team",
-            "value": 8,
-            "target": "self"
+            "target": "self",
+            "value": 5
           }
         ]
       },
       {
-        "name": "Castigo Divino",
-        "cost": 70,
-        "type": "dmg",
-        "mult": 0.7,
-        "hits": 1,
+        "name": "Saga do Relâmpago",
+        "cost": 55,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "vulnerable",
+            "type": "shock",
             "target": "enemy",
-            "duration": 3
+            "duration": 6,
+            "every": 2,
+            "lock": 1,
+            "damage": 2
           }
         ]
       }
@@ -2642,14 +2828,21 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_boost",
+            "type": "stat",
+            "stat": "atk",
             "value": 5,
             "target": "self",
             "duration": 6
           },
           {
-            "type": "crit_boost",
+            "type": "stat",
+            "stat": "crit",
             "value": 10,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "haste",
             "target": "self",
             "duration": 6
           }
@@ -2657,7 +2850,7 @@
       },
       {
         "name": "Martelo do Norte",
-        "cost": 60,
+        "cost": 55,
         "type": "dmg",
         "mult": 0.6,
         "hits": 2,
@@ -2668,29 +2861,40 @@
             "type": "stun",
             "target": "enemy",
             "duration": 1
+          },
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 6,
+            "duration": 5
           }
         ]
       },
       {
         "name": "Tempestade de Aço",
-        "cost": 100,
+        "cost": 35,
         "type": "dmg",
-        "mult": 0.5,
-        "hits": 3,
+        "mult": 1.5,
+        "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "stun",
+            "type": "shock",
             "target": "enemy",
-            "duration": 2
+            "duration": 8,
+            "every": 2,
+            "lock": 1,
+            "damage": 1
           },
           {
             "type": "vulnerable",
             "target": "enemy",
             "duration": 4
           }
-        ]
+        ],
+        "aoe": true,
+        "chargeRequired": 3
       }
     ]
   },
@@ -2725,7 +2929,7 @@
         "effects": []
       },
       {
-        "name": "Passo Sombrio",
+        "name": "Foco Absoluto",
         "cost": 30,
         "type": "buff",
         "mult": 0,
@@ -2734,22 +2938,30 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "eva_boost",
-            "value": 15,
+            "type": "stat",
+            "stat": "crit",
+            "value": 100,
+            "target": "self",
+            "duration": 4
+          },
+          {
+            "type": "haste",
             "target": "self",
             "duration": 4
           }
         ]
       },
       {
-        "name": "Golpe Fatal",
+        "name": "Corte Sem Sombra",
         "cost": 70,
         "type": "dmg",
-        "mult": 1.2,
+        "mult": 2,
         "hits": 1,
         "critBonus": 20,
         "critMult": 1,
-        "effects": []
+        "effects": [],
+        "channel": true,
+        "channelMult": 4
       }
     ]
   },
@@ -2784,38 +2996,40 @@
         "effects": []
       },
       {
-        "name": "Mira Firme",
+        "name": "Flecha Desarmadora",
         "cost": 35,
-        "type": "buff",
+        "type": "debuff",
         "mult": 0,
         "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "crit_boost",
-            "value": 15,
-            "target": "self",
-            "duration": 4
+            "type": "stat",
+            "stat": "atk",
+            "value": -4,
+            "target": "enemy",
+            "duration": 6
           },
           {
-            "type": "eva_boost",
-            "value": 8,
-            "target": "self",
-            "duration": 4
+            "type": "stat",
+            "stat": "crit",
+            "value": -15,
+            "target": "enemy",
+            "duration": 6
           }
         ]
       },
       {
-        "name": "Chuva de Projéteis",
-        "cost": 75,
+        "name": "Flecha Perfurante",
+        "cost": 35,
         "type": "dmg",
-        "mult": 0.35,
-        "hits": 3,
-        "critBonus": 0,
+        "mult": 2.2,
+        "hits": 1,
+        "critBonus": 15,
         "critMult": 1,
         "effects": [],
-        "aoe": true
+        "chargeRequired": 2
       }
     ]
   },
@@ -2835,8 +3049,8 @@
     "image": "img/npcs/npc_mg_monge_guerreiro.svg",
     "hp": 46,
     "maxHp": 46,
-    "atk": 8,
-    "crit": 1,
+    "atk": 9,
+    "crit": 3,
     "eva": 1,
     "skills": [
       {
@@ -2850,35 +3064,43 @@
         "effects": []
       },
       {
-        "name": "Postura Defensiva",
-        "cost": 35,
-        "type": "buff",
+        "name": "Respiração Profunda",
+        "cost": 40,
+        "type": "heal",
         "mult": 0,
         "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "counter",
-            "value": 10,
+            "type": "heal",
             "target": "self",
-            "duration": 3
+            "value": 10
+          },
+          {
+            "type": "cleanse",
+            "target": "self"
           }
         ]
       },
       {
-        "name": "Pancada Pesada",
-        "cost": 70,
+        "name": "Palma Vibrante",
+        "cost": 60,
         "type": "dmg",
-        "mult": 0.7,
+        "mult": 0.8,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "vulnerable",
+            "type": "stun",
             "target": "enemy",
-            "duration": 3
+            "duration": 2
+          },
+          {
+            "type": "energy",
+            "target": "enemy",
+            "value": -20
           }
         ]
       }
@@ -2914,14 +3136,16 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "eva_boost",
+            "type": "stat",
+            "stat": "eva",
             "value": 20,
             "target": "self",
             "duration": 5
           },
           {
-            "type": "crit_boost",
-            "value": 20,
+            "type": "stat",
+            "stat": "crit",
+            "value": 100,
             "target": "self",
             "duration": 5
           }
@@ -2929,29 +3153,33 @@
       },
       {
         "name": "Katana Corrompida",
-        "cost": 65,
+        "cost": 55,
         "type": "dmg",
-        "mult": 0.7,
+        "mult": 0.6,
         "hits": 2,
         "critBonus": 15,
         "critMult": 1,
         "effects": [
           {
-            "type": "status_set",
-            "status": "toxic",
-            "val": true,
+            "type": "toxic",
             "target": "enemy",
-            "duration": 3
+            "duration": 4
+          },
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 30,
+            "floor1": true
           }
         ]
       },
       {
         "name": "Corte Sem Retorno",
-        "cost": 100,
+        "cost": 90,
         "type": "dmg",
-        "mult": 1.6,
+        "mult": 1.8,
         "hits": 1,
-        "critBonus": 0,
+        "critBonus": 25,
         "critMult": 1,
         "effects": [
           {
@@ -2964,7 +3192,9 @@
             "target": "enemy",
             "duration": 4
           }
-        ]
+        ],
+        "channel": true,
+        "channelMult": 4
       }
     ]
   },
@@ -2984,7 +3214,7 @@
     "image": "img/npcs/npc_mg_corrompido.svg",
     "hp": 38,
     "maxHp": 38,
-    "atk": 9,
+    "atk": 11,
     "crit": 1,
     "eva": 1,
     "skills": [
@@ -2996,11 +3226,17 @@
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
-        "effects": []
+        "effects": [
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
       },
       {
-        "name": "Fúria Contida",
-        "cost": 30,
+        "name": "Mutação",
+        "cost": 35,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -3008,28 +3244,29 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_boost",
-            "value": 4,
+            "type": "stat",
+            "stat": "atk",
+            "value": 5,
             "target": "self",
-            "duration": 4
+            "duration": 6
+          },
+          {
+            "type": "heal",
+            "target": "self",
+            "value": 8
           }
         ]
       },
       {
-        "name": "Golpe Devastador",
-        "cost": 60,
+        "name": "Explosão Corrompida",
+        "cost": 50,
         "type": "dmg",
-        "mult": 0.9,
+        "mult": 2,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
-        "effects": [
-          {
-            "type": "stun",
-            "target": "enemy",
-            "duration": 2
-          }
-        ]
+        "effects": [],
+        "recoil": 40
       }
     ]
   },
@@ -3047,9 +3284,9 @@
       "Trevas"
     ],
     "image": "img/npcs/npc_mg_sacerdote_sombrio.svg",
-    "hp": 29,
-    "maxHp": 29,
-    "atk": 10,
+    "hp": 30,
+    "maxHp": 30,
+    "atk": 11,
     "crit": 3,
     "eva": 5,
     "skills": [
@@ -3057,22 +3294,14 @@
         "name": "Cântico Sombrio",
         "cost": 25,
         "type": "dmg",
-        "mult": 0.4,
+        "mult": 0.45,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
-        "effects": [
-          {
-            "type": "status_set",
-            "status": "toxic",
-            "val": true,
-            "target": "enemy",
-            "duration": 3
-          }
-        ]
+        "effects": []
       },
       {
-        "name": "Praga",
+        "name": "Silêncio Profano",
         "cost": 40,
         "type": "debuff",
         "mult": 0,
@@ -3081,38 +3310,34 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_reduction",
-            "value": 4,
+            "type": "nobuffs",
             "target": "enemy",
-            "duration": 5
+            "duration": 7
           },
           {
-            "type": "curse",
-            "target": "enemy",
-            "duration": 3
+            "type": "dispel",
+            "target": "enemy"
           }
         ]
       },
       {
-        "name": "Feitiço Paralisante",
-        "cost": 55,
-        "type": "debuff",
-        "mult": 0,
-        "hits": 0,
+        "name": "Drenar Alma",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.4,
+        "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "stun",
+            "type": "drain",
             "target": "enemy",
-            "duration": 2
-          },
-          {
-            "type": "vulnerable",
-            "target": "enemy",
-            "duration": 3
+            "atkPercent": 40,
+            "percent": 60
           }
-        ]
+        ],
+        "channel": true,
+        "channelMult": 3
       }
     ]
   },
@@ -3130,8 +3355,8 @@
       "Trevas"
     ],
     "image": "img/npcs/npc_mg_draugr.svg",
-    "hp": 34,
-    "maxHp": 34,
+    "hp": 36,
+    "maxHp": 36,
     "atk": 11,
     "crit": 7,
     "eva": 3,
@@ -3144,11 +3369,18 @@
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
-        "effects": []
+        "effects": [
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 30,
+            "floor1": true
+          }
+        ]
       },
       {
-        "name": "Sede de Sangue",
-        "cost": 30,
+        "name": "Levante dos Mortos",
+        "cost": 40,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -3156,29 +3388,36 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "status_set",
-            "status": "haste",
-            "val": true,
+            "type": "summon",
             "target": "self",
-            "duration": 8
-          },
-          {
-            "type": "atk_boost",
-            "value": 3,
-            "target": "self",
-            "duration": 4
+            "mode": "retaliate",
+            "name": "Esqueleto",
+            "icon": "💀",
+            "atkPercent": 60,
+            "duration": 15,
+            "attacks": 3
           }
         ]
       },
       {
-        "name": "Fúria Cega",
-        "cost": 70,
+        "name": "Toque Gélido",
+        "cost": 55,
         "type": "dmg",
-        "mult": 0.5,
-        "hits": 2,
-        "critBonus": 5,
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
         "critMult": 1,
-        "effects": []
+        "effects": [
+          {
+            "type": "freeze_half",
+            "target": "enemy"
+          },
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
       }
     ]
   },
@@ -3212,13 +3451,19 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "curse",
+            "type": "energy",
             "target": "enemy",
-            "duration": 3
+            "value": -40
           },
           {
-            "type": "atk_reduction",
-            "value": 5,
+            "type": "curse",
+            "target": "enemy",
+            "duration": 5
+          },
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": -5,
             "target": "enemy",
             "duration": 6
           }
@@ -3237,6 +3482,14 @@
             "type": "stun",
             "target": "enemy",
             "duration": 2
+          },
+          {
+            "type": "shock",
+            "target": "enemy",
+            "duration": 6,
+            "every": 2,
+            "lock": 1,
+            "damage": 1
           }
         ]
       },
@@ -3244,18 +3497,25 @@
         "name": "Coração das Trevas",
         "cost": 100,
         "type": "dmg",
-        "mult": 0.45,
-        "hits": 3,
+        "mult": 1.8,
+        "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 80,
+            "floor1": true
+          },
           {
             "type": "vulnerable",
             "target": "enemy",
             "duration": 4
           }
         ],
-        "aoe": true
+        "channel": true,
+        "channelMult": 4
       }
     ]
   },
@@ -3273,9 +3533,9 @@
       "Luz"
     ],
     "image": "img/npcs/npc_sb_sentinela.svg",
-    "hp": 38,
-    "maxHp": 38,
-    "atk": 7,
+    "hp": 40,
+    "maxHp": 40,
+    "atk": 8,
     "crit": 1,
     "eva": 1,
     "skills": [
@@ -3290,7 +3550,7 @@
         "effects": []
       },
       {
-        "name": "Postura Defensiva",
+        "name": "Barreira da Redoma",
         "cost": 35,
         "type": "buff",
         "mult": 0,
@@ -3299,16 +3559,20 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "counter",
-            "value": 10,
+            "type": "shield",
             "target": "self",
-            "duration": 3
+            "duration": 6
+          },
+          {
+            "type": "heal",
+            "target": "self",
+            "value": 5
           }
         ]
       },
       {
-        "name": "Pancada Pesada",
-        "cost": 70,
+        "name": "Pulso Luminoso",
+        "cost": 55,
         "type": "dmg",
         "mult": 0.7,
         "hits": 1,
@@ -3316,9 +3580,8 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "vulnerable",
-            "target": "enemy",
-            "duration": 3
+            "type": "dispel",
+            "target": "enemy"
           }
         ]
       }
@@ -3355,38 +3618,37 @@
         "effects": []
       },
       {
-        "name": "Sede de Sangue",
+        "name": "Lamento Sombrio",
         "cost": 30,
-        "type": "buff",
+        "type": "debuff",
         "mult": 0,
         "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "status_set",
-            "status": "haste",
-            "val": true,
-            "target": "self",
-            "duration": 8
+            "type": "curse",
+            "target": "enemy",
+            "duration": 4
           },
           {
-            "type": "atk_boost",
-            "value": 3,
-            "target": "self",
+            "type": "weak",
+            "target": "enemy",
+            "value": 4,
             "duration": 4
           }
         ]
       },
       {
-        "name": "Fúria Cega",
-        "cost": 70,
+        "name": "Surto Violento",
+        "cost": 50,
         "type": "dmg",
-        "mult": 0.5,
-        "hits": 2,
-        "critBonus": 5,
+        "mult": 0.4,
+        "hits": 4,
+        "critBonus": 0,
         "critMult": 1,
-        "effects": []
+        "effects": [],
+        "recoil": 20
       }
     ]
   },
@@ -3411,7 +3673,7 @@
     "eva": 11,
     "skills": [
       {
-        "name": "Toque Gélido",
+        "name": "Toque Espectral",
         "cost": 20,
         "type": "dmg",
         "mult": 0.4,
@@ -3421,7 +3683,7 @@
         "effects": []
       },
       {
-        "name": "Passo Sombrio",
+        "name": "Forma Etérea",
         "cost": 30,
         "type": "buff",
         "mult": 0,
@@ -3430,22 +3692,35 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "eva_boost",
-            "value": 15,
+            "type": "stat",
+            "stat": "eva",
+            "value": 25,
+            "target": "self",
+            "duration": 4
+          },
+          {
+            "type": "shield",
             "target": "self",
             "duration": 4
           }
         ]
       },
       {
-        "name": "Golpe Fatal",
-        "cost": 70,
+        "name": "Dreno Espectral",
+        "cost": 55,
         "type": "dmg",
-        "mult": 1.2,
+        "mult": 0.9,
         "hits": 1,
         "critBonus": 20,
         "critMult": 1,
-        "effects": []
+        "effects": [
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 50,
+            "floor1": true
+          }
+        ]
       }
     ]
   },
@@ -3479,23 +3754,29 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_boost",
+            "type": "stat",
+            "stat": "atk",
             "value": 5,
             "target": "self",
             "duration": 6
           },
           {
             "type": "heal",
-            "value": 10,
-            "target": "self"
+            "target": "self",
+            "value": 10
+          },
+          {
+            "type": "shield",
+            "target": "self",
+            "duration": 5
           }
         ]
       },
       {
         "name": "Pulso da Redoma",
-        "cost": 60,
+        "cost": 50,
         "type": "dmg",
-        "mult": 0.8,
+        "mult": 1,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
@@ -3510,7 +3791,7 @@
       },
       {
         "name": "Selo Absoluto",
-        "cost": 100,
+        "cost": 90,
         "type": "dmg",
         "mult": 1.2,
         "hits": 1,
@@ -3523,13 +3804,20 @@
             "duration": 4
           },
           {
-            "type": "weak",
-            "value": 8,
+            "type": "noswitch",
             "target": "enemy",
+            "duration": 8
+          },
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 8,
             "duration": 5
           }
         ],
-        "aoe": true
+        "aoe": true,
+        "channel": true,
+        "channelMult": 3
       }
     ]
   },
@@ -3547,9 +3835,9 @@
       "Luz"
     ],
     "image": "img/npcs/npc_sb_soldado_inq.svg",
-    "hp": 38,
-    "maxHp": 38,
-    "atk": 7,
+    "hp": 40,
+    "maxHp": 40,
+    "atk": 8,
     "crit": 1,
     "eva": 1,
     "skills": [
@@ -3564,7 +3852,7 @@
         "effects": []
       },
       {
-        "name": "Postura Defensiva",
+        "name": "Escudo da Fé",
         "cost": 35,
         "type": "buff",
         "mult": 0,
@@ -3573,26 +3861,30 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "counter",
-            "value": 10,
+            "type": "guard",
             "target": "self",
-            "duration": 3
+            "duration": 5
           }
         ]
       },
       {
-        "name": "Pancada Pesada",
-        "cost": 70,
+        "name": "Martelo da Fé",
+        "cost": 60,
         "type": "dmg",
-        "mult": 0.7,
+        "mult": 0.8,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "vulnerable",
+            "type": "dispel",
+            "target": "enemy"
+          },
+          {
+            "type": "weak",
             "target": "enemy",
-            "duration": 3
+            "value": 4,
+            "duration": 5
           }
         ]
       }
@@ -3612,9 +3904,9 @@
       "Fogo"
     ],
     "image": "img/npcs/npc_sb_inquisidor_flamejante.svg",
-    "hp": 22,
-    "maxHp": 22,
-    "atk": 10,
+    "hp": 24,
+    "maxHp": 24,
+    "atk": 11,
     "crit": 3,
     "eva": 3,
     "skills": [
@@ -3629,28 +3921,29 @@
         "effects": []
       },
       {
-        "name": "Cura Menor",
-        "cost": 40,
-        "type": "heal",
-        "mult": 0,
-        "hits": 0,
+        "name": "Chamas da Penitência",
+        "cost": 30,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "heal",
-            "value": 10,
-            "target": "self"
+            "type": "toxic",
+            "target": "enemy",
+            "duration": 4,
+            "value": 2
           }
         ]
       },
       {
-        "name": "Explosão Arcana",
+        "name": "Explosão de Fé",
         "cost": 80,
         "type": "dmg",
-        "mult": 0.9,
+        "mult": 1.8,
         "hits": 1,
-        "critBonus": 0,
+        "critBonus": 5,
         "critMult": 1,
         "effects": [
           {
@@ -3658,7 +3951,9 @@
             "target": "enemy",
             "duration": 3
           }
-        ]
+        ],
+        "channel": true,
+        "channelMult": 3
       }
     ]
   },
@@ -3676,8 +3971,8 @@
       "Neutro"
     ],
     "image": "img/npcs/npc_sb_cacador_hereges.svg",
-    "hp": 20,
-    "maxHp": 20,
+    "hp": 22,
+    "maxHp": 22,
     "atk": 10,
     "crit": 9,
     "eva": 9,
@@ -3693,38 +3988,35 @@
         "effects": []
       },
       {
-        "name": "Mira Firme",
+        "name": "Rede de Prata",
         "cost": 35,
-        "type": "buff",
+        "type": "debuff",
         "mult": 0,
         "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "crit_boost",
-            "value": 15,
-            "target": "self",
-            "duration": 4
+            "type": "noswitch",
+            "target": "enemy",
+            "duration": 7
           },
           {
-            "type": "eva_boost",
-            "value": 8,
-            "target": "self",
-            "duration": 4
+            "type": "dispel",
+            "target": "enemy"
           }
         ]
       },
       {
-        "name": "Chuva de Projéteis",
-        "cost": 75,
+        "name": "Estaca no Coração",
+        "cost": 35,
         "type": "dmg",
-        "mult": 0.35,
-        "hits": 3,
-        "critBonus": 0,
+        "mult": 2.2,
+        "hits": 1,
+        "critBonus": 10,
         "critMult": 1,
         "effects": [],
-        "aoe": true
+        "chargeRequired": 2
       }
     ]
   },
@@ -3760,19 +4052,25 @@
           {
             "type": "curse",
             "target": "enemy",
-            "duration": 3
+            "duration": 5
           },
           {
-            "type": "atk_reduction",
-            "value": 5,
+            "type": "stat",
+            "stat": "atk",
+            "value": -5,
             "target": "enemy",
             "duration": 6
+          },
+          {
+            "type": "noswitch",
+            "target": "enemy",
+            "duration": 8
           }
         ]
       },
       {
         "name": "Chama da Purificação",
-        "cost": 60,
+        "cost": 55,
         "type": "dmg",
         "mult": 0.9,
         "hits": 1,
@@ -3783,6 +4081,12 @@
             "type": "stun",
             "target": "enemy",
             "duration": 2
+          },
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "duration": 4,
+            "value": 2
           }
         ]
       },
@@ -3799,9 +4103,16 @@
             "type": "vulnerable",
             "target": "enemy",
             "duration": 4
+          },
+          {
+            "type": "heal",
+            "target": "self",
+            "value": 15
           }
         ],
-        "aoe": true
+        "aoe": true,
+        "channel": true,
+        "channelMult": 4
       }
     ]
   },
@@ -3836,31 +4147,45 @@
         "effects": []
       },
       {
-        "name": "Passo Sombrio",
-        "cost": 30,
-        "type": "buff",
-        "mult": 0,
-        "hits": 0,
+        "name": "Granada de Fumaça",
+        "cost": 35,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "eva_boost",
-            "value": 15,
-            "target": "self",
-            "duration": 4
+            "type": "stat",
+            "stat": "eva",
+            "value": -20,
+            "target": "enemy",
+            "duration": 5
           }
-        ]
+        ],
+        "aoe": true
       },
       {
-        "name": "Golpe Fatal",
-        "cost": 70,
+        "name": "Sabotagem",
+        "cost": 55,
         "type": "dmg",
-        "mult": 1.2,
+        "mult": 0.6,
         "hits": 1,
-        "critBonus": 20,
+        "critBonus": 0,
         "critMult": 1,
-        "effects": []
+        "effects": [
+          {
+            "type": "energy",
+            "target": "enemy",
+            "value": -35
+          },
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 5,
+            "duration": 5
+          }
+        ]
       }
     ]
   },
@@ -3895,7 +4220,7 @@
         "effects": []
       },
       {
-        "name": "Bênção de Grupo",
+        "name": "Equilibrar",
         "cost": 45,
         "type": "heal",
         "mult": 0,
@@ -3905,24 +4230,37 @@
         "effects": [
           {
             "type": "heal_team",
-            "value": 8,
-            "target": "self"
+            "target": "self",
+            "value": 8
+          },
+          {
+            "type": "energy",
+            "target": "self",
+            "value": 15
           }
         ]
       },
       {
-        "name": "Castigo Divino",
-        "cost": 70,
-        "type": "dmg",
-        "mult": 0.7,
-        "hits": 1,
+        "name": "Sentença do Equilíbrio",
+        "cost": 60,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "vulnerable",
+            "type": "dispel",
+            "target": "enemy"
+          },
+          {
+            "type": "cleanse",
+            "target": "self"
+          },
+          {
+            "type": "curse",
             "target": "enemy",
-            "duration": 3
+            "duration": 4
           }
         ]
       }
@@ -3959,7 +4297,7 @@
         "effects": []
       },
       {
-        "name": "Postura Defensiva",
+        "name": "Postura de Pedra",
         "cost": 35,
         "type": "buff",
         "mult": 0,
@@ -3969,27 +4307,28 @@
         "effects": [
           {
             "type": "counter",
-            "value": 10,
             "target": "self",
+            "value": 10,
             "duration": 3
           }
         ]
       },
       {
-        "name": "Pancada Pesada",
-        "cost": 70,
+        "name": "Punho do Guardião",
+        "cost": 40,
         "type": "dmg",
-        "mult": 0.7,
+        "mult": 2,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "vulnerable",
+            "type": "stun",
             "target": "enemy",
-            "duration": 3
+            "duration": 2
           }
-        ]
+        ],
+        "chargeRequired": 2
       }
     ]
   },
@@ -4014,7 +4353,7 @@
     "eva": 3,
     "skills": [
       {
-        "name": "Discurso Inflamado",
+        "name": "Chamado às Armas",
         "cost": 40,
         "type": "buff",
         "mult": 0,
@@ -4023,14 +4362,18 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_boost",
-            "value": 5,
+            "type": "summon",
             "target": "self",
-            "duration": 6
+            "mode": "assist",
+            "name": "Guerrilheiro",
+            "icon": "🥷",
+            "atkPercent": 50,
+            "duration": 15
           },
           {
-            "type": "crit_boost",
-            "value": 10,
+            "type": "stat",
+            "stat": "atk",
+            "value": 4,
             "target": "self",
             "duration": 6
           }
@@ -4038,7 +4381,7 @@
       },
       {
         "name": "Golpe do Equilíbrio",
-        "cost": 60,
+        "cost": 55,
         "type": "dmg",
         "mult": 0.6,
         "hits": 2,
@@ -4049,12 +4392,16 @@
             "type": "stun",
             "target": "enemy",
             "duration": 1
+          },
+          {
+            "type": "dispel",
+            "target": "enemy"
           }
         ]
       },
       {
         "name": "Balança Final",
-        "cost": 100,
+        "cost": 85,
         "type": "dmg",
         "mult": 0.5,
         "hits": 3,
@@ -4070,6 +4417,10 @@
             "type": "vulnerable",
             "target": "enemy",
             "duration": 4
+          },
+          {
+            "type": "cleanse",
+            "target": "self"
           }
         ]
       }
@@ -4089,9 +4440,9 @@
       "Trevas"
     ],
     "image": "img/npcs/npc_sb_discipulo_umbra.svg",
-    "hp": 29,
-    "maxHp": 29,
-    "atk": 10,
+    "hp": 30,
+    "maxHp": 30,
+    "atk": 12,
     "crit": 3,
     "eva": 5,
     "skills": [
@@ -4099,35 +4450,11 @@
         "name": "Chama Negra",
         "cost": 25,
         "type": "dmg",
-        "mult": 0.4,
+        "mult": 0.45,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
-          {
-            "type": "status_set",
-            "status": "toxic",
-            "val": true,
-            "target": "enemy",
-            "duration": 3
-          }
-        ]
-      },
-      {
-        "name": "Praga",
-        "cost": 40,
-        "type": "debuff",
-        "mult": 0,
-        "hits": 0,
-        "critBonus": 0,
-        "critMult": 1,
-        "effects": [
-          {
-            "type": "atk_reduction",
-            "value": 4,
-            "target": "enemy",
-            "duration": 5
-          },
           {
             "type": "curse",
             "target": "enemy",
@@ -4136,25 +4463,45 @@
         ]
       },
       {
-        "name": "Feitiço Paralisante",
-        "cost": 55,
-        "type": "debuff",
-        "mult": 0,
-        "hits": 0,
+        "name": "Laço de Sombras",
+        "cost": 40,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "stun",
+            "type": "noswitch",
             "target": "enemy",
-            "duration": 2
+            "duration": 8
           },
           {
-            "type": "vulnerable",
+            "type": "stat",
+            "stat": "eva",
+            "value": -15,
             "target": "enemy",
-            "duration": 3
+            "duration": 5
           }
         ]
+      },
+      {
+        "name": "Eclipse Menor",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "nobuffs",
+            "target": "enemy",
+            "duration": 5
+          }
+        ],
+        "channel": true,
+        "channelMult": 3
       }
     ]
   },
@@ -4172,8 +4519,8 @@
       "Trevas"
     ],
     "image": "img/npcs/npc_sb_besta_domada.svg",
-    "hp": 34,
-    "maxHp": 34,
+    "hp": 38,
+    "maxHp": 38,
     "atk": 11,
     "crit": 7,
     "eva": 3,
@@ -4189,7 +4536,7 @@
         "effects": []
       },
       {
-        "name": "Sede de Sangue",
+        "name": "Instinto Predador",
         "cost": 30,
         "type": "buff",
         "mult": 0,
@@ -4198,29 +4545,35 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "status_set",
-            "status": "haste",
-            "val": true,
+            "type": "haste",
             "target": "self",
             "duration": 8
           },
           {
-            "type": "atk_boost",
-            "value": 3,
+            "type": "stat",
+            "stat": "crit",
+            "value": 15,
             "target": "self",
-            "duration": 4
+            "duration": 6
           }
         ]
       },
       {
-        "name": "Fúria Cega",
-        "cost": 70,
+        "name": "Dilaceração",
+        "cost": 60,
         "type": "dmg",
-        "mult": 0.5,
-        "hits": 2,
-        "critBonus": 5,
+        "mult": 0.4,
+        "hits": 4,
+        "critBonus": 10,
         "critMult": 1,
-        "effects": []
+        "effects": [
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 40,
+            "floor1": true
+          }
+        ]
       }
     ]
   },
@@ -4255,8 +4608,8 @@
         "effects": []
       },
       {
-        "name": "Passo Sombrio",
-        "cost": 30,
+        "name": "Duplicata Sombria",
+        "cost": 40,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -4264,22 +4617,31 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "eva_boost",
-            "value": 15,
+            "type": "summon",
             "target": "self",
-            "duration": 4
+            "mode": "retaliate",
+            "name": "Duplo Sombrio",
+            "icon": "👥",
+            "atkPercent": 50,
+            "duration": 12,
+            "attacks": 3
           }
         ]
       },
       {
-        "name": "Golpe Fatal",
-        "cost": 70,
+        "name": "Estocada do Vazio",
+        "cost": 65,
         "type": "dmg",
-        "mult": 1.2,
+        "mult": 1.3,
         "hits": 1,
         "critBonus": 20,
         "critMult": 1,
-        "effects": []
+        "effects": [
+          {
+            "type": "freeze_half",
+            "target": "enemy"
+          }
+        ]
       }
     ]
   },
@@ -4315,29 +4677,41 @@
           {
             "type": "curse",
             "target": "enemy",
-            "duration": 3
+            "duration": 5
           },
           {
-            "type": "atk_reduction",
-            "value": 5,
+            "type": "stat",
+            "stat": "atk",
+            "value": -5,
             "target": "enemy",
             "duration": 6
+          },
+          {
+            "type": "energy",
+            "target": "enemy",
+            "value": -30
           }
         ]
       },
       {
         "name": "Tentáculos Sombrios",
-        "cost": 60,
+        "cost": 55,
         "type": "dmg",
-        "mult": 0.9,
-        "hits": 1,
-        "critBonus": 0,
+        "mult": 0.5,
+        "hits": 3,
+        "critBonus": 10,
         "critMult": 1,
         "effects": [
           {
             "type": "stun",
             "target": "enemy",
             "duration": 2
+          },
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "duration": 5,
+            "value": 2
           }
         ]
       },
@@ -4345,7 +4719,7 @@
         "name": "Redenção Sombria",
         "cost": 100,
         "type": "dmg",
-        "mult": 0.45,
+        "mult": 0.6,
         "hits": 3,
         "critBonus": 0,
         "critMult": 1,
@@ -4354,9 +4728,20 @@
             "type": "vulnerable",
             "target": "enemy",
             "duration": 4
+          },
+          {
+            "type": "summon",
+            "target": "self",
+            "mode": "assist",
+            "name": "Sombra Libertada",
+            "icon": "🌑",
+            "atkPercent": 60,
+            "duration": 15
           }
         ],
-        "aoe": true
+        "aoe": true,
+        "channel": true,
+        "channelMult": 4
       }
     ]
   },
@@ -4374,8 +4759,8 @@
       "Neutro"
     ],
     "image": "img/npcs/npc_tl_bandido_sem_mana.svg",
-    "hp": 32,
-    "maxHp": 32,
+    "hp": 34,
+    "maxHp": 34,
     "atk": 8,
     "crit": 1,
     "eva": 1,
@@ -4391,8 +4776,24 @@
         "effects": []
       },
       {
-        "name": "Fúria Contida",
-        "cost": 30,
+        "name": "Pegar Desprevenido",
+        "cost": 35,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 1,
+        "critBonus": 20,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          }
+        ]
+      },
+      {
+        "name": "Saque do Vilarejo",
+        "cost": 45,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -4400,26 +4801,14 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_boost",
-            "value": 4,
+            "type": "box",
             "target": "self",
-            "duration": 4
-          }
-        ]
-      },
-      {
-        "name": "Golpe Devastador",
-        "cost": 60,
-        "type": "dmg",
-        "mult": 0.9,
-        "hits": 1,
-        "critBonus": 0,
-        "critMult": 1,
-        "effects": [
+            "count": 2
+          },
           {
-            "type": "stun",
-            "target": "enemy",
-            "duration": 2
+            "type": "heal",
+            "target": "self",
+            "value": 8
           }
         ]
       }
@@ -4456,36 +4845,32 @@
         "effects": []
       },
       {
-        "name": "Cura Menor",
-        "cost": 40,
-        "type": "heal",
+        "name": "Escudo de Mana",
+        "cost": 35,
+        "type": "buff",
         "mult": 0,
         "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "heal",
-            "value": 10,
-            "target": "self"
+            "type": "shield",
+            "target": "self",
+            "duration": 5
           }
         ]
       },
       {
-        "name": "Explosão Arcana",
-        "cost": 80,
+        "name": "Magia Instável",
+        "cost": 35,
         "type": "dmg",
-        "mult": 0.9,
+        "mult": 1.5,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
-        "effects": [
-          {
-            "type": "vulnerable",
-            "target": "enemy",
-            "duration": 3
-          }
-        ]
+        "effects": [],
+        "aoe": true,
+        "chargeRequired": 3
       }
     ]
   },
@@ -4520,7 +4905,7 @@
         "effects": []
       },
       {
-        "name": "Sede de Sangue",
+        "name": "Uivo de Mana",
         "cost": 30,
         "type": "buff",
         "mult": 0,
@@ -4529,29 +4914,33 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "status_set",
-            "status": "haste",
-            "val": true,
+            "type": "energy",
             "target": "self",
-            "duration": 8
+            "value": 25
           },
           {
-            "type": "atk_boost",
-            "value": 3,
+            "type": "haste",
             "target": "self",
-            "duration": 4
+            "duration": 5
           }
         ]
       },
       {
-        "name": "Fúria Cega",
-        "cost": 70,
+        "name": "Garras de Mana",
+        "cost": 55,
         "type": "dmg",
-        "mult": 0.5,
-        "hits": 2,
-        "critBonus": 5,
+        "mult": 0.4,
+        "hits": 3,
+        "critBonus": 10,
         "critMult": 1,
-        "effects": []
+        "effects": [
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 30,
+            "floor1": true
+          }
+        ]
       }
     ]
   },
@@ -4576,8 +4965,8 @@
     "eva": 7,
     "skills": [
       {
-        "name": "Rajada Instável",
-        "cost": 40,
+        "name": "Magia Descontrolada",
+        "cost": 35,
         "type": "debuff",
         "mult": 0,
         "hits": 0,
@@ -4585,23 +4974,27 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "curse",
+            "type": "shock",
             "target": "enemy",
-            "duration": 3
+            "duration": 5,
+            "every": 2,
+            "lock": 1,
+            "damage": 1
           },
           {
-            "type": "atk_reduction",
-            "value": 5,
+            "type": "stat",
+            "stat": "atk",
+            "value": -4,
             "target": "enemy",
-            "duration": 6
+            "duration": 5
           }
         ]
       },
       {
         "name": "Tornado Rebelde",
-        "cost": 60,
+        "cost": 50,
         "type": "dmg",
-        "mult": 0.9,
+        "mult": 1.1,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
@@ -4609,15 +5002,16 @@
           {
             "type": "stun",
             "target": "enemy",
-            "duration": 2
+            "duration": 1
           }
-        ]
+        ],
+        "aoe": true
       },
       {
         "name": "Mana Descontrolada",
-        "cost": 100,
+        "cost": 90,
         "type": "dmg",
-        "mult": 0.45,
+        "mult": 0.5,
         "hits": 3,
         "critBonus": 0,
         "critMult": 1,
@@ -4628,7 +5022,10 @@
             "duration": 4
           }
         ],
-        "aoe": true
+        "aoe": true,
+        "channel": true,
+        "channelMult": 4,
+        "recoil": 15
       }
     ]
   },
@@ -4646,8 +5043,8 @@
       "Agua"
     ],
     "image": "img/npcs/npc_tl_estudante_veterano.svg",
-    "hp": 22,
-    "maxHp": 22,
+    "hp": 24,
+    "maxHp": 24,
     "atk": 10,
     "crit": 3,
     "eva": 3,
@@ -4663,7 +5060,7 @@
         "effects": []
       },
       {
-        "name": "Cura Menor",
+        "name": "Ondas Curativas",
         "cost": 40,
         "type": "heal",
         "mult": 0,
@@ -4673,26 +5070,32 @@
         "effects": [
           {
             "type": "heal",
-            "value": 10,
+            "target": "self",
+            "value": 10
+          },
+          {
+            "type": "cleanse",
             "target": "self"
           }
         ]
       },
       {
-        "name": "Explosão Arcana",
-        "cost": 80,
+        "name": "Maremoto",
+        "cost": 75,
         "type": "dmg",
-        "mult": 0.9,
+        "mult": 1.5,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "vulnerable",
-            "target": "enemy",
-            "duration": 3
+            "type": "freeze_half",
+            "target": "enemy"
           }
-        ]
+        ],
+        "aoe": true,
+        "channel": true,
+        "channelMult": 3
       }
     ]
   },
@@ -4727,8 +5130,34 @@
         "effects": []
       },
       {
-        "name": "Passo Sombrio",
-        "cost": 30,
+        "name": "Descarga Estática",
+        "cost": 35,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "shock",
+            "target": "enemy",
+            "duration": 4,
+            "every": 2,
+            "lock": 1,
+            "damage": 1
+          },
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": -10,
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Truque do Familiar",
+        "cost": 40,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -4736,22 +5165,23 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "eva_boost",
+            "type": "summon",
+            "target": "self",
+            "mode": "retaliate",
+            "name": "Clone Brilhante",
+            "icon": "✨",
+            "atkPercent": 50,
+            "duration": 12,
+            "attacks": 3
+          },
+          {
+            "type": "stat",
+            "stat": "eva",
             "value": 15,
             "target": "self",
             "duration": 4
           }
         ]
-      },
-      {
-        "name": "Golpe Fatal",
-        "cost": 70,
-        "type": "dmg",
-        "mult": 1.2,
-        "hits": 1,
-        "critBonus": 20,
-        "critMult": 1,
-        "effects": []
       }
     ]
   },
@@ -4771,7 +5201,7 @@
     "image": "img/npcs/npc_tl_monitor.svg",
     "hp": 38,
     "maxHp": 38,
-    "atk": 7,
+    "atk": 8,
     "crit": 1,
     "eva": 1,
     "skills": [
@@ -4786,7 +5216,7 @@
         "effects": []
       },
       {
-        "name": "Postura Defensiva",
+        "name": "Disciplina",
         "cost": 35,
         "type": "buff",
         "mult": 0,
@@ -4795,26 +5225,35 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "counter",
-            "value": 10,
+            "type": "guard",
             "target": "self",
-            "duration": 3
+            "duration": 5
+          },
+          {
+            "type": "cleanse",
+            "target": "self"
           }
         ]
       },
       {
-        "name": "Pancada Pesada",
-        "cost": 70,
+        "name": "Detenção",
+        "cost": 55,
         "type": "dmg",
-        "mult": 0.7,
+        "mult": 0.8,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "vulnerable",
+            "type": "noswitch",
             "target": "enemy",
-            "duration": 3
+            "duration": 8
+          },
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 5,
+            "duration": 5
           }
         ]
       }
@@ -4852,38 +5291,53 @@
           {
             "type": "curse",
             "target": "enemy",
-            "duration": 3
+            "duration": 5
           },
           {
-            "type": "atk_reduction",
-            "value": 5,
+            "type": "stat",
+            "stat": "atk",
+            "value": -5,
             "target": "enemy",
             "duration": 6
+          },
+          {
+            "type": "nobuffs",
+            "target": "enemy",
+            "duration": 5
           }
         ]
       },
       {
         "name": "Grimório do Reitor",
-        "cost": 60,
-        "type": "dmg",
-        "mult": 0.9,
-        "hits": 1,
+        "cost": 50,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "stun",
-            "target": "enemy",
-            "duration": 2
+            "type": "summon",
+            "target": "self",
+            "mode": "assist",
+            "name": "Livro Voador",
+            "icon": "📘",
+            "atkPercent": 60,
+            "duration": 15
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 6
           }
         ]
       },
       {
         "name": "Prova Final",
-        "cost": 100,
+        "cost": 35,
         "type": "dmg",
-        "mult": 0.45,
-        "hits": 3,
+        "mult": 1.6,
+        "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
@@ -4891,9 +5345,14 @@
             "type": "vulnerable",
             "target": "enemy",
             "duration": 4
+          },
+          {
+            "type": "dispel",
+            "target": "enemy"
           }
         ],
-        "aoe": true
+        "aoe": true,
+        "chargeRequired": 3
       }
     ]
   },
@@ -4925,10 +5384,17 @@
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
-        "effects": []
+        "effects": [
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "duration": 3,
+            "value": 2
+          }
+        ]
       },
       {
-        "name": "Sede de Sangue",
+        "name": "Chama Interior",
         "cost": 30,
         "type": "buff",
         "mult": 0,
@@ -4937,29 +5403,36 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "status_set",
-            "status": "haste",
-            "val": true,
+            "type": "haste",
             "target": "self",
             "duration": 8
           },
           {
-            "type": "atk_boost",
+            "type": "stat",
+            "stat": "atk",
             "value": 3,
             "target": "self",
-            "duration": 4
+            "duration": 5
           }
         ]
       },
       {
-        "name": "Fúria Cega",
-        "cost": 70,
+        "name": "Lâmina de Fênix",
+        "cost": 30,
         "type": "dmg",
-        "mult": 0.5,
-        "hits": 2,
-        "critBonus": 5,
+        "mult": 2.4,
+        "hits": 1,
+        "critBonus": 0,
         "critMult": 1,
-        "effects": []
+        "effects": [
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 40,
+            "floor1": true
+          }
+        ],
+        "chargeRequired": 2
       }
     ]
   },
@@ -4994,8 +5467,8 @@
         "effects": []
       },
       {
-        "name": "Mira Firme",
-        "cost": 35,
+        "name": "Flecha Guiada",
+        "cost": 30,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -5003,29 +5476,33 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "crit_boost",
-            "value": 15,
+            "type": "stat",
+            "stat": "crit",
+            "value": 100,
             "target": "self",
             "duration": 4
           },
           {
-            "type": "eva_boost",
-            "value": 8,
+            "type": "stat",
+            "stat": "eva",
+            "value": 10,
             "target": "self",
             "duration": 4
           }
         ]
       },
       {
-        "name": "Chuva de Projéteis",
-        "cost": 75,
+        "name": "Salva de Mana",
+        "cost": 60,
         "type": "dmg",
-        "mult": 0.35,
+        "mult": 0.55,
         "hits": 3,
         "critBonus": 0,
         "critMult": 1,
         "effects": [],
-        "aoe": true
+        "aoe": true,
+        "channel": true,
+        "channelMult": 4
       }
     ]
   },
@@ -5057,10 +5534,17 @@
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
-        "effects": []
+        "effects": [
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 40,
+            "floor1": true
+          }
+        ]
       },
       {
-        "name": "Bênção de Grupo",
+        "name": "Cura em Massa",
         "cost": 45,
         "type": "heal",
         "mult": 0,
@@ -5070,26 +5554,37 @@
         "effects": [
           {
             "type": "heal_team",
-            "value": 15,
+            "target": "self",
+            "value": 10
+          },
+          {
+            "type": "cleanse",
             "target": "self"
           }
         ]
       },
       {
-        "name": "Castigo Divino",
+        "name": "Luz Sagrada",
         "cost": 70,
         "type": "dmg",
-        "mult": 0.7,
+        "mult": 1.5,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "vulnerable",
+            "type": "dispel",
+            "target": "enemy"
+          },
+          {
+            "type": "weak",
             "target": "enemy",
-            "duration": 8
+            "value": 6,
+            "duration": 5
           }
-        ]
+        ],
+        "channel": true,
+        "channelMult": 3
       }
     ]
   },
@@ -5123,22 +5618,27 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_boost",
+            "type": "stat",
+            "stat": "atk",
             "value": 5,
             "target": "self",
-            "duration": 10
+            "duration": 6
           },
           {
-            "type": "crit_boost",
-            "value": 15,
+            "type": "shield",
             "target": "self",
-            "duration": 10
+            "duration": 6
+          },
+          {
+            "type": "energy",
+            "target": "self",
+            "value": 15
           }
         ]
       },
       {
         "name": "Lâmina de Mana",
-        "cost": 60,
+        "cost": 55,
         "type": "dmg",
         "mult": 0.6,
         "hits": 2,
@@ -5148,21 +5648,22 @@
           {
             "type": "stun",
             "target": "enemy",
-            "duration": 4
+            "duration": 1
           },
-            {
-            "type": "shield",
-            "target": "self",
-            "duration": 10
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "duration": 4,
+            "value": 2
           }
         ]
       },
       {
-        "name": "Maldito seja",
-        "cost": 80,
+        "name": "Carga dos Cavaleiros",
+        "cost": 70,
         "type": "dmg",
-        "mult": 0.5,
-        "hits": 3,
+        "mult": 1,
+        "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
@@ -5172,11 +5673,12 @@
             "duration": 2
           },
           {
-            "type": "curse",
+            "type": "vulnerable",
             "target": "enemy",
-            "duration": 10
+            "duration": 4
           }
-        ]
+        ],
+        "aoe": true
       }
     ]
   },
@@ -5194,9 +5696,9 @@
       "Trevas"
     ],
     "image": "img/npcs/npc_tl_mago_elite.svg",
-    "hp": 29,
-    "maxHp": 29,
-    "atk": 10,
+    "hp": 30,
+    "maxHp": 30,
+    "atk": 12,
     "crit": 3,
     "eva": 5,
     "skills": [
@@ -5204,22 +5706,20 @@
         "name": "Maldição Arcana",
         "cost": 25,
         "type": "dmg",
-        "mult": 0.4,
+        "mult": 0.45,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "status_set",
-            "status": "toxic",
-            "val": true,
+            "type": "toxic",
             "target": "enemy",
-            "duration": 3
+            "duration": 4
           }
         ]
       },
       {
-        "name": "Praga",
+        "name": "Quebra de Feitiço",
         "cost": 40,
         "type": "debuff",
         "mult": 0,
@@ -5228,38 +5728,32 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_reduction",
-            "value": 4,
+            "type": "dispel",
+            "target": "enemy"
+          },
+          {
+            "type": "nobuffs",
             "target": "enemy",
-            "duration": 5
+            "duration": 6
           },
           {
             "type": "curse",
             "target": "enemy",
-            "duration": 3
+            "duration": 4
           }
         ]
       },
       {
-        "name": "Feitiço Paralisante",
-        "cost": 55,
-        "type": "debuff",
-        "mult": 0,
-        "hits": 0,
-        "critBonus": 0,
+        "name": "Raio Arcano",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 2,
+        "hits": 1,
+        "critBonus": 10,
         "critMult": 1,
-        "effects": [
-          {
-            "type": "stun",
-            "target": "enemy",
-            "duration": 2
-          },
-          {
-            "type": "vulnerable",
-            "target": "enemy",
-            "duration": 3
-          }
-        ]
+        "effects": [],
+        "channel": true,
+        "channelMult": 3
       }
     ]
   },
@@ -5289,41 +5783,54 @@
         "type": "dmg",
         "mult": 0.45,
         "hits": 1,
-        "critBonus": 0,
+        "critBonus": 10,
         "critMult": 1,
         "effects": []
       },
       {
-        "name": "Cura Menor",
+        "name": "Folhear Páginas",
         "cost": 40,
-        "type": "heal",
+        "type": "buff",
         "mult": 0,
         "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "heal",
-            "value": 15,
-            "target": "self"
+            "type": "summon",
+            "target": "self",
+            "mode": "assist",
+            "name": "Marcador Arcano",
+            "icon": "📜",
+            "atkPercent": 50,
+            "duration": 15
+          },
+          {
+            "type": "energy",
+            "target": "self",
+            "value": 15
           }
         ]
       },
       {
-        "name": "Explosão Arcana",
-        "cost": 80,
+        "name": "Explosão de Tinta",
+        "cost": 45,
         "type": "dmg",
-        "mult": 0.9,
+        "mult": 1.5,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "vulnerable",
+            "type": "stat",
+            "stat": "eva",
+            "value": -15,
             "target": "enemy",
-            "duration": 3
+            "duration": 5
           }
-        ]
+        ],
+        "aoe": true,
+        "chargeRequired": 3
       }
     ]
   },
@@ -5341,9 +5848,9 @@
       "Terra"
     ],
     "image": "img/npcs/npc_tl_golem_runico.svg",
-    "hp": 46,
-    "maxHp": 46,
-    "atk": 8,
+    "hp": 48,
+    "maxHp": 48,
+    "atk": 9,
     "crit": 1,
     "eva": 1,
     "skills": [
@@ -5358,8 +5865,8 @@
         "effects": []
       },
       {
-        "name": "Postura Defensiva",
-        "cost": 35,
+        "name": "Runa de Proteção",
+        "cost": 40,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -5367,28 +5874,34 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "counter",
-            "value": 10,
+            "type": "guard",
             "target": "self",
-            "duration": 6
+            "duration": 6,
+            "value": 0.4
+          },
+          {
+            "type": "cleanse",
+            "target": "self"
           }
         ]
       },
       {
-        "name": "Pancada Pesada",
-        "cost": 70,
+        "name": "Terremoto Rúnico",
+        "cost": 35,
         "type": "dmg",
-        "mult": 0.7,
+        "mult": 1.6,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "vulnerable",
+            "type": "stun",
             "target": "enemy",
-            "duration": 3
+            "duration": 1
           }
-        ]
+        ],
+        "aoe": true,
+        "chargeRequired": 3
       }
     ]
   },
@@ -5415,57 +5928,78 @@
       {
         "name": "Sabedoria Infinita",
         "cost": 40,
-        "type": "debuff",
+        "type": "buff",
         "mult": 0,
         "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "curse",
-            "target": "enemy",
-            "duration": 5
+            "type": "stat",
+            "stat": "atk",
+            "value": 4,
+            "target": "self",
+            "duration": 8
           },
           {
-            "type": "atk_reduction",
-            "value": 5,
-            "target": "enemy",
+            "type": "energy",
+            "target": "self",
+            "value": 30
+          },
+          {
+            "type": "shield",
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Espelho Arcano",
+        "cost": 50,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "summon",
+            "target": "self",
+            "mode": "retaliate",
+            "name": "Reflexo Arcano",
+            "icon": "🪞",
+            "atkPercent": 70,
+            "duration": 15,
+            "attacks": 3
+          },
+          {
+            "type": "haste",
+            "target": "self",
             "duration": 6
           }
         ]
       },
       {
-        "name": "Grimório Proibido",
-        "cost": 60,
-        "type": "dmg",
-        "mult": 0.9,
-        "hits": 1,
-        "critBonus": 0,
-        "critMult": 1,
-        "effects": [
-          {
-            "type": "stun",
-            "target": "enemy",
-            "duration": 5
-          }
-        ]
-      },
-      {
         "name": "Magia Suprema",
-        "cost": 80,
+        "cost": 100,
         "type": "dmg",
-        "mult": 0.5,
-        "hits": 3,
+        "mult": 1.8,
+        "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
             "type": "vulnerable",
             "target": "enemy",
-            "duration": 6
+            "duration": 4
+          },
+          {
+            "type": "dispel",
+            "target": "enemy"
           }
         ],
-        "aoe": true
+        "channel": true,
+        "channelMult": 4
       }
     ]
   },
@@ -5495,13 +6029,34 @@
         "type": "dmg",
         "mult": 0.4,
         "hits": 1,
-        "critBonus": 30,
+        "critBonus": 10,
         "critMult": 1,
         "effects": []
       },
       {
-        "name": "Passo Sombrio",
+        "name": "Furto",
         "cost": 30,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "energy",
+            "target": "enemy",
+            "value": -20
+          },
+          {
+            "type": "energy",
+            "target": "self",
+            "value": 10
+          }
+        ]
+      },
+      {
+        "name": "Fuga em Moto",
+        "cost": 40,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -5509,22 +6064,18 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "eva_boost",
-            "value": 40,
+            "type": "stat",
+            "stat": "eva",
+            "value": 30,
             "target": "self",
-            "duration": 8
+            "duration": 4
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 6
           }
         ]
-      },
-      {
-        "name": "Golpe Fatal",
-        "cost": 70,
-        "type": "dmg",
-        "mult": 1.2,
-        "hits": 1,
-        "critBonus": 40,
-        "critMult": 1,
-        "effects": []
       }
     ]
   },
@@ -5544,7 +6095,7 @@
     "image": "img/npcs/npc_cd_olheiro.svg",
     "hp": 20,
     "maxHp": 20,
-    "atk": 10,
+    "atk": 9,
     "crit": 9,
     "eva": 9,
     "skills": [
@@ -5559,7 +6110,30 @@
         "effects": []
       },
       {
-        "name": "Mira Firme",
+        "name": "Sinalizar o Alvo",
+        "cost": 30,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 5
+          },
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": -10,
+            "target": "enemy",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Assobio de Alerta",
         "cost": 35,
         "type": "buff",
         "mult": 0,
@@ -5568,29 +6142,15 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "crit_boost",
-            "value": 35,
+            "type": "summon",
             "target": "self",
-            "duration": 8
-          },
-          {
-            "type": "eva_boost",
-            "value": 8,
-            "target": "self",
-            "duration": 8
+            "mode": "assist",
+            "name": "Moleque de Moto",
+            "icon": "🛵",
+            "atkPercent": 40,
+            "duration": 12
           }
         ]
-      },
-      {
-        "name": "Chuva de Projéteis",
-        "cost": 75,
-        "type": "dmg",
-        "mult": 0.35,
-        "hits": 3,
-        "critBonus": 0,
-        "critMult": 1,
-        "effects": [],
-        "aoe": true
       }
     ]
   },
@@ -5608,8 +6168,8 @@
       "Neutro"
     ],
     "image": "img/npcs/npc_cd_capanga_esquina.svg",
-    "hp": 32,
-    "maxHp": 32,
+    "hp": 34,
+    "maxHp": 34,
     "atk": 8,
     "crit": 1,
     "eva": 1,
@@ -5625,8 +6185,8 @@
         "effects": []
       },
       {
-        "name": "Fúria Contida",
-        "cost": 30,
+        "name": "Segurar o Rojão",
+        "cost": 35,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -5634,16 +6194,15 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_boost",
-            "value": 4,
+            "type": "guard",
             "target": "self",
-            "duration": 4
+            "duration": 5
           }
         ]
       },
       {
-        "name": "Golpe Devastador",
-        "cost": 60,
+        "name": "Voadora",
+        "cost": 50,
         "type": "dmg",
         "mult": 0.9,
         "hits": 1,
@@ -5689,22 +6248,26 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_boost",
+            "type": "stat",
+            "stat": "atk",
             "value": 5,
             "target": "self",
             "duration": 6
           },
           {
-            "type": "crit_boost",
-            "value": 10,
+            "type": "summon",
             "target": "self",
-            "duration": 6
+            "mode": "assist",
+            "name": "Capanga Armado",
+            "icon": "🕴️",
+            "atkPercent": 50,
+            "duration": 12
           }
         ]
       },
       {
         "name": "Soco Inglês",
-        "cost": 60,
+        "cost": 50,
         "type": "dmg",
         "mult": 0.6,
         "hits": 2,
@@ -5714,13 +6277,19 @@
           {
             "type": "stun",
             "target": "enemy",
-            "duration": 6
+            "duration": 1
+          },
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 5,
+            "duration": 5
           }
         ]
       },
       {
         "name": "Rendição ou Bala",
-        "cost": 700,
+        "cost": 80,
         "type": "dmg",
         "mult": 0.5,
         "hits": 3,
@@ -5728,9 +6297,9 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "stun",
+            "type": "noswitch",
             "target": "enemy",
-            "duration": 2
+            "duration": 8
           },
           {
             "type": "vulnerable",
@@ -5755,8 +6324,8 @@
       "Fogo"
     ],
     "image": "img/npcs/npc_cd_soldado_faccao.svg",
-    "hp": 28,
-    "maxHp": 28,
+    "hp": 30,
+    "maxHp": 30,
     "atk": 10,
     "crit": 7,
     "eva": 3,
@@ -5765,15 +6334,15 @@
         "name": "Rajada de Pistola",
         "cost": 20,
         "type": "dmg",
-        "mult": 0.5,
-        "hits": 1,
-        "critBonus": 0,
+        "mult": 0.25,
+        "hits": 3,
+        "critBonus": 5,
         "critMult": 1,
         "effects": []
       },
       {
-        "name": "Sede de Sangue",
-        "cost": 30,
+        "name": "Colete Reforçado",
+        "cost": 35,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -5781,29 +6350,30 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "status_set",
-            "status": "haste",
-            "val": true,
+            "type": "shield",
             "target": "self",
-            "duration": 8
+            "duration": 6
           },
           {
-            "type": "atk_boost",
-            "value": 3,
+            "type": "stat",
+            "stat": "atk",
+            "value": 2,
             "target": "self",
-            "duration": 4
+            "duration": 5
           }
         ]
       },
       {
-        "name": "Fúria Cega",
-        "cost": 70,
+        "name": "Granada",
+        "cost": 35,
         "type": "dmg",
-        "mult": 0.5,
-        "hits": 2,
-        "critBonus": 5,
+        "mult": 1.5,
+        "hits": 1,
+        "critBonus": 0,
         "critMult": 1,
-        "effects": []
+        "effects": [],
+        "aoe": true,
+        "chargeRequired": 3
       }
     ]
   },
@@ -5821,8 +6391,8 @@
       "Eletrico"
     ],
     "image": "img/npcs/npc_cd_atirador_faccao.svg",
-    "hp": 20,
-    "maxHp": 20,
+    "hp": 22,
+    "maxHp": 22,
     "atk": 10,
     "crit": 9,
     "eva": 9,
@@ -5838,38 +6408,40 @@
         "effects": []
       },
       {
-        "name": "Mira Firme",
-        "cost": 35,
-        "type": "buff",
+        "name": "Rajada de Fuzil",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 6,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": [],
+        "channel": true,
+        "channelMult": 4
+      },
+      {
+        "name": "Choque de Taser",
+        "cost": 40,
+        "type": "debuff",
         "mult": 0,
         "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "crit_boost",
-            "value": 15,
-            "target": "self",
-            "duration": 4
+            "type": "shock",
+            "target": "enemy",
+            "duration": 4,
+            "every": 2,
+            "lock": 1,
+            "damage": 1
           },
           {
-            "type": "eva_boost",
-            "value": 8,
-            "target": "self",
-            "duration": 4
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
           }
         ]
-      },
-      {
-        "name": "Chuva de Projéteis",
-        "cost": 75,
-        "type": "dmg",
-        "mult": 0.35,
-        "hits": 3,
-        "critBonus": 0,
-        "critMult": 1,
-        "effects": [],
-        "aoe": true
       }
     ]
   },
@@ -5887,14 +6459,14 @@
       "Terra"
     ],
     "image": "img/npcs/npc_cd_seguranca.svg",
-    "hp": 38,
-    "maxHp": 38,
-    "atk": 7,
+    "hp": 40,
+    "maxHp": 40,
+    "atk": 8,
     "crit": 1,
     "eva": 1,
     "skills": [
       {
-        "name": "Colete Blindado",
+        "name": "Cassetete Reforçado",
         "cost": 25,
         "type": "dmg",
         "mult": 0.5,
@@ -5904,7 +6476,7 @@
         "effects": []
       },
       {
-        "name": "Postura Defensiva",
+        "name": "Escudo Antitumulto",
         "cost": 35,
         "type": "buff",
         "mult": 0,
@@ -5914,15 +6486,15 @@
         "effects": [
           {
             "type": "counter",
-            "value": 10,
             "target": "self",
-            "duration": 6
+            "value": 10,
+            "duration": 3
           }
         ]
       },
       {
-        "name": "Pancada Pesada",
-        "cost": 70,
+        "name": "Algemar",
+        "cost": 50,
         "type": "dmg",
         "mult": 0.7,
         "hits": 1,
@@ -5930,9 +6502,14 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "vulnerable",
+            "type": "noswitch",
             "target": "enemy",
             "duration": 8
+          },
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
           }
         ]
       }
@@ -5968,57 +6545,53 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "eva_boost",
-            "value": 30,
+            "type": "stat",
+            "stat": "eva",
+            "value": 20,
             "target": "self",
-            "duration": 8
+            "duration": 5
           },
           {
-            "type": "crit_boost",
-            "value": 30,
+            "type": "stat",
+            "stat": "crit",
+            "value": 100,
             "target": "self",
-            "duration": 8
-          }
-        ]
-      },
-      {
-        "name": "Tiro na Nuca",
-        "cost": 65,
-        "type": "dmg",
-        "mult": 0.7,
-        "hits": 2,
-        "critBonus": 35,
-        "critMult": 1,
-        "effects": [
-          {
-            "type": "status_set",
-            "status": "toxic",
-            "val": true,
-            "target": "enemy",
             "duration": 5
           }
         ]
       },
       {
-        "name": "Contrato Fechado",
-        "cost": 75,
+        "name": "Tiro na Nuca",
+        "cost": 55,
         "type": "dmg",
-        "mult": 1.6,
-        "hits": 1,
-        "critBonus": 0,
+        "mult": 0.7,
+        "hits": 2,
+        "critBonus": 20,
         "critMult": 1,
         "effects": [
-          {
-            "type": "stun",
-            "target": "enemy",
-            "duration": 3
-          },
           {
             "type": "vulnerable",
             "target": "enemy",
             "duration": 4
           }
         ]
+      },
+      {
+        "name": "Contrato Fechado",
+        "cost": 35,
+        "type": "dmg",
+        "mult": 2.2,
+        "hits": 1,
+        "critBonus": 20,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 3
+          }
+        ],
+        "chargeRequired": 2
       }
     ]
   },
@@ -6036,9 +6609,9 @@
       "Neutro"
     ],
     "image": "img/npcs/npc_cd_policial_corrupto.svg",
-    "hp": 38,
-    "maxHp": 38,
-    "atk": 9,
+    "hp": 40,
+    "maxHp": 40,
+    "atk": 10,
     "crit": 1,
     "eva": 1,
     "skills": [
@@ -6053,27 +6626,31 @@
         "effects": []
       },
       {
-        "name": "Fúria Contida",
-        "cost": 30,
-        "type": "buff",
-        "mult": 0,
-        "hits": 0,
+        "name": "Achaque",
+        "cost": 40,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_boost",
-            "value": 4,
+            "type": "energy",
+            "target": "enemy",
+            "value": -30
+          },
+          {
+            "type": "energy",
             "target": "self",
-            "duration": 4
+            "value": 15
           }
         ]
       },
       {
-        "name": "Golpe Devastador",
-        "cost": 60,
+        "name": "Enquadro",
+        "cost": 55,
         "type": "dmg",
-        "mult": 0.9,
+        "mult": 0.8,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
@@ -6082,6 +6659,11 @@
             "type": "stun",
             "target": "enemy",
             "duration": 2
+          },
+          {
+            "type": "noswitch",
+            "target": "enemy",
+            "duration": 6
           }
         ]
       }
@@ -6101,32 +6683,24 @@
       "Eletrico"
     ],
     "image": "img/npcs/npc_cd_investigador_vendido.svg",
-    "hp": 29,
-    "maxHp": 29,
+    "hp": 28,
+    "maxHp": 28,
     "atk": 10,
     "crit": 3,
     "eva": 5,
     "skills": [
       {
-        "name": "Grampo Ilegal",
-        "cost": 25,
+        "name": "Pistola de Serviço",
+        "cost": 20,
         "type": "dmg",
         "mult": 0.4,
         "hits": 1,
-        "critBonus": 0,
+        "critBonus": 5,
         "critMult": 1,
-        "effects": [
-          {
-            "type": "status_set",
-            "status": "toxic",
-            "val": true,
-            "target": "enemy",
-            "duration": 3
-          }
-        ]
+        "effects": []
       },
       {
-        "name": "Praga",
+        "name": "Grampo Ilegal",
         "cost": 40,
         "type": "debuff",
         "mult": 0,
@@ -6135,36 +6709,34 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_reduction",
-            "value": 4,
+            "type": "nobuffs",
             "target": "enemy",
-            "duration": 5
+            "duration": 7
           },
           {
-            "type": "curse",
-            "target": "enemy",
-            "duration": 3
+            "type": "dispel",
+            "target": "enemy"
           }
         ]
       },
       {
-        "name": "Feitiço Paralisante",
-        "cost": 55,
-        "type": "debuff",
-        "mult": 0,
-        "hits": 0,
+        "name": "Falso Flagrante",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 1,
+        "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "stun",
+            "type": "curse",
             "target": "enemy",
-            "duration": 2
+            "duration": 5
           },
           {
             "type": "vulnerable",
             "target": "enemy",
-            "duration": 3
+            "duration": 4
           }
         ]
       }
@@ -6201,8 +6773,8 @@
         "effects": []
       },
       {
-        "name": "Mira Firme",
-        "cost": 35,
+        "name": "Posição Elevada",
+        "cost": 30,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -6210,29 +6782,31 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "crit_boost",
-            "value": 15,
+            "type": "stat",
+            "stat": "crit",
+            "value": 25,
             "target": "self",
-            "duration": 4
+            "duration": 6
           },
           {
-            "type": "eva_boost",
-            "value": 8,
+            "type": "stat",
+            "stat": "eva",
+            "value": 10,
             "target": "self",
-            "duration": 4
+            "duration": 6
           }
         ]
       },
       {
-        "name": "Chuva de Projéteis",
-        "cost": 75,
+        "name": "Tiro de Elite",
+        "cost": 40,
         "type": "dmg",
-        "mult": 0.35,
-        "hits": 3,
-        "critBonus": 0,
+        "mult": 2.2,
+        "hits": 1,
+        "critBonus": 20,
         "critMult": 1,
         "effects": [],
-        "aoe": true
+        "chargeRequired": 2
       }
     ]
   },
@@ -6266,22 +6840,20 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_boost",
-            "value": 5,
+            "type": "shield",
             "target": "self",
             "duration": 6
           },
           {
-            "type": "crit_boost",
-            "value": 10,
+            "type": "energy",
             "target": "self",
-            "duration": 6
+            "value": 20
           }
         ]
       },
       {
         "name": "Voz de Prisão",
-        "cost": 60,
+        "cost": 55,
         "type": "dmg",
         "mult": 0.6,
         "hits": 2,
@@ -6292,12 +6864,17 @@
             "type": "stun",
             "target": "enemy",
             "duration": 1
+          },
+          {
+            "type": "noswitch",
+            "target": "enemy",
+            "duration": 8
           }
         ]
       },
       {
         "name": "Operação Abafa",
-        "cost": 100,
+        "cost": 85,
         "type": "dmg",
         "mult": 0.5,
         "hits": 3,
@@ -6305,14 +6882,18 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "stun",
-            "target": "enemy",
-            "duration": 2
+            "type": "dispel",
+            "target": "enemy"
           },
           {
-            "type": "vulnerable",
+            "type": "nobuffs",
             "target": "enemy",
-            "duration": 4
+            "duration": 6
+          },
+          {
+            "type": "energy",
+            "target": "enemy",
+            "value": -30
           }
         ]
       }
@@ -6332,8 +6913,8 @@
       "Trevas"
     ],
     "image": "img/npcs/npc_cd_capanga_condor.svg",
-    "hp": 34,
-    "maxHp": 34,
+    "hp": 36,
+    "maxHp": 36,
     "atk": 11,
     "crit": 7,
     "eva": 3,
@@ -6349,8 +6930,8 @@
         "effects": []
       },
       {
-        "name": "Sede de Sangue",
-        "cost": 30,
+        "name": "Lealdade Cega",
+        "cost": 35,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -6358,29 +6939,29 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "status_set",
-            "status": "haste",
-            "val": true,
+            "type": "stat",
+            "stat": "atk",
+            "value": 5,
             "target": "self",
-            "duration": 8
+            "duration": 5
           },
           {
-            "type": "atk_boost",
-            "value": 3,
+            "type": "guard",
             "target": "self",
             "duration": 4
           }
         ]
       },
       {
-        "name": "Fúria Cega",
-        "cost": 70,
+        "name": "Missão Suicida",
+        "cost": 50,
         "type": "dmg",
-        "mult": 0.5,
-        "hits": 2,
-        "critBonus": 5,
+        "mult": 2.2,
+        "hits": 1,
+        "critBonus": 0,
         "critMult": 1,
-        "effects": []
+        "effects": [],
+        "recoil": 45
       }
     ]
   },
@@ -6398,8 +6979,8 @@
       "Trevas"
     ],
     "image": "img/npcs/npc_cd_assassino_condor.svg",
-    "hp": 24,
-    "maxHp": 24,
+    "hp": 22,
+    "maxHp": 22,
     "atk": 12,
     "crit": 13,
     "eva": 11,
@@ -6412,10 +6993,16 @@
         "hits": 1,
         "critBonus": 10,
         "critMult": 1,
-        "effects": []
+        "effects": [
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
       },
       {
-        "name": "Passo Sombrio",
+        "name": "Alvo Marcado",
         "cost": 30,
         "type": "buff",
         "mult": 0,
@@ -6424,22 +7011,36 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "eva_boost",
-            "value": 15,
+            "type": "stat",
+            "stat": "crit",
+            "value": 100,
             "target": "self",
-            "duration": 4
+            "duration": 5
+          },
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 3,
+            "target": "self",
+            "duration": 5
           }
         ]
       },
       {
-        "name": "Golpe Fatal",
-        "cost": 70,
+        "name": "Golpe de Misericórdia",
+        "cost": 65,
         "type": "dmg",
-        "mult": 1.2,
+        "mult": 1.6,
         "hits": 1,
-        "critBonus": 20,
-        "critMult": 1,
-        "effects": []
+        "critBonus": 25,
+        "critMult": 1.5,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
       }
     ]
   },
@@ -6457,8 +7058,8 @@
       "Eletrico"
     ],
     "image": "img/npcs/npc_cd_hacker.svg",
-    "hp": 29,
-    "maxHp": 29,
+    "hp": 28,
+    "maxHp": 28,
     "atk": 10,
     "crit": 3,
     "eva": 5,
@@ -6473,16 +7074,17 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "status_set",
-            "status": "toxic",
-            "val": true,
+            "type": "shock",
             "target": "enemy",
-            "duration": 3
+            "duration": 3,
+            "every": 1,
+            "lock": 1,
+            "damage": 1
           }
         ]
       },
       {
-        "name": "Praga",
+        "name": "Vírus Ransomware",
         "cost": 40,
         "type": "debuff",
         "mult": 0,
@@ -6491,36 +7093,39 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "atk_reduction",
-            "value": 4,
+            "type": "nobuffs",
             "target": "enemy",
-            "duration": 5
+            "duration": 7
           },
           {
             "type": "curse",
             "target": "enemy",
-            "duration": 3
+            "duration": 5
           }
         ]
       },
       {
-        "name": "Feitiço Paralisante",
-        "cost": 55,
-        "type": "debuff",
+        "name": "Drones de Ataque",
+        "cost": 50,
+        "type": "buff",
         "mult": 0,
         "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "stun",
-            "target": "enemy",
-            "duration": 2
+            "type": "summon",
+            "target": "self",
+            "mode": "assist",
+            "name": "Drone",
+            "icon": "🚁",
+            "atkPercent": 55,
+            "duration": 15
           },
           {
-            "type": "vulnerable",
-            "target": "enemy",
-            "duration": 3
+            "type": "shield",
+            "target": "self",
+            "duration": 4
           }
         ]
       }
@@ -6556,44 +7161,55 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "eva_boost",
+            "type": "stat",
+            "stat": "eva",
             "value": 20,
             "target": "self",
-            "duration": 8
+            "duration": 5
           },
           {
-            "type": "crit_boost",
-            "value": 20,
+            "type": "stat",
+            "stat": "crit",
+            "value": 100,
             "target": "self",
-            "duration": 8
+            "duration": 5
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 5
           }
         ]
       },
       {
         "name": "Garras do Condor",
-        "cost": 65,
+        "cost": 60,
         "type": "dmg",
-        "mult": 0.7,
-        "hits": 2,
+        "mult": 0.6,
+        "hits": 3,
         "critBonus": 15,
         "critMult": 1,
         "effects": [
           {
-            "type": "status_set",
-            "status": "toxic",
-            "val": true,
+            "type": "toxic",
             "target": "enemy",
-            "duration": 3
+            "duration": 4
+          },
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 30,
+            "floor1": true
           }
         ]
       },
       {
         "name": "Queda do Condor",
-        "cost": 80,
+        "cost": 100,
         "type": "dmg",
-        "mult": 1.6,
+        "mult": 1.8,
         "hits": 1,
-        "critBonus": 0,
+        "critBonus": 20,
         "critMult": 1,
         "effects": [
           {
@@ -6606,7 +7222,9 @@
             "target": "enemy",
             "duration": 4
           }
-        ]
+        ],
+        "channel": true,
+        "channelMult": 4
       }
     ]
   }

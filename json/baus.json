@@ -6,14 +6,14 @@
       "name": "Baú de Madeira",
       "icon": "📦",
       "price": 100,
-      "odds": { "normal": 82, "rare": 16, "epic": 2, "legendary": 0 }
+      "odds": { "normal": 89, "rare": 10, "epic": 1, "legendary": 0 }
     },
     {
       "id": "bau_prata",
       "name": "Baú de Prata",
       "icon": "🧰",
       "price": 350,
-      "odds": { "normal": 44, "rare": 40, "epic": 12, "legendary": 2 }
+      "odds": { "normal": 50, "rare": 46, "epic": 12, "legendary": 2 }
     },
     {
       "id": "bau_ouro",
