@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coleção - Pocket Masters</title>
+    <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
+    <link rel="stylesheet" href="CSS/meta.css">
+    <link rel="stylesheet" href="CSS/info.css">
+    <style>
+        .count { color: var(--dim); font-size: .9rem; margin-bottom: 14px; }
+        .xp { margin: 10px 0 4px; } .xp-txt { font-size: .75rem; color: var(--dim); margin-bottom: 14px; }
+        .free { display: inline-block; margin: 6px 0 14px; padding: 4px 12px; border-radius: 12px; font-weight: 800; font-size: .85rem; background: #2a2a2a; color: var(--dim); }
+        .free.has { background: var(--gold); color: #111; }
+        .row { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--border); text-align: left; }
+        .row .nm { flex: 1; font-weight: 700; } .row .vl { font-size: 1.1rem; font-weight: 800; min-width: 54px; text-align: right; }
+        .row .dl { color: var(--ok); font-size: .75rem; font-weight: 700; min-width: 34px; }
+        .row .dl.max { color: var(--gold); font-weight: 800; }
+        .plus { width: 36px; height: 36px; border-radius: 8px; border: 0; background: var(--cyan); color: #001214; font-weight: 900; font-size: 1.1rem; cursor: pointer; }
+        .plus:disabled { background: #333; color: #666; cursor: not-allowed; }
+        .plus.max { font-size: .6rem; letter-spacing: .5px; color: var(--gold); }
+        .capnote { margin-top: 8px; font-size: .75rem; color: var(--dim); text-align: left; }
+        .skills { margin-top: 14px; text-align: left; font-size: .78rem; color: var(--dim); line-height: 1.5; }
+        .skills b { color: var(--text); }
+    </style>
+</head>
+<body>
+<main>
+    <nav class="topbar" id="top"></nav>
+    <h1>🧑‍🤝‍🧑 Coleção</h1>
+    <p class="sub">Toque em um personagem para distribuir pontos, ou em ℹ️ para ver o que ele faz. Cada nível dá 1 ponto. Você pode resetar e redistribuir quando quiser. Esquiva e Crítico têm limite máximo de 75.</p>
+    <div class="count" id="count"></div>
+    <div id="view"><p class="msg">Carregando…</p></div>
+</main>
+
+<div class="modal" id="modal" hidden><div class="panel" id="panel"></div></div>
+
+<script type="module">
+    import { getCharacters } from './js/data.js';
+    import { getProfile, spendPoint, resetPoints, isTraining } from './js/save.js';
+    import { applyProgress, freePoints, xpToNext, maxLevel, spentTotal, STATS, STAT_INFO, STAT_CAP, atCap, rarityKey, RARITY_LABEL } from './js/progression.js';
+    import { topbar, cardHtml, esc } from './js/meta-ui.js';
+    import { showCharInfo } from './js/ui-info.js';
+    import { requireLogin } from './js/cloud.js';
+
+    const $ = (id) => document.getElementById(id);
+    await requireLogin();   // login + progresso da conta antes de ler o perfil
+    if (!getProfile().baseDone) location.replace('historia.html');
+    $('top').innerHTML = topbar('colecao');
+
+    let catalog = [], openId = null, infoList = [];
+    const KEYMAP = { vida: 'maxHp', atq: 'atk', esq: 'eva', crit: 'crit' };
+
+    // Ficha detalhada (a mesma do seletor): só os seus personagens, já com nível e pontos aplicados.
+    function openInfo(id) {
+        const p = getProfile();
+        infoList = catalog.filter(c => p.chars[c.id]).map(c => applyProgress(c, p.chars[c.id]));
+        const i = infoList.findIndex(c => c.id === id);
+        if (i >= 0) showCharInfo(infoList, i);
+    }
+
+    function renderGrid() {
+        const p = getProfile();
+        const owned = catalog.filter(c => p.chars[c.id]);
+        $('count').textContent = `${owned.length} de ${catalog.length} personagens`;
+        // seus personagens primeiro (mais fortes antes); os que faltam aparecem escurecidos
+        const own = owned.sort((a, b) => p.chars[b.id].lv - p.chars[a.id].lv)
+            .map(c => cardHtml(c, { lv: p.chars[c.id].lv, pts: freePoints(p.chars[c.id]) }));
+        const missing = catalog.filter(c => !p.chars[c.id]).map(c => cardHtml(c, { locked: true }));
+        $('view').innerHTML = `<div class="mgrid">${own.join('')}${missing.join('')}</div>`;
+        $('view').querySelectorAll('button.mcard').forEach(b => b.onclick = (ev) => {
+            if (ev.target.closest('[data-info]')) openInfo(b.dataset.id);   // ℹ️: ficha detalhada
+            else openPanel(b.dataset.id);                                  // resto da carta: distribuir pontos
+        });
+    }
+
+    function openPanel(id) {
+        openId = id;
+        const c = catalog.find(x => x.id === id), e = getProfile().chars[id];
+        if (!c || !e) return;
+        const rk = rarityKey(c.rarity), max = maxLevel(e.r), atMax = e.lv >= max;
+        const away = isTraining(id);                                  // com o Treinador: não distribui nem reseta
+        const fin = applyProgress(c, e), free = away ? 0 : freePoints(e);
+        const need = xpToNext(e.lv);
+
+        const rows = STATS.map(k => {
+            const spent = e.spent[k] || 0, key = KEYMAP[k];
+            const capped = atCap(c, e, k);                            // esquiva/crítico já no máximo (75)
+            const delta = spent ? `+${fin[key] - (c[key] ?? c.hp)}` : '';
+            return `<div class="row"><span>${STAT_INFO[k].icon}</span><span class="nm">${STAT_INFO[k].label}</span>
+                <span class="dl ${capped ? 'max' : ''}">${capped ? 'MÁX' : delta}</span>
+                <span class="vl">${fin[key]}</span>
+                <button class="plus ${capped ? 'max' : ''}" data-stat="${k}" ${free > 0 && !capped ? '' : 'disabled'}
+                    aria-label="${capped ? `${STAT_INFO[k].label} já está no máximo (${STAT_CAP[k]})` : `Adicionar ponto em ${STAT_INFO[k].label}`}">${capped ? 'MÁX' : '+'}</button></div>`;
+        }).join('');
+
+        const p = $('panel');
+        p.className = `panel r-${rk}`;
+        p.innerHTML = `
+            <img class="big" src="${esc(c.image || '')}" alt="" onerror="this.style.visibility='hidden'">
+            <h2>${esc(c.name)}</h2>
+            <small style="color:var(--dim)"><span class="rar">${RARITY_LABEL[rk]}</span> · ${esc(c.role)} · ${esc((c.types || []).join('/'))}</small>
+            <div style="margin-top:8px;font-weight:800;color:var(--cyan)">Nível ${e.lv}${atMax ? ' (máximo)' : ` / ${max}`}</div>
+            ${atMax ? '' : `<div class="xp bar"><i style="width:${(e.xp / need) * 100}%"></i></div><div class="xp-txt">${e.xp} / ${need} XP</div>`}
+            ${away ? '<div class="free">🏋️ Em treino: volte depois para distribuir pontos</div>' : `<div class="free ${free ? 'has' : ''}">${free} ponto${free === 1 ? '' : 's'} para distribuir</div>`}
+            ${rows}
+            <div class="capnote">💨 Esquiva e 💥 Crítico têm limite de ${STAT_CAP.esq}. Ao chegar lá, aparece MÁX.</div>
+            <div class="skills">${(c.skills || []).map((s, i) => `<div><b>${i + 1}. ${esc(s.name)}</b> · ${s.cost} de energia</div>`).join('')}</div>
+            <div class="actions">
+                <button class="ghost" id="details">ℹ️ Detalhes</button>
+                <button class="ghost" id="reset" ${spentTotal(e) && !away ? '' : 'disabled'}>↺ Resetar pontos</button>
+                <button class="primary" id="close">Fechar</button>
+            </div>`;
+        $('modal').hidden = false;
+
+        p.querySelectorAll('.plus').forEach(b => b.onclick = () => { spendPoint(id, b.dataset.stat, c); openPanel(id); renderGrid(); });
+        $('details').onclick = () => openInfo(id);
+        $('reset').onclick = () => { resetPoints(id); openPanel(id); renderGrid(); };
+        $('close').onclick = closePanel;
+    }
+    function closePanel() { $('modal').hidden = true; openId = null; }
+    $('modal').onclick = (ev) => { if (ev.target === $('modal')) closePanel(); };
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !document.getElementById('info-modal')) closePanel(); });
+
+    try {
+        catalog = (await getCharacters()).list;
+        renderGrid();
+    } catch (err) {
+        console.error(err);
+        $('view').innerHTML = '<p class="msg err">Não consegui carregar os personagens. Rode por um servidor (http://) e recarregue.</p>';
+    }
+</script>
+</body>
+</html>

@@ -12,6 +12,7 @@ import { narrate, cueOf } from './narrator.js';
 import { spawnDrop, rollDrops, claimDrop, tickDrops } from './drops.js';
 import { Arena } from './arena.js';
 import { syncMechanics } from './mechanics.js';
+import { drawWild } from './wild.js';
 
 const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
@@ -56,9 +57,17 @@ export class Battle {
 
     // ---------- COMANDOS ----------
     useSkill(side, idx) {
-        const P = this.player(side), f = P.fighter, skill = f.skills[idx];
-        if (this.winner || !skill || !f.alive || P.has('stunned') || P.has('counterStance') || P.cast || P.energy < skill.cost) return false;
-        P.energy -= skill.cost;
+        const P = this.player(side), f = P.fighter, own = f.skills[idx];
+        if (this.winner || !own || !f.alive || P.has('stunned') || P.has('counterStance') || P.cast || P.energy < own.cost) return false;
+        // Skill CORINGA: paga o custo dela e usa uma skill sorteada (engine/wild.js). Sem nada para sortear = não gasta nada.
+        let skill = own, via = {};
+        if (own.wild) {
+            const d = drawWild(this, P, own);
+            if (!d) return false;
+            skill = d.skill;
+            via = { wild: own.name, from: d.from };
+        }
+        P.energy -= own.cost;
         if (skill.channel) {
             // Skill roxa: a energia é gasta agora; uma barra roxa enche de `from` até `from + need` (onde a energia estava)
             // e, ao terminar, a energia gasta VOLTA. Durante a conjuração a energia não regenera.
@@ -66,7 +75,7 @@ export class Battle {
             P.cast = { idx, prog: 0, need: Math.min(100, skill.cost), speed: skill.channelMult || 3, from: P.energy };
             this.emit('cast', { side, name: f.name, skill: skill.name, aoe: !!skill.aoe, hits: skill.hits || 1 });
         } else {
-            this.emit('skill', { side, name: f.name, skill: skill.name, aoe: !!skill.aoe, hits: skill.hits || 1, stype: skill.type });
+            this.emit('skill', { side, name: f.name, skill: skill.name, aoe: !!skill.aoe, hits: skill.hits || 1, stype: skill.type, ...via });
             resolveSkill(this, side, skill);
         }
         return true;

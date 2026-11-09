@@ -1,4 +1,8 @@
 // js/ui-skills.js — botões de skill, auxiliar e boneco invocado
+import { ph } from './ui-util.js';
+import { wildCap } from './engine/wild.js';
+import './wild-style.js';
+
 export function skillsGrid(p, c, key) {
     const ch = p.status.channel;
     const e = p.energy;
@@ -6,7 +10,7 @@ export function skillsGrid(p, c, key) {
     return `<div class="skills">` + c.skills.map((s, i) => {
         const casting = !!ch && ch.idx === i;
         const ready = c.hp > 0 && !p.status.stunned && !p.status.counter && !ch && e >= s.cost;
-        const cls = ['skill', s.channel && 'chan', ready && 'ready', casting && 'casting'].filter(Boolean).join(' ');
+        const cls = ['skill', s.channel && 'chan', s.wild && 'wild', ready && 'ready', casting && 'casting'].filter(Boolean).join(' ');
         const fill = Math.min(100, (e / Math.max(1, s.cost)) * 100);   // o botão "enche" junto com a energia
 
         let extra = '';
@@ -17,11 +21,13 @@ export function skillsGrid(p, c, key) {
         if (casting) {
             const prog = Math.max(0, Math.min(100, ch.prog || 0));      // o motor já manda o progresso pronto
             extra += `<div class="s-prog"><i style="width:${prog}%"></i></div><div class="s-note">CARREGANDO...</div>`;
+        } else if (s.wild) {
+            extra += `<div class="s-note">🎲 MAGIA CAÓTICA</div>`;
         } else if (s.channel) {
             extra += `<div class="s-note">🟣 AUTO-DISPARO</div>`;
         }
 
-        return `<div class="${cls}" data-type="${s.type || ''}" style="--fill:${fill}%"
+        return `<div class="${cls}" data-type="${s.type || ''}" ${s.wild ? `title="Coringa: usa uma skill sorteada de custo até ${wildCap(s)}"` : ''} style="--fill:${fill}%;${s.wild ? ph(2200) : ''}"
                      onmousedown="clickSkill('${key}', ${i})" ontouchstart="clickSkill('${key}', ${i})">
             <span class="s-num">${i + 1}</span>
             <div class="s-name">${s.name}</div>

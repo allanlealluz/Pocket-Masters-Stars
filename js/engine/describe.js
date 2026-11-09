@@ -2,6 +2,7 @@
 // Pura (sem DOM): serve para a tela de informações do personagem e para os testes.
 import { normalize } from './effects.js';
 import { TYPE_ADVANTAGE } from './types.js';
+import { wildCap } from './wild.js';
 
 export const TYPE_LABEL = {
     heroi: 'Herói', magico: 'Mágico', selvagem: 'Selvagem', fofo: 'Fofo', lutador: 'Lutador', mecanico: 'Mecânico',
@@ -70,6 +71,11 @@ export function describeEffect(raw) {
 // Linhas explicando a skill. `atk` (opcional) mostra o dano aproximado por golpe.
 export function describeSkill(s, atk) {
     const lines = [];
+    if (s.wild) {
+        const de = s.wild.from === 'allies' ? 'dos seus aliados' : s.wild.from === 'foes' ? 'dos inimigos' : 'de qualquer lutador da batalha (seus e dos inimigos)';
+        lines.push(`🎲 MAGIA CAÓTICA: gasta ${s.cost} de energia e usa uma skill ${s.wild.order === 'cycle' ? 'em sequência fixa' : 'sorteada'} ${de}, de custo até ${wildCap(s)} (pode sair uma mais barata)`);
+        lines.push('A skill usada aproveita o SEU ATK, crítico e buffs. Skills roxas, de cargas e outras coringas não entram no sorteio');
+    }
     if (s.mult > 0 && s.type !== 'heal') {
         const hits = s.hits || 1;
         const per = atk ? ` (≈ ${Math.max(1, Math.floor(atk * s.mult))} por golpe, sem crítico/tipo)` : '';
@@ -86,6 +92,7 @@ export function describeSkill(s, atk) {
 }
 
 export function skillBadges(s) {
+    if (s.wild) return ['🎲 Coringa'];
     const b = [];
     if (s.mult > 0 && s.type !== 'heal') b.push(s.aoe ? '🌪️ Área' : '🎯 Alvo único');
     if ((s.hits || 1) > 1 && s.mult > 0) b.push(`×${s.hits} golpes`);

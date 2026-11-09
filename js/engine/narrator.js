@@ -14,7 +14,7 @@ const team = (s) => (s === 'a' ? 'AZUL' : 'VERMELHA');
 const T = {
     arena:       (e) => (e.text ? [e.text, C.buff] : null),
     start:       () => ['A Batalha Começou!', C.buff],
-    skill:       (e) => [e.aoe ? `🌪️ ${e.name} usou ${e.skill} atacando TODA A EQUIPE!` : `⚔️ ${e.name} usou ${e.skill}!`, C.buff],
+    skill:       (e) => e.wild ? [`🎲 ${e.name} usou ${e.wild} e saiu ${e.skill} (de ${e.from})!`, C.buff] : [e.aoe ? `🌪️ ${e.name} usou ${e.skill} atacando TODA A EQUIPE!` : `⚔️ ${e.name} usou ${e.skill}!`, C.buff],
     status:      (e) => [`${e.name}: ${STATUS_TXT[e.kind] || e.kind}${e.duration ? ` (${e.duration}s)` : ''}`, ['haste', 'shield', 'guard', 'counter'].includes(e.kind) ? C.buff : C.dmg],
     countered:   (e) => [`⚔️ ${e.name} CONTRA-ATACOU! Recebeu ${e.taken} e devolveu ${e.reflected}!`, C.buff],
     cast:        (e) => [`🟣 ${e.name} começa a canalizar ${e.skill}...`, C.buff],
@@ -59,7 +59,7 @@ export function cueOf(e) {
         case 'arena':       return e.tag ? [tag(e.side, e.tag, e.tone || 'info')] : [];
         case 'skill': case 'release': case 'cast': {
             const sub = [e.type === 'cast' ? '🟣 CANALIZANDO...' : e.type === 'release' ? '🟣 LIBERADA!' : '',
-                e.aoe ? '🌪️ GOLPE EM ÁREA' : '', e.hits > 1 ? `${e.hits} golpes` : ''].filter(Boolean).join(' · ');
+                e.aoe ? '🌪️ GOLPE EM ÁREA' : '', e.hits > 1 ? `${e.hits} golpes` : '', e.wild ? '🎲 MAGIA CAÓTICA · de ' + e.from : ''].filter(Boolean).join(' · ');
             const out = [{ side: e.side, kind: 'banner', text: e.skill, sub, tone: e.stype || 'dmg' }];
             if (e.aoe && e.type !== 'cast') out.push(tag(e.side === 'a' ? 'b' : 'a', '🌪️ ATINGIDO EM ÁREA', 'bad'));
             return out;

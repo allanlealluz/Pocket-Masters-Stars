@@ -3,6 +3,7 @@
 // Skill roxa: a energia gasta sai da barra e uma barra ROXA enche de volta até onde a energia estava.
 import { state } from './state.js';
 import { ph } from './ui-util.js';
+import './wild-style.js';
 
 // Estilhaço de gelo: aparece por 800ms depois de um Congelamento
 function shatter(c) {
@@ -26,7 +27,7 @@ export function energyBar(p, c) {
     const cost = (s) => Math.min(100, s.cost);
     const ticks = c.skills.map(s => `<i class="e-tick" style="left:${cost(s)}%"></i>`).join('');
     const marks = c.skills.map((s, i) =>
-        `<span class="e-mark ${e >= s.cost ? 'ok' : ''} ${s.channel ? 'chan' : ''}" style="left:${cost(s)}%">${i + 1}</span>`).join('');
+        `<span class="e-mark ${e >= s.cost ? 'ok' : ''} ${s.channel ? 'chan' : ''} ${s.wild ? 'wild' : ''}" style="left:${cost(s)}%">${i + 1}</span>`).join('');
 
     // conjuração: zona roxa translúcida (todo o trecho), marcador no fim e a barra roxa enchendo de from até target
     const chFx = ch && ch.target > ch.from

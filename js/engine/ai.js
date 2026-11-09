@@ -10,6 +10,7 @@
 import { makeRng } from './rng.js';
 import { typeMult, typesOf } from './types.js';
 import { evaChance, critChance } from '../balance.js';
+import { wildPool } from './wild.js';
 
 const BASE_REGEN = 6;   // energia por segundo (igual ao player.js)
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -134,6 +135,7 @@ export class AI {
 
     // ================= NOTA DE UMA SKILL (em "HP equivalente") =================
     skillValue(s, S) {
+        if (s.wild) return this.wildValue(s, S);
         const { P, F, t } = S, L = this.L;
         let v = 0;
 
@@ -150,6 +152,14 @@ export class AI {
         }
         for (const ef of s.effects || []) v += this.effectValue(ef, s, S);
         return v;
+    }
+
+    // Skill coringa: vale a média do que ela pode sortear (ou a próxima da fila, se a ordem for fixa).
+    wildValue(s, S) {
+        const pool = wildPool(this.b, S.P, s);
+        if (!pool.length) return 0;
+        const vals = pool.map(x => this.skillValue(x.skill, S));
+        return s.wild.order === 'cycle' ? vals[(s.wildIdx || 0) % vals.length] : vals.reduce((a, x) => a + x, 0) / vals.length;
     }
 
     // Quantos ataques meus cabem numa janela de `d` segundos, depois de pagar a skill `s`.

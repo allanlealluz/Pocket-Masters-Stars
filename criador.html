@@ -27,6 +27,7 @@ input:focus,select:focus,textarea:focus{outline:1px solid var(--accent)}
 .stat-val{font-size:1.5em;font-weight:bold}
 .points-info{text-align:center;padding:10px;background:rgba(0,122,204,.2);border-radius:5px;margin:20px 0;font-weight:bold}
 .sk{margin-bottom:26px}
+.sk.is-wild{border:2px dashed #ff4fd8;border-radius:8px;padding:10px;box-shadow:0 0 10px rgba(255,79,216,.3)}
 button{width:100%;padding:15px;background:var(--accent);color:#fff;border:none;border-radius:5px;font-size:1.2em;cursor:pointer;margin-top:20px;font-weight:bold}
 button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:wait}
 #status{margin-top:12px;text-align:center;font-weight:bold}
@@ -100,17 +101,17 @@ button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:wait}
 </div>
 
 <script type="module">
-import { RULES, BASE, PER_PT, EVA_CAP, CRIT_CAP } from './js/balance.js';
+import { RULES, BASE, PER_PT } from './js/balance.js';
 import { saveCharacter, characterExists } from './js/db.js';
 import { normalize } from './js/engine/effects.js';
 import { describeEffect } from './js/engine/describe.js';
+import { WILD_MULT } from './js/engine/wild.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const FUNCOES = [['Selvagem','Selvagem'],['Lutador','Lutador'],['Magico','Mágico'],['Heroi','Herói'],['Mecanico','Mecânico'],['Fofo','Fofo']];
 const ELEMENTOS = ['Eletrico','Fogo','Agua','Planta','Vento','Terra','Trevas','Luz','Neutro'];
 const STATS = [['vida','❤️ Vida','hp'],['atq','⚔️ Ataque','atk'],['esq','💨 Esquiva','esq'],['crit','💥 Crítico','crit']];
-const CAP = { esq: EVA_CAP, crit: CRIT_CAP };   // teto de esquiva e crítico (vida e ataque não têm)
 const SK_TITLES = ['Habilidade 1 (Defesa/Utilidade)','Habilidade 2 (Dano Principal)','Habilidade 3 (Ultimate)'];
 const opts = (arr) => arr.map(o => Array.isArray(o) ? `<option value="${o[0]}">${o[1]}</option>` : `<option>${o}</option>`).join('');
 
@@ -218,12 +219,18 @@ $('stats').innerHTML = STATS.map(([k, lbl, cls]) => `
         <input type="number" id="p_${k}" value="0" min="0">
     </div>`).join('');
 $('skills').innerHTML = SK_TITLES.map((t, i) => `
-    <div class="sk"><label>${t}</label>
+    <div class="sk" id="s${i}_box"><label>${t}</label>
         <div class="row2">
             <input id="s${i}_nome" placeholder="Nome" style="flex:3">
             <input type="number" id="s${i}_custo" placeholder="Custo (energia)" min="1" max="100" style="flex:2">
             <select id="s${i}_tipo" style="flex:2"><option value="dmg">Dano</option><option value="heal">Cura</option><option value="buff">Buff</option><option value="debuff">Debuff</option></select>
         </div>
+        <div class="row2">
+            <label class="chk"><input type="checkbox" id="s${i}_wild"> 🎲 Skill coringa (magia caótica)</label>
+            <select id="s${i}_wfrom" title="De quem pode sair a skill sorteada"><option value="all">Sorteia de: todos</option><option value="allies">Sorteia de: aliados</option><option value="foes">Sorteia de: inimigos</option></select>
+            <select id="s${i}_word" title="Como a skill é escolhida"><option value="random">Ordem: aleatória</option><option value="cycle">Ordem: sequência fixa</option></select>
+        </div>
+        <p class="fx-empty" id="s${i}_whint" style="margin:0 0 6px;display:none"></p>
         <div id="s${i}_dmg">
             <div class="row2">
                 <input type="number" id="s${i}_mult" placeholder="Mult. de dano (ex: 0.4)" step="0.1" min="0">
@@ -252,14 +259,29 @@ $('skills').innerHTML = SK_TITLES.map((t, i) => `
         </div>
     </div>`).join('');
 
-STATS.forEach(([k]) => {
-    if (CAP[k] === undefined) return;
-    $('p_' + k).max = Math.floor((CAP[k] - BASE[k]) / PER_PT[k]);   // esquiva/crítico: 14 pontos = 71
-    $('o_' + k).max = CAP[k];
-});
-
+// custo da coringa -> teto do sorteio (WILD_MULT vem de js/engine/wild.js, a mesma regra do motor)
+const wildCost = (i) => Math.min(100, Math.max(1, parseInt($(`s${i}_custo`).value) || 20));
 SK_TITLES.forEach((_, i) => {
-    const sync = () => { $(`s${i}_dmg`).style.display = $(`s${i}_tipo`).value === 'dmg' ? '' : 'none'; };
+    const dica = () => {
+        const el = $(`s${i}_whint`), wild = $(`s${i}_wild`).checked;
+        el.style.display = wild ? '' : 'none';
+        if (!wild) return;
+        const c = wildCost(i);
+        el.textContent = `🎲 Gasta ${c} de energia e usa uma skill sorteada de custo até ${Math.floor(c * WILD_MULT)} (pode sair uma mais barata). O dano e os efeitos vêm da skill sorteada.`
+            + (c > 45 ? ' ⚠️ Custo alto: o teto já alcança quase qualquer ultimate.' : '');
+        el.style.color = c > 45 ? '#ffb347' : '';
+    };
+    const sync = () => {
+        const wild = $(`s${i}_wild`).checked;
+        $(`s${i}_box`).classList.toggle('is-wild', wild);
+        $(`s${i}_dmg`).style.display = !wild && $(`s${i}_tipo`).value === 'dmg' ? '' : 'none';
+        $(`s${i}_tipo`).style.display = wild ? 'none' : '';
+        $(`s${i}_wfrom`).style.display = $(`s${i}_word`).style.display = wild ? '' : 'none';
+        $(`s${i}_fxlist`).closest('.fx-box').style.display = wild ? 'none' : '';
+        dica();
+    };
+    $(`s${i}_wild`).onchange = sync;
+    $(`s${i}_custo`).addEventListener('input', dica);
     $(`s${i}_tipo`).onchange = sync;
     sync();
     drawFx(i);
@@ -295,13 +317,7 @@ $('skills').addEventListener('input', (ev) => {
 const num = (id) => parseInt($(id).value) || 0;
 const pts = () => Object.fromEntries(STATS.map(([k]) => [k, num('p_' + k)]));
 const ov = (k) => { const v = $('o_' + k).value; return v === '' ? null : parseInt(v); };
-const statsFinal = () => {
-    const p = pts();
-    return Object.fromEntries(STATS.map(([k]) => {
-        const v = ov(k) ?? (BASE[k] + p[k] * PER_PT[k]);
-        return [k, CAP[k] !== undefined ? Math.min(v, CAP[k]) : v];
-    }));
-};
+const statsFinal = () => { const p = pts(); return Object.fromEntries(STATS.map(([k]) => [k, ov(k) ?? (BASE[k] + p[k] * PER_PT[k])])); };
 const totalPts = () => RULES[$('raridade').value].pts + (num('nivel') || 1) - 1;
 const restantes = () => totalPts() - Object.values(pts()).reduce((a, b) => a + b, 0);
 
@@ -310,9 +326,7 @@ function calcular() {
     $('ptsDisplay').textContent = `Pontos Disponíveis: ${r} / ${totalPts()}`;
     $('ptsDisplay').style.background = r < 0 ? 'rgba(255,85,85,.2)' : 'rgba(0,122,204,.2)';
     const s = statsFinal();
-    STATS.forEach(([k]) => {
-        $('r_' + k).textContent = s[k] + (CAP[k] !== undefined && s[k] >= CAP[k] ? ' (MÁX)' : '');
-    });
+    STATS.forEach(([k]) => { $('r_' + k).textContent = s[k]; });
 }
 function atualizarRegras() {
     const max = RULES[$('raridade').value].maxLv;
@@ -336,6 +350,16 @@ function buildSkill(i) {
     const n = (f) => $(`s${i}_${f}`).value;
     const name = n('nome').trim();
     if (!name) throw new Error(`Habilidade ${i + 1}: falta o nome.`);
+
+    // CORINGA: o custo é dela; dano e efeitos vêm da skill sorteada (ver js/engine/wild.js)
+    if ($(`s${i}_wild`).checked) {
+        const cost = wildCost(i);
+        if (cost > 45 && !confirm(`Habilidade ${i + 1}: com custo ${cost} o teto do sorteio chega a ${Math.floor(cost * WILD_MULT)}, então ela pode sortear qualquer ultimate. Salvar assim mesmo?`))
+            throw new Error(`Habilidade ${i + 1}: reduza o custo da coringa (recomendado até 45).`);
+        return { name, cost, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1, effects: [], desc: n('desc').trim(),
+            wild: { from: n('wfrom'), order: n('word') } };
+    }
+
     const type = n('tipo'), dmg = type === 'dmg';
 
     const effects = fx[i].map((x) => {
@@ -370,10 +394,6 @@ function buildChar() {
     const nome = $('nome').value.trim();
     if (!nome) throw new Error('Digite o nome do personagem.');
     if (restantes() < 0) throw new Error('Você gastou mais pontos do que tem.');
-    for (const k of ['esq', 'crit']) {
-        const bruto = ov(k) ?? (BASE[k] + pts()[k] * PER_PT[k]);
-        if (bruto > CAP[k]) throw new Error(`${k === 'esq' ? 'Esquiva' : 'Crítico'} não pode passar de ${CAP[k]} (você colocou ${bruto}).`);
-    }
     const id = slug(nome);
     if (!id) throw new Error('O nome precisa ter letras ou números.');
     const dupla = $('tipoEspec').value === 'Dupla';
@@ -390,7 +410,11 @@ function buildChar() {
 
 function fichaTexto(c) {
     const dupla = $('tipoEspec').value === 'Dupla';
-    const sk = c.skills.map(s => `\n${s.name}:\nEfeito/dano: ${s.desc}${s.effects.length ? '\n' + s.effects.map(e => '• ' + describeEffect(e)).join('\n') : ''}\nGasta: ${s.cost} de barra`).join('\n');
+    const de = { all: 'qualquer lutador', allies: 'seus aliados', foes: 'os inimigos' };
+    const sk = c.skills.map(s => {
+        const wild = s.wild ? `\n🎲 Coringa: usa uma skill sorteada (${de[s.wild.from] || 'qualquer lutador'}, custo até ${Math.floor(s.cost * WILD_MULT)}${s.wild.order === 'cycle' ? ', em sequência fixa' : ''})` : '';
+        return `\n${s.name}:\nEfeito/dano: ${s.desc}${wild}${s.effects.length ? '\n' + s.effects.map(e => '• ' + describeEffect(e)).join('\n') : ''}\nGasta: ${s.cost} de barra`;
+    }).join('\n');
     return `Raridade: ${$('raridade').value}
 Nível: ${c.level}
 Nome: ${c.name}

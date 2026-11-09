@@ -1,5 +1,5 @@
 // js/coliseu.js — regras do Modo Coliseu. Funções puras: sem DOM, sem localStorage, sem rede.
-// Todo o balanceamento do modo (frequência do campeão, bônus de XP, vida do campeão) está nas constantes abaixo.
+// Todo o balanceamento do modo (frequência do campeão, bônus de XP, vida do campeão, recompensas) está nas constantes abaixo.
 import { applyProgress, enemySpent, rarityKey, maxLevel } from './progression.js';
 import { RULES } from './engine/arena.js';
 
@@ -10,9 +10,17 @@ export const RESET_ON_LOSS = false;     // true = perder volta a rodada para a l
 export const CHAMPION_LEVEL_BONUS = 2;  // nível do campeão = média do seu time + isto
 export const championHpMult = (teamSize) => 1.8 + 0.5 * teamSize;   // 1 lutador: ×2,3 · 3 lutadores: ×3,3
 // ----- recompensas -----
+//   moedas = (coinsBase + coinsPerLevel × nível médio + coinsPerFight × nº da luta) × campeão × tamanho do time
+//   XP     = (xpBase + xpPerLevel × nível médio) × campeão × tamanho do time        (não depende do nº da luta)
+//   size   = bônus por lutar com MENOS lutadores (o rival também fica menor, mas o risco é maior)
+export const REWARD = {
+    coinsBase: 20, coinsPerLevel: 4, coinsPerFight: 3, fightCap: 40,
+    xpBase: 30, xpPerLevel: 8,
+    size: { 1: 1.4, 2: 1.2, 3: 1 }
+};
 export const WEAK_GAP = 3;              // lutador 3+ níveis abaixo da média do time...
 export const WEAK_XP_BONUS = 0.5;       // ...ganha +50% de XP (é o que faz os fracos subirem)
-export const CHAMPION_COINS_MULT = 4;
+export const CHAMPION_COINS_MULT = 5;
 export const CHAMPION_XP_MULT = 3;
 
 const ORDER = ['normal', 'rare', 'epic', 'legendary'];
@@ -71,8 +79,9 @@ export function coliseuMatch({ team, pool, champions, fight, rng, lastRule = nul
 
 // Moedas e XP de uma vitória. `team` = [{ id, level }] do seu time no início da luta.
 export function rewardsFor({ fight, champion, avgLv, team }) {
-    const coins = Math.round((8 + avgLv + Math.min(fight, 30)) * (champion ? CHAMPION_COINS_MULT : 1));
-    const xp = Math.round((16 + 3 * avgLv) * (champion ? CHAMPION_XP_MULT : 1));
+    const R = REWARD, size = R.size[team.length] ?? 1;
+    const coins = Math.round((R.coinsBase + R.coinsPerLevel * avgLv + R.coinsPerFight * Math.min(fight, R.fightCap)) * (champion ? CHAMPION_COINS_MULT : 1) * size);
+    const xp = Math.round((R.xpBase + R.xpPerLevel * avgLv) * (champion ? CHAMPION_XP_MULT : 1) * size);
     const weak = team.filter(c => c.level <= avgLv - WEAK_GAP).map(c => c.id);
     return { coins, xp, weakXp: Math.round(xp * (1 + WEAK_XP_BONUS)), weak, normal: team.filter(c => !weak.includes(c.id)).map(c => c.id) };
 }

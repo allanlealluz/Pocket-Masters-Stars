@@ -3,6 +3,7 @@
 import { describeSkill, skillBadges, matchups, typeLabel } from './engine/describe.js';
 import { describeMechanic } from './engine/mechanics.js';
 import { imgSrc } from './img.js';
+import './wild-style.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const RARITY = { normal: 'Comum', comum: 'Comum', rare: 'Raro', epic: 'Épico', legendary: 'Lendário' };
@@ -16,7 +17,7 @@ function charHtml(c, live) {
     const m = matchups(c);
     const tags = [c.role, ...(c.types || [])].filter(Boolean).map(t => `<span class="tag">${esc(typeLabel(t))}</span>`).join('');
     const skills = (c.skills || []).map((s, i) => `
-        <div class="inf-skill" data-type="${esc(s.type)}">
+        <div class="inf-skill${s.wild ? ' wild' : ''}" data-type="${esc(s.type)}">
             <div class="inf-skill-head"><span class="inf-n">${i + 1}</span><b>${esc(s.name)}</b><span class="inf-cost">⚡ ${esc(s.cost)}</span></div>
             <div class="inf-badges">${skillBadges(s).map(b => `<span>${esc(b)}</span>`).join('')}</div>
             ${s.desc ? `<p class="inf-desc">${esc(s.desc)}</p>` : ''}

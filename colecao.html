@@ -41,6 +41,7 @@
     import { applyProgress, freePoints, xpToNext, maxLevel, spentTotal, STATS, STAT_INFO, STAT_CAP, atCap, rarityKey, RARITY_LABEL } from './js/progression.js';
     import { topbar, cardHtml, esc } from './js/meta-ui.js';
     import { showCharInfo } from './js/ui-info.js';
+    import { wildCap } from './js/engine/wild.js';
     import { requireLogin } from './js/cloud.js';
 
     const $ = (id) => document.getElementById(id);
@@ -105,7 +106,7 @@
             ${away ? '<div class="free">🏋️ Em treino: volte depois para distribuir pontos</div>' : `<div class="free ${free ? 'has' : ''}">${free} ponto${free === 1 ? '' : 's'} para distribuir</div>`}
             ${rows}
             <div class="capnote">💨 Esquiva e 💥 Crítico têm limite de ${STAT_CAP.esq}. Ao chegar lá, aparece MÁX.</div>
-            <div class="skills">${(c.skills || []).map((s, i) => `<div><b>${i + 1}. ${esc(s.name)}</b> · ${s.cost} de energia</div>`).join('')}</div>
+            <div class="skills">${(c.skills || []).map((s, i) => `<div><b>${i + 1}. ${esc(s.name)}</b> · ${s.cost} de energia${s.wild ? ` · 🎲 coringa (sorteia até ${wildCap(s)})` : ''}</div>`).join('')}</div>
             <div class="actions">
                 <button class="ghost" id="details">ℹ️ Detalhes</button>
                 <button class="ghost" id="reset" ${spentTotal(e) && !away ? '' : 'disabled'}>↺ Resetar pontos</button>
