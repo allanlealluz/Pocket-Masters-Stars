@@ -13,14 +13,14 @@
       "name": "Baú de Prata",
       "icon": "🧰",
       "price": 350,
-      "odds": { "normal": 50, "rare": 46, "epic": 12, "legendary": 2 }
+      "odds": { "normal": 52, "rare": 46, "epic": 12, "legendary": 0 }
     },
     {
       "id": "bau_ouro",
       "name": "Baú de Ouro",
       "icon": "👑",
       "price": 900,
-      "odds": { "normal": 0, "rare": 55, "epic": 38, "legendary": 7 }
+      "odds": { "normal": 0, "rare": 59, "epic": 40, "legendary": 1 }
     }
   ]
 }
