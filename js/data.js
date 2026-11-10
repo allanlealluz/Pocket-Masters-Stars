@@ -17,7 +17,7 @@ export async function pickSource({ fromDb, fromJson, attempts = 2, timeoutMs = 8
     return { list: await fromJson(), source: 'json' };
 };
 
-const COL = { loadCharacters: 'personagens', loadAux: 'auxiliares' };
+const COL = { loadCharacters: 'personagens', loadAux: 'auxiliares', loadNpcs: 'npcs', loadChampions: 'campeoes' };
 
 async function fetchList(fn, jsonUrl) {
     try {
@@ -33,6 +33,9 @@ async function fetchList(fn, jsonUrl) {
 }
 
 let chars = null, auxes = null;
+let npcs = null, champs = null;
+export const getNpcs = () => (npcs ||= fetchList('loadNpcs', 'json/npcs.json').catch(e => { npcs = null; throw e; }));
+
 export const getCharacters = () => (chars ||= fetchList('loadCharacters', 'json/personagens.json').catch(e => { chars = null; throw e; }));
 export const getAux = () => (auxes ||= fetchList('loadAux', 'json/auxiliares.json').catch(e => { auxes = null; throw e; }));
 
@@ -42,3 +45,8 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
 // personagem/auxiliar pela versão do catálogo, pelo id, para os DOIS lados lutarem com os mesmos dados.
 export const resolveTeam = (team, catalog) => team.map(c => { const f = catalog.find(x => x.id === c.id); return f ? clone(f) : c; });
 export const resolveAux = (aux, catalog) => (aux ? (catalog.find(x => x.id === aux.id) ? clone(catalog.find(x => x.id === aux.id)) : aux) : null);
+
+const byOrder = (a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || String(a.id).localeCompare(b.id);
+export const getChampions = () => (champs ||= fetchList('loadChampions', 'json/campeoes.json')
+    .then(r => ({ ...r, list: [...r.list].sort(byOrder) }))
+    .catch(e => { champs = null; throw e; }));

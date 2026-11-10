@@ -2,13 +2,15 @@
 // Todo o balanceamento do modo (frequência do campeão, bônus de XP, vida do campeão, recompensas) está nas constantes abaixo.
 import { applyProgress, enemySpent, rarityKey, maxLevel } from './progression.js';
 import { RULES } from './engine/arena.js';
+import { easeFighter } from './balance.js';
 
 // ----- ritmo -----
 export const CHAMPION_EVERY = 5;        // a cada N lutas aparece um campeão
 export const RESET_ON_LOSS = false;     // true = perder volta a rodada para a luta 1; false = só não avança
 // ----- campeão -----
-export const CHAMPION_LEVEL_BONUS = 2;  // nível do campeão = média do seu time + isto
-export const championHpMult = (teamSize) => 1.8 + 0.5 * teamSize;   // 1 lutador: ×2,3 · 3 lutadores: ×3,3
+
+export const CHAMPION_LEVEL_BONUS = 1;                               // era 2
+export const championHpMult = (teamSize) => 1.5 + 0.4 * teamSize;  
 // ----- recompensas -----
 //   moedas = (coinsBase + coinsPerLevel × nível médio + coinsPerFight × nº da luta) × campeão × tamanho do time
 //   XP     = (xpBase + xpPerLevel × nível médio) × campeão × tamanho do time        (não depende do nº da luta)
@@ -51,7 +53,8 @@ export function buildOpponents({ pool, team, rng, avg }) {
         const pick = rng.pick(cands);
         used.add(pick.id);
         const lv = clamp(avg + rng.pick([-1, 0, 0, 1]), 1, maxLevel(rarityKey(pick.rarity)));
-        return applyProgress(pick, { lv, spent: enemySpent(lv - 1) });
+        const f = applyProgress(pick, { lv, spent: enemySpent(lv - 1) });
+        return pick.npc ? easeFighter(f, 'npc') : f;
     });
 }
 
@@ -62,8 +65,9 @@ export function coliseuMatch({ team, pool, champions, fight, rng, lastRule = nul
 
     if (champ) {
         const lv = Math.max(3, avg + CHAMPION_LEVEL_BONUS);
-        const f = applyProgress(champ, { lv, spent: enemySpent(lv - 1) });
+        const f = easeFighter(applyProgress(champ, { lv, spent: enemySpent(lv - 1) }), 'champion');
         const hp = Math.round(f.maxHp * championHpMult(team.length));
+        
         return {
             teamA: team, teamB: [{ ...f, hp, maxHp: hp }], avgLv: avg, aiLevel: 3, champion: champ,
             arena: { rule: champ.rule, champion: { id: champ.id, name: champ.name, mech: champ.mech, icon: champ.icon, desc: champ.desc } },

@@ -6,7 +6,7 @@ import { db } from './firebase.js';   // o app/config do Firebase agora mora em 
 
 const clean = (o) => JSON.parse(JSON.stringify(o));
 
-export const dataSource = { personagens: null, auxiliares: null };   // de onde veio cada coleção: 'database' | 'json'
+export const dataSource = { personagens: null, auxiliares: null, npcs: null, campeoes: null };  // de onde veio cada coleção: 'database' | 'json'
 
 async function load(col, jsonUrl) {
     const { list, source } = await pickSource({
@@ -25,6 +25,8 @@ async function load(col, jsonUrl) {
 
 export const loadCharacters = () => load('personagens', 'json/personagens.json');
 export const loadAux = () => load('auxiliares', 'json/auxiliares.json');
+export const loadNpcs = () => load('npcs', 'json/npcs.json');
+export const loadChampions = () => load('campeoes', 'json/campeoes.json');
 
 export const characterExists = async (id) => (await getDoc(doc(db, 'personagens', id))).exists();
 export const saveCharacter = (c) => setDoc(doc(db, 'personagens', c.id), clean(c));

@@ -1,6 +1,6 @@
 // js/progression.js — regras de evolução do Modo História. Funções puras: sem DOM e sem localStorage.
 // Todo o balanceamento (XP, moedas, força dos inimigos) está nas constantes abaixo.
-import { RULES, PER_PT, EVA_CAP, CRIT_CAP } from './balance.js';
+import { RULES, PER_PT, EVA_CAP, CRIT_CAP, easeFighter } from './balance.js'; 
 import { WORLDS, STAGES_PER_WORLD } from './story-data.js';
 
 // ----- raridade -----
@@ -96,10 +96,11 @@ export function enemySpent(pts) {
 // extra: { [idDoInimigo]: pontosExtras } — usado pelos minichefes (events.js) para reforçar o personagem da frente.
 export function buildEnemyTeam(catalog, ids, g, boss, extra = {}) {
     const base = enemyPoints(g, boss);
-    return ids.map(id => {
+    return ids.map((id, i) => {
         const c = catalog.find(x => x.id === id);
         if (!c) throw new Error(`Modo História: o personagem "${id}" não existe no catálogo.`);
         const pts = base + (extra[id] || 0);
-        return applyProgress(c, { lv: pts + 1, spent: enemySpent(pts) });
+        const f = applyProgress(c, { lv: pts + 1, spent: enemySpent(pts) });
+        return easeFighter(f, (boss && i === 0) || c.tier === 'boss' ? 'boss' : 'npc');
     });
 }

@@ -9,6 +9,7 @@ import { coliseuMatch, rewardsFor, RESET_ON_LOSS } from './coliseu.js';
 
 const NOW = 'pocketColiseuNow';   // sessionStorage: a luta que está rolando (o hook de fim de luta lê daqui)
 export const isColiseu = () => sessionStorage.getItem('pocketMode') === 'coliseu';
+import { getChampions } from './data.js';
 
 // ----- progresso da rodada -----
 const fresh = () => ({ fight: 1, wins: 0, losses: 0, bestFight: 1, champions: [], lastRule: null });
@@ -20,15 +21,7 @@ function writeRun(run) {
     notifyChange();
 }
 export const resetRun = () => { const r = getRun(); writeRun({ ...r, fight: 1, lastRule: null }); };
-
-let champCache = null;
-export async function loadChampions() {
-    if (champCache) return champCache;
-    const r = await fetch('json/campeoes.json');
-    if (!r.ok) throw new Error(`Falha ao carregar json/campeoes.json (HTTP ${r.status})`);
-    return (champCache = await r.json());
-}
-
+export const loadChampions = async () => (await getChampions()).list;
 // ----- montar a luta -----
 // team: o time que veio do seletor; catalog: personagens.json/banco. Seu time sai com nível e pontos do perfil.
 export async function buildColiseuMatch({ team, catalog, seed }) {

@@ -104,12 +104,13 @@ defineEffect('bulwark', { target: 'self', apply({ b, dst, ef }) {
     const max = Math.max(1, Number(ef.maxStacks) || 5);
     const heal = Math.max(0, Number(ef.healPerHit ?? 3));
     const data = { stacks: 0 };
-    grant(b, dst, { key: 'bulwark', durationMs: ms(ef, 8), tag: 'buff', replace: true, data, mult: { taken: 1 },
+    grant(b, dst, { key: 'bulwark', durationMs: ms(ef, 8), tag: 'buff', replace: true, data,
         onTick(dt, m, owner) { if (owner.fighter !== f) m.left = 0; },
         onIncoming(hit, m, owner) {
             if (hit.target !== f || !f.alive) return;
             data.stacks = Math.min(max, data.stacks + 1);
-            m.mult.taken = Math.max(0.4, Math.round((1 - data.stacks * per) * 100) / 100);
+            const keep = Math.max(0.4, 1 - data.stacks * per);          // reduz ESTE golpe, sem depender de mult.taken
+            hit.amount = Math.max(1, Math.floor(hit.amount * keep));
             if (heal > 0) (hit.after ||= []).push((h, battle) => { if (f.alive) battle.heal(owner, f, heal, 'muralha'); });
         } });
 } });
@@ -207,7 +208,8 @@ const STAT_SHORTCUT = { atk_boost: ['atk', 1, 'self'], eva_boost: ['eva', 1, 'se
 const TYPE_ALIAS = { energy_gain: 'energy', stat_mod: 'stat', buff: 'stat', status: 'status_set' };
 const STATUS_ALIAS = { stunned: 'stun', cursed: 'curse', buffBlock: 'nobuffs', switchBlock: 'noswitch' };
 const STAT_ALIAS = { atk: 'atk', ataque: 'atk', atq: 'atk', crit: 'crit', critico: 'crit', 'crítico': 'crit', eva: 'eva', esq: 'eva', esquiva: 'eva' };
-const TARGET_ALIAS = { ally: 'self', team: 'self', foe: 'enemy', opponent: 'enemy' };
+const TARGET_ALIAS = { ally: 'self', team: 'self', user: 'self', owner: 'self', caster: 'self', me: 'self',
+                       foe: 'enemy', opponent: 'enemy' };
 
 export function normalize(raw) {
     let e = { ...raw };

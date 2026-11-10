@@ -115,6 +115,7 @@ export class Battle {
         }
         if (hit.blocked) { hit.dealt = 0; this.emit('blocked', { side: D.side, name: hit.target.name }); return 0; }
         hit.dealt = this.damageFighter(D, hit.target, hit.amount, hit);
+        if (hit.after) for (const fn of hit.after) fn(hit, this); 
         if (hit.reflect > 0) {
             if (hit.ctx) hit.ctx.backlash(hit.reflect, '⚔️ contra-ataque');
             else this.damageFighter(hit.attacker, hit.attacker.fighter, hit.reflect, { source: '⚔️ contra-ataque' });

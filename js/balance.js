@@ -21,3 +21,20 @@ export const CRIT_CAP = 75;
 // Chance real (0 a 1), já somando base + pontos + buffs. Quem usa: engine/skill.js e engine/ai.js.
 export const evaChance  = (eva)  => Math.max(0, Math.min(EVA_CAP,  eva))  / 100;
 export const critChance = (crit) => Math.max(0, Math.min(CRIT_CAP, crit)) / 100;
+
+// ---- Facilidade dos inimigos ----
+// Multiplicadores aplicados POR CIMA da ficha (vale para JSON e banco). 1 = como está na ficha.
+// npc = inimigos comuns · boss = chefes do Modo História · champion = campeões do Coliseu
+export const EASE = {
+    npc:      { hp: 0.80, atk: 0.85, crit: 0.85, eva: 0.85 },
+    boss:     { hp: 0.80, atk: 0.85, crit: 0.85, eva: 0.85 },
+    champion: { hp: 0.85, atk: 0.85, crit: 0.85, eva: 0.85 }
+};
+
+export function easeFighter(c, kind) {
+    const m = EASE[kind];
+    if (!m) return c;
+    const r = (v, k) => Math.round((Number(v) || 0) * k);
+    const hp = Math.max(1, r(c.maxHp ?? c.hp, m.hp));
+    return { ...c, hp, maxHp: hp, atk: Math.max(1, r(c.atk, m.atk)), crit: r(c.crit, m.crit), eva: r(c.eva, m.eva) };
+}

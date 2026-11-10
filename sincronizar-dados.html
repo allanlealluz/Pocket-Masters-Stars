@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sincronizar NPCs e Campeões</title>
+<style>
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1e1e1e;color:#d4d4d4;max-width:760px;margin:20px auto;padding:0 16px}
+h1{color:#007acc} .box{background:#252526;border:1px solid #454545;border-radius:8px;padding:14px;margin:14px 0}
+button{padding:10px 16px;border:0;border-radius:6px;background:#007acc;color:#fff;font-weight:bold;cursor:pointer;margin:4px 6px 4px 0}
+button:disabled{opacity:.5;cursor:not-allowed} .e{color:#ff7675} .w{color:#f1c40f} .o{color:#55efc4} [data-info]{margin-top:8px;font-size:.9rem;line-height:1.6}
+</style>
+</head>
+<body>
+<h1>NPCs e Campeões → banco</h1>
+<p>Compara os arquivos <code>json/</code> com o banco e envia só o que ainda não existe lá. Nada é apagado.</p>
+<label><input type="checkbox" id="over"> Também enviar os que já existem mas estão diferentes no arquivo (sobrescreve o do banco)</label>
+
+<div class="box" data-col="npcs" data-json="json/npcs.json">
+    <h2>NPCs (coleção "npcs")</h2>
+    <button data-cmp>1. Comparar</button><button data-send disabled>2. Enviar</button>
+    <div data-info></div>
+</div>
+<div class="box" data-col="campeoes" data-json="json/campeoes.json">
+    <h2>Campeões (coleção "campeoes")</h2>
+    <button data-cmp>1. Comparar</button><button data-send disabled>2. Enviar</button>
+    <div data-info></div>
+</div>
+
+<script type="module">
+import { collection, getDocs } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { db } from './js/firebase.js';
+import { uploadAll } from './js/db.js';
+import { normalize } from './js/engine/effects.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const canon = (o) => Array.isArray(o) ? o.map(canon)
+    : (o && typeof o === 'object') ? Object.fromEntries(Object.keys(o).sort().map(k => [k, canon(o[k])])) : o;
+const igual = (a, b) => JSON.stringify(canon(a)) === JSON.stringify(canon(b));
+
+function validar(c) {
+    const e = [];
+    if (!c.id) e.push('sem id');
+    for (const k of ['hp', 'atk']) if (!(Number(c[k]) > 0)) e.push(`"${k}" inválido`);
+    if (!Array.isArray(c.skills) || !c.skills.length) e.push('sem skills');
+    for (const s of c.skills || []) for (const ef of s.effects || []) {
+        try { normalize(ef); } catch (x) { e.push(`${s.name}: ${x.message}`); }
+    }
+    return e;
+}
+
+for (const box of document.querySelectorAll('[data-col]')) {
+    const col = box.dataset.col, info = box.querySelector('[data-info]'), send = box.querySelector('[data-send]');
+    let pend = [];
+
+    box.querySelector('[data-cmp]').onclick = async () => {
+        send.disabled = true; pend = []; info.textContent = 'Comparando...';
+        try {
+            const r = await fetch(box.dataset.json);
+            if (!r.ok) throw new Error(`Não achei ${box.dataset.json} (HTTP ${r.status}). Rode por um servidor.`);
+            const arquivo = (await r.json()).map((c, i) => ({ ...c, order: i }));      // order = posição no arquivo
+            const snap = await getDocs(collection(db, col));
+            const noBanco = new Map(snap.docs.map(d => [d.id, { ...d.data(), id: d.id }]));
+
+            const novos = arquivo.filter(c => !noBanco.has(c.id));
+            const mudados = arquivo.filter(c => noBanco.has(c.id) && !igual(c, noBanco.get(c.id)));
+            const sobrescrever = document.getElementById('over').checked;
+            const lista = [...novos, ...(sobrescrever ? mudados : [])];
+            const ruins = lista.map(c => ({ c, e: validar(c) })).filter(x => x.e.length);
+            pend = lista.filter(c => !ruins.some(x => x.c === c));
+
+            info.innerHTML = [
+                `<div>No arquivo: <b>${arquivo.length}</b> · No banco: <b>${noBanco.size}</b></div>`,
+                novos.length ? `<div class="o">➕ Novos: ${novos.map(c => esc(c.name)).join(', ')}</div>` : '<div>Nenhum novo.</div>',
+                mudados.length ? `<div class="w">✏️ Diferentes no arquivo: ${mudados.map(c => esc(c.name)).join(', ')}${sobrescrever ? ' (serão sobrescritos)' : ' (ficam como estão no banco)'}</div>` : '',
+                ...ruins.map(x => `<div class="e">❌ ${esc(x.c.id)} não vai: ${esc(x.e.join('; '))}</div>`)
+            ].join('');
+            send.disabled = !pend.length;
+            send.textContent = `2. Enviar ${pend.length}`;
+        } catch (err) { console.error(err); info.innerHTML = `<div class="e">❌ ${esc(err.message)}</div>`; }
+    };
+
+    send.onclick = async () => {
+        if (!pend.length) return;
+        send.disabled = true; info.textContent = 'Enviando...';
+        try {
+            await uploadAll(col, pend);
+            info.innerHTML = `<div class="o">✅ ${pend.length} enviado(s) para "${col}". Clique em Comparar para conferir.</div>`;
+            pend = []; send.textContent = '2. Enviar';
+        } catch (err) { console.error(err); info.innerHTML = `<div class="e">❌ ${esc(err.message)}</div>`; send.disabled = false; }
+    };
+}
+</script>
+</body>
+</html>
