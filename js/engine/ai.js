@@ -114,7 +114,7 @@ export class AI {
     // Esquiva e crítico usam os mesmos tetos do combate (EVA_CAP / CRIT_CAP) e a mesma fórmula do strike().
     dmgOf(A, D, s) {
         const f = A.fighter, t = D.fighter, hits = s.hits || 1;
-        const eva = D.has('stunned') ? 0 : evaChance(t.eva + D.sum('stats', 'eva'));
+        const eva = (s.unavoidable || A.has('sureHit') || D.has('stunned')) ? 0 : evaChance(t.eva + D.sum('stats', 'eva'));
         const crit = critChance((A.stat('crit') + (s.critBonus || 0)) * (s.critMult || 1) * A.mult('crit'));
         const targets = s.aoe ? D.team.filter(x => x.alive) : [t];
         const shield = D.mods.some(m => m.key === 'shield');
@@ -238,6 +238,11 @@ export class AI {
             case 'weak': return 8;
             case 'summon': return 16;
             case 'drain': case 'lifesteal': return (c.hp < c.maxHp ? 0.35 : 0.1) * S.avgDmg;
+            case 'damage': {
+                if (!self) return 6;
+                const hit = Math.max(ef.min ?? 1, Math.floor(P.stat('atk') * (ef.atkPercent || 0) / 100) + (Number(ef.value) || 0));
+                return -hit * (ef.aoe ? P.team.filter(x => x.alive).length : 1);   // é um custo: vale negativo
+            }
             default: return 6;
         }
     }

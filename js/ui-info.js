@@ -2,6 +2,7 @@
 // Serve para o seletor e para a batalha (com abas para ver o time inteiro).
 import { describeSkill, skillBadges, matchups, typeLabel } from './engine/describe.js';
 import { describeMechanic } from './engine/mechanics.js';
+import { worldOfChar } from './story-data.js';
 import { imgSrc } from './img.js';
 import './wild-style.js';
 
@@ -15,7 +16,9 @@ const bar = (label, val, max, cls, text) =>
 function charHtml(c, live) {
     const hp = live ? `${Math.ceil(c.hp)} / ${c.maxHp}` : `${c.maxHp ?? c.hp}`;
     const m = matchups(c);
-    const tags = [c.role, ...(c.types || [])].filter(Boolean).map(t => `<span class="tag">${esc(typeLabel(t))}</span>`).join('');
+    const w = worldOfChar(c);                                   // filiação: campo "world" da ficha (ou a lista reserva)
+    const tags = [c.role, ...(c.types || [])].filter(Boolean).map(t => `<span class="tag">${esc(typeLabel(t))}</span>`).join('')
+        + (w ? `<span class="tag" title="Mundo de origem">${w.icon} ${esc(w.name)}</span>` : '');
     const skills = (c.skills || []).map((s, i) => `
         <div class="inf-skill${s.wild ? ' wild' : ''}" data-type="${esc(s.type)}">
             <div class="inf-skill-head"><span class="inf-n">${i + 1}</span><b>${esc(s.name)}</b><span class="inf-cost">⚡ ${esc(s.cost)}</span></div>

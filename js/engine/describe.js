@@ -60,10 +60,13 @@ export function describeEffect(raw) {
         case 'shock':        return `🔌 Choque por ${e.duration || 5}s: a cada ${e.every || 2}s causa ${e.damage ?? 1} de dano e trava a barra de energia por ${e.lock ?? 1}s`;
         case 'freeze_half':  return '❄️ Congela: o inimigo perde 50 de energia';
         case 'freeze_total': return '❄️ Congelamento total: energia do inimigo vai a zero';
-        case 'damage':       return `Dano direto: ${e.atkPercent || 0}% do ATK${e.value ? ` + ${e.value}` : ''}${e.aoe ? ' em toda a equipe' : ''}${e.pierce ? ' (ignora escudo)' : ''}`;
+       case 'damage': return e.target === 'self'
+    ? `💢 Você sofre ${e.atkPercent ? `${e.atkPercent}% do SEU ATK` : ''}${e.atkPercent && e.value ? ' + ' : ''}${e.value ? e.value : ''}${!e.atkPercent && !e.value ? '1' : ''} de dano${e.aoe ? ' (em toda a sua equipe)' : ''}${e.nonlethal ? ', mas nunca morre por isso' : ''}`
+    : `Dano direto: ${e.atkPercent || 0}% do ATK${e.value ? ` + ${e.value}` : ''}${e.aoe ? ' em toda a equipe' : ''}${e.pierce ? ' (ignora escudo)' : ''}`;
         case 'drain':        return `🩸 Dreno${e.aoe ? ' em área' : ''}: ${e.atkPercent || 0}% do ATK${e.aoe ? ' em TODA a equipe inimiga' : ''} e cura ${e.percent ?? 50}% do dano${e.aoe ? ' total' : ''} causado`;
         case 'summon':       return `🪆 Invoca ${e.name || 'um boneco'}: ${e.mode === 'retaliate' ? 'revida quando sua equipe é atacada' : 'ataca junto com a equipe'} (${e.atkPercent ?? 50}% do ATK) por ${e.duration || 15}s${e.attacks ? `, até ${e.attacks} ataques` : ''}`;
         case 'box':          return `🎁 Faz surgir ${e.count || 1} Caixa(s) Surpresa`;
+        
         default:             return `Efeito: ${e.type}`;
     }
 }
@@ -82,6 +85,7 @@ export function describeSkill(s, atk) {
         lines.push(`Dano: ${hits > 1 ? `${hits} golpes de ` : ''}${Math.round(s.mult * 100)}% do ATK${per}`);
         if (s.missingHp > 0) lines.push(`⚖️ JUÍZO: cada golpe causa +${Math.round(s.missingHp * 100)}% da vida que o alvo já perdeu como dano extra`);
         if (s.aoe) lines.push('🌪️ EM ÁREA: atinge TODA a equipe inimiga (com mais de um alvo, cada um leva metade do dano)');
+        if (s.unavoidable) lines.push('🎯 INESQUIVÁVEL: o golpe sempre acerta, mesmo contra quem tem muita esquiva');
         if (s.critBonus) lines.push(`🎯 +${s.critBonus}% de chance de crítico`);
         if (s.recoil) lines.push(`Você sofre ${s.recoil}% do dano causado`);
     } else if (s.type === 'heal' && s.mult > 0) lines.push(`Cura ${Math.round(s.mult * 100)}% do ATK`);
@@ -96,6 +100,7 @@ export function skillBadges(s) {
     const b = [];
     if (s.mult > 0 && s.type !== 'heal') b.push(s.aoe ? '🌪️ Área' : '🎯 Alvo único');
     if ((s.hits || 1) > 1 && s.mult > 0) b.push(`×${s.hits} golpes`);
+    if (s.unavoidable && s.mult > 0) b.push('🎯 Inesquivável');
     if (s.missingHp > 0 && s.mult > 0) b.push('⚖️ Juízo');
     if (s.channel) b.push('🟣 Roxa');
     if (s.chargeRequired) b.push(`⏳ ${s.chargeRequired} cargas`);

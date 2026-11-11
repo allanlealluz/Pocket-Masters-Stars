@@ -159,12 +159,24 @@ defineEffect('shock', { target: 'enemy', apply({ b, dst, ef }) {
     b.emit('shockStart', { side: dst.side, name: dst.fighter.name, duration: ef.duration || 5 });
 } });
 
-// Dano direto (auxiliares, dreno): sem esquiva nem crítico, mas respeita escudo, vulnerável, guarda e "pierce".
+// Dano direto. Em inimigo: sem esquiva/crítico, respeita escudo, vulnerável, guarda e "pierce".
+// Em si mesmo (target "self"): é CUSTO, não golpe. Ignora escudo/guarda e não interrompe a canalização.
+//   aoe: true     = toda a sua equipe     nonlethal: true = nunca passa de (vida - 1)
 defineEffect('damage', { target: 'enemy', apply({ b, src, dst, ef }) {
-    const raw = Math.floor(src.stat('atk') * (ef.atkPercent || 0) / 100) + (ef.value || 0);
+    const raw = Math.floor(src.stat('atk') * (ef.atkPercent || 0) / 100) + (Number(ef.value) || 0);
+    if (dst === src) {
+        if (b.winner) return;
+        const targets = ef.aoe ? dst.team.filter(f => f.alive) : (dst.fighter.alive ? [dst.fighter] : []);
+        for (const f of targets) {
+            let amount = Math.max(ef.min ?? 1, raw);
+            if (ef.nonlethal) amount = Math.min(amount, Math.max(0, f.hp - 1));
+            if (amount > 0) b.damageFighter(dst, f, amount, { source: ef.source || '💢 custo' });
+        }
+        b.checkDeaths(dst);
+        return;
+    }
     b.direct(src, dst, raw, { source: ef.source, pierce: ef.pierce, aoe: ef.aoe, min: ef.min });
 } });
-
 // Dreno: dano direto + cura em % do dano causado. Com "aoe": true acerta toda a equipe inimiga e cura pela SOMA dos danos.
 defineEffect('drain', { target: 'enemy', apply({ b, src, dst, ef }) {
     const raw = Math.max(1, Math.floor(src.stat('atk') * (ef.atkPercent || 0) / 100) + (ef.value || 0));

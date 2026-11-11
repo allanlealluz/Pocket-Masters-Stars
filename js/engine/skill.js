@@ -89,7 +89,7 @@ function strike(b, ctx, target, nTargets) {
     const { skill, attacker: A, defender: D } = ctx;
 
     // 1) esquiva (atordoado não esquiva; acerto garantido ignora). A chance tem teto (EVA_CAP): nunca é 100%.
-    const eva = (A.has('sureHit') || D.has('stunned')) ? 0 : evaChance(target.eva + D.sum('stats', 'eva'));
+    const eva = (skill.unavoidable || A.has('sureHit') || D.has('stunned')) ? 0 : evaChance(target.eva + D.sum('stats', 'eva'));
     if (b.rng.chance(eva)) { b.emit('dodge', { side: D.side, name: target.name }); return null; }
 
     // 2) dano. A chance de crítico também tem teto (CRIT_CAP), contando bônus da skill, buffs e multiplicadores.

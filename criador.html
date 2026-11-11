@@ -5,51 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gerador de Fichas RPG</title>
 <link rel="shortcut icon" href="img/logo_pocket_masters_sem_fundo.png" type="image/x-icon">
-<style>
-:root{--bg:#1e1e1e;--panel:#252526;--input-bg:#3c3c3c;--text:#d4d4d4;--accent:#007acc;--border:#454545;--hp:#ff5555;--atk:#ffaa00;--esq:#55aaff;--crit:#ffff55}
-body{font-family:'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--text);padding:20px;display:flex;justify-content:center}
-.container{width:100%;max-width:800px;background:var(--panel);padding:30px;border-radius:10px;border:1px solid var(--border);box-shadow:0 10px 20px rgba(0,0,0,.5)}
-h1{text-align:center;color:var(--accent);margin-top:0}
-h2{border-bottom:2px solid var(--accent);padding-bottom:10px;margin-top:30px;color:#fff}
-.row{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:15px}
-.col{flex:1;min-width:200px}
-.row2{display:flex;gap:8px;margin-bottom:6px;align-items:center}
-.row2>*{flex:1;min-width:0}
-label{display:block;margin-bottom:5px;font-weight:bold;font-size:.9em}
-input,select,textarea{width:100%;padding:10px;background:var(--input-bg);border:1px solid var(--border);color:#fff;border-radius:4px;box-sizing:border-box;font-size:1em}
-input[type=checkbox]{width:auto}
-label.chk{display:flex;gap:6px;align-items:center;margin:0;font-weight:normal}
-textarea{min-height:56px;margin-bottom:6px;font-family:inherit}
-input:focus,select:focus,textarea:focus{outline:1px solid var(--accent)}
-.stat-box{background:#333;padding:15px;border-radius:8px;border-left:5px solid #555}
-.stat-box.hp{border-color:var(--hp)}.stat-box.atk{border-color:var(--atk)}.stat-box.esq{border-color:var(--esq)}.stat-box.crit{border-color:var(--crit)}
-.stat-header{display:flex;justify-content:space-between;align-items:center}
-.stat-val{font-size:1.5em;font-weight:bold}
-.points-info{text-align:center;padding:10px;background:rgba(0,122,204,.2);border-radius:5px;margin:20px 0;font-weight:bold}
-.sk{margin-bottom:26px}
-.sk.is-wild{border:2px dashed #ff4fd8;border-radius:8px;padding:10px;box-shadow:0 0 10px rgba(255,79,216,.3)}
-button{width:100%;padding:15px;background:var(--accent);color:#fff;border:none;border-radius:5px;font-size:1.2em;cursor:pointer;margin-top:20px;font-weight:bold}
-button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:wait}
-#status{margin-top:12px;text-align:center;font-weight:bold}
-#output{background:#000;color:#ccc;font-family:Consolas,monospace;padding:20px;margin-top:20px;white-space:pre-wrap;border:1px solid #555;display:none}
-
-#imgPrev{width:64px;height:64px;object-fit:contain;image-rendering:pixelated;background:#111;border:1px solid var(--border);border-radius:6px}
-/* efeitos */
-.fx-box{background:#2d2d30;border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:4px}
-.fx-bar{display:flex;gap:8px}
-.fx-bar select{flex:1}
-.fx-box button{width:auto;padding:8px 12px;margin-top:0;font-size:.9em}
-.fx-box button.ghost{background:#444;padding:4px 9px}
-.fx-box button.del{background:#8b2f2f;padding:4px 9px}
-.fx-card{background:#333;border-left:4px solid var(--accent);border-radius:6px;padding:10px;margin-top:8px}
-.fx-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.fx-head span{display:flex;gap:4px}
-.fx-params{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.pm{flex:1;min-width:120px;font-size:.78em;color:#aaa;font-weight:normal;margin:0}
-.pm input,.pm select{margin-top:3px;padding:7px;font-size:1.05em}
-.fx-desc{margin-top:8px;font-size:.82em;color:#9fd3ff}
-.fx-empty{margin:8px 2px 0;font-size:.85em;color:#8b8b99}
-</style>
+<link rel="stylesheet" href="CSS/criador.css">
 </head>
 <body>
 <div class="container">
@@ -59,6 +15,7 @@ button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:wait}
         <div class="col"><label>Nome</label><input id="nome" placeholder="Ex: Cyko Lumine"></div>
         <div class="col"><label>Raridade</label><select id="raridade"></select></div>
         <div class="col"><label>Nível</label><input type="number" id="nivel" value="1" min="1" max="20"></div>
+        <div class="col"><label>Mundo (filiação)</label><select id="mundo"></select></div>
     </div>
     <div class="row">
         <div class="col"><label>Imagem (caminho ou URL)</label><input id="imagem" placeholder="img/cyko_pixelart.png"></div>
@@ -106,6 +63,7 @@ import { saveCharacter, characterExists } from './js/db.js';
 import { normalize } from './js/engine/effects.js';
 import { describeEffect } from './js/engine/describe.js';
 import { WILD_MULT } from './js/engine/wild.js';
+import { WORLDS } from './js/story-data.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -118,10 +76,11 @@ const opts = (arr) => arr.map(o => Array.isArray(o) ? `<option value="${o[0]}">$
 // ================= CATÁLOGO DE EFEITOS =================
 // Para criar um efeito novo no motor (effects.js), basta acrescentar uma entrada aqui.
 //   g: grupo da lista | icon/label: como aparece | target: alvo padrão
-//   p: parâmetros. t: num | sel | txt. req = obrigatório. nz = não pode ser 0. def = valor inicial ('' = vazio/opcional)
+//   p: parâmetros. t: num | sel | txt | chk. req = obrigatório. nz = não pode ser 0. def = valor inicial ('' = vazio/opcional)
 const N = (key, label, def, o = {}) => ({ key, label, t: 'num', def, ...o });
 const S = (key, label, options, def) => ({ key, label, t: 'sel', options, def });
 const X = (key, label, def) => ({ key, label, t: 'txt', def });
+const C = (key, label) => ({ key, label, t: 'chk', def: false });
 const DUR = (def) => N('duration', 'Duração (s)', def, { req: true });
 const TG = S('target', 'Alvo', [['self', 'Em si'], ['enemy', 'No inimigo']], 'self');
 const TGE = S('target', 'Alvo', [['self', 'Em si'], ['enemy', 'No inimigo']], 'enemy');
@@ -158,6 +117,10 @@ const FX = {
 
     toxic:        { g: 'Dano em cadeia', icon: '🦠', label: 'Veneno', target: 'enemy', p: [N('value', 'Dano/s fixo (vazio = 20% do dano causado)', ''), DUR(5)] },
     drain:        { g: 'Dano em cadeia', icon: '🩸', label: 'Roubo de vida (só skill de Dano)', target: 'self', dmgOnly: true, p: [N('percent', '% do dano causado', 50, { req: true })] },
+    damage:       { g: 'Dano em cadeia', icon: '💢', label: 'Dano direto / dano em si mesmo', target: 'enemy', any: ['atkPercent', 'value'],
+                    p: [S('target', 'Alvo', [['self', 'Em si (custo)'], ['enemy', 'No inimigo']], 'self'),
+                        N('atkPercent', '% do ATK', ''), N('value', '+ dano fixo', 4), N('min', 'Dano mínimo (padrão 1)', ''),
+                        C('aoe', 'Em área (toda a equipe do alvo)'), C('nonlethal', 'Em si: nunca mata (deixa 1 de vida)'), C('pierce', 'No inimigo: ignora escudo')] },
 
     summon:       { g: 'Especiais', icon: '🪆', label: 'Invocar boneco', target: 'self',
                     p: [S('mode', 'Modo', [['assist', 'Ataca junto'], ['retaliate', 'Revida']], 'assist'), X('name', 'Nome', 'Boneco'), X('icon', 'Ícone', '🪆'),
@@ -172,6 +135,7 @@ function toEffect(type, vals) {
     const d = FX[type], e = { type, target: d.target };
     for (const p of d.p) {
         const v = vals[p.key];
+        if (p.t === 'chk') { if (v) e[p.key] = true; continue; }
         if (v === '' || v == null) { if (p.req) throw new Error(`preencha "${p.label}".`); continue; }
         if (p.t === 'num') {
             if (!Number.isFinite(Number(v))) throw new Error(`"${p.label}" precisa ser um número.`);
@@ -183,6 +147,7 @@ function toEffect(type, vals) {
     return e;
 }
 const newFx = (type) => ({ type, vals: Object.fromEntries(FX[type].p.map(p => [p.key, p.def])) });
+const isSelfDmg = (x) => x.type === 'damage' && x.vals.target === 'self';
 function descOf(x) {
     try { return describeEffect(toEffect(x.type, x.vals)); } catch (err) { return '⚠️ ' + err.message; }
 }
@@ -192,6 +157,7 @@ const fx = [[], [], []];
 
 const paramHtml = (i, j, p, v) => {
     const at = `data-fx="${i}:${j}:${p.key}"`;
+    if (p.t === 'chk') return `<label class="pm chk"><input type="checkbox" ${at} ${v ? 'checked' : ''}> ${p.label}</label>`;
     if (p.t === 'sel') return `<label class="pm">${p.label}<select ${at}>${p.options.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
     if (p.t === 'txt') return `<label class="pm">${p.label}<input ${at} value="${esc(v)}"></label>`;
     return `<label class="pm">${p.label}<input type="number" step="any" ${at} value="${esc(v)}"></label>`;
@@ -200,7 +166,7 @@ const paramHtml = (i, j, p, v) => {
 function drawFx(i) {
     $(`s${i}_fxlist`).innerHTML = fx[i].length ? fx[i].map((x, j) => {
         const d = FX[x.type];
-        return `<div class="fx-card">
+        return `<div class="fx-card ${isSelfDmg(x) ? 'self-dmg' : ''}">
             <div class="fx-head"><b>${d.icon} ${d.label}</b>
                 <span><button type="button" class="ghost" data-mv="${i}:${j}:-1" title="Subir">↑</button><button type="button" class="ghost" data-mv="${i}:${j}:1" title="Descer">↓</button><button type="button" class="del" data-del="${i}:${j}" title="Remover">✕</button></span></div>
             ${d.p.length ? `<div class="fx-params">${d.p.map(p => paramHtml(i, j, p, x.vals[p.key])).join('')}</div>` : ''}
@@ -213,6 +179,8 @@ function drawFx(i) {
 $('raridade').innerHTML = Object.entries(RULES).map(([k, r]) => `<option value="${k}">${k} (${r.pts} pts | Max Lv ${r.maxLv})</option>`).join('');
 $('funcao1').innerHTML = $('selectFuncao2').innerHTML = opts(FUNCOES);
 $('selectElemento').innerHTML = opts(ELEMENTOS);
+$('mundo').innerHTML = '<option value="">— Sem mundo —</option>'
+    + WORLDS.map(w => `<option value="${w.id}">${w.icon} ${w.name}</option>`).join('');
 $('stats').innerHTML = STATS.map(([k, lbl, cls]) => `
     <div class="col stat-box ${cls}">
         <div class="stat-header"><label>${lbl} (Pts x${PER_PT[k]})</label><span id="r_${k}" class="stat-val" style="color:var(--${cls})"></span></div>
@@ -247,6 +215,7 @@ $('skills').innerHTML = SK_TITLES.map((t, i) => `
                 <label class="chk"><input type="checkbox" id="s${i}_roxa"> Skill roxa (canaliza)</label>
                 <input type="number" id="s${i}_cmult" placeholder="Velocidade da roxa (padrão 3)" step="0.5" min="0.5">
                 <input type="number" id="s${i}_recoil" placeholder="Recuo: % do dano que você sofre" min="1">
+                <label class="chk"><input type="checkbox" id="s${i}_inev"> 🎯 Inesquivável</label>
             </div>
         </div>
         <textarea id="s${i}_desc" placeholder="Descrição (efeito/dano)"></textarea>
@@ -309,8 +278,9 @@ $('skills').addEventListener('input', (ev) => {
     const k = ev.target.dataset.fx;
     if (!k) return;
     const [i, j, key] = k.split(':');
-    fx[i][j].vals[key] = ev.target.value;
+    fx[i][j].vals[key] = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value;
     $(`d_${i}_${j}`).textContent = descOf(fx[i][j]);
+    if (key === 'target') drawFx(i);                      // troca a cor do cartão (dano em si)
 });
 
 // ---------- cálculo ----------
@@ -362,7 +332,7 @@ function buildSkill(i) {
 
     const type = n('tipo'), dmg = type === 'dmg';
 
-    const effects = fx[i].map((x) => {
+    let effects = fx[i].map((x) => {
         const d = FX[x.type];
         try {
             if (d.dmgOnly && !dmg) throw new Error('só funciona em skill de Dano.');
@@ -371,6 +341,9 @@ function buildSkill(i) {
             return e;
         } catch (err) { throw new Error(`Habilidade ${i + 1} (${d.label}): ${err.message}`); }
     });
+    // dano em si mesmo vai sempre por último: se derrubar o lutador, os outros efeitos já foram aplicados
+    const selfDmg = (e) => e.type === 'damage' && e.target === 'self';
+    effects = [...effects.filter(e => !selfDmg(e)), ...effects.filter(selfDmg)];
     if (!dmg && !effects.length) throw new Error(`Habilidade ${i + 1}: ${type} precisa de pelo menos um efeito.`);
 
     const s = {
@@ -381,6 +354,7 @@ function buildSkill(i) {
     };
     if (dmg) {
         if ($(`s${i}_aoe`).checked) s.aoe = true;
+        if ($(`s${i}_inev`).checked) s.unavoidable = true;
         const cg = parseInt(n('carga')); if (cg > 1) s.chargeRequired = cg;
         const dr = parseInt(n('drain')); if (dr > 0) s.drainEnergy = dr;
         const ms = parseFloat(n('missing')); if (ms > 0) s.missingHp = ms / 100;          // 40 -> 0.4
@@ -404,6 +378,7 @@ function buildChar() {
         image: $('imagem').value.trim(),
         hp: s.vida, maxHp: s.vida, atk: s.atq, crit: s.crit, eva: s.esq,
         skills: [0, 1, 2].map(buildSkill),
+                ...($('mundo').value ? { world: $('mundo').value } : {}),
         pontos: pts(), criadoEm: Date.now()
     };
 }
@@ -413,12 +388,15 @@ function fichaTexto(c) {
     const de = { all: 'qualquer lutador', allies: 'seus aliados', foes: 'os inimigos' };
     const sk = c.skills.map(s => {
         const wild = s.wild ? `\n🎲 Coringa: usa uma skill sorteada (${de[s.wild.from] || 'qualquer lutador'}, custo até ${Math.floor(s.cost * WILD_MULT)}${s.wild.order === 'cycle' ? ', em sequência fixa' : ''})` : '';
-        return `\n${s.name}:\nEfeito/dano: ${s.desc}${wild}${s.effects.length ? '\n' + s.effects.map(e => '• ' + describeEffect(e)).join('\n') : ''}\nGasta: ${s.cost} de barra`;
+        const inev = s.unavoidable ? '\n🎯 Inesquivável: o golpe sempre acerta' : '';
+        const mundo = WORLDS.find(w => w.id === c.world);
+        return `\n${s.name}:\nEfeito/dano: ${s.desc}${wild}${inev}${s.effects.length ? '\n' + s.effects.map(e => '• ' + describeEffect(e)).join('\n') : ''}\nGasta: ${s.cost} de barra`;
     }).join('\n');
     return `Raridade: ${$('raridade').value}
 Nível: ${c.level}
 Nome: ${c.name}
 Função: ${c.role}
+${mundo ? `Mundo: ${mundo.icon} ${mundo.name}\n` : ''}Função: ${c.role}
 ${dupla ? 'Função Secundária' : 'Elemento'}: ${c.types[0]}
 
 Vida: ${c.hp}
