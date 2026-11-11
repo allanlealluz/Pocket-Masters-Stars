@@ -2,10 +2,14 @@
 //   1. pega caixas/baterias e usa o auxiliar;
 //   2. decide se vale TROCAR de lutador (vantagem de tipo + vida);
 //   3. dá uma nota a cada skill: quanto de "dano em HP" ela vale AGORA, dividido pelo custo de energia.
-//      A nota considera tipo, esquiva, crítico, escudo do inimigo, se dá para derrubá-lo, se ele está
-//      carregando uma skill roxa (interromper), se o buff/debuff dá tempo de ser aproveitado (combo),
-//      se o escudo/guarda chega na hora em que ele vai atacar, e se o efeito já está ativo.
-//   4. joga a melhor (ou espera juntar energia se a melhor ainda não dá).
+//      A nota considera tipo, esquiva, crítico, escudo/guarda/contra-ataque do inimigo, se dá para derrubá-lo,
+//      se ele está carregando uma skill roxa (interromper), se o buff/debuff dá tempo de ser aproveitado (combo),
+//      se o escudo/guarda chega na hora em que ele vai atacar, e se o efeito JÁ ESTÁ ATIVO (valor marginal:
+//      só conta o que a skill acrescenta de verdade; refazer um debuff que ainda dura vale quase nada).
+//   4. contramedidas do alvo: imune ao efeito (ex.: chefe imune a atordoamento), em postura de contra-ataque
+//      (bater nele devolve 70% do golpe), com guarda/muralha (o golpe vale menos).
+//   5. joga a melhor. Se nada vale a pena agora, GUARDA a energia (não gasta à toa).
+//      Repetir a mesma skill de efeito várias vezes seguidas é penalizado.
 // O nível de dificuldade (js/ai-levels.js) liga e desliga cada uma dessas percepções.
 import { makeRng } from './rng.js';
 import { typeMult, typesOf } from './types.js';
@@ -23,6 +27,17 @@ const DEFAULTS = {
 
 const isDamage = (s) => s.type !== 'heal' && s.mult > 0;
 
+// efeito hostil -> flag que o alvo pode ter como imunidade ("immune:stunned" nos chefes)
+const IMMUNE_FLAG = { stun: 'stunned', shock: 'shocked', nobuffs: 'noBuffs', noswitch: 'noSwitch' };
+// duração padrão do motor quando a ficha não informa (effects.js)
+const DEF_DUR = { stun: 1, weak: 1, counter: 1, regen: 10, bulwark: 8, shock: 5 };
+// efeitos que o motor guarda com chave própria (renovar não empilha: só estende a duração)
+const KEYED = new Set(['stun', 'curse', 'vulnerable', 'weak', 'nobuffs', 'noswitch', 'haste', 'shield', 'guard', 'counter', 'bulwark', 'regen', 'shock', 'summon']);
+const BUFF_FX = new Set(['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark']);
+const IDLE = 0.5;            // abaixo disto (em HP equivalente) a melhor jogada não compensa: espera
+const REPEAT_KEEP = 0.4;     // cada repetição seguida da mesma skill de efeito multiplica a nota por isto
+const REPEAT_WINDOW = 12000; // ms
+
 export class AI {
     // level: uma entrada de AI_LEVELS (js/ai-levels.js). Sem ela, usa os números do nível Difícil.
     constructor(battle, side = 'b', { seed = 1, level = {}, startDelay = 1500 } = {}) {
@@ -32,6 +47,7 @@ export class AI {
         this.wait = startDelay;
         this.randIdx = null; this.randChar = null;       // jogada "distraída" em andamento
         this.lastSwitchAt = -1e9;
+        this.hist = [];                                  // últimas skills usadas: { key, t }
     }
 
     rnd(a, b) { return a + this.rng.next() * (b - a); }
@@ -42,6 +58,24 @@ export class AI {
         if (this.wait > 0) return;
         this.wait = this.rnd(...this.L.reaction);
         this.think();
+    }
+
+    // usa a skill e lembra dela (para não ficar repetindo a mesma)
+    cast(i, c) {
+        if (!this.b.useSkill(this.side, i)) return false;
+        this.hist.push({ key: `${c.name}:${c.skills[i].name}`, t: this.b.time });
+        if (this.hist.length > 6) this.hist.shift();
+        return true;
+    }
+
+    // Skill de efeito (buff/debuff/cura) usada várias vezes seguidas: cada repetição vale menos.
+    repeatPenalty(c, s) {
+        if (isDamage(s) || s.wild || !this.hist.length) return 1;
+        const key = `${c.name}:${s.name}`;
+        let n = 0;
+        for (let i = this.hist.length - 1; i >= 0 && this.hist[i].key === key; i--) n++;
+        if (!n || this.b.time - this.hist[this.hist.length - 1].t > REPEAT_WINDOW) return 1;
+        return Math.pow(REPEAT_KEEP, n);
     }
 
     // ================= DECISÃO =================
@@ -57,32 +91,44 @@ export class AI {
         if (this.trySwitch(P, F, c)) { this.randIdx = null; return; }
 
         if (this.rng.chance(this.L.smart)) this.smart(P, F, c);
-        else this.dumb(P, c);
+        else this.dumb(P, F, c);
     }
 
     // Jogada sem pensar (mais comum nos níveis baixos): sorteia uma skill e espera a energia dela.
-    dumb(P, c) {
+    // Mesmo distraída, não sorteia skill de efeito que seria inútil agora (ex.: debuff que já está ativo).
+    dumb(P, F, c) {
         if (this.randIdx === null || this.randChar !== c.name) {
-            this.randIdx = Math.floor(this.rng.next() * c.skills.length);
+            this.randIdx = this.pickDumb(P, F, c);
             this.randChar = c.name;
         }
-        const s = c.skills[this.randIdx];
-        if (P.energy >= s.cost) { const i = this.randIdx; this.randIdx = null; this.b.useSkill(this.side, i); }
+        const i = this.randIdx, s = c.skills[i];
+        if (this.futile(s, P, F, c)) { this.randIdx = null; return; }     // virou inútil enquanto esperava: sorteia de novo
+        if (P.energy >= s.cost) { this.randIdx = null; this.cast(i, c); }
+    }
+
+    pickDumb(P, F, c) {
+        const all = c.skills.map((_, i) => i);
+        const ok = all.filter(i => !this.futile(c.skills[i], P, F, c));
+        const list = ok.length ? ok : all;
+        return list[Math.floor(this.rng.next() * list.length)];
     }
 
     // Jogada pensada: nota de cada skill, escolhe a melhor.
     smart(P, F, c) {
         const S = this.read(P, F, c);
-        let best = -1, bestScore = -Infinity;
+        let best = -1, bestScore = -Infinity, bestRaw = -Infinity;
         c.skills.forEach((s, i) => {
-            let score = this.skillValue(s, S) / Math.max(s.cost, 10);                   // HP "ganho" por energia gasta
+            const raw = this.skillValue(s, S);
+            let score = raw / Math.max(s.cost, 10);                                      // HP "ganho" por energia gasta
             const waitSec = Math.max(0, s.cost - P.energy) / Math.max(1, S.myRate);
             score /= 1 + 0.2 * waitSec;                                                  // esperar tem um custo
+            if (score > 0) score *= this.repeatPenalty(c, s);                            // não fica repetindo skill de efeito
             score *= 1 + (this.rng.next() - 0.5) * 2 * this.L.noise;                    // erro de julgamento
-            if (score > bestScore) { bestScore = score; best = i; }
+            if (score > bestScore) { bestScore = score; best = i; bestRaw = raw; }
         });
         if (best === -1) return;
-        if (P.energy >= c.skills[best].cost) { this.randIdx = null; this.b.useSkill(this.side, best); }
+        if (bestRaw <= IDLE && P.energy < 95) return;                                    // nada compensa agora: guarda a energia
+        if (P.energy >= c.skills[best].cost) { this.randIdx = null; this.cast(best, c); }
         // senão: espera juntar energia para a melhor jogada
     }
 
@@ -110,27 +156,32 @@ export class AI {
         };
     }
 
-    // Dano esperado de uma skill de A contra D (tipo, esquiva, crítico, escudo, vulnerável, vida restante).
+    // Dano esperado de uma skill de A contra D (tipo, esquiva, crítico, escudo, guarda, contra-ataque, vulnerável, vida restante).
     // Esquiva e crítico usam os mesmos tetos do combate (EVA_CAP / CRIT_CAP) e a mesma fórmula do strike().
+    // back = dano que VOLTA para quem bateu (postura de contra-ataque do alvo devolve 70% do golpe).
     dmgOf(A, D, s) {
         const f = A.fighter, t = D.fighter, hits = s.hits || 1;
         const eva = (s.unavoidable || A.has('sureHit') || D.has('stunned')) ? 0 : evaChance(t.eva + D.sum('stats', 'eva'));
         const crit = critChance((A.stat('crit') + (s.critBonus || 0)) * (s.critMult || 1) * A.mult('crit'));
         const targets = s.aoe ? D.team.filter(x => x.alive) : [t];
         const shield = D.mods.some(m => m.key === 'shield');
-        let exp = 0, kill = false;
+        const counter = D.has('counterStance');
+        const cut = (D.mods.some(m => m.key === 'guard') ? 0.5 : 1) * (D.mods.some(m => m.key === 'bulwark') ? 0.8 : 1);
+        let exp = 0, kill = false, back = 0;
         for (const tg of targets) {
             const tm = typeMult(typesOf(f), typesOf(tg));
-            const per = Math.max(1, Math.floor(
+            const raw = Math.max(1, Math.floor(
                 f.atk * s.mult * tm * A.mult('dealt') * D.mult('taken') * (targets.length > 1 ? 0.5 : 1)
                 + A.sum('stats', 'atk') / hits));
+            const per = counter ? Math.max(1, Math.floor(raw * 0.3)) : Math.max(1, Math.floor(raw * cut));
             let n = hits * (1 - eva);
             if (shield && tg === t) n = Math.max(0, n - (1 - eva));         // o escudo come o 1º golpe
             const e = per * n * (1 + 0.5 * crit);
             exp += Math.min(e, tg.hp);                                       // dano além da vida dele é desperdício
+            if (counter) back += (raw - per) * n * (1 + 0.5 * crit);
             if (tg === t && e >= tg.hp) kill = true;
         }
-        return { exp, kill, hitAny: 1 - Math.pow(eva, hits) };
+        return { exp, kill, hitAny: 1 - Math.pow(eva, hits), back };
     }
 
     // ================= NOTA DE UMA SKILL (em "HP equivalente") =================
@@ -141,7 +192,7 @@ export class AI {
 
         if (isDamage(s)) {
             const d = this.dmgOf(P, F, s);
-            v += d.exp;
+            v += d.exp - Math.min(d.back, S.c.hp);                           // bater em quem contra-ataca custa vida
             // derrubar o lutador da frente zera a energia e os buffs dele
             if (d.kill) v += L.finish * (t.maxHp * 0.35 + F.energy * S.foeDpe);
             // acertar quem está carregando skill roxa cancela a skill
@@ -170,17 +221,34 @@ export class AI {
     }
     foeAttacksIn(d, S) { return Math.max(0.2, d * S.foeRate / S.foeAvgCost); }
 
+    // Quanto do efeito ainda "vale": 1 = não está ativo; perto de 0 = já está ativo e vai durar.
+    // Renovar um efeito com chave só estende a duração, então só a parte nova conta.
+    fresh(Q, key, durSec) {
+        const m = Q.mods.find(x => x.key === key);
+        if (!m || !Number.isFinite(m.left)) return 1;
+        const full = Math.max(1000, durSec * 1000);
+        return clamp((full - m.left) / full, 0, 1);
+    }
+
+    // Contramedida: o alvo é imune a este efeito (ex.: chefe com "immune:stunned").
+    blocked(ef, Q) {
+        const flag = IMMUNE_FLAG[ef.type];
+        return !!flag && Q.has(`immune:${flag}`);
+    }
+
     effectValue(ef, s, S) {
         const { P, F, c, t } = S, L = this.L;
-        const d = clamp(Number(ef.duration) || 5, 1, 20);
+        const d = clamp(Number(ef.duration) || (DEF_DUR[ef.type] ?? 5), 1, 20);
         const self = ef.target === 'self';
         const foeEva = evaChance(t.eva + F.sum('stats', 'eva'));                // mesmo teto do combate (EVA_CAP)
         const foeSec = S.foeDpe * S.foeRate;                                    // dano por segundo que ele consegue dar
         const mySec = S.myDpe * S.myRate;
-        const keyOn = (Q) => Q.mods.some(m => m.key === ef.type && m.left > 600);   // já está ativo (e vai durar)
         const noBuff = P.has('noBuffs');
         const risk = clamp((F.energy + S.foeRate * d) / S.foeMinCost - 0.4, 0.2, 1);   // chance dele atacar a tempo
         const def = lerp(0.5, 1, L.defend);
+        const fresh = (Q, key, dur = d) => this.fresh(Q, key, dur);
+
+        if (!self && this.blocked(ef, F)) return 0;                             // ele é imune: não adianta
 
         switch (ef.type) {
             case 'heal': {
@@ -193,9 +261,18 @@ export class AI {
                 const per = Number(ef.value) || 0;
                 return P.team.reduce((a, x) => a + (x.alive ? Math.min(per, x.maxHp - x.hp) : 0), 0);
             }
-            case 'energy':
-                if (!self || noBuff) return 0;
-                return Math.min(Number(ef.value) || 0, 100 - P.energy) * S.myDpe;
+            case 'regen': {                                                      // cura contínua da equipe
+                if (noBuff) return 0;
+                const per = Number(ef.value) || 0, every = Math.max(1, Number(ef.every) || 2);
+                const missing = P.team.reduce((a, x) => a + (x.alive ? x.maxHp - x.hp : 0), 0);
+                const total = per * Math.floor(d / every) * P.team.filter(x => x.alive).length;
+                return Math.min(total, missing) * fresh(P, 'regen');
+            }
+            case 'energy': {
+                const v = Number(ef.value) || 0;
+                if (self) return v > 0 && !noBuff ? Math.min(v, 100 - P.energy) * S.myDpe : 0;
+                return v < 0 ? Math.min(F.energy, -v) * S.foeDpe : 0;           // tirar energia dele também vale
+            }
             case 'stat': {
                 const val = Number(ef.value) || 0, stat = ef.stat;
                 if (self && val > 0) {
@@ -217,26 +294,50 @@ export class AI {
                 return 2;
             }
             case 'stun': {
-                const dur = Number(ef.duration) || 1;
-                const cur = F.mods.find(m => m.key === 'stun');
-                let v = dur * foeSec + this.attacksIn(dur, s, S) * S.avgDmg * foeEva;     // ele perde energia e não esquiva
+                let v = d * foeSec + this.attacksIn(d, s, S) * S.avgDmg * foeEva;     // ele perde energia e não esquiva
                 if (F.cast) v += this.dmgOf(F, P, t.skills[F.cast.idx] || { mult: 0 }).exp * L.interrupt;   // trava a carga dele
-                return cur && cur.left > 500 ? v * 0.1 : v;
+                if (F.has('counterStance')) v *= 0.3;                                  // em postura ele já não usa skills
+                return v * fresh(F, 'stun');
             }
-            case 'curse': return (keyOn(F) ? 0.2 : 1) * 0.5 * d * foeSec;
-            case 'vulnerable': return (keyOn(F) ? 0.2 : 1) * 0.5 * S.avgDmg * this.attacksIn(d, s, S);   // só vale se der tempo de bater
-            case 'haste': return noBuff || keyOn(P) ? 0.5 : d * S.myRate * S.myDpe;
-            case 'shield': return noBuff || keyOn(P) ? 0 : risk * S.foeHit * def;
-            case 'guard': return noBuff || keyOn(P) ? 0 : 0.5 * foeSec * d * risk * def;
-            case 'counter': return noBuff || keyOn(P) ? 0 : 0.8 * risk * S.foeHit * def;
+            case 'curse': return F.has('stunned') ? 0 : 0.5 * d * foeSec * fresh(F, 'curse');
+            case 'vulnerable': return 0.5 * S.avgDmg * this.attacksIn(d, s, S) * fresh(F, 'vulnerable');   // só vale se der tempo de bater
+            case 'weak': {                                                         // -ATK dele: tira `val` de dano de cada ataque
+                const val = Math.abs(Number(ef.value ?? 10));
+                return val * this.foeAttacksIn(d, S) * fresh(F, 'weak');
+            }
+            case 'nobuffs': {
+                const buffy = t.skills.some(x => x.type === 'buff');
+                return (buffy ? 6 : 1) * fresh(F, 'nobuffs');
+            }
+            case 'noswitch': {
+                const bench = F.team.some(x => x.alive && x !== t);
+                return (bench ? 5 : 0) * fresh(F, 'noswitch');
+            }
+            case 'haste': return noBuff ? 0 : d * S.myRate * S.myDpe * fresh(P, 'haste');
+            case 'shield': return noBuff ? 0 : risk * S.foeHit * def * fresh(P, 'shield');
+            case 'guard': return noBuff ? 0 : 0.5 * foeSec * d * risk * def * fresh(P, 'guard');
+            case 'counter': return noBuff ? 0 : 0.8 * risk * S.foeHit * def * fresh(P, 'counter');
+            case 'bulwark': return noBuff ? 0 : 0.35 * foeSec * d * risk * def * fresh(P, 'bulwark');
             case 'dispel': return F.mods.filter(m => m.tag === 'buff').length * S.avgDmg * 0.8;
-            case 'cleanse': return P.mods.filter(m => m.tag === 'debuff').length * S.avgDmg * 0.8;
+            case 'cleanse': return (P.mods.filter(m => m.tag === 'debuff').length + P.team.filter(x => x.toxic).length) * S.avgDmg * 0.8;
             case 'freeze_half': return Math.min(F.energy, 50) * S.foeDpe;
             case 'freeze_total': return F.energy * S.foeDpe;
-            case 'toxic': return 14;
-            case 'shock': return 12;
-            case 'weak': return 8;
-            case 'summon': return 16;
+            case 'toxic': {                                                        // dano por segundo; renovar só vale pela parte nova
+                const dot = typeof ef.value === 'number' ? Math.max(1, ef.value) : Math.max(1, 0.2 * S.avgDmg);
+                const fr = t.toxic ? clamp((d - t.toxic.ticks) / d, 0, 1) : 1;
+                return Math.min(dot * d, t.hp * 0.6) * fr;
+            }
+            case 'shock': {
+                const every = Math.max(1, Number(ef.every) || 2), ticks = Math.floor(d / every);
+                const dmg = ef.damage ?? 1, lock = ef.lock ?? 1;
+                return (ticks * dmg + ticks * lock * S.foeRate * S.foeDpe) * fresh(F, 'shock');
+            }
+            case 'summon': {                                                       // boneco: dano de cada ataque dele × quantos vai dar
+                const per = Math.max(1, Math.floor(P.stat('atk') * (ef.atkPercent ?? 50) / 100) + (Number(ef.value) || 0));
+                const cap = Number(ef.attacks) > 0 ? Number(ef.attacks) : Infinity;
+                const strikes = ef.mode === 'retaliate' ? this.foeAttacksIn(d, S) : (S.myRate * d) / Math.max(10, S.avgCost);
+                return per * Math.min(cap, Math.max(0.5, strikes)) * fresh(P, 'summon');
+            }
             case 'drain': case 'lifesteal': return (c.hp < c.maxHp ? 0.35 : 0.1) * S.avgDmg;
             case 'damage': {
                 if (!self) return 6;
@@ -244,6 +345,31 @@ export class AI {
                 return -hit * (ef.aoe ? P.team.filter(x => x.alive).length : 1);   // é um custo: vale negativo
             }
             default: return 6;
+        }
+    }
+
+    // ================= SKILL INÚTIL AGORA? (usado pela jogada "distraída") =================
+    // Skill de efeito em que TODOS os efeitos seriam desperdício: debuff que já está ativo, alvo imune, cura com vida cheia...
+    futile(s, P, F, c) {
+        if (isDamage(s) || s.wild) return false;
+        const fx = s.effects || [];
+        return fx.length > 0 && fx.every(ef => this.effectFutile(ef, P, F, c));
+    }
+
+    effectFutile(ef, P, F, c) {
+        const self = ef.target === 'self';
+        if (!self && this.blocked(ef, F)) return true;
+        if (ef.type === 'curse' && F.has('stunned')) return true;
+        if (ef.type === 'noswitch') return !F.team.some(x => x.alive && x !== F.fighter);
+        if (BUFF_FX.has(ef.type) && self && P.has('noBuffs')) return true;
+        if (KEYED.has(ef.type)) return this.fresh(self ? P : F, ef.type, Number(ef.duration) || DEF_DUR[ef.type] || 5) < 0.3;
+        switch (ef.type) {
+            case 'heal': return c.hp >= c.maxHp;
+            case 'heal_team': return P.team.every(x => !x.alive || x.hp >= x.maxHp);
+            case 'cleanse': return !P.mods.some(m => m.tag === 'debuff') && !P.team.some(x => x.toxic);
+            case 'dispel': return !F.mods.some(m => m.tag === 'buff');
+            case 'energy': return !self && Number(ef.value) < 0 ? F.energy < 5 : false;
+            default: return false;
         }
     }
 
