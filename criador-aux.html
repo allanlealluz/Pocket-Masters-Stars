@@ -124,6 +124,7 @@ summary{cursor:pointer;font-weight:bold}
 <script type="module">
 import { normalize } from './js/engine/effects.js';
 import { describeEffect } from './js/engine/describe.js';
+import { WORLDS } from './js/story-data.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

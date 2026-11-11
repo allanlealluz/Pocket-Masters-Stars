@@ -154,6 +154,10 @@ export function worldCharIds(worldId, catalog = []) {
     return worldChars(worldId, catalog).map(c => c.id);
 }
 // auxiliares exclusivos de um mundo = tudo que os chefes dele dão
+export function worldOfAux(a) {
+    return WORLDS.find(w => w.id === a?.world) || null;
+}
+export const worldAuxes = (worldId, catalog = []) => catalog.filter(a => a.world === worldId);
 export const worldAuxIds = (world) => [...new Set(world.bosses.flatMap(b => b.drops || []))];
 
 // Sobrescreve qualquer campo de uma fase. A chave é "<mundo>-<número>".

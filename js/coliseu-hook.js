@@ -1,6 +1,7 @@
 // js/coliseu-hook.js — fim da luta no Modo Coliseu: paga moedas/XP, avança a rodada e troca os botões da tela final.
 // Mesmo esquema do story-hook.js: observa o overlay #gameover que o ui.js cria.
 import { isColiseu, settleMatch } from './coliseu-run.js';
+import { isChampionFight } from './coliseu.js';
 
 // Carrega a sincronização com a conta (registra o gancho que envia o progresso para o banco).
 if (isColiseu()) import('./cloud.js').then(m => m.requireLogin()).catch(e => console.warn('[cloud]', e));
@@ -10,20 +11,25 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 function screen(win, btn) {
     const r = settleMatch(win);
     if (!r) return '';
-    const head = `<p style="margin:0;color:#ccc">🏟️ Coliseu — ${r.champion ? '👑 ' + esc(r.champion.name) : 'Luta ' + r.fight}</p>`;
+    const head = `<p style="margin:0;color:#ccc">🏟️ Coliseu — Ciclo ${(r.cycle || 0) + 1} · ${r.champion ? '👑 ' + esc(r.champion.name) : 'Luta ' + r.fight}</p>`;
     let body = '';
     if (win) {
-        body = `<p style="margin:0;color:#f1c40f;font-size:1.1rem">+${r.coins} 🪙 · +${r.xp} XP</p>`
+        body = (r.cycleClear ? `<p style="margin:0;color:#f1c40f;font-size:1.3rem">🏆 CICLO ${r.cycle + 1} CONCLUÍDO!</p>
+                <p style="margin:0;color:#ffeaa7;font-size:.95rem">Novo ciclo: os chefes mudam e os inimigos ficam mais fortes (e pagam mais).</p>` : '')
+            + `<p style="margin:0;color:#f1c40f;font-size:1.1rem">+${r.coins} 🪙 · +${r.xp} XP</p>`
+            + (r.cycleBonus ? `<p style="margin:0;color:#ffeaa7;font-size:.9rem">🎖️ Inclui +${r.cycleBonus} 🪙 de bônus por concluir o ciclo</p>` : '')
             + (r.weak?.length ? `<p style="margin:0;color:#55efc4;font-size:.9rem">⭐ +50% de XP (${r.weakXp}) para ${r.weak.map(id => esc(r.names[id])).join(', ')}: estavam bem abaixo da média do time</p>` : '')
-            + (r.champion ? `<p style="margin:0;color:#ffeaa7;font-size:1.05rem">👑 Campeão derrotado!</p>` : '')
+            + (r.champion && !r.cycleClear ? `<p style="margin:0;color:#ffeaa7;font-size:1.05rem">👑 Campeão derrotado!</p>` : '')
             + r.ups.map(u => `<p style="margin:0;color:#55efc4">⬆️ ${esc(r.names[u.id] || u.id)} subiu para o nível ${u.to}! +${u.to - u.from} ponto(s) para distribuir</p>`).join('');
     } else {
         body = `<p style="margin:0;color:#ff9d9d">Sem recompensa desta vez. A rodada continua na luta ${r.nextFight}.</p>`;
     }
-    const next = r.nextFight % 5 === 0 ? `Luta ${r.nextFight} (👑 campeão)` : `Luta ${r.nextFight}`;
+    const nextLabel = r.cycleClear
+        ? `Ciclo ${r.nextCycle + 1}: Luta 1`
+        : `Luta ${r.nextFight}${isChampionFight(r.nextFight) ? ' (👑 campeão)' : ''}`;
     return `${head}${body}
         <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
-            <button onclick="location.reload()" style="${btn}">${win ? 'Próxima: ' + next : 'Tentar de novo'}</button>
+            <button onclick="location.reload()" style="${btn}">${win ? 'Próxima: ' + nextLabel : 'Tentar de novo'}</button>
             <button onclick="location.href='seletor.html?modo=coliseu'" style="${btn}">Trocar time</button>
             <button onclick="location.href='coliseu.html'" style="${btn}">Coliseu</button>
             ${win ? `<button onclick="location.href='colecao.html'" style="${btn}">Coleção</button>` : ''}
