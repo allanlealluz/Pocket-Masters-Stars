@@ -54,7 +54,7 @@ export const WORLDS = [
         ]
     },
     {
-        id: "mitgard", name: "Mitgard", icon: "⚡", color: "#74b9ff",
+        id: "midgard", name: "Midgard", icon: "⚡", color: "#74b9ff",
         tagline: "RPG nórdico",
         desc: "Um mundo nórdico dividido em vários grupos, como a Nivargar. Vikings e samurais disputam o território enquanto seres corrompidos pela energia sombria avançam.",
         auxPool: ["golem_gelo", "dancarino_pedras", "pulso_sombrio"],
@@ -139,29 +139,20 @@ export const AUX_PER_WORLD = 6;
 // Esta lista é só a RESERVA para fichas antigas que ainda não têm "world".
 // Depois de gravar a filiação de todo mundo (filiacao.html), você pode esvaziá-la.
 // ids de json/personagens.json que pertencem a cada mundo.
-export function worldChars(worldId, catalog = []) {
-    return catalog.filter(c => !c.npc && worldOfChar(c)?.id === worldId);
-}
-
-
-// Mundo de um personagem. Aceita a ficha inteira ({ id, world }) ou só o id (aí só vale a lista reserva).
-// 1º o campo "world" da ficha; se não tiver (ou for de um mundo que não existe), a lista WORLD_CHARS.
 export function worldOfChar(c) {
-    const ch = typeof c === 'string' ? { id: c } : (c || {});
-    const byField = WORLDS.find(w => w.id === ch.world);
-    if (byField) return byField;
-    return WORLDS.find(w => (WORLD_CHARS[w.id] || []).includes(ch.id)) || null;
+    const id = (c && typeof c === 'object') ? c.world : null;
+    return WORLDS.find(w => w.id === id) || null;
 }
 
-// ids dos personagens de um mundo: os do campo "world" no catálogo + os da lista reserva.
-// Passe o catálogo (lista de fichas). NPCs são ignorados (eles são inimigos, não personagens do jogador).
+// Fichas (não-NPC) do catálogo que pertencem a um mundo. NPCs são inimigos, não personagens do jogador.
+export function worldChars(worldId, catalog = []) {
+    return catalog.filter(c => !c.npc && c.world === worldId);
+}
+
+// ids dos personagens de um mundo
 export function worldCharIds(worldId, catalog = []) {
-    const ids = new Set(worldChars(worldId, catalog).map(c => c.id));
-    // reserva: só quando o catálogo ainda não carregou
-    if (!catalog.length) (WORLD_CHARS[worldId] || []).forEach(id => ids.add(id));
-    return [...ids];
+    return worldChars(worldId, catalog).map(c => c.id);
 }
-
 // auxiliares exclusivos de um mundo = tudo que os chefes dele dão
 export const worldAuxIds = (world) => [...new Set(world.bosses.flatMap(b => b.drops || []))];
 

@@ -109,7 +109,7 @@ export const MECH = {
         const P = b.player('b');
         A.every(30000, () => {
             if (!P.fighter.alive) return;
-            EFFECTS.summon.apply({ b, src: P, ef: { mode: 'retaliate', name: 'Cabeça da Hidra', icon: '🐍', atkPercent: 50, duration: 8, attacks: 2 } });
+            EFFECTS.summon.apply({ b, src: P, ef: { mode: 'retaliate', name: 'Cabeça da Hidra', icon: '🐍', atkPercent: 40, duration: 8, attacks: 2 } });
         }, 10000);
     },
 
