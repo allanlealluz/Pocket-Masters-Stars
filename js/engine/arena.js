@@ -93,7 +93,7 @@ export const MECH = {
         const P = b.player('b');
         P.addMod(champMod({ key: 'champ:reaper', data: { frenzy: false },
             onAttack(ctx, m, owner, bb) {
-                if (ctx.dealt > 0 && owner.fighter.alive) bb.heal(owner, owner.fighter, Math.max(1, Math.floor(ctx.dealt * 0.15)), 'ceifa');
+                if (ctx.dealt > 0 && owner.fighter.alive) bb.heal(owner, owner.fighter, Math.max(1, Math.floor(ctx.dealt * 0.30)), 'ceifa');
             },
             onTick(dt, m, owner, bb) {
                 const f = owner.fighter;
@@ -107,10 +107,10 @@ export const MECH = {
     // a cada 20s nasce uma cabeça que revida 3 golpes (a primeira aos 4s)
     hidra(b, A) {
         const P = b.player('b');
-        A.every(20000, () => {
+        A.every(30000, () => {
             if (!P.fighter.alive) return;
-            EFFECTS.summon.apply({ b, src: P, ef: { mode: 'retaliate', name: 'Cabeça da Hidra', icon: '🐍', atkPercent: 70, duration: 16, attacks: 3 } });
-        }, 4000);
+            EFFECTS.summon.apply({ b, src: P, ef: { mode: 'retaliate', name: 'Cabeça da Hidra', icon: '🐍', atkPercent: 50, duration: 8, attacks: 2 } });
+        }, 10000);
     },
 
     // a cada 10s remove seus buffs; a cada 30s sela seus buffs por 8s

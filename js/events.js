@@ -5,7 +5,7 @@
 //         Lutar / Fugir -> luta (fase sintética, ver eventStage) -> eventOver() paga ou cobra e limpa o pendente.
 // Anti-fuga: o pendente vira "started" quando a luta começa. Se a página recarregar ou o jogador sair do
 // meio da luta, o mapa (resolveAbandoned) ou o próprio recarregamento (beginEvent) conta como derrota.
-import { WORLDS, WORLD_CHARS, STAGES_PER_WORLD } from './story-data.js';
+import { worldCharIds, STAGES_PER_WORLD } from './story-data.js';
 import { getProfile, spendCoins, addCoins, addXp, grantChar, owns } from './save.js';
 import { globalStage, coinsFor, xpFor, rarityKey } from './progression.js';
 import { getCharacters } from './data.js';
@@ -14,13 +14,13 @@ export const NOW_KEY = 'pocketStageNow';     // mesma chave que o story.js usa p
 const KEY = 'pocketEvents';                  // { pending, cooldown, msg }
 
 export const CFG = {
-    minStage: 3,                 // nunca nas fases 1-2 de um mundo
-    ambushChance: 0.12,          // depois de vencer uma fase comum
-    minibossChance: 0.08,
-    cooldown: 2,                 // vitórias sem evento depois de um evento
+    minStage: 2,                 // nunca na fase 1 de um mundo
+    ambushChance: 0.25,          // depois de vencer uma fase comum
+    minibossChance: 0.20,
+    cooldown: 1,                 // vitórias sem evento depois de um evento
 
     // emboscada
-    minCoinsAmbush: 50,          // com menos moedas que isso não rola (não tem o que roubar)
+    minCoinsAmbush: 30,          // com menos moedas que isso não rola (não tem o que roubar)
     lossPct: 0.20,               // perde 20% das moedas...
     lossMin: 15,                 // ...no mínimo 15...
     lossCapMult: 4,              // ...e no máximo 4x o que a fase paga
@@ -49,7 +49,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-// o catálogo carrega em segundo plano (precisamos saber a raridade do personagem do minichefe)
+// o catálogo carrega em segundo plano (precisamos saber a raridade e o mundo do personagem do minichefe)
 let CATALOG = [];
 if (typeof window !== 'undefined') getCharacters().then(r => { CATALOG = r.list; }).catch(() => {});
 
@@ -76,8 +76,9 @@ function makeAmbush(world, stage) {
 }
 
 function makeMiniboss(world, stage) {
-    const pool = (WORLD_CHARS[world.id] || []).filter(id => !owns(id)).map(id => CATALOG.find(c => c.id === id)).filter(Boolean);
-    if (!pool.length) return null;                       // mundo sem personagens cadastrados (ex.: silversword) ou catálogo ainda carregando
+    // personagens cujo campo "world" (ou a lista reserva) é este mundo e que o jogador ainda não tem
+    const pool = worldCharIds(world.id, CATALOG).filter(id => !owns(id)).map(id => CATALOG.find(c => c.id === id)).filter(Boolean);
+    if (!pool.length) return null;                       // mundo sem personagens cadastrados ou catálogo ainda carregando
     const c = pick(pool), rk = rarityKey(c.rarity), mobs = arcOf(world, stage.n).mobs;
     return {
         id: newId(), kind: 'miniboss', worldId: world.id, n: stage.n, name: `${c.name} (Minichefe)`,
@@ -89,14 +90,16 @@ function makeMiniboss(world, stage) {
 }
 
 // Chame depois de pagar a vitória de uma fase COMUM. Devolve o evento pendente ou null.
+// Se o evento sorteado não puder rolar (ex.: sem moedas para a emboscada), tenta o outro.
 export function rollEvent(world, stage) {
     if (stage.boss || stage.kind || stage.n < CFG.minStage) return null;
     const s = read();
     if (s.pending) return null;
     if ((s.cooldown || 0) > 0) { s.cooldown--; write(s); return null; }
     const r = Math.random();
-    const ev = r < CFG.ambushChance ? makeAmbush(world, stage)
-        : r < CFG.ambushChance + CFG.minibossChance ? makeMiniboss(world, stage) : null;
+    let ev = null;
+    if (r < CFG.ambushChance) ev = makeAmbush(world, stage) || makeMiniboss(world, stage);
+    else if (r < CFG.ambushChance + CFG.minibossChance) ev = makeMiniboss(world, stage) || makeAmbush(world, stage);
     if (!ev) return null;
     s.pending = ev; s.cooldown = CFG.cooldown;
     write(s);

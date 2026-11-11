@@ -1,7 +1,9 @@
-import { WORLDS, buildStages, STAGES_PER_WORLD, UNLOCK_WORLDS_IN_ORDER } from './story-data.js';
 import { STORY_KEY, addCoins, addXp, grantAux, tickTraining } from './save.js';
 import { globalStage, coinsFor, xpFor, buildEnemyTeam, enemyPoints } from './progression.js';
 import { NOW_KEY as NOW, eventStage, beginEvent, rollEvent, eventCardHtml, eventOver } from './events.js';
+import { WORLDS, buildStages, STAGES_PER_WORLD, UNLOCK_WORLDS_IN_ORDER,
+         OVERRIDES, worldChars, WORLD_CHAR_CHANCE, WORLD_CHAR_MIN_STAGE } from './story-data.js';
+import { AI_LEVELS, rarityAllowed } from './ai-levels.js';
 
 // NOW (sessionStorage): fase que está sendo jogada agora. { worldId, n } ou { worldId, n, event } para eventos.
 
@@ -26,7 +28,25 @@ export function markCleared(worldId, n) {
 export function resetProgress() {
     try { localStorage.removeItem(STORY_KEY); } catch {}
 }
+// Às vezes troca UMA tropa da fase por um personagem do banco cujo "world" é o deste mundo.
+// A raridade respeita a dificuldade da fase (mesmo filtro da IA). O chefe nunca sai da frente.
+function withWorldChars(world, stage, catalog) {
+    if (stage.kind || stage.n < WORLD_CHAR_MIN_STAGE) return stage.enemies;     // evento tem time próprio
+    if (OVERRIDES[stage.id]?.enemies) return stage.enemies;                     // fase montada à mão: não mexe
+    const chance = stage.boss ? WORLD_CHAR_CHANCE.boss : WORLD_CHAR_CHANCE.normal;
+    if (Math.random() >= chance) return stage.enemies;
 
+    const lvl = AI_LEVELS[stage.level];
+    const pool = worldChars(world.id, catalog)
+        .filter(c => !stage.enemies.includes(c.id) && rarityAllowed(lvl, c.rarity));
+    if (!pool.length) return stage.enemies;
+
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    const ids = [...stage.enemies];
+    const slot = stage.boss ? 1 + Math.floor(Math.random() * 2) : Math.floor(Math.random() * ids.length);
+    ids[slot] = pick.id;
+    return ids;
+}
 // ----- fase atual (mapa -> seletor -> luta) -----
 export function setCurrentStage(worldId, n) {
     sessionStorage.setItem(NOW, JSON.stringify({ worldId, n }));
@@ -57,7 +77,7 @@ export function getStageSetup() {
     const g = globalStage(world.id, stage.n);
     return {
         enemyIds: stage.enemies,
-        enemyTeam: (catalog) => buildEnemyTeam(catalog, stage.enemies, g, stage.boss, stage.extra || {}),
+        enemyTeam: (catalog) => buildEnemyTeam(catalog, withWorldChars(world, stage, catalog), g, stage.boss, stage.extra || {}),
         bonusPoints: enemyPoints(g, stage.boss),
         auxId: stage.aux || null,
         level: stage.level,
