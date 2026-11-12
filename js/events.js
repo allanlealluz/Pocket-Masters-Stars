@@ -125,20 +125,28 @@ function abandon(p) {
     } else setMsg(`${p.charName} foi embora.`);
 }
 
-// Chamado quando a luta do evento começa. false = a página recarregou no meio da luta (conta como fuga).
+// Chamado quando a luta do evento começa. Como o startAIMatch chama getStageSetup duas vezes
+// (uma sem catálogo de auxiliares e outra com), o beginEvent é idempotente: se já começou,
+// apenas retorna true sem abandonar (o abandono real é detectado por resolveAbandoned ao abrir o mapa).
 export function beginEvent(id) {
     const s = read(), p = s.pending;
     if (!p || p.id !== id) return false;
-    if (p.started) { abandon(p); return false; }
+    if (p.started) return true;   // já começou: a luta está em andamento (ou recarregou)
     p.started = true;
     write(s);
     return true;
 }
 
 // Chamado ao abrir o mapa: luta começada e nunca terminada (aba fechada, voltar do navegador) = derrota.
+// Verifica também se há batalha ativa (battle object existente no sessionStorage) para não contar
+// como fuga quando o jogador simplesmente mudou de tela sem finalizar a batalha atual.
 export function resolveAbandoned() {
     const p = pendingEvent();
-    if (p && p.started) abandon(p);
+    // Se já estava marcado como "começado", conta como abandono (fuga/derrota)
+    if (p && p.started) { abandon(p); return; }
+    // Se não começou mas há battle salvo (ex.: jogador saiu no meio da carga), também trata como derrota
+    if (p && sessionStorage.getItem('pocketBattle')) { abandon(p); return; }
+    // Caso contrário, nada a fazer — o evento segue pendente para próxima tentativa
 }
 
 // ---------- botões ----------

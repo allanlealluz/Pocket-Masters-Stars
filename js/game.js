@@ -115,7 +115,7 @@ async function startPvp(d) {
         teamB = attachForms(teamB, all);
     } catch (e) { console.error(e); return alert('Ficha inválida: ' + e.message); }
     statics = { a: { team: teamA }, b: { team: teamB } };
-    try { battle = new Battle(teamA, teamB, { seed: Date.now(), auxA, auxB }); }
+    try { battle = new Battle(teamA, teamB, { seed: Date.now(), auxA, auxB }); sessionStorage.setItem('pocketBattle', '1'); }
     catch (e) { console.error(e); return alert('Ficha inválida: ' + e.message); }
     ctx.conn.send({ type: 'START', statics });
     startHost();
@@ -177,7 +177,7 @@ export async function startAIMatch() {
         teamA = attachForms(teamA, all);
         teamB = attachForms(teamB, all);
         statics = { a: { team: teamA }, b: { team: teamB } };
-        battle = new Battle(teamA, teamB, { seed, auxA, auxB, arena });
+        battle = new Battle(teamA, teamB, { seed, auxA, auxB, arena }); sessionStorage.setItem('pocketBattle', '1');
         ai = new AI(battle, 'b', { seed, level: lvl });                         // reação, esperteza, trocas... vêm do nível
         startHost();
     } catch (e) {

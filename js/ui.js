@@ -27,6 +27,7 @@ export function render() {
 export function showGameOver(winnerKey) {
     if (document.getElementById('gameover')) return;          // só uma vez por jogador
     state.running = false;
+    sessionStorage.removeItem('pocketBattle');
 
     const isWinner = (ctx.myRole === 'host' ? 'p1' : 'p2') === winnerKey;
     const color = isWinner ? '#f1c40f' : '#e74c3c';
