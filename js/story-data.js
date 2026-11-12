@@ -13,9 +13,11 @@ export const STARTER_AUX = ["reator_turbo", "escudo_reserva", "dancarino_pedras"
 
 // Cada mundo tem 4 ARCOS de 5 fases. As fases 1-4 do arco são combates comuns; a 5ª é o chefe.
 //   arcs    : nome do arco + os 3 inimigos comuns dele (do mais fraco ao mais forte)
+//             bg (opcional) = fundo da arena daquele arco (id de js/arena-bg.js; ver "area-...")
 //   bosses  : o chefe de cada arco (fases 5, 10, 15, 20): id, nome e auxiliar que ELE usa.
 //             "drops" = auxiliares que o JOGADOR ganha ao vencer esse chefe (a 1ª vez que passa da fase).
 //   auxPool : auxiliares que os inimigos comuns usam a partir da fase 11
+//   bg      : fundo da arena do mundo (opcional; o padrão é o id "world-<id>" em js/arena-bg.js)
 export const WORLDS = [
     {
         id: "azaroth", name: "Azaroth", icon: "🏰", color: "#e67e22",
@@ -161,7 +163,7 @@ export const worldAuxes = (worldId, catalog = []) => catalog.filter(a => a.world
 export const worldAuxIds = (world) => [...new Set(world.bosses.flatMap(b => b.drops || []))];
 
 // Sobrescreve qualquer campo de uma fase. A chave é "<mundo>-<número>".
-// Campos: name, enemies (3 ids), aux (id de auxiliares.json ou null), level (1-4), boss (true/false)
+// Campos: name, enemies (3 ids), aux (id de auxiliares.json ou null), level (1-4), boss (true/false), bg (id de fundo)
 // Exemplo:
 //   'azaroth-3': { name: 'Emboscada Goblin', enemies: ['npc_az_goblin_batedor', 'npc_az_bandido', 'npc_az_goblin_arqueiro'], aux: null },
 export const OVERRIDES = {};
@@ -200,7 +202,8 @@ export function buildStages(world) {
             enemies: boss ? [b.id, arc.mobs[1], arc.mobs[2]] : commonTeam(arc.mobs, prev, j),
             // chefe usa o auxiliar próprio; fases comuns só ganham auxiliar a partir da 11
             aux: boss ? b.aux : (n > 10 ? world.auxPool[n % world.auxPool.length] : null),
-            drops: []     // artefatos sorteados por filiação do mundo ao vencer (story.js)
+            drops: [],    // artefatos sorteados por filiação do mundo ao vencer (story.js)
+            bg: arc.bg || null     // fundo da área (js/arena-bg.js); null = cai no fundo do mundo
         };
         return { ...base, ...(OVERRIDES[base.id] || {}) };
     });

@@ -321,6 +321,7 @@ $('skills').innerHTML = SK_TITLES.map((t, i) => `
                 <input type="number" id="s${i}_carga" placeholder="Cargas p/ disparar (2+)" min="2">
                 <input type="number" id="s${i}_drain" placeholder="Drena energia por golpe" min="1">
                 <input type="number" id="s${i}_missing" placeholder="Juízo: % da vida perdida (ex: 40)" min="1">
+                <input type="number" id="s${i}_vengeance" placeholder="Vingança: % da SUA vida perdida (ex: 60)" min="1">
             </div>
             <div class="row2">
                 <label class="chk"><input type="checkbox" id="s${i}_roxa"> Skill roxa (canaliza)</label>
@@ -469,6 +470,7 @@ function buildSkill(i) {
         const cg = parseInt(n('carga')); if (cg > 1) s.chargeRequired = cg;
         const dr = parseInt(n('drain')); if (dr > 0) s.drainEnergy = dr;
         const ms = parseFloat(n('missing')); if (ms > 0) s.missingHp = ms / 100;          // 40 -> 0.4
+        const vg = parseFloat(n('vengeance')); if (vg > 0) s.vengeance = vg / 100;        // 60 -> 0.6
         const rc = parseInt(n('recoil')); if (rc > 0) s.recoil = rc;
         if ($(`s${i}_roxa`).checked) { s.channel = true; s.channelMult = parseFloat(n('cmult')) || 3; }
     }

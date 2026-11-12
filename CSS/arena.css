@@ -4,11 +4,12 @@ body { height: 100dvh; }
 /* ================= PALCO ================= */
 #stage {
     position: relative; flex: 1 1 0; min-height: 170px; overflow: hidden;
+    /* fundo dinâmico: ui-arena.js define --arena-img e as cores conforme o modo/mundo/fase (js/arena-bg.js) */
     background:
-        url('../img/arena_bg.png') center / cover no-repeat,
+        var(--arena-img, url('../img/arena_bg.png')) var(--arena-img-pos, center) / var(--arena-img-size, cover) no-repeat,
         repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 2px, transparent 2px 56px) 0 58% / 100% 42% no-repeat,
-        radial-gradient(ellipse at 50% 100%, rgba(0,210,211,.28), transparent 62%),
-        linear-gradient(#150d2b 0%, #2a1a4d 45%, #3b2a63 58%, #14121d 58%, #0a0a11 100%);
+        radial-gradient(ellipse at 50% 100%, var(--arena-glow, rgba(0,210,211,.28)), transparent 62%),
+        linear-gradient(var(--arena-sky, #150d2b) 0%, var(--arena-mid, #2a1a4d) 45%, var(--arena-floor, #3b2a63) 58%, var(--arena-ground, #14121d) 58%, var(--arena-bottom, #0a0a11) 100%);
     border-block: 2px solid #000;
 }
 #stage::before { /* feixe de luz que varre a arena */

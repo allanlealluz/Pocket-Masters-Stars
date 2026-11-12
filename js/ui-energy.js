@@ -1,6 +1,6 @@
 // js/ui-energy.js — barra de energia: grande, em blocos de 20, com marcadores numerados
 // que mostram em que ponto cada skill (1, 2, 3) fica disponível.
-// Skill roxa: a energia gasta sai da barra e uma barra ROXA enche de volta até onde a energia estava.
+// Skill roxa: a energia sai da barra na hora e não volta (nem se completar nem se for interrompida). O trecho roxo/marcado no meio da barra mostra que a energia está comprometida na conjuração.
 import { state } from './state.js';
 import { ph } from './ui-util.js';
 import './wild-style.js';

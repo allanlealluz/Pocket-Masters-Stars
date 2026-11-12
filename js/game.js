@@ -115,7 +115,7 @@ async function startPvp(d) {
         teamB = attachForms(teamB, all);
     } catch (e) { console.error(e); return alert('Ficha inválida: ' + e.message); }
     statics = { a: { team: teamA }, b: { team: teamB } };
-    try { battle = new Battle(teamA, teamB, { seed: Date.now(), auxA, auxB }); sessionStorage.setItem('pocketBattle', '1'); }
+    try { battle = new Battle(teamA, teamB, { seed: Date.now(), auxA, auxB, bg: 'pvp' }); sessionStorage.setItem('pocketBattle', '1'); }
     catch (e) { console.error(e); return alert('Ficha inválida: ' + e.message); }
     ctx.conn.send({ type: 'START', statics });
     startHost();
@@ -138,12 +138,13 @@ export async function startAIMatch() {
         const [c, a] = await Promise.all([getCharacters(), getAux()]);          // mesmo catálogo do seletor: banco primeiro
         if (story) story = storySetup(a.list);
         const seed = Date.now();
-        let teamA, auxA, teamB, auxB, lvl, arena = null;
+        let teamA, auxA, teamB, auxB, lvl, arena = null, bg = null;
 
         if (isColiseu() && !story) {
             // MODO COLISEU: rival de nível/raridade parecidos + dinâmica de arena (ou campeão a cada 5 lutas)
             const m = await buildColiseuMatch({ team: myLocalTeam, catalog: c.list, seed });
             teamA = m.teamA; teamB = m.teamB; arena = m.arena;
+            bg = m.bg || 'coliseu';
             auxA = myLocalAux && ownsAux(myLocalAux.id) ? resolveAux(myLocalAux, a.list) : null;   // só auxiliares que você ganhou
             auxB = null;
             lvl = AI_LEVELS[m.aiLevel];
@@ -162,10 +163,12 @@ export async function startAIMatch() {
             auxB = story.auxId ? a.list.find(x => x.id === story.auxId) || null : null;
             if (story.auxId && !auxB) console.warn(`[game] auxiliar da fase "${story.auxId}" não existe em auxiliares`);
             lvl = AI_LEVELS[clampLevel(story.level)];
+            bg = story.bg;                                                   // fundo do mundo/área (js/arena-bg.js)
             document.title = story.title;
         } else {
             // CONTRA A IA (aleatório)
             lvl = getAILevel();                                                  // nível escolhido no seletor
+            bg = 'ia';
             const allowed = c.list.filter(x => rarityAllowed(lvl, x.rarity));    // raridades que o nível permite
             teamB = shuffle(allowed.length >= 3 ? allowed : c.list).slice(0, 3);
             auxB = a.list.length ? pick(a.list) : null;
@@ -177,7 +180,7 @@ export async function startAIMatch() {
         teamA = attachForms(teamA, all);
         teamB = attachForms(teamB, all);
         statics = { a: { team: teamA }, b: { team: teamB } };
-        battle = new Battle(teamA, teamB, { seed, auxA, auxB, arena }); sessionStorage.setItem('pocketBattle', '1');
+        battle = new Battle(teamA, teamB, { seed, auxA, auxB, arena, bg }); sessionStorage.setItem('pocketBattle', '1');
         ai = new AI(battle, 'b', { seed, level: lvl });                         // reação, esperteza, trocas... vêm do nível
         startHost();
     } catch (e) {

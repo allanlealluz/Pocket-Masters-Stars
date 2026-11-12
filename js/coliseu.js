@@ -133,12 +133,14 @@ export function coliseuMatch({ team, pool, champions, fight, rng, lastRule = nul
         return {
             teamA: team, teamB: [{ ...f, hp, maxHp: hp }], avgLv: avg, aiLevel: aiLevelFor(fight, cycle, true), champion: champ,
             arena: { rule: champ.rule, champion: { id: champ.id, name: champ.name, mech: champ.mech, icon: champ.icon, desc: champ.desc } },
+            bg: champ.bg || 'coliseu',          // campeão pode ter fundo próprio (js/arena-bg.js)
             title: `Coliseu — ${tag} · 👑 ${champ.name}`
         };
     }
     return {
         teamA: team, teamB: buildOpponents({ pool, team, rng, avg, fight, cycle }), avgLv: avg, aiLevel: aiLevelFor(fight, cycle), champion: null,
         arena: { rule: pickRule(rng, { teamSize: team.length, last: lastRule }), champion: null },
+        bg: 'coliseu',
         title: `Coliseu — ${tag}`
     };
 }

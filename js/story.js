@@ -3,6 +3,7 @@ import { globalStage, coinsFor, xpFor, buildEnemyTeam, enemyPoints } from './pro
 import { NOW_KEY as NOW, eventStage, beginEvent, rollEvent, eventCardHtml, eventOver } from './events.js';
 import { WORLDS, buildStages, STAGES_PER_WORLD, UNLOCK_WORLDS_IN_ORDER,
          OVERRIDES, worldChars, WORLD_CHAR_CHANCE, WORLD_CHAR_MIN_STAGE } from './story-data.js';
+import { stageBgId } from './arena-bg.js';
 import { AI_LEVELS, rarityAllowed } from './ai-levels.js';
 
 // NOW (sessionStorage): fase que está sendo jogada agora. { worldId, n } ou { worldId, n, event } para eventos.
@@ -77,7 +78,7 @@ function pickEnemyAux(world, stage, auxCatalog = []) {
 }
 
 // O que a partida contra a IA precisa saber sobre a fase (use no startAIMatch):
-// { enemyTeam(catalogo) -> 3 inimigos já com os pontos da fase, auxId, level, title } ou null
+// { enemyTeam(catalogo) -> 3 inimigos já com os pontos da fase, auxId, level, title, bg } ou null
 // "catalogo" = personagens.json + npcs.json juntos (veja ENCAIXES.md)
 export function getStageSetup(auxCatalog = []) {
     const cur = getCurrentStage();
@@ -92,6 +93,7 @@ export function getStageSetup(auxCatalog = []) {
         bonusPoints: enemyPoints(g, stage.boss),
         auxId: pickEnemyAux(world, stage, auxCatalog),
         level: stage.level,
+        bg: stageBgId(world, stage),
         title: `${world.name} - ${stage.name}`
     };
 }

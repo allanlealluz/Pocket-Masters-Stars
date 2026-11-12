@@ -33,7 +33,7 @@ function side(S, statics) {
             buffBlock: has('nobuffs'), switchBlock: has('noswitch'), healBlock: 0,
             shock: has('shock') ? {} : null, shockLock: lock ? lock.left : 0,
             charges: S.charges,
-            // from..target = trecho da barra de energia que a barra roxa vai preencher; prog = % já preenchido
+            // from..target = trecho da barra de energia que a skill roxa drenou (o gasto é definitivo); prog = % já preenchido
             channel: cast ? { idx: cast.idx, name: castName, from: cast.from ?? 0, target: Math.min(100, (cast.from ?? 0) + cast.need), prog: Math.min(100, cast.prog / cast.need * 100) } : null
         },
         aux: S.aux,
@@ -45,6 +45,7 @@ export function toLegacyState(snap, statics) {
     return {
         running: !snap.winner,
         arena: snap.arena || null,
+        bg: snap.bg || null,                      // fundo da arena (id em js/arena-bg.js)
         time: snap.time,
         cues: (snap.cues || []).map(c => ({ ...c, key: KEY[c.side] })),
         winner: snap.winner ? KEY[snap.winner] : undefined,

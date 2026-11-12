@@ -18,9 +18,10 @@ import { formView, leaveForm } from './form.js';
 const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 export class Battle {
-    constructor(teamA, teamB, { seed = 1, auxA = null, auxB = null, arena = null } = {}) {
+    constructor(teamA, teamB, { seed = 1, auxA = null, auxB = null, arena = null, bg = null } = {}) {
         this.rng = makeRng(seed);
         this.players = { a: new Player(teamA, 'a', auxA), b: new Player(teamB, 'b', auxB) };
+        this.bg = bg;                                          // fundo da arena (id em js/arena-bg.js); null = padrão
         this.listeners = [];
         this.time = 0;
         this.winner = null;
@@ -72,9 +73,8 @@ export class Battle {
         }
         P.energy -= own.cost;
         if (skill.channel) {
-            // Skill roxa: a energia é gasta agora; uma barra roxa enche de `from` até `from + need` (onde a energia estava)
-            // e, ao terminar, a energia gasta VOLTA. Durante a conjuração a energia não regenera.
-            // Se for interrompida, a energia gasta se perde.
+            // Skill roxa: a energia SAI da barra na hora e não volta — nem ao disparar nem ao ser interrompida.
+            // Enquanto carrega, o personagem não gera energia; a barra roxa é só o progresso da conjuração.
             P.cast = { idx, prog: 0, need: Math.min(100, skill.cost), speed: skill.channelMult || 3, from: P.energy };
             this.emit('cast', { side, name: f.name, skill: skill.name, aoe: !!skill.aoe, hits: skill.hits || 1 });
         } else {
@@ -103,6 +103,7 @@ export class Battle {
     interrupt(P, why) {
         if (!P.cast) return false;
         const skill = P.fighter.skills[P.cast.idx];
+        // A energia gasta na conjuração também se perde — a skill roxa nunca devolve energia.
         P.cast = null;
         this.emit('interrupted', { side: P.side, name: P.fighter.name, skill: skill.name, why });
         return true;
@@ -239,12 +240,11 @@ export class Battle {
             P.switchCd = Math.max(0, P.switchCd - dt);
             const rate = P.regenPerSec();
             if (P.cast) {
-                // conjurando: a energia NÃO regenera; a barra roxa anda no lugar dela (mesma velocidade de regen × velocidade da skill)
+                // conjurando: a energia NÃO regenera; a barra roxa só mostra o progresso da skill (a energia já foi gasta e não volta)
                 P.cast.prog += rate * P.cast.speed * dt / 1000;
                 if (P.cast.prog >= P.cast.need) {
-                    const { idx, need } = P.cast;
+                    const { idx } = P.cast;
                     P.cast = null;
-                    P.gain(need);                                   // a energia gasta volta
                     const sk = P.fighter.skills[idx];
                     this.emit('release', { side, name: P.fighter.name, skill: sk.name, aoe: !!sk.aoe, hits: sk.hits || 1, stype: sk.type });
                     resolveSkill(this, side, sk);
@@ -296,6 +296,7 @@ export class Battle {
         });
         return {
             time: this.time, winner: this.winner, a: snap(this.players.a), b: snap(this.players.b),
+            bg: this.bg,
             drops: this.drops.map(d => ({ id: d.id, owner: d.owner, kind: d.kind, x: d.x, y: d.y, left: d.left })),
             logs: this.logs, cues: this.cues, arena: this.arena ? this.arena.snapshot() : null
         };

@@ -112,6 +112,23 @@ test('muralha: acúmulos dão resistência e dano extra, com contador visível',
     assert.equal(b.player('b').fighter.hp, hp - 13);                   // +30% de dano
 });
 
+test('vingança: quanto menos vida o lutador tem, mais dano ele causa', () => {
+    const b = new Battle(
+        [dummy('A', [S('fury', 10, 'dmg', 1, 1, [], { vengeance: 0.5 })])],
+        [dummy('B', [S('hit', 10, 'dmg', 1, 1)])]);
+    fill(b, 'a'); fill(b, 'b');
+    b.useSkill('a', 0);
+    assert.equal(b.player('b').fighter.hp, 90);                        // vida cheia: sem bônus
+    b.player('a').fighter.hp = 50;                                     // perdeu 50 -> +25 de dano
+    fill(b, 'a');
+    b.useSkill('a', 0);
+    assert.equal(b.player('b').fighter.hp, 55);                        // 10 + 25 = 35
+    b.player('a').fighter.hp = 10;                                     // perdeu 90 -> +45
+    fill(b, 'a');
+    b.useSkill('a', 0);
+    assert.equal(b.player('b').fighter.hp, 0);                         // 55 de dano derruba
+});
+
 test('protetor: divide o dano da equipe e reduz o que ele mesmo recebe', () => {
     const tank = F('T', 'X', 'Y', 200, 10, 0, 0, [S('prot', 10, 'buff', 0, 0, [{ type: 'protector', target: 'self', duration: 20, share: 0.5, reduce: 0.3 }])]);
     const ally = F('Ally', 'X', 'Y', 200, 10, 0, 0, [S('hit', 10, 'dmg', 1, 1)]);
@@ -197,6 +214,28 @@ test('skill roxa: conjura em cost/(regen×vel), interrompe ao ser atingido', () 
     b = new Battle([dummy('A', [ch])], [dummy('B', [S('hit', 10, 'dmg', .1, 1)])]);
     fill(b, 'a'); fill(b, 'b'); b.useSkill('a', 0); run(b, 1000); b.useSkill('b', 0);
     assert.equal(b.player('a').cast, null); run(b, 5000); assert.equal(b.player('b').fighter.hp, 100);   // nunca disparou
+});
+
+test('skill roxa: consome a energia na hora; não regenera conjurando e nunca devolve (usada ou interrompida)', () => {
+    const ch = S('ch', 60, 'dmg', 1, 1, [], { channel: true, channelMult: 3 });
+    // 1) disparada: a energia sai e não volta
+    let b = new Battle([dummy('A', [ch])], [dummy('B', [])]);
+    fill(b, 'a'); b.useSkill('a', 0);
+    assert.equal(b.player('a').energy, 40);                               // gastou os 60
+    const e0 = b.player('a').energy;
+    let relEnergy = null;
+    b.on(e => { if (e.type === 'release') relEnergy = b.player('a').energy; });
+    run(b, 1000); assert.equal(b.player('a').energy, e0);                 // conjurando: não regenera
+    run(b, 4000); assert.equal(relEnergy, e0, 'ao disparar a energia não devolve');
+    assert.ok(b.player('b').fighter.hp < 100, 'a skill roxa disparada causou dano');
+    // 2) interrompida: a energia continua perdida; depois a regeneração normal volta
+    b = new Battle([dummy('A', [ch])], [dummy('B', [S('hit', 10, 'dmg', .1, 1)])]);
+    fill(b, 'a'); fill(b, 'b'); b.useSkill('a', 0); run(b, 1000);
+    const e1 = b.player('a').energy;
+    b.useSkill('b', 0);
+    assert.equal(b.player('a').cast, null);                              // interrompida
+    assert.equal(b.player('a').energy, e1);                              // a energia não devolve
+    run(b, 3000); assert.equal(Math.round(b.player('a').energy), Math.round(e1 + 18));   // 3s depois volta a regenerar normalmente (6/s)
 });
 
 test('chargeRequired: só dispara na 3ª vez', () => {

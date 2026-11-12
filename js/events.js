@@ -71,7 +71,8 @@ function makeAmbush(world, stage) {
         id: newId(), kind: 'ambush', worldId: world.id, n: stage.n, name: 'Emboscada!',
         enemies: shuffle(arcOf(world, stage.n).mobs),
         aux: stage.n > 10 ? pick(world.auxPool) : null,
-        level: stage.level, loss, flee: Math.min(coins, Math.round(loss * CFG.fleePct)), started: false
+        level: stage.level, loss, flee: Math.min(coins, Math.round(loss * CFG.fleePct)), started: false,
+        bg: stage.bg || null
     };
 }
 
@@ -85,7 +86,8 @@ function makeMiniboss(world, stage) {
         charId: c.id, charName: c.name, image: c.image || '', rarity: rk,
         enemies: [c.id, mobs[1], mobs[2]], extra: { [c.id]: CFG.miniBonusPts[rk] ?? 4 },
         aux: stage.n > 10 ? pick(world.auxPool) : null,
-        level: Math.min(4, stage.level + 1), started: false
+        level: Math.min(4, stage.level + 1), started: false,
+        bg: stage.bg || null
     };
 }
 
@@ -111,7 +113,7 @@ export function eventStage(id) {
     const p = pendingEvent();
     if (!p || p.id !== id) return null;
     return { n: p.n, id: p.id, arc: 'Evento', name: p.name, boss: false, level: p.level, enemies: p.enemies,
-        aux: p.aux, drops: [], kind: p.kind, extra: p.extra || {} };
+        aux: p.aux, drops: [], kind: p.kind, extra: p.extra || {}, bg: p.bg || null };
 }
 
 // ---------- começo / abandono ----------

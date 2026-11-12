@@ -98,9 +98,12 @@ function strike(b, ctx, target, nTargets) {
     const crit = b.rng.chance(critChance((A.stat('crit') + (skill.critBonus || 0)) * (skill.critMult || 1) * A.mult('crit')));
     const hits = skill.hits || 1;
     const tm = typeMult(typesOf(A.fighter), typesOf(target));
-    // base = ATK × mult + (vida que o alvo JÁ perdeu × missingHp). O extra entra antes de tipo/crítico/buffs,
-    // então vantagem de tipo e crítico também valem para ele. Em skill de vários golpes, cada golpe vê a vida do momento.
-    const base = A.fighter.atk * skill.mult + (skill.missingHp > 0 ? Math.max(0, target.maxHp - target.hp) * skill.missingHp : 0);
+    // base = ATK × mult + (vida que o alvo JÁ perdeu × missingHp) + (vida que VOCÊ perdeu × vengeance).
+    // O extra entra antes de tipo/crítico/buffs, então vantagem de tipo e crítico também valem para ele.
+    // Em skill de vários golpes, cada golpe vê a vida do momento (juízo: alvo; vingança: você).
+    const base = A.fighter.atk * skill.mult
+        + (skill.missingHp > 0 ? Math.max(0, target.maxHp - target.hp) * skill.missingHp : 0)
+        + (skill.vengeance > 0 ? Math.max(0, A.fighter.maxHp - A.fighter.hp) * skill.vengeance : 0);
     const raw = base * A.mult('dealt') * tm * D.mult('taken')
         * (nTargets > 1 ? 0.5 : 1) * (crit ? (b.arena?.critMult ?? CRIT_MULT) : 1)
         + A.sum('stats', 'atk') / hits;                       // buff/nerf de ataque dividido entre os golpes

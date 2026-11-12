@@ -177,8 +177,9 @@ export class AI {
         let exp = 0, kill = false, back = 0;
         for (const tg of targets) {
             const tm = typeMult(typesOf(f), typesOf(tg));
+            const vg = s.vengeance > 0 ? Math.max(0, f.maxHp - f.hp) * s.vengeance : 0;   // 🔥 vingança: vida que EU perdi
             const raw = Math.max(1, Math.floor(
-                f.atk * s.mult * tm * A.mult('dealt') * D.mult('taken') * (targets.length > 1 ? 0.5 : 1)
+                (f.atk * s.mult + vg) * tm * A.mult('dealt') * D.mult('taken') * (targets.length > 1 ? 0.5 : 1)
                 + A.sum('stats', 'atk') / hits));
             const per = counter ? Math.max(1, Math.floor(raw * 0.3)) : Math.max(1, Math.floor(raw * cut));
             let n = hits * (1 - eva);
