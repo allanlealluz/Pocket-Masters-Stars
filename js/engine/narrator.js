@@ -3,11 +3,14 @@ const C = { dmg: '#ff7675', heal: '#55efc4', buff: '#f6b93b', dim: '#aaa' };
 const STATUS_TXT = {
     counter: '⚔️ entrou em POSE DE CONTRA-ATAQUE', shield: '🔰 ergueu um ESCUDO', guard: '🛡️ ergueu a GUARDA (dano pela metade)', haste: '⚡ está com PRESSA',
     stun: '⛔ foi ATORDOADO', curse: '☠️ foi AMALDIÇOADO', vulnerable: '💔 ficou VULNERÁVEL', weak: '📉 ficou com FRAQUEZA',
-    nobuffs: '🚫 não pode receber buffs', noswitch: '⛓️ não pode trocar de lutador'
+    nobuffs: '🚫 não pode receber buffs', noswitch: '⛓️ não pode trocar de lutador',
+    intangible: '👻 ficou INTANGÍVEL', bulwark: '🧱 assumiu a POSTURA DE MURALHA',
+    protector: '🛡️ virou o PROTETOR da equipe', protector_inverse: '🔁 ativou o PROTETOR INVERSO'
 };
 const TAG_TXT = {
     counter: '⚔️ POSE DE CONTRA-ATAQUE', shield: '🔰 ESCUDO', guard: '🛡️ GUARDA', haste: '⚡ PRESSA', stun: '⛔ ATORDOADO', curse: '☠️ MALDIÇÃO',
-    vulnerable: '💔 VULNERÁVEL', weak: '📉 FRAQUEZA', nobuffs: '🚫 SEM BUFFS', noswitch: '⛓️ SEM TROCA'
+    vulnerable: '💔 VULNERÁVEL', weak: '📉 FRAQUEZA', nobuffs: '🚫 SEM BUFFS', noswitch: '⛓️ SEM TROCA', intangible: '👻 INTANGÍVEL',
+    bulwark: '🧱 MURALHA', protector: '🛡️ PROTETOR', protector_inverse: '🔁 INVERSO'
 };
 const team = (s) => (s === 'a' ? 'AZUL' : 'VERMELHA');
 
@@ -15,7 +18,7 @@ const T = {
     arena:       (e) => (e.text ? [e.text, C.buff] : null),
     start:       () => ['A Batalha Começou!', C.buff],
     skill:       (e) => e.wild ? [`🎲 ${e.name} usou ${e.wild} e saiu ${e.skill} (de ${e.from})!`, C.buff] : [e.aoe ? `🌪️ ${e.name} usou ${e.skill} atacando TODA A EQUIPE!` : `⚔️ ${e.name} usou ${e.skill}!`, C.buff],
-    status:      (e) => [`${e.name}: ${STATUS_TXT[e.kind] || e.kind}${e.duration ? ` (${e.duration}s)` : ''}`, ['haste', 'shield', 'guard', 'counter'].includes(e.kind) ? C.buff : C.dmg],
+    status:      (e) => [`${e.name}: ${STATUS_TXT[e.kind] || e.kind}${e.duration ? ` (${e.duration}s)` : ''}`, ['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse'].includes(e.kind) ? C.buff : C.dmg],
     countered:   (e) => [`⚔️ ${e.name} CONTRA-ATACOU! Recebeu ${e.taken} e devolveu ${e.reflected}!`, C.buff],
     cast:        (e) => [`🟣 ${e.name} começa a canalizar ${e.skill}...`, C.buff],
     release:     (e) => [`🟣 ${e.name} libera ${e.skill}!`, C.buff],
@@ -37,6 +40,10 @@ const T = {
     dispel:      (e) => [e.count ? `🧹 ${e.name} perdeu ${e.count} buff(s)!` : `🧹 ${e.name} não tinha buffs.`, e.count ? C.buff : C.dim],
     cleanse:     (e) => [e.count ? `✨ ${e.name} foi purificado de ${e.count} debuff(s)!` : `✨ ${e.name} não tinha debuffs.`, e.count ? C.buff : C.dim],
     buffBlocked: (e) => [`🚫 Buff bloqueado em ${e.name}!`, C.dmg],
+    intangible:  (e) => [`👻 ${e.name} ficou INTANGÍVEL: golpes e efeitos passam direto!`, C.buff],
+    bulwark:     (e) => [`🧱 ${e.name}: MURALHA ${e.stacks}/${e.max}${e.reduce ? ` (-${Math.round(e.reduce)}% de dano recebido)` : ''}${e.dmg ? ` (+${Math.round(e.dmg)}% de dano causado)` : ''}${e.decayed ? ' — um acúmulo se desfez' : ''}`, C.buff],
+    protector:   (e) => [`🛡️ ${e.name} absorveu ${e.amount} de dano de ${e.from}!`, C.buff],
+    protectorInverse: (e) => [`🔁 ${e.name} desviou ${e.amount} de dano para ${e.to}!`, C.buff],
     summon:      (e) => [`${e.icon} ${e.name} foi invocado! (${e.mode === 'assist' ? 'ataca junto com a equipe' : 'revida quando a equipe é atacada'})`, C.buff],
     summonEnd:   (e) => [`${e.icon} ${e.name} se desfez.`, C.dim],
     mech:        (e) => [`👑 ${e.name}: ${e.title}${e.sub ? ' — ' + e.sub : ''}`, C.dmg],
@@ -67,7 +74,7 @@ export function cueOf(e) {
             return out;
         }
         case 'mech':        return e.title ? [{ side: e.side, kind: 'banner', text: e.title, sub: e.sub || '', tone: e.tone || 'dmg' }] : [];
-        case 'status':      return TAG_TXT[e.kind] ? [tag(e.side, TAG_TXT[e.kind], ['haste', 'shield', 'guard', 'counter'].includes(e.kind) ? 'good' : 'bad')] : [];
+        case 'status':      return TAG_TXT[e.kind] ? [tag(e.side, TAG_TXT[e.kind], ['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse'].includes(e.kind) ? 'good' : 'bad')] : [];
         case 'countered':   return [tag(e.side, '⚔️ CONTRA-ATACOU!', 'good')];
         case 'dodge':       return [tag(e.side, '💨 ESQUIVOU!', 'info')];
         case 'blocked':     return [tag(e.side, '🛡️ BLOQUEOU!', 'good')];
@@ -78,6 +85,10 @@ export function cueOf(e) {
         case 'dispel':      return e.count ? [tag(e.side, '🧹 BUFFS REMOVIDOS', 'bad')] : [];
         case 'cleanse':     return e.count ? [tag(e.side, '✨ PURIFICADO', 'good')] : [];
         case 'buffBlocked': return [tag(e.side, '🚫 BUFF BLOQUEADO', 'bad')];
+        case 'intangible':  return [tag(e.side, '👻 INTANGÍVEL', 'good')];
+        case 'bulwark':     return [tag(e.side, `🧱 MURALHA ${e.stacks}/${e.max}`, e.decayed ? 'info' : 'good')];
+        case 'protector':   return [tag(e.side, '🛡️ ABSORVEU', 'good')];
+        case 'protectorInverse': return [tag(e.side === 'a' ? 'b' : 'a', '🔁 DANO DESVIADO', 'bad')];
         case 'summon':      return [tag(e.side, `${e.icon} ${e.name}`, 'good')];
         case 'transform':   return [{ side: e.side, kind: 'banner', text: e.name, sub: e.total ? '✨ TRANSFORMAÇÃO!' : '✨ MUDOU DE FORMA!', tone: 'buff' }, tag(e.side, '✨ TRANSFORMADO', 'good')];
         case 'formEnd':     return [tag(e.side, '↩️ FORMA ACABOU', 'info')];

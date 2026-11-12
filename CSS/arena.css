@@ -67,6 +67,16 @@ body { height: 100dvh; }
 .fighter.st-toxic img      { filter: drop-shadow(0 0 9px #2ecc71); }
 .fighter.st-shock img      { filter: drop-shadow(0 0 11px #4aa8ff) brightness(1.25); }
 .fighter.st-vulnerable img { filter: drop-shadow(0 0 9px #ff4d4d); }
+.fighter.st-intangible img { opacity: .55; filter: drop-shadow(0 0 12px #74b9ff) saturate(.5); animation: ghostFloat 1.6s ease-in-out infinite alternate; }
+@keyframes ghostFloat { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+.fighter.st-bulwark img     { filter: drop-shadow(0 0 10px #e17055) brightness(1.08); }
+.fighter.st-protector img   { filter: drop-shadow(0 0 12px #0984e3) saturate(1.15); }
+.fighter.st-protectorInverse img { filter: drop-shadow(0 0 12px #8e44ad) saturate(1.2); }
+.fighter.st-protector .f-sprite::before {
+    content: ''; position: absolute; inset: 0 2%; border-radius: 50%; pointer-events: none;
+    border: 2px dashed rgba(9,132,227,.8); box-shadow: 0 0 16px rgba(9,132,227,.45);
+    animation: spin 6s linear infinite; }
+@keyframes spin { from { transform: rotate(0); } to { transform: rotate(360deg); } }
 .fighter.st-shield .f-sprite::after, .fighter.st-guard .f-sprite::after {
     content: ''; position: absolute; inset: 4% 8%; border-radius: 50%; pointer-events: none;
     border: 2px solid rgba(85,239,196,.85); box-shadow: inset 0 0 18px rgba(85,239,196,.5), 0 0 18px rgba(85,239,196,.5);

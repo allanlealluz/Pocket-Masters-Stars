@@ -30,10 +30,10 @@ const isDamage = (s) => s.type !== 'heal' && s.mult > 0;
 // efeito hostil -> flag que o alvo pode ter como imunidade ("immune:stunned" nos chefes)
 const IMMUNE_FLAG = { stun: 'stunned', shock: 'shocked', nobuffs: 'noBuffs', noswitch: 'noSwitch' };
 // duração padrão do motor quando a ficha não informa (effects.js)
-const DEF_DUR = { stun: 1, weak: 1, counter: 1, regen: 10, bulwark: 8, shock: 5 };
+const DEF_DUR = { stun: 1, weak: 1, counter: 1, regen: 10, bulwark: 8, shock: 5, intangible: 5, protector: 6, protector_inverse: 5 };
 // efeitos que o motor guarda com chave própria (renovar não empilha: só estende a duração)
-const KEYED = new Set(['stun', 'curse', 'vulnerable', 'weak', 'nobuffs', 'noswitch', 'haste', 'shield', 'guard', 'counter', 'bulwark', 'regen', 'shock', 'summon']);
-const BUFF_FX = new Set(['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark']);
+const KEYED = new Set(['stun', 'curse', 'vulnerable', 'weak', 'nobuffs', 'noswitch', 'haste', 'shield', 'guard', 'counter', 'bulwark', 'regen', 'shock', 'summon', 'intangible', 'protector', 'protector_inverse']);
+const BUFF_FX = new Set(['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse']);
 const IDLE = 0.5;            // abaixo disto (em HP equivalente) a melhor jogada não compensa: espera
 const REPEAT_KEEP = 0.4;     // cada repetição seguida da mesma skill de efeito multiplica a nota por isto
 const REPEAT_WINDOW = 12000; // ms
@@ -166,7 +166,14 @@ export class AI {
         const targets = s.aoe ? D.team.filter(x => x.alive) : [t];
         const shield = D.mods.some(m => m.key === 'shield');
         const counter = D.has('counterStance');
-        const cut = (D.mods.some(m => m.key === 'guard') ? 0.5 : 1) * (D.mods.some(m => m.key === 'bulwark') ? 0.8 : 1);
+        const bw = D.mods.find(m => m.key === 'bulwark');
+        const bwCut = bw ? 1 - Math.min(bw.data?.maxReduce ?? 60, (bw.data?.stacks || 0) * (bw.data?.per ?? 8)) / 100 : 1;
+        const prot = D.mods.find(m => m.key === 'protector');
+        const inv = D.mods.find(m => m.key === 'protector_inverse');
+        // Protetor: o aliado só leva (1 - share) do golpe; o resto vai para o protetor (que reduz). Média simples.
+        const protCut = prot ? (1 - (prot.data?.share ?? 0.5) * (1 - (prot.data?.reduce ?? 0.3))) : 1;
+        const invCut = inv ? (1 - (inv.data?.share ?? 1)) : 1;
+        const cut = (D.mods.some(m => m.key === 'guard') ? 0.5 : 1) * bwCut * protCut * invCut;
         let exp = 0, kill = false, back = 0;
         for (const tg of targets) {
             const tm = typeMult(typesOf(f), typesOf(tg));
@@ -230,8 +237,9 @@ export class AI {
         return clamp((full - m.left) / full, 0, 1);
     }
 
-    // Contramedida: o alvo é imune a este efeito (ex.: chefe com "immune:stunned").
+    // Contramedida: o alvo é imune a este efeito (ex.: chefe com "immune:stunned") ou está intangível.
     blocked(ef, Q) {
+        if (ef.target !== 'self' && Q.has('intangible') && ef.type !== 'dispel') return true;
         const flag = IMMUNE_FLAG[ef.type];
         return !!flag && Q.has(`immune:${flag}`);
     }
@@ -317,7 +325,23 @@ export class AI {
             case 'shield': return noBuff ? 0 : risk * S.foeHit * def * fresh(P, 'shield');
             case 'guard': return noBuff ? 0 : 0.5 * foeSec * d * risk * def * fresh(P, 'guard');
             case 'counter': return noBuff ? 0 : 0.8 * risk * S.foeHit * def * fresh(P, 'counter');
-            case 'bulwark': return noBuff ? 0 : 0.35 * foeSec * d * risk * def * fresh(P, 'bulwark');
+            case 'bulwark': {
+                if (noBuff) return 0;
+                const cap = Math.min(Number(ef.maxReduce ?? 60), Number(ef.reducePerHit ?? 8) * Number(ef.maxStacks ?? 5)) / 100;
+                const heal = Math.max(0, Number(ef.healPerHit ?? 3)) * this.foeAttacksIn(d, S);
+                return (0.55 * cap * foeSec * d + heal) * risk * def * fresh(P, 'bulwark');
+            }
+            case 'protector': {
+                if (noBuff) return 0;
+                const share = clamp(Number(ef.share ?? 0.5), 0, 1), red = clamp(Number(ef.reduce ?? 0.3), 0, 1);
+                return 0.55 * foeSec * d * share * (1 - red * 0.6) * def * fresh(P, 'protector');
+            }
+            case 'protector_inverse': {
+                if (noBuff) return 0;
+                const share = clamp(Number(ef.share ?? 1), 0, 1);
+                return 0.75 * foeSec * d * share * def * fresh(P, 'protector_inverse');
+            }
+            case 'intangible': return noBuff ? 0 : 0.7 * (risk * S.foeHit + foeSec * d) * def * fresh(P, 'intangible');
             case 'dispel': return F.mods.filter(m => m.tag === 'buff').length * S.avgDmg * 0.8;
             case 'cleanse': return (P.mods.filter(m => m.tag === 'debuff').length + P.team.filter(x => x.toxic).length) * S.avgDmg * 0.8;
             case 'freeze_half': return Math.min(F.energy, 50) * S.foeDpe;

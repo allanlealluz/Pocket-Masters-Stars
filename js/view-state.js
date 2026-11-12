@@ -15,6 +15,9 @@ function side(S, statics) {
     const cast = S.cast;
     const sm = find('summon');
     const lock = find('energyLock');
+    const bw = find('bulwark');
+    const prot = find('protector');
+    const inv = find('protector_inverse');
     const castName = cast ? (team[S.active]?.skills?.[cast.idx]?.name || statics.team[S.active]?.skills?.[cast.idx]?.name || '') : '';
     return {
         ready: true, team, activeIdx: S.active, energy: S.energy, switchCooldown: S.switchCd,
@@ -23,7 +26,10 @@ function side(S, statics) {
         status: {
             stunned: flag('stunned'), cursed: has('curse'), vulnerable: has('vulnerable'), weak: has('weak') ? 1 : 0,
             shield: has('shield'), haste: has('haste'), guard: has('guard'), counter: has('counter'),
-            regen: has('regen'), bulwark: has('bulwark'),
+            regen: has('regen'), intangible: has('intangible'),
+            bulwark: bw ? { stacks: bw.data?.stacks || 0, max: bw.data?.max || 0, reduce: bw.data?.reduce || 0, dmg: bw.data?.dmg || 0 } : null,
+            protector: prot ? { share: prot.data?.share ?? 0.5, reduce: prot.data?.reduce ?? 0.3 } : null,
+            protectorInverse: inv ? { share: inv.data?.share ?? 1 } : null,
             buffBlock: has('nobuffs'), switchBlock: has('noswitch'), healBlock: 0,
             shock: has('shock') ? {} : null, shockLock: lock ? lock.left : 0,
             charges: S.charges,

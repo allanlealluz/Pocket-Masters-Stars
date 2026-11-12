@@ -72,6 +72,69 @@ test('escudo bloqueia UM golpe e some', () => {
     b.useSkill('a', 0); assert.equal(b.player('b').fighter.hp, 95);
 });
 
+test('intangível: golpes e efeitos hostis passam, mas a energia regenera pela metade', () => {
+    const b = new Battle(
+        [dummy('A', [S('ghost', 10, 'buff', 0, 0, [{ type: 'intangible', target: 'self', duration: 5, regenMult: 0.5 }])])],
+        [dummy('B', [S('hit', 10, 'dmg', .5, 1), S('stun', 10, 'debuff', 0, 0, [fx('stun', { duration: 2 })])])]);
+    fill(b, 'a'); fill(b, 'b'); b.useSkill('a', 0);
+    assert.equal(b.player('a').has('intangible'), true);
+    b.useSkill('b', 0);
+    assert.equal(b.player('a').fighter.hp, 100);                    // golpe atravessa
+    b.player('b').energy = 100; b.useSkill('b', 1);
+    assert.equal(b.player('a').has('stunned'), false);             // efeito hostil não entra
+    const e0 = b.player('a').energy;
+    run(b, 2000);
+    assert.ok(Math.abs((b.player('a').energy - e0) - 6) < 0.2);    // 3/s em vez de 6/s (~6 em 2s)
+    run(b, 4000);
+    assert.equal(b.player('a').has('intangible'), false);          // expirou
+    b.player('b').energy = 100; b.useSkill('b', 0);
+    assert.equal(b.player('a').fighter.hp, 95);                    // volta a levar dano
+});
+
+test('muralha: acúmulos dão resistência e dano extra, com contador visível', () => {
+    const b = new Battle(
+        [dummy('A', [
+            S('wall', 10, 'buff', 0, 0, [{ type: 'bulwark', target: 'self', duration: 20, reducePerHit: 10, maxStacks: 5, dmgPerHit: 10, healPerHit: 0 }]),
+            S('hit', 10, 'dmg', 1, 1)
+        ])],
+        [dummy('B', [S('hit', 10, 'dmg', 1, 1)])]);
+    fill(b, 'a'); fill(b, 'b');
+    b.useSkill('a', 0);
+    const bw = () => b.player('a').mods.find(m => m.key === 'bulwark').data;
+    assert.equal(bw().stacks, 0);
+    b.useSkill('b', 0); assert.equal(b.player('a').fighter.hp, 91);   // 10 - 10%
+    b.useSkill('b', 0); assert.equal(b.player('a').fighter.hp, 83);   // 10 - 20%
+    b.useSkill('b', 0); assert.equal(b.player('a').fighter.hp, 76);   // 10 - 30%
+    assert.deepEqual([bw().stacks, bw().reduce, bw().dmg], [3, 30, 30]);
+    assert.equal(bw().max, 5);
+    fill(b, 'a'); const hp = b.player('b').fighter.hp;
+    b.useSkill('a', 1);
+    assert.equal(b.player('b').fighter.hp, hp - 13);                   // +30% de dano
+});
+
+test('protetor: divide o dano da equipe e reduz o que ele mesmo recebe', () => {
+    const tank = F('T', 'X', 'Y', 200, 10, 0, 0, [S('prot', 10, 'buff', 0, 0, [{ type: 'protector', target: 'self', duration: 20, share: 0.5, reduce: 0.3 }])]);
+    const ally = F('Ally', 'X', 'Y', 200, 10, 0, 0, [S('hit', 10, 'dmg', 1, 1)]);
+    const foe = F('B', 'X', 'Y', 200, 100, 0, 0, [S('aoe', 10, 'dmg', 1, 1, [], { aoe: true })]);
+    const b = new Battle([tank, ally], [foe], { seed: 1 });
+    fill(b, 'a'); fill(b, 'b');
+    b.useSkill('a', 0);
+    b.useSkill('b', 0);                                                // 50 por alvo (2 alvos)
+    assert.equal(b.player('a').team[0].hp, 148);                       // 35 próprio + 17 desviado
+    assert.equal(b.player('a').team[1].hp, 175);                       // guardou 25
+});
+
+test('protetor inverso: o dano que a equipe levaria vai para o oponente', () => {
+    const b = new Battle(
+        [dummy('A', [S('inv', 10, 'buff', 0, 0, [{ type: 'protector_inverse', target: 'self', duration: 20, share: 1 }])])],
+        [dummy('B', [S('hit', 10, 'dmg', 1, 1)])]);
+    fill(b, 'a'); fill(b, 'b');
+    b.useSkill('a', 0);
+    b.useSkill('b', 0);
+    assert.equal(b.player('a').fighter.hp, 100);                       // não sofreu nada
+    assert.equal(b.player('b').fighter.hp, 90);                        // o atacante levou o golpe
+});
+
 test('contra-ataque: leva 30%, devolve 70%, ganha energia, não usa skill', () => {
     const b = new Battle([dummy('A', [S('hit', 10, 'dmg', 1, 1)])], [dummy('B', [S('ct', 10, 'buff', 0, 0, [{ type: 'status_set', status: 'counter', val: 10, duration: 8 }])])]);
     fill(b, 'a'); b.player('b').energy = 50; b.useSkill('b', 0);

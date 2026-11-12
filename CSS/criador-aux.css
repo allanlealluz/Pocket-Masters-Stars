@@ -43,6 +43,7 @@ summary{cursor:pointer;font-weight:bold}
 .pm input,.pm select{margin-top:3px;padding:7px;font-size:1.05em}
 .pm.chk{display:flex;align-items:center;gap:6px;min-width:130px;padding-top:16px}
 .fx-desc{margin-top:8px;font-size:.82em;color:#9fd3ff}
+.fx-form-banner{margin-top:8px;padding:8px 10px;border-radius:6px;background:rgba(116,185,255,.12);color:#b8dcff;font-size:.82em;line-height:1.4}
 .fx-empty{margin:8px 2px 0;font-size:.85em;color:#8b8b99}
 .ref li{margin:6px 0;font-size:.85em;line-height:1.4}
 .ref ul{padding-left:18px;margin:6px 0}

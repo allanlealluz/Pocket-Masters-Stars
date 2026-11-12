@@ -8,6 +8,7 @@ export const defineEffect = (type, def) => { EFFECTS[type] = def; };
 
 const ms = (ef, fallbackSec = 5) => (ef.duration || fallbackSec) * 1000;
 const give = (dst, o) => dst.addMod(new Modifier(o));
+const frac = (v, fb) => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : fb; };
 // buff barrado por "noBuffs" -> avisa a UI
 const grant = (b, dst, o) => {
     const ok = give(dst, o);
@@ -96,24 +97,102 @@ defineEffect('counter', { target: 'self', apply({ b, dst, ef }) {
         } });
 } });
 
-// Postura de muralha: cada golpe que o lutador (o que usou a skill) recebe empilha defesa (-reducePerHit% de dano recebido,
-// até maxStacks, no máximo -60%) e o cura em healPerHit HP DEPOIS do dano. Diferente do contra-ataque, ele continua usando skills.
-// Golpe bloqueado por escudo não conta. Se ele sair de campo, a postura acaba.
+// Postura de muralha: cada golpe que o lutador (o que usou a skill) recebe acumula 1 carga (até maxStacks).
+// Cada carga dá -reducePerHit% de dano recebido (teto maxReduce) e, se dmgPerHit > 0, +dmgPerHit% de dano causado.
+// O golpe que gera a carga JÁ recebe a redução; healPerHit cura depois do dano. Se ele sair de campo, a postura acaba.
+// decayEvery > 0: perde 1 carga a cada X segundos sem levar golpe. refreshOnHit: renovar a duração a cada golpe.
 defineEffect('bulwark', { target: 'self', apply({ b, dst, ef }) {
     const f = dst.fighter;
-    const per = Math.max(0, Number(ef.reducePerHit ?? 8)) / 100;
+    const per = Math.max(0, Number(ef.reducePerHit ?? 8));
+    const maxReduce = Math.max(0, Number(ef.maxReduce ?? 60));
     const max = Math.max(1, Number(ef.maxStacks) || 5);
     const heal = Math.max(0, Number(ef.healPerHit ?? 3));
-    const data = { stacks: 0 };
+    const dmgPer = Math.max(0, Number(ef.dmgPerHit ?? 0));
+    const decayMs = Math.max(0, Number(ef.decayEvery ?? 0)) * 1000;
+    const refresh = !!ef.refreshOnHit;
+    const data = { stacks: 0, max, per, maxReduce, reduce: 0, dmg: 0, idle: 0 };
+    const sync = (m) => {
+        data.reduce = Math.min(maxReduce, data.stacks * per);
+        data.dmg = data.stacks * dmgPer;
+        if (m) m.mult.dealt = 1 + data.dmg / 100;
+    };
     grant(b, dst, { key: 'bulwark', durationMs: ms(ef, 8), tag: 'buff', replace: true, data,
-        onTick(dt, m, owner) { if (owner.fighter !== f) m.left = 0; },
-        onIncoming(hit, m, owner) {
+        onTick(dt, m, owner, battle) {
+            if (owner.fighter !== f) { m.left = 0; return; }
+            if (decayMs <= 0 || data.stacks <= 0) return;
+            data.idle += dt;
+            const before = data.stacks;
+            while (data.idle >= decayMs && data.stacks > 0) { data.idle -= decayMs; data.stacks--; }
+            if (data.stacks !== before) {
+                sync(m);
+                battle.emit('bulwark', { side: owner.side, name: f.name, stacks: data.stacks, max, reduce: data.reduce, dmg: data.dmg, decayed: true });
+            }
+        },
+        onIncoming(hit, m, owner, battle) {
             if (hit.target !== f || !f.alive) return;
-            data.stacks = Math.min(max, data.stacks + 1);
-            const keep = Math.max(0.4, 1 - data.stacks * per);          // reduz ESTE golpe, sem depender de mult.taken
-            hit.amount = Math.max(1, Math.floor(hit.amount * keep));
+            const before = data.stacks;
+            data.idle = 0;
+            if (data.stacks < max) data.stacks++;
+            sync(m);
+            if (refresh) m.left = m.total;
+            if (data.reduce > 0) hit.amount = Math.max(1, Math.floor(hit.amount * (1 - data.reduce / 100)));
             if (heal > 0) (hit.after ||= []).push((h, battle) => { if (f.alive) battle.heal(owner, f, heal, 'muralha'); });
+            if (data.stacks !== before)
+                battle.emit('bulwark', { side: owner.side, name: f.name, stacks: data.stacks, max, reduce: data.reduce, dmg: data.dmg });
         } });
+} });
+
+// Protetor: enquanto durar, uma fração (share) do dano que QUALQUER aliado levar é desviada para quem usou a skill.
+// O protetor também recebe `reduce` menos dano (inclusive no pedaço desviado). Se ele sair de campo, o efeito acaba.
+defineEffect('protector', { target: 'self', apply({ b, dst, ef }) {
+    const f = dst.fighter;
+    const share = frac(ef.share, 0.5);
+    const reduce = frac(ef.reduce, 0.3);
+    const data = { share, reduce };
+    grant(b, dst, { key: 'protector', durationMs: ms(ef, 6), tag: 'buff', replace: true, flags: ['protector'], data,
+        onTick(dt, m, owner) { if (owner.fighter !== f) m.left = 0; },
+        onIncoming(hit) {
+            if (hit.target !== f || !f.alive || reduce <= 0) return;
+            hit.amount = Math.max(1, Math.floor(hit.amount * (1 - reduce)));
+        },
+        onTeamIncoming(hit, m, owner, battle) {
+            if (hit.target === f || !f.alive || share <= 0 || hit.amount <= 0) return;
+            const moved = Math.min(hit.amount, Math.floor(hit.amount * share));
+            if (moved <= 0) return;
+            hit.amount -= moved;
+            (hit.redirects ||= []).push({ player: owner, fighter: f, amount: moved, source: '🛡️ protetor' });
+            battle.emit('protector', { side: owner.side, name: f.name, from: hit.target.name, amount: moved });
+        } });
+} });
+
+// Protetor inverso: o oposto. Uma fração (share) do dano que a sua equipe sofreria é desviada para o oponente.
+// É um buff de quem usa: o inimigo é quem "leva no lugar". dispel remove; noBuffs bloqueia.
+defineEffect('protector_inverse', { target: 'self', apply({ b, dst, ef }) {
+    const f = dst.fighter;
+    const share = frac(ef.share, 1);
+    const data = { share };
+    grant(b, dst, { key: 'protector_inverse', durationMs: ms(ef, 5), tag: 'buff', replace: true, flags: ['protectorInverse'], data,
+        onTick(dt, m, owner) { if (owner.fighter !== f) m.left = 0; },
+        onTeamIncoming(hit, m, owner, battle) {
+            if (!f.alive || share <= 0 || hit.amount <= 0) return;
+            const foe = battle.foe(owner.side);
+            const target = foe.fighter;
+            if (!target?.alive) return;
+            const moved = Math.min(hit.amount, Math.floor(hit.amount * share));
+            if (moved <= 0) return;
+            hit.amount -= moved;
+            (hit.redirects ||= []).push({ player: foe, fighter: target, amount: moved, source: '🔁 protetor inverso', attacker: foe });
+            battle.emit('protectorInverse', { side: owner.side, name: f.name, to: target.name, amount: moved });
+        } });
+} });
+
+// Intangível: durante a duração não pode ser atingido por golpes nem por efeitos hostis.
+// Em troca, a energia regenera mais devagar (regenMult, padrão 0,5 = metade).
+// Ainda pode ser removido por "dispel" (é um buff) e não impede custos/dano em si mesmo.
+defineEffect('intangible', { target: 'self', apply({ b, dst, ef }) {
+    const regen = ef.regenMult === undefined ? 0.5 : Math.max(0, Number(ef.regenMult) || 0);
+    grant(b, dst, { key: 'intangible', durationMs: ms(ef, 5), tag: 'buff', flags: ['intangible'],
+        mult: { regen } });
 } });
 
 defineEffect('dispel', { target: 'enemy', apply({ b, dst }) {
@@ -262,8 +341,8 @@ export function normalize(raw) {
 // skipDamageMods: numa skill de dano, veneno/roubo de vida já foram tratados por golpe.
 // skipFoe: o alvo caiu durante a skill, então o que era "contra o inimigo" não vale para quem entrou no lugar.
 // Efeitos que a UI anuncia ("POSE DE CONTRA-ATAQUE", "ATORDOADO"...). Buff barrado por noBuffs não é anunciado.
-const ANNOUNCE = new Set(['stun', 'curse', 'vulnerable', 'nobuffs', 'noswitch', 'weak', 'haste', 'shield', 'guard', 'counter', 'regen', 'bulwark']);
-const BUFF_TYPES = new Set(['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark']);
+const ANNOUNCE = new Set(['stun', 'curse', 'vulnerable', 'nobuffs', 'noswitch', 'weak', 'haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse']);
+const BUFF_TYPES = new Set(['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse']);
 
 export function runEffects(b, src, foe, effects = [], { skipDamageMods = false, skipFoe = false } = {}) {
     for (const ef of effects) {
@@ -272,6 +351,11 @@ export function runEffects(b, src, foe, effects = [], { skipDamageMods = false, 
         if (skipDamageMods && def.damageMod) continue;
         const dst = ef.target === 'self' ? src : foe;
         if (skipFoe && dst !== src) continue;
+        // Intangível: efeitos hostis não acertam (dispel ainda pode remover o buff, como contra-jogada)
+        if (dst !== src && dst.has('intangible') && ef.type !== 'dispel') {
+            b.emit('intangible', { side: dst.side, name: dst.fighter.name });
+            continue;
+        }
         if (dst !== src) b.interrupt(dst, 'efeito inimigo');   // qualquer efeito hostil cancela a skill roxa
         def.apply({ b, src, dst, ef });
         if (ANNOUNCE.has(ef.type) && !(BUFF_TYPES.has(ef.type) && dst.has('noBuffs')))

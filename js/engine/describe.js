@@ -25,6 +25,7 @@ export function matchups(c) {
 
 const STAT = { atk: 'ATK', crit: 'Crítico', eva: 'Esquiva' };
 const dur = (e, fb) => (e.duration || fb ? ` por ${e.duration || fb}s` : '');
+const frac = (v, fb) => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : fb; };
 
 export function describeEffect(raw) {
     let e;
@@ -48,8 +49,21 @@ export function describeEffect(raw) {
         case 'guard':        return `🛡️ Guarda${d || ' por 5s'}: dano recebido ${e.value > 0 && e.value < 1 ? `x${e.value}` : 'pela metade'}`;
         case 'counter':      return `⚔️ POSE DE CONTRA-ATAQUE${dur(e, 1)}: você não usa skills e regenera 4x mais devagar, mas recebe só 30% do dano e devolve 70%${(e.value ?? 10) > 0 ? `; ganha ${e.value ?? 10} de energia por golpe` : ''}`;
         case 'bulwark': {
-            const per = e.reducePerHit ?? 8, max = e.maxStacks ?? 5, heal = e.healPerHit ?? 3;
-            return `🧱 POSTURA DE MURALHA${dur(e, 8)}: a cada golpe que você sofre, recebe -${per}% de dano (acumula até ${max}x, no máximo -60%)${heal > 0 ? ` e se cura ${heal} HP` : ''}. Você continua usando skills`;
+            const per = Number(e.reducePerHit ?? 8), max = Number(e.maxStacks ?? 5), heal = Number(e.healPerHit ?? 3);
+            const cap = Math.min(Number(e.maxReduce ?? 60), per * max), dmg = Number(e.dmgPerHit ?? 0);
+            return `🧱 POSTURA DE MURALHA${dur(e, 8)}: cada golpe sofrido acumula 1 carga (até ${max}). Cada carga dá -${per}% de dano recebido (teto -${cap}%)${dmg > 0 ? ` e +${dmg}% de dano causado` : ''}${heal > 0 ? `, além de curar ${heal} HP por golpe` : ''}. Você continua usando skills`;
+        }
+        case 'protector': {
+            const share = Math.round(frac(e.share, 0.5) * 100), red = Math.round(frac(e.reduce, 0.3) * 100);
+            return `🛡️ PROTETOR${dur(e, 6)}: ${share}% do dano que a equipe receberia é desviado para você, que ainda recebe ${red}% menos dano. Se você sair de campo, acaba`;
+        }
+        case 'protector_inverse': {
+            const share = Math.round(frac(e.share, 1) * 100);
+            return `🔁 PROTETOR INVERSO${dur(e, 5)}: ${share}% do dano que a sua equipe receberia é desviado para o oponente. Se você sair de campo, acaba`;
+        }
+        case 'intangible': {
+            const regen = e.regenMult ?? 0.5;
+            return `👻 INTANGÍVEL${d || ' por 5s'}: não pode ser atingido por golpes nem por efeitos hostis; a energia regenera ${regen === 0 ? '0x (parada)' : `${regen}x (mais devagar)`}`;
         }
         case 'dispel':       return '🧹 Remove todos os buffs do inimigo';
         case 'cleanse':      return Array.isArray(e.statuses) ? '✨ Remove alguns debuffs de si' : '✨ Remove todos os seus debuffs e veneno';

@@ -44,6 +44,7 @@ export function resolveSkill(b, side, skill) {
             const hit = strike(b, ctx, t, targets.length);
             if (!hit) continue;
             hits.push(hit);
+            if (b.winner) return;                                    // protetor inverso pode derrubar quem atacou
             if (lifesteal && hit.dealt > 0 && !hit.countered && A.fighter.alive) {
                 let v = Math.floor(hit.dealt * (lifesteal.percent ?? lifesteal.value ?? 0) / 100);
                 if (lifesteal.floor1) v = Math.max(1, v);
@@ -59,6 +60,7 @@ export function resolveSkill(b, side, skill) {
         }
     }
 
+    if (!attackerFront.alive) { b.checkDeaths(A); return; }              // protetor inverso derrubou quem atacou
     if (ctx.dealt > 0) {
         for (const m of [...A.mods]) m.onAttack?.(ctx, m, A, b);      // roubo de vida do auxiliar
         for (const m of [...D.mods]) m.onAttacked?.(ctx, m, D, b);    // eventos/reflexo/contra-ataque do auxiliar

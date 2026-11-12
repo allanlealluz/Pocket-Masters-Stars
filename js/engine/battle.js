@@ -112,19 +112,60 @@ export class Battle {
     // Um golpe passa por deliver: interrupção -> defesas dos modificadores do alvo (escudo, contra-ataque, guarda) -> aplica.
     deliver(hit) {
         const D = hit.defender;
+        // INTANGÍVEL: o golpe atravessa sem causar dano nem interromper (também não consome escudo/guarda).
+        if (D.has('intangible')) {
+            hit.dealt = 0;
+            hit.intangible = true;
+            const first = !hit.ctx || !hit.ctx.intangibleSeen;
+            if (hit.ctx) hit.ctx.intangibleSeen = true;
+            if (first) this.emit('intangible', { side: D.side, name: hit.target.name });
+            return 0;
+        }
         this.interrupt(D, 'atingido');
         for (const m of [...D.mods].sort((x, y) => x.order - y.order)) {
             m.onIncoming?.(hit, m, D, this);
             if (hit.blocked) break;
         }
         if (hit.blocked) { hit.dealt = 0; this.emit('blocked', { side: D.side, name: hit.target.name }); return 0; }
-        hit.dealt = this.damageFighter(D, hit.target, hit.amount, hit);
+
+        // PROTETOR / PROTETOR INVERSO: depois das defesas do alvo, a equipe ainda pode dividir ou desviar o dano.
+        // O hit continua valendo para o alvo; os pedaços redirecionados viram golpes novos em flushRedirects().
+        if (hit.amount > 0 && !hit.redirected) {
+            for (const m of [...D.mods].sort((x, y) => x.order - y.order)) {
+                m.onTeamIncoming?.(hit, m, D, this);
+                if (hit.amount <= 0) break;
+            }
+        }
+
+        if (hit.amount > 0) hit.dealt = this.damageFighter(D, hit.target, hit.amount, hit);
+        else hit.dealt = 0;
         if (hit.after) for (const fn of hit.after) fn(hit, this); 
         if (hit.reflect > 0) {
             if (hit.ctx) hit.ctx.backlash(hit.reflect, '⚔️ contra-ataque');
             else this.damageFighter(hit.attacker, hit.attacker.fighter, hit.reflect, { source: '⚔️ contra-ataque' });
         }
+        this.flushRedirects(hit);
         return hit.dealt;
+    }
+
+    // Aplica os pedaços de dano desviados por protetor/inverso. Cada um é um golpe novo (sem esquiva/crítico),
+    // então escudo, guarda, muralha e intangível do destino continuam valendo. redirected=true evita loop.
+    flushRedirects(hit) {
+        const list = hit.redirects;
+        if (!list || !list.length) return;
+        hit.redirects = null;
+        for (const r of list) {
+            if (this.winner) break;
+            const P = r.player;
+            const target = r.fighter?.alive ? r.fighter : null;
+            if (!P || !target || r.amount <= 0) continue;
+            const h = {
+                amount: r.amount, crit: false, blocked: false, direct: true, redirected: true,
+                attacker: r.attacker || hit.attacker, defender: P, target, source: r.source
+            };
+            this.deliver(h);
+            this.checkDeaths(P);
+        }
     }
 
     damageFighter(P, f, amount, info = {}) {
