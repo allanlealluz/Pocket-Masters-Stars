@@ -66,6 +66,18 @@ export function describeEffect(raw) {
         case 'drain':        return `🩸 Dreno${e.aoe ? ' em área' : ''}: ${e.atkPercent || 0}% do ATK${e.aoe ? ' em TODA a equipe inimiga' : ''} e cura ${e.percent ?? 50}% do dano${e.aoe ? ' total' : ''} causado`;
         case 'summon':       return `🪆 Invoca ${e.name || 'um boneco'}: ${e.mode === 'retaliate' ? 'revida quando sua equipe é atacada' : 'ataca junto com a equipe'} (${e.atkPercent ?? 50}% do ATK) por ${e.duration || 15}s${e.attacks ? `, até ${e.attacks} ataques` : ''}`;
         case 'box':          return `🎁 Faz surgir ${e.count || 1} Caixa(s) Surpresa`;
+        case 'transform': {
+            const secs = e.duration ? ` por ${e.duration}s` : '';
+            if (e.into) return `✨ TRANSFORMAÇÃO${secs}: assume a forma de "${e.into}" (atributos e habilidades mudam) e volta ao normal ao fim`;
+            const form = e.form || {};
+            const bits = [];
+            if (form.name) bits.push(`nome "${form.name}"`);
+            if (form.skills) bits.push('habilidades alteradas');
+            if (form.stats) bits.push('atributos alterados');
+            if (form.types || form.role) bits.push('tipo/afinidade alterada');
+            return `✨ TRANSFORMAÇÃO${secs}: muda de forma${bits.length ? ` (${bits.join(', ')})` : ''} e volta ao normal ao fim`;
+        }
+        case 'revert':       return '↩️ Encerra a transformação e volta à forma original';
         
         default:             return `Efeito: ${e.type}`;
     }

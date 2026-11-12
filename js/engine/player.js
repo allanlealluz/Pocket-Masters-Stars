@@ -13,6 +13,7 @@ export class Fighter {
         this.hp = data.hp ?? this.maxHp;
         this.skills = (data.skills || []).map(s => ({ ...s, effects: (s.effects || []).map(normalize) }));
         this.toxic = null;     // { dmg, ticks, acc } — o veneno fica no LUTADOR (continua no banco e contagia na troca)
+        this.form = null;      // { base } enquanto transformado (ver form.js)
     }
     get alive() { return this.hp > 0; }
 }
@@ -34,20 +35,23 @@ export class Player {
     get alive() { return this.team.some(f => f.alive); }
 
     // ---- atributos efetivos (base do lutador + modificadores) ----
-    sum(group, name) { return this.mods.reduce((a, m) => a + (m[group][name] || 0), 0); }
-    stat(name) { return this.fighter[name] + this.sum('stats', name); }
-    mult(name) { return this.mods.reduce((a, m) => a * (m.mult[name] ?? 1), 1); }
-    has(flag) { return this.mods.some(m => m.flags.has(flag)); }
+    activeMods() { return this.mods.filter(m => m.owner == null || m.owner === this.active); }
+    sum(group, name) { return this.activeMods().reduce((a, m) => a + ((m[group] && m[group][name]) || 0), 0); }
+    stat(name) { return (this.fighter[name] || 0) + this.sum('stats', name); }
+    mult(name) { return this.activeMods().reduce((a, m) => a * ((m.mult && m.mult[name]) ?? 1), 1); }
+    has(flag) { return this.mods.some(m => (m.owner == null || m.owner === this.active) && ((m.flags instanceof Set ? m.flags.has(flag) : (m.flags || []).includes(flag)) || m.key === flag)); }
 
     // ---- modificadores ----
     addMod(m) {
         if (m.tag === 'buff' && this.has('noBuffs')) return false;          // bloqueio de buff: UM lugar só
-        for (const fl of m.flags) if (this.has(`immune:${fl}`)) return false;   // imunidade (chefes): "immune:stunned" etc.
-        const i = m.key ? this.mods.findIndex(x => x.key === m.key) : -1;
+        const flags = m.flags instanceof Set ? [...m.flags] : (m.flags || []);
+        for (const fl of flags) if (this.has(`immune:${fl}`)) return false;   // imunidade (chefes): "immune:stunned" etc.
+        const i = m.key ? this.mods.findIndex(x => x.key === m.key && (x.owner == null || x.owner === this.active)) : -1;
+        if (m.owner == null) m.owner = this.active;
         if (i < 0) this.mods.push(m);
         else if (m.replace) this.mods[i] = m;
         else this.mods[i].left = Math.max(this.mods[i].left, m.left);       // mesma chave: renova
-        return true;
+        return m;
     }
     removeMods(pred) {
         const before = this.mods.length;
@@ -55,11 +59,11 @@ export class Player {
         return before - this.mods.length;
     }
     tickMods(dt, battle) {
-        for (const m of [...this.mods]) { m.onTick?.(dt, m, this, battle); m.left -= dt; }
-        const gone = this.mods.filter(m => m.left <= 0);
+        for (const m of [...this.mods]) { m.onTick?.(dt, m, this, battle); if (typeof m.tick === 'function') m.tick(dt); else m.left -= dt; }
+        const gone = this.mods.filter(m => m.expired ?? m.left <= 0);
         if (gone.length) {
-            this.mods = this.mods.filter(m => m.left > 0);
-            gone.forEach(m => battle.emit('expire', { side: this.side, key: m.key, tag: m.tag }));
+            this.mods = this.mods.filter(m => !(m.expired ?? m.left <= 0));
+            gone.forEach(m => { if (m.onExpire) m.onExpire(m, this, battle); else battle.emit('expire', { side: this.side, key: m.key, tag: m.tag }); });
         }
     }
 
@@ -69,5 +73,9 @@ export class Player {
     gain(v) { this.energy = clamp(this.energy + v, 0, 100); }
 
     // Lutador da frente caiu: zera o que era "da equipe". Auxiliar e boneco (persist) continuam.
-    onFighterDown() { this.mods = this.mods.filter(m => m.persist); this.energy = 0; this.cast = null; this.charges = 0; }
+    // (a forma é desfeita pelo Battle antes de chamar aqui, para que os mods de "forma" não persistam)
+    onFighterDown() {
+        this.mods = this.mods.filter(m => m.persist);
+        this.energy = 0; this.cast = null; this.charges = 0;
+    }
 }

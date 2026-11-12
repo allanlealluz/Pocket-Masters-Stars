@@ -28,6 +28,8 @@ const T = {
     heal:        (e) => e.amount > 0 ? [`${e.name} recuperou ${e.amount} HP!`, C.heal] : null,
     down:        (e) => [`☠️ ${e.name} foi derrotado!`, C.dmg],
     switch:      (e) => [e.forced ? `🔄 ${e.name} entrou no lugar do aliado caído!` : `${e.name} assumiu a linha de frente!`, C.buff],
+    transform:   (e) => [e.total ? `✨ ${e.from} se transformou em ${e.name}!${e.duration ? ` (${e.duration}s)` : ''}` : `✨ ${e.from} mudou de forma: ${e.name}!${e.duration ? ` (${e.duration}s)` : ''}`, C.buff],
+    formEnd:     (e) => [`↩️ ${e.form || e.name} voltou ao normal (${e.name}).`, C.dim],
     toxic:       (e) => [e.renewed ? `O veneno de ${e.name} foi RENOVADO!` : `🦠 ${e.name} foi INFECTADO e perderá ${e.dmg} HP por segundo!`, C.dmg],
     toxicEnd:    (e) => [`🧪 O organismo de ${e.name} venceu a infecção tóxica.`, C.dim],
     shockStart:  (e) => [`🔌 ${e.name} levou um CHOQUE! (${e.duration}s)`, C.dmg],
@@ -77,6 +79,8 @@ export function cueOf(e) {
         case 'cleanse':     return e.count ? [tag(e.side, '✨ PURIFICADO', 'good')] : [];
         case 'buffBlocked': return [tag(e.side, '🚫 BUFF BLOQUEADO', 'bad')];
         case 'summon':      return [tag(e.side, `${e.icon} ${e.name}`, 'good')];
+        case 'transform':   return [{ side: e.side, kind: 'banner', text: e.name, sub: e.total ? '✨ TRANSFORMAÇÃO!' : '✨ MUDOU DE FORMA!', tone: 'buff' }, tag(e.side, '✨ TRANSFORMADO', 'good')];
+        case 'formEnd':     return [tag(e.side, '↩️ FORMA ACABOU', 'info')];
         case 'charging':    return [tag(e.side, `⏳ CARGA ${e.n}/${e.of}`, 'info')];
         case 'fullCharge':  return [tag(e.side, '🔥 CARGA MÁXIMA!', 'good')];
         case 'auxOn': case 'auxUse': return [tag(e.side, `${e.icon} ${e.name}`, 'good')];

@@ -17,7 +17,7 @@
 
     <div id="character-roster"></div>
 
-    <h2 class="section-title">Auxiliar</h2>
+    <h2 class="section-title">Artefato</h2>
     <p class="subtitle">Opcional: escolha 1 item de apoio. Ele carrega durante a partida e você ativa quando chegar a 100%.</p>
 
     <div id="aux-roster"></div>
@@ -85,7 +85,7 @@
                 renderizarAux(); mostrarFonte();
             } catch (error) {
                 console.error("Erro ao carregar auxiliares:", error);
-                document.getElementById('aux-roster').innerHTML = "<p style='color:#f1c40f; text-align:center;'>Não foi possível carregar os auxiliares. Você ainda pode jogar sem um.</p>";
+                document.getElementById('aux-roster').innerHTML = "<p style='color:#f1c40f; text-align:center;'>Não foi possível carregar os artefatos. Você ainda pode jogar sem um.</p>";
             }
         }
 
@@ -130,12 +130,14 @@
             const auxDiv = document.getElementById('aux-roster');
             auxDiv.innerHTML = '';
 
-            // História/Coliseu: só os auxiliares que você ganhou; os outros aparecem apagados com a dica de onde conseguir
+            // História/Coliseu: só os artefatos que você ganhou; os outros aparecem apagados com a dica de onde conseguir
             const meus = OWNED ? new Set(ownedAuxIds()) : null;
             allAux.forEach(aux => {
                 const bloqueado = OWNED && !meus.has(aux.id);
-                const src = bloqueado ? auxSource(aux.id) : null;
-                const dica = src ? `Derrote ${src.boss} (${src.world.name}, fase ${src.stage})` : 'Ainda não disponível';
+                const src = bloqueado ? auxSource(aux, allAux) : null;
+                const dica = src
+                    ? (src.random ? `Pode ser obtido ao vencer chefes em ${src.world.name}` : `Derrote ${src.boss} (${src.world.name}, fase ${src.stage})`)
+                    : 'Ainda não disponível';
                 const card = document.createElement('div');
                 card.className = 'aux-card';
                 card.id = `aux-${aux.id}`;

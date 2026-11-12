@@ -85,6 +85,8 @@ const DUR = (def) => N('duration', 'Duração (s)', def, { req: true });
 const TG = S('target', 'Alvo', [['self', 'Em si'], ['enemy', 'No inimigo']], 'self');
 const TGE = S('target', 'Alvo', [['self', 'Em si'], ['enemy', 'No inimigo']], 'enemy');
 
+const A = (key, label, def = '') => ({ key, label, t: 'area', def });
+
 const FX = {
     heal:         { g: 'Cura e energia', icon: '💚', label: 'Cura', target: 'self', any: ['value', 'atkPercent'],
                     p: [N('value', 'HP curados', 10), N('atkPercent', '+ % do ATK', '')] },
@@ -122,7 +124,37 @@ const FX = {
                         N('atkPercent', '% do ATK', ''), N('value', '+ dano fixo', 4), N('min', 'Dano mínimo (padrão 1)', ''),
                         C('aoe', 'Em área (toda a equipe do alvo)'), C('nonlethal', 'Em si: nunca mata (deixa 1 de vida)'), C('pierce', 'No inimigo: ignora escudo')] },
 
-    summon:       { g: 'Especiais', icon: '🪆', label: 'Invocar boneco', target: 'self',
+    transform:      { g: 'Transformação', icon: '✨', label: 'Transformação total (vira outro personagem)', target: 'self',
+                      hint: 'Usa os atributos, habilidades, tipos e mecânicas de outro personagem/forma. A vida é mantida proporcionalmente; ao fim da duração volta ao normal.',
+                      p: [DUR(10), X('into', 'ID do personagem/forma (into)', '', { req: true })] },
+    transform_form: { g: 'Transformação', icon: '🔮', label: 'Transformação parcial (ajusta a forma atual)', target: 'self',
+                      hint: 'A forma dura o tempo escolhido e volta ao normal sozinha. Preencha só o que muda; campos vazios não alteram nada.',
+                      p: [DUR(10),
+                          { key: '__group_basic', label: 'Duração e bônus', group: true },
+                          N('name', 'Nome na forma', '', { placeholder: 'Ex.: Gusttavo Oni (Desperto)' }),
+                          X('image', 'Imagem na forma', '', { placeholder: 'Ex.: img/gusttavo_oni_desperto.png' }),
+                          N('atk', 'Bônus de ATK (somado)', '', { placeholder: 'Ex.: 5' }),
+                          N('crit', 'Bônus de Crítico (somado)', '', { placeholder: 'Ex.: 20' }),
+                          N('eva', 'Bônus de Esquiva (somado)', '', { placeholder: 'Ex.: 10' }),
+                          N('mult_regen', 'Multiplicador de regeneração de energia', '', { placeholder: 'Ex.: 1.5 (150% do regen)' }),
+                          { key: '__group_skill', label: 'Trocar habilidade durante a forma', group: true },
+                          S('swap_slot', 'Slot da habilidade a substituir', [['', 'Não trocar nenhuma'], ['0', 'Slot 1'], ['1', 'Slot 2'], ['2', 'Slot 3 (a habilidade que ativa a transformação)']], ''),
+                          X('swap_name', 'Nome da nova habilidade', '', { placeholder: 'Ex.: Massacre das Cem Garras' }),
+                          N('swap_cost', 'Custo em energia', '', { placeholder: 'Ex.: 45' }),
+                          S('swap_type', 'Tipo', [['dmg', 'Dano'], ['heal', 'Cura'], ['buff', 'Buff'], ['debuff', 'Debuff']], 'dmg'),
+                          N('swap_mult', 'Multiplicador (dano ou cura)', '', { placeholder: 'Ex.: 0.5' }),
+                          N('swap_hits', 'Golpes/hits', '', { placeholder: 'Ex.: 5' }),
+                          N('swap_critBonus', 'Bônus de crítico (%)', '', { placeholder: 'Ex.: 10' }),
+                          C('swap_aoe', 'Em área (atinge toda a equipe inimiga)'),
+                          X('swap_desc', 'Descrição', '', { placeholder: 'Ex.: Rajada feroz de múltiplos golpes' }),
+                          { key: '__group_advanced', label: 'Avançado (opcional)', group: true },
+                          X('role', 'Função/role', '', { placeholder: 'Ex.: Lutador' }),
+                          X('types', 'Tipos/elementos', '', { placeholder: 'Ex.: Trevas, Fogo' }),
+                          X('flags', 'Flags (separadas por vírgula)', '', { placeholder: 'Ex.: immune:stunned' }),
+                          A('skillsJson', 'Substituir skills por slot (JSON)', '', { placeholder: '{"1": { "name": "...", "cost": 40, ... }}' })] },
+    revert:         { g: 'Transforma??o', icon: '??', label: 'Reverter transforma??o (manual, opcional)', target: 'self', hint: 'A forma j? termina sozinha quando a dura??o acaba. Use isto s? se quiser uma habilidade para encerrar a forma antes do tempo.', p: [] },
+
+     summon:       { g: 'Especiais', icon: '🪆', label: 'Invocar boneco', target: 'self',
                     p: [S('mode', 'Modo', [['assist', 'Ataca junto'], ['retaliate', 'Revida']], 'assist'), X('name', 'Nome', 'Boneco'), X('icon', 'Ícone', '🪆'),
                         N('atkPercent', '% do ATK por ataque', 50), DUR(15), N('attacks', 'Máx. ataques (vazio = sem limite)', '')] },
     box:          { g: 'Especiais', icon: '🎁', label: 'Caixa surpresa', target: 'self', p: [N('count', 'Quantidade', 1)] }
@@ -130,16 +162,77 @@ const FX = {
 const GROUPS = [...new Set(Object.values(FX).map(d => d.g))];
 const FX_OPTIONS = GROUPS.map(g => `<optgroup label="${g}">${Object.entries(FX).filter(([, d]) => d.g === g).map(([k, d]) => `<option value="${k}">${d.icon} ${d.label}</option>`).join('')}</optgroup>`).join('');
 
-// vals (o que está nos campos) -> efeito no formato do motor
+function parseJsonField(label, raw) {
+    if (raw == null || String(raw).trim() === '') return null;
+    try { return JSON.parse(raw); } catch { throw new Error(`"${label}" precisa ser um JSON v?lido.`); }
+}
+
+// vals (o que est? nos campos) -> efeito no formato do motor
 function toEffect(type, vals) {
-    const d = FX[type], e = { type, target: d.target };
+    const d = FX[type];
+    if (type === 'transform') {
+        const into = String(vals.into || '').trim();
+        if (!into) throw new Error('preencha "ID do personagem/forma (into)".');
+        return { type: 'transform', target: 'self', duration: Number(vals.duration) || 10, into };
+    }
+    if (type === 'transform_form') {
+        const e = { type: 'transform', target: 'self', duration: Number(vals.duration) || 10, form: {} };
+        const form = e.form;
+        if (vals.name) form.name = String(vals.name).trim();
+        if (vals.image) form.image = String(vals.image).trim();
+        if (vals.role) form.role = String(vals.role).trim();
+        if (vals.types) {
+            const types = String(vals.types).split(',').map(x => x.trim()).filter(Boolean);
+            if (types.length) form.types = types;
+        }
+        const stats = {};
+        if (vals.atk !== '' && vals.atk != null) stats.atk = Number(vals.atk);
+        if (vals.crit !== '' && vals.crit != null) stats.crit = Number(vals.crit);
+        if (vals.eva !== '' && vals.eva != null) stats.eva = Number(vals.eva);
+        if (Object.keys(stats).length) form.stats = stats;
+        const mult = {};
+        if (vals.mult_regen !== '' && vals.mult_regen != null) mult.regen = Number(vals.mult_regen);
+        if (Object.keys(mult).length) form.mult = mult;
+        if (vals.flags) {
+            const flags = String(vals.flags).split(',').map(x => x.trim()).filter(Boolean);
+            if (flags.length) form.flags = flags;
+        }
+        const skills = {};
+        if (vals.swap_slot !== '' && vals.swap_slot != null) {
+            const slot = String(vals.swap_slot);
+            if (!String(vals.swap_name || '').trim()) throw new Error('preencha o nome da nova habilidade da forma.');
+            const st = vals.swap_type || 'dmg';
+            const dmg = st === 'dmg';
+            const sk = {
+                name: String(vals.swap_name).trim(),
+                cost: Math.min(100, Math.max(1, parseInt(vals.swap_cost) || 20)),
+                type: st,
+                mult: (dmg || st === 'heal') ? (parseFloat(vals.swap_mult) || 0) : 0,
+                hits: dmg ? Math.max(1, parseInt(vals.swap_hits) || 1) : 0,
+                critBonus: dmg ? (parseInt(vals.swap_critBonus) || 0) : 0,
+                critMult: 1,
+                effects: [],
+                desc: String(vals.swap_desc || '').trim()
+            };
+            if (dmg && vals.swap_aoe) sk.aoe = true;
+            skills[slot] = sk;
+        }
+        const extra = parseJsonField('Avançado: substituir skills por slot em JSON', vals.skillsJson);
+        if (extra && typeof extra === 'object') Object.assign(skills, extra);
+        if (Object.keys(skills).length) form.skills = skills;
+        if (!Object.keys(form).length) throw new Error('preencha ao menos um campo da transformação parcial (bônus, aparência ou troca de habilidade).');
+        return e;
+    }    if (type === 'revert') return { type: 'revert', target: 'self' };
+
+    const e = { type, target: d.target };
     for (const p of d.p) {
+        if (p.group) continue;
         const v = vals[p.key];
         if (p.t === 'chk') { if (v) e[p.key] = true; continue; }
         if (v === '' || v == null) { if (p.req) throw new Error(`preencha "${p.label}".`); continue; }
         if (p.t === 'num') {
-            if (!Number.isFinite(Number(v))) throw new Error(`"${p.label}" precisa ser um número.`);
-            if (p.nz && Number(v) === 0) throw new Error(`"${p.label}" não pode ser 0.`);
+            if (!Number.isFinite(Number(v))) throw new Error(`"${p.label}" precisa ser um n?mero.`);
+            if (p.nz && Number(v) === 0) throw new Error(`"${p.label}" n?o pode ser 0.`);
             e[p.key] = Number(v);
         } else e[p.key] = v;
     }
@@ -157,18 +250,21 @@ const fx = [[], [], []];
 
 const paramHtml = (i, j, p, v) => {
     const at = `data-fx="${i}:${j}:${p.key}"`;
+    if (p.group) return `<div class="fx-group"><span class="fx-group-title">${p.label}</span></div>`;
+    const hint = p.placeholder ? `<small class="pm-hint">${esc(p.placeholder)}</small>` : '';
     if (p.t === 'chk') return `<label class="pm chk"><input type="checkbox" ${at} ${v ? 'checked' : ''}> ${p.label}</label>`;
-    if (p.t === 'sel') return `<label class="pm">${p.label}<select ${at}>${p.options.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
-    if (p.t === 'txt') return `<label class="pm">${p.label}<input ${at} value="${esc(v)}"></label>`;
-    return `<label class="pm">${p.label}<input type="number" step="any" ${at} value="${esc(v)}"></label>`;
+    if (p.t === 'sel') return `<label class="pm">${p.label}<select ${at}>${p.options.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select>${hint}</label>`;
+    if (p.t === 'area') return `<label class="pm" style="flex:1 1 100%">${p.label}<textarea ${at} rows="4" placeholder='${esc(p.placeholder || '')}'>${esc(v ?? '')}</textarea>${hint}</label>`;
+    if (p.t === 'txt') return `<label class="pm">${p.label}<input ${at} value="${esc(v ?? '')}" placeholder="${esc(p.placeholder || '')}">${hint}</label>`;
+    return `<label class="pm">${p.label}<input type="number" step="any" ${at} value="${esc(v ?? '')}" placeholder="${esc(p.placeholder || '')}">${hint}</label>`;
 };
-
 function drawFx(i) {
-    $(`s${i}_fxlist`).innerHTML = fx[i].length ? fx[i].map((x, j) => {
+    $('s' + i + '_fxlist').innerHTML = fx[i].length ? fx[i].map((x, j) => {
         const d = FX[x.type];
         return `<div class="fx-card ${isSelfDmg(x) ? 'self-dmg' : ''}">
             <div class="fx-head"><b>${d.icon} ${d.label}</b>
                 <span><button type="button" class="ghost" data-mv="${i}:${j}:-1" title="Subir">↑</button><button type="button" class="ghost" data-mv="${i}:${j}:1" title="Descer">↓</button><button type="button" class="del" data-del="${i}:${j}" title="Remover">✕</button></span></div>
+            ${d.hint ? `<div class="fx-form-banner">${esc(d.hint)}</div>` : ''}
             ${d.p.length ? `<div class="fx-params">${d.p.map(p => paramHtml(i, j, p, x.vals[p.key])).join('')}</div>` : ''}
             <div class="fx-desc" id="d_${i}_${j}">${esc(descOf(x))}</div>
         </div>`;

@@ -3,6 +3,7 @@
 import { state, ctx, myLocalTeam, myLocalAux } from './state.js';
 import { Battle } from './engine/battle.js';
 import { AI } from './engine/ai.js';
+import { attachForms } from './engine/form.js';
 import { toLegacyState } from './view-state.js';
 import { render, showGameOver } from './ui.js';
 import { getCharacters, getAux, resolveTeam, resolveAux } from './data.js';
@@ -104,10 +105,15 @@ async function catalog() {
 
 async function startPvp(d) {
     const cat = await catalog();
-    const teamA = cat ? resolveTeam(myLocalTeam, cat.chars) : myLocalTeam;
-    const teamB = cat ? resolveTeam(d.team, cat.chars) : d.team;
+    let teamA = cat ? resolveTeam(myLocalTeam, cat.chars) : myLocalTeam;
+    let teamB = cat ? resolveTeam(d.team, cat.chars) : d.team;
     const auxA = cat ? resolveAux(myLocalAux, cat.auxes) : myLocalAux;
     const auxB = cat ? resolveAux(d.aux, cat.auxes) : d.aux;
+    const all = cat ? await withNpcs(cat.chars) : [...teamA, ...teamB];
+    try {
+        teamA = attachForms(teamA, all);
+        teamB = attachForms(teamB, all);
+    } catch (e) { console.error(e); return alert('Ficha inválida: ' + e.message); }
     statics = { a: { team: teamA }, b: { team: teamB } };
     try { battle = new Battle(teamA, teamB, { seed: Date.now(), auxA, auxB }); }
     catch (e) { console.error(e); return alert('Ficha inválida: ' + e.message); }
@@ -121,15 +127,16 @@ const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { co
 
 // Fase do Modo História em andamento (ou null). O seletor já apaga a fase salva quando a partida
 // não é da história, então aqui basta perguntar ao story.js.
-const storySetup = () => getStageSetup();
+const storySetup = (auxCatalog) => getStageSetup(auxCatalog);
 
 export async function startAIMatch() {
     ctx.myRole = 'host';
     ['room-id', 'room-buttons'].forEach(id => { const el = $(id); if (el) el.style.display = 'none'; });
     $('status').innerText = 'Carregando dados...';
-    const story = storySetup();
+    let story = storySetup();
     try {
         const [c, a] = await Promise.all([getCharacters(), getAux()]);          // mesmo catálogo do seletor: banco primeiro
+        if (story) story = storySetup(a.list);
         const seed = Date.now();
         let teamA, auxA, teamB, auxB, lvl, arena = null;
 
@@ -166,6 +173,9 @@ export async function startAIMatch() {
             auxA = resolveAux(myLocalAux, a.list);
         }
 
+        const all = story ? await withNpcs(c.list) : c.list;
+        teamA = attachForms(teamA, all);
+        teamB = attachForms(teamB, all);
         statics = { a: { team: teamA }, b: { team: teamB } };
         battle = new Battle(teamA, teamB, { seed, auxA, auxB, arena });
         ai = new AI(battle, 'b', { seed, level: lvl });                         // reação, esperteza, trocas... vêm do nível

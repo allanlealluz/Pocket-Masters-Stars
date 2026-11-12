@@ -5,10 +5,17 @@ function side(S, statics) {
     const has = (k) => !!find(k);
     const flag = (f) => S.mods.some(m => m.flags.includes(f));
     // charges: cargas guardadas de cada skill (por lutador), na mesma ordem de skills
-    const team = statics.team.map((d, i) => ({ ...d, hp: S.team[i].hp, maxHp: S.team[i].maxHp, isToxic: S.team[i].toxic, charges: S.team[i].charges || [] }));
+    // snapshot pode trazer dados dinâmicos (ex.: transformação); eles têm prioridade sobre os estáticos
+    const team = statics.team.map((d, i) => {
+        const f = S.team[i] || {};
+        const dyn = {};
+        for (const k of ['name', 'image', 'rarity', 'role', 'types', 'atk', 'crit', 'eva', 'skills', 'form']) if (f[k] !== undefined) dyn[k] = f[k];
+        return { ...d, ...dyn, hp: f.hp, maxHp: f.maxHp, isToxic: f.toxic, charges: f.charges || [] };
+    });
     const cast = S.cast;
     const sm = find('summon');
     const lock = find('energyLock');
+    const castName = cast ? (team[S.active]?.skills?.[cast.idx]?.name || statics.team[S.active]?.skills?.[cast.idx]?.name || '') : '';
     return {
         ready: true, team, activeIdx: S.active, energy: S.energy, switchCooldown: S.switchCd,
         buffs: S.stats,                                   // já inclui buffs, debuffs e passivos de auxiliar
@@ -21,7 +28,7 @@ function side(S, statics) {
             shock: has('shock') ? {} : null, shockLock: lock ? lock.left : 0,
             charges: S.charges,
             // from..target = trecho da barra de energia que a barra roxa vai preencher; prog = % já preenchido
-            channel: cast ? { idx: cast.idx, name: team[S.active].skills[cast.idx].name, from: cast.from ?? 0, target: Math.min(100, (cast.from ?? 0) + cast.need), prog: Math.min(100, cast.prog / cast.need * 100) } : null
+            channel: cast ? { idx: cast.idx, name: castName, from: cast.from ?? 0, target: Math.min(100, (cast.from ?? 0) + cast.need), prog: Math.min(100, cast.prog / cast.need * 100) } : null
         },
         aux: S.aux,
         summon: sm ? { name: sm.data.name, icon: sm.data.icon, mode: sm.data.mode, timeLeft: sm.left, attacksLeft: sm.data.attacksLeft } : null

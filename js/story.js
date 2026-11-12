@@ -1,4 +1,4 @@
-import { STORY_KEY, addCoins, addXp, grantAux, tickTraining } from './save.js';
+import { STORY_KEY, addCoins, addXp, grantAux, tickTraining, ownedAuxIds } from './save.js';
 import { globalStage, coinsFor, xpFor, buildEnemyTeam, enemyPoints } from './progression.js';
 import { NOW_KEY as NOW, eventStage, beginEvent, rollEvent, eventCardHtml, eventOver } from './events.js';
 import { WORLDS, buildStages, STAGES_PER_WORLD, UNLOCK_WORLDS_IN_ORDER,
@@ -65,10 +65,21 @@ export function getCurrentStage() {
     } catch { return null; }
 }
 
+function pickEnemyAux(world, stage, auxCatalog = []) {
+    if (stage.kind || stage.n <= 10) return null; // fases 1-10 comuns sem artefato
+    const list = Array.isArray(auxCatalog) ? auxCatalog : [];
+    const worldPool = list.filter(a => a.world === world.id);
+    const freePool = list.filter(a => !a.world);
+    const pool = worldPool.length ? worldPool : freePool;
+    if (!pool.length) return null;
+    if (stage.boss) return pool[(stage.n + Math.floor(Math.random() * pool.length)) % pool.length].id;
+    return pool[stage.n % pool.length].id;
+}
+
 // O que a partida contra a IA precisa saber sobre a fase (use no startAIMatch):
-// { enemyTeam(catalogo) -> 3 inimigos JÁ com os pontos da fase, auxId, level, title } ou null
+// { enemyTeam(catalogo) -> 3 inimigos já com os pontos da fase, auxId, level, title } ou null
 // "catalogo" = personagens.json + npcs.json juntos (veja ENCAIXES.md)
-export function getStageSetup() {
+export function getStageSetup(auxCatalog = []) {
     const cur = getCurrentStage();
     if (!cur) return null;
     const { world, stage } = cur;
@@ -79,19 +90,33 @@ export function getStageSetup() {
         enemyIds: stage.enemies,
         enemyTeam: (catalog) => buildEnemyTeam(catalog, withWorldChars(world, stage, catalog), g, stage.boss, stage.extra || {}),
         bonusPoints: enemyPoints(g, stage.boss),
-        auxId: stage.aux || null,
+        auxId: pickEnemyAux(world, stage, auxCatalog),
         level: stage.level,
-        title: `${world.name} — ${stage.name}`
+        title: `${world.name} - ${stage.name}`
     };
 }
-
 // ----- fim da partida (use no showGameOver) -----
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-// nomes dos auxiliares para a tela de vitória (carrega em segundo plano; se falhar, mostra o id)
+// nomes dos auxiliares/artefatos para a tela de vitória (carrega em segundo plano; se falhar, mostra o id)
 let AUX_LIST = [];
-if (typeof fetch === 'function') fetch('json/auxiliares.json').then(r => r.json()).then(l => { AUX_LIST = l; }).catch(() => {});
+(async () => {
+    try { const { getAux } = await import('./data.js'); const r = await getAux(); AUX_LIST = r.list || []; }
+    catch { try { const r = await fetch('json/auxiliares.json'); AUX_LIST = await r.json(); } catch {} }
+})();
 const auxLabel = (id) => { const a = AUX_LIST.find(x => x.id === id); return a ? `${a.icon} ${a.name}` : id; };
 
+function rollStageDrops(world, stage) {
+    // Sorteia artefatos pela filiação (world) do mundo nas fases de chefe: 1 por vitória, priorizando os não obtidos
+    if (!stage?.boss || !Array.isArray(AUX_LIST) || !AUX_LIST.length) return [];
+    const pool = AUX_LIST.filter(a => a.world === world.id);
+    if (!pool.length) return [];
+    let owned = new Set();
+    try { owned = new Set(ownedAuxIds()); } catch {}
+    const fresh = pool.filter(a => !owned.has(a.id));
+    const src = fresh.length ? fresh : pool;
+    const pick = src[Math.floor(Math.random() * src.length)];
+    return pick ? [pick.id] : [];
+}
 let given = null;   // { key, html }: a recompensa é paga só uma vez por partida
 
 function sessionTeam() {
@@ -136,10 +161,11 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
         addCoins(coins);
         const ups = addXp(ids, xp);
         markCleared(world.id, stage.n);
-        const newAux = (stage.drops || []).filter(grantAux);     // só os que você ainda não tinha
+        const dropped = (stage.drops && stage.drops.length) ? stage.drops : rollStageDrops(world, stage);
+        const newAux = dropped.filter(grantAux);     // só os que você ainda não tinha
 
         reward = `<p style="margin:0;color:#f1c40f;font-size:1.1rem">+${coins} 🪙 · +${xp} XP${replay ? ' (fase repetida)' : ''}</p>`
-            + newAux.map(id => `<p style="margin:0;color:#ffeaa7;font-size:1.05rem">🎁 Novo auxiliar: <b>${esc(auxLabel(id))}</b>!</p>`).join('')
+            + newAux.map(id => `<p style="margin:0;color:#ffeaa7;font-size:1.05rem">🎁 Novo artefato: <b>${esc(auxLabel(id))}</b>!</p>`).join('')
             + ups.map(u => `<p style="margin:0;color:#55efc4">⬆️ ${esc(names[u.id] || u.id)} subiu para o nível ${u.to}! +${u.to - u.from} ponto(s) para distribuir</p>`).join('')
             + (trained.length ? `<p style="margin:0;color:#74b9ff">🏋️ Um treino terminou! Busque no Treinador.</p>` : '');
 

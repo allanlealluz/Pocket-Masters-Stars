@@ -1,0 +1,97 @@
+// js/engine/forms.js — TRANSFORMAÇÃO parcial e total. A forma é aplicada NO PRÓPRIO Fighter e desfeita ao fim.
+//
+//   PARCIAL  { type: 'transform', duration: 15, form: { name?, image?, role?, types?, stats?, mult?, flags?, skills?: { "<slot>": skill } } }
+//            muda atributos (via Modifier), tipos/nome/imagem e SUBSTITUI skills por slot (os slots não listados ficam como estão).
+//   TOTAL    { type: 'transform', duration: 20, into: '<id de outro personagem>' }
+//            vira outro personagem (stats, skills, tipos, mecânicas) mantendo a PROPORÇÃO de vida.
+//   REVERT   { type: 'revert' }  encerra a forma na hora (útil como skill "Encerrar forma" dentro da própria forma).
+//
+// Por que "in-place": mecânicas (phase), postura de muralha e o resolveSkill guardam a referência do Fighter.
+// Trocar o objeto quebraria isso; sobrescrever os campos mantém tudo (índice na equipe, veneno, cargas guardadas...).
+// O Modifier de chave 'form' é o relógio: quando o tempo acaba (onExpire), a forma é desfeita.
+//
+// Este arquivo NÃO importa effects.js (o effects.js é quem importa este).
+import { Modifier } from './modifiers.js';
+
+// campos do Fighter que a forma pode sobrescrever (e que são guardados para voltar ao normal)
+const KEYS = ['name', 'image', 'rarity', 'role', 'types', 'atk', 'crit', 'eva', 'maxHp', 'skills', 'mechanics'];
+
+// todos os efeitos de um personagem (skills + pulsos de mecânica de chefe)
+function* effectsOf(c) {
+    for (const s of c.skills || []) yield* (s.effects || []);
+    for (const m of c.mechanics || []) yield* (m.effects || []);
+}
+const wantsForm = (ef) => !!ef && ef.type === 'transform' && !!ef.into;
+
+// Resolve "into" -> ficha completa do personagem-forma, ANTES de criar o Battle (o motor é síncrono, não busca nada).
+// team: lista de fichas; all: catálogo completo (inclui "formOnly" e NPCs).
+// Devolve uma NOVA lista (não mexe nas fichas do catálogo). Quem não tem transformação total volta como está.
+export function attachForms(team, all) {
+    const byId = new Map(all.map(c => [c.id, c]));
+    return team.map(c => {
+        if (![...effectsOf(c)].some(wantsForm)) return c;
+        const copy = JSON.parse(JSON.stringify(c));
+        for (const ef of effectsOf(copy)) {
+            if (!wantsForm(ef)) continue;
+            const alt = byId.get(ef.into);
+            if (!alt) throw new Error(`Transformação: "${ef.into}" não existe no catálogo (usado por ${c.name}).`);
+            ef.intoData = JSON.parse(JSON.stringify(alt));
+        }
+        return copy;
+    });
+}
+
+// O que a UI (inclusive a do convidado) precisa para desenhar o lutador transformado. Vai dentro do snapshot.
+export const formView = (f) => ({
+    name: f.name, image: f.image, rarity: f.rarity, role: f.role, types: f.types,
+    atk: f.atk, crit: f.crit, eva: f.eva, skills: f.skills
+});
+
+export function enterForm(b, P, f, ef) {
+    if (b.winner || !f.alive) return false;
+    if (ef.into && !ef.intoData) return false;                           // "into" que não foi resolvido (forma dentro de forma): ignora
+    if (f.form) leaveForm(b, P, f, { silent: true, sync: false });       // uma forma por vez: a nova parte do normal
+
+    const def = ef.form || {}, alt = ef.intoData || null;
+    const from = f.name, ratio = f.hp / f.maxHp;
+    const state = f.form = { base: Object.fromEntries(KEYS.map(k => [k, f[k]])) };
+    b.interrupt(P, 'transformação');                                     // os slots vão mudar: a conjuração roxa cai
+
+    if (alt) {                                                           // TOTAL: vira outro personagem
+        Object.assign(f, {
+            name: alt.name, image: alt.image, rarity: alt.rarity, role: alt.role, types: alt.types || [],
+            atk: alt.atk, crit: alt.crit, eva: alt.eva, mechanics: alt.mechanics || [],
+            skills: (alt.skills || []).map(s => ({ ...s }))
+        });
+        f.maxHp = alt.maxHp ?? alt.hp;
+        f.hp = Math.max(1, Math.round(f.maxHp * ratio));                 // vida proporcional à de antes
+    }
+    for (const k of ['name', 'image', 'role', 'types']) if (def[k] !== undefined) f[k] = def[k];
+    if (def.skills) f.skills = f.skills.map((s, i) => (def.skills[i] ? { ...def.skills[i] } : s));   // troca por slot
+
+    // o Modifier é o relógio; stats/mult/flags da forma moram nele (some junto, inclusive se o lutador cair)
+    P.addMod(new Modifier({
+        key: 'form', tag: 'form', replace: true, durationMs: (Number(ef.duration) || 10) * 1000,
+        stats: def.stats || {}, mult: def.mult || {}, flags: def.flags || [], data: { name: f.name },
+        onExpire: (m, owner, battle) => { if (f.form === state) leaveForm(battle, owner, f); }
+    }));
+
+    b.emit('transform', { side: P.side, name: f.name, from, total: !!alt, duration: ef.duration });
+    if (alt && P.fighter === f) b.resyncMechanics(P);                    // chefe-forma: as mecânicas novas entram
+    return true;
+}
+
+// silent: não anuncia   sync: reinstala as mecânicas do lutador   dead: o lutador caiu (restaura os dados e mantém HP 0)
+export function leaveForm(b, P, f, { silent = false, sync = true, dead = false } = {}) {
+    const st = f.form;
+    if (!st) return false;
+    f.form = null;
+    P.removeMods(m => m.key === 'form');
+    if (!dead) b.interrupt(P, 'fim da transformação');
+    const ratio = f.hp > 0 ? f.hp / f.maxHp : 0, formName = f.name;     // o dano tomado na forma vale proporcionalmente
+    Object.assign(f, st.base);
+    f.hp = ratio > 0 ? Math.max(1, Math.round(f.maxHp * ratio)) : 0;    // nunca "ressuscita" quem estava com 0
+    if (!silent && !dead) b.emit('formEnd', { side: P.side, name: f.name, form: formName });
+    if (sync && !dead && P.fighter === f) b.resyncMechanics(P);
+    return true;
+}

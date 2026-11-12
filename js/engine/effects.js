@@ -1,6 +1,7 @@
 // js/engine/effects.js — REGISTRO DE EFEITOS. Uma mecânica nova = uma entrada aqui (e nada mais).
 // Skills, caixas e auxiliares usam o mesmo registro.
 import { Modifier } from './modifiers.js';
+import { enterForm, leaveForm } from './form.js';
 
 export const EFFECTS = {};
 export const defineEffect = (type, def) => { EFFECTS[type] = def; };
@@ -186,6 +187,14 @@ defineEffect('drain', { target: 'enemy', apply({ b, src, dst, ef }) {
 
 defineEffect('box', { target: 'self', apply({ b, src, ef }) {
     for (let i = 0; i < Math.max(1, Number(ef.count) || 1); i++) b.spawnDrop(src.side, 'box');
+} });
+
+defineEffect('transform', { target: 'self', apply({ b, src, ef }) {
+    enterForm(b, src, src.fighter, ef);
+} });
+
+defineEffect('revert', { target: 'self', apply({ b, src }) {
+    leaveForm(b, src, src.fighter);
 } });
 
 // Boneco: ataca junto com a equipe ("assist") ou revida quando a equipe é atacada ("retaliate").

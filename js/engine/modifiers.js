@@ -1,25 +1,23 @@
-// js/engine/modifiers.js — UM conceito para tudo que "fica preso num jogador por um tempo":
-// buffs, debuffs, stun, maldição, escudo, pressa, passivos de auxiliar, boneco, choque...
+// js/engine/modifiers.js — efeito temporário (buff/debuff/forma). Mora no Player e some sozinho quando o tempo acaba.
 //
-//   stats   : somados aos atributos do lutador      { atk: 4, eva: -10 }
-//   mult    : multiplicadores                        { regen: 2, dealt: 1.3, taken: 0.7, crit: 1.5 }
-//   flags   : propriedades booleanas                 ['stunned','noBuffs','noSwitch','sureHit','counterStance','energyLock']
-//   tag     : 'buff' | 'debuff' | 'aux' | 'summon'   (dispel tira 'buff', cleanse tira 'debuff'; aux/summon ninguém tira)
-//   key     : mesma chave = renova a duração em vez de empilhar (replace:true = substitui por inteiro)
-//   persist : sobrevive à queda do lutador da frente (auxiliar e boneco)
-//   order   : ordem de onIncoming (escudo -10, contra-ataque 0, guarda 10)
+//   key      identificador (com replace:true, um novo com a mesma key substitui o antigo)
+//   tag      categoria livre ('buff', 'debuff', 'form'...) para a UI e para limpezas em massa
+//   stats    somados ao atributo:      { atk: 10, crit: 0.1 }
+//   mult     multiplicam o atributo:   { atk: 1.25 }
+//   flags    estados:                  ['immune', 'stun']
+//   onExpire (modifier, player, battle) chamado quando o tempo acaba (NÃO é chamado em remoções manuais)
 //
-// Ganchos (todos recebem o dono e a batalha no fim):
-//   onIncoming(hit, m, owner, b)   antes de cada golpe entrar: altera ou cancela (escudo, guarda, contra-ataque)
-//   onAttack(ctx, m, owner, b)     dono atacou e causou dano (roubo de vida do auxiliar)
-//   onAttacked(ctx, m, owner, b)   dono foi atacado e levou dano (reflexo, eventos do auxiliar)
-//   afterSkill(ctx, m, owner, b)   no fim de toda skill de dano, nos dois lados (bonecos)
-//   onTick(dt, m, owner, b)        todo tick (choque)
+// NOTA: não ponha maxHp em stats/mult. A vida máxima é guardada no Fighter (a transformação TOTAL cuida dela).
 export class Modifier {
-    constructor({ key = null, durationMs = Infinity, tag = 'buff', stats = {}, mult = {}, flags = [],
-                  order = 0, persist = false, replace = false, data = null,
-                  onIncoming = null, onAttack = null, onAttacked = null, afterSkill = null, onTick = null } = {}) {
-        Object.assign(this, { key, left: durationMs, tag, stats, mult, flags: new Set(flags), order, persist, replace, data,
-                              onIncoming, onAttack, onAttacked, afterSkill, onTick });
+    constructor({ key, tag = '', replace = false, durationMs = Infinity, stats = {}, mult = {}, flags = [], data = {}, onExpire = null, onTick = null, onIncoming = null, afterSkill = null, persist = false, order = 0 } = {}) {
+        this.key = key || null;
+        Object.assign(this, { tag, replace, stats, mult, flags, data, onExpire, onTick, onIncoming, afterSkill, persist, order });
+        this.total = durationMs;
+        this.remaining = durationMs;
+        this.owner = null;               // índice do lutador na equipe (preenchido pelo Player.addMod)
     }
+    get expired() { return this.remaining <= 0; }
+    get left() { return this.remaining; }
+    set left(v) { this.remaining = v; }
+    tick(dt) { this.remaining -= dt; }
 }

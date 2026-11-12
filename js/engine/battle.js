@@ -13,6 +13,7 @@ import { spawnDrop, rollDrops, claimDrop, tickDrops } from './drops.js';
 import { Arena } from './arena.js';
 import { syncMechanics } from './mechanics.js';
 import { drawWild } from './wild.js';
+import { formView, leaveForm } from './form.js';
 
 const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
@@ -52,6 +53,8 @@ export class Battle {
     on(fn) { this.listeners.push(fn); return () => { this.listeners = this.listeners.filter(f => f !== fn); }; }
     emit(type, data = {}) { const e = { type, t: this.time, ...data }; this.listeners.forEach(fn => fn(e)); }
 
+    resyncMechanics(P) { syncMechanics(this, P); }
+
     player(side) { return this.players[side]; }
     foe(side) { return this.players[side === 'a' ? 'b' : 'a']; }
 
@@ -86,6 +89,7 @@ export class Battle {
         if (this.winner || !target?.alive || idx === P.active || P.switchCd > 0 || P.has('stunned') || P.has('noSwitch')) return false;
         this.interrupt(P, 'troca de lutador');
         if (from.toxic && !target.toxic) this.infect(P, target, from.toxic.dmg, from.toxic.ticks);   // contágio
+        if (from.form) leaveForm(this, P, from, { silent: true, sync: false });
         P.active = idx;
         P.switchCd = 3000;
         syncMechanics(this, P);                                  // mecânicas do chefe que saiu somem, as do que entrou começam
@@ -222,6 +226,7 @@ export class Battle {
     // ---------- MORTE / VITÓRIA ----------
     checkDeaths(P) {
         if (this.winner || P.fighter.alive) return;
+        if (P.fighter.form) leaveForm(this, P, P.fighter, { silent: true, sync: false, dead: true });
         P.onFighterDown();
         const next = P.team.findIndex(f => f.alive);
         if (next === -1) {
@@ -241,7 +246,12 @@ export class Battle {
             stats: { atk: P.sum('stats', 'atk'), crit: P.sum('stats', 'crit'), eva: P.sum('stats', 'eva') },
             mods: P.mods.map(m => ({ key: m.key, tag: m.tag, left: Number.isFinite(m.left) ? m.left : null, flags: [...m.flags], data: m.data })),
             aux: P.aux ? P.aux.snapshot() : null,
-            team: P.team.map(f => ({ name: f.name, hp: f.hp, maxHp: f.maxHp, toxic: !!f.toxic, charges: f.skills.map(s => s.charges || 0) }))
+            team: P.team.map(f => ({
+                name: f.name, image: f.image, rarity: f.rarity, role: f.role, types: f.types,
+                atk: f.atk, crit: f.crit, eva: f.eva, skills: f.skills,
+                hp: f.hp, maxHp: f.maxHp, toxic: !!f.toxic, form: !!f.form,
+                charges: f.skills.map(s => s.charges || 0)
+            }))
         });
         return {
             time: this.time, winner: this.winner, a: snap(this.players.a), b: snap(this.players.b),

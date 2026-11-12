@@ -200,16 +200,21 @@ export function buildStages(world) {
             enemies: boss ? [b.id, arc.mobs[1], arc.mobs[2]] : commonTeam(arc.mobs, prev, j),
             // chefe usa o auxiliar próprio; fases comuns só ganham auxiliar a partir da 11
             aux: boss ? b.aux : (n > 10 ? world.auxPool[n % world.auxPool.length] : null),
-            drops: boss ? (b.drops || []) : []     // auxiliares que esta fase dá ao jogador
+            drops: []     // artefatos sorteados por filiação do mundo ao vencer (story.js)
         };
         return { ...base, ...(OVERRIDES[base.id] || {}) };
     });
 }
-// De onde vem um auxiliar: { world, stage, boss } ou null (inicial ou sem fonte).
-export function auxSource(auxId) {
+// De onde vem um auxiliar/artefato: { world, stage, boss, random } ou null (inicial/sem fonte).
+// Com filiação (world) no artefato, ele pode ser sorteado nas fases de chefe do mundo correspondente.
+export function auxSource(auxOrId, catalog = []) {
+    const aux = typeof auxOrId === 'object' ? auxOrId : catalog.find(a => a.id === auxOrId);
+    const world = aux ? worldOfAux(aux) : null;
+    if (world) return { world, stage: null, boss: null, random: true };
+    const id = typeof auxOrId === 'object' ? auxOrId?.id : auxOrId;
     for (const w of WORLDS) {
         for (let a = 0; a < w.bosses.length; a++) {
-            if ((w.bosses[a].drops || []).includes(auxId)) return { world: w, stage: (a + 1) * 5, boss: w.bosses[a].name };
+            if ((w.bosses[a].drops || []).includes(id)) return { world: w, stage: (a + 1) * 5, boss: w.bosses[a].name, random: false };
         }
     }
     return null;
