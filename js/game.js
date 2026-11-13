@@ -13,6 +13,7 @@ import { getProfile, ownsAux, isTraining } from './save.js';
 import { getStageSetup } from './story.js';
 import { AI_LEVELS, clampLevel, getAILevel, rarityAllowed } from './ai-levels.js';
 import { isColiseu, buildColiseuMatch } from './coliseu-run.js';
+import { isBossHunt, buildBossMatch } from './boss-hunt-run.js';
 
 const STEP = 33, SYNC_EVERY = 2;                       // simula a 30/s, manda snapshot a ~15/s
 const $ = (id) => document.getElementById(id);
@@ -94,7 +95,8 @@ function wire() {
     });
 }
 
-// O host é a fonte da verdade: troca os dois times pelos dados do catálogo (banco primeiro), pelo id.
+// Troca os dois times pelos dados do catálogo (banco primeiro), pelo id — salvo no PvP de Coleção,
+// onde os times já vêm com o nível/pontos que cada jogador distribuiu.
 // Assim os dois lados lutam com os mesmos números, mesmo que cada um tenha escolhido de uma fonte diferente.
 async function catalog() {
     try {
@@ -105,8 +107,9 @@ async function catalog() {
 
 async function startPvp(d) {
     const cat = await catalog();
-    let teamA = cat ? resolveTeam(myLocalTeam, cat.chars) : myLocalTeam;
-    let teamB = cat ? resolveTeam(d.team, cat.chars) : d.team;
+    const collect = sessionStorage.getItem('pocketMode') === 'pvpcolecao';
+    let teamA = (collect || !cat) ? myLocalTeam : resolveTeam(myLocalTeam, cat.chars);
+    let teamB = (collect || !cat) ? d.team : resolveTeam(d.team, cat.chars);
     const auxA = cat ? resolveAux(myLocalAux, cat.auxes) : myLocalAux;
     const auxB = cat ? resolveAux(d.aux, cat.auxes) : d.aux;
     const all = cat ? await withNpcs(cat.chars) : [...teamA, ...teamB];
@@ -138,7 +141,7 @@ export async function startAIMatch() {
         const [c, a] = await Promise.all([getCharacters(), getAux()]);          // mesmo catálogo do seletor: banco primeiro
         if (story) story = storySetup(a.list);
         const seed = Date.now();
-        let teamA, auxA, teamB, auxB, lvl, arena = null, bg = null;
+        let teamA, auxA, teamB, auxB, lvl, arena = null, bg = null, boss = null;
 
         if (isColiseu() && !story) {
             // MODO COLISEU: rival de nível/raridade parecidos + dinâmica de arena (ou campeão a cada 5 lutas)
@@ -148,6 +151,20 @@ export async function startAIMatch() {
             auxA = myLocalAux && ownsAux(myLocalAux.id) ? resolveAux(myLocalAux, a.list) : null;   // só auxiliares que você ganhou
             auxB = null;
             lvl = AI_LEVELS[m.aiLevel];
+            document.title = m.title;
+        } else if (isBossHunt() && !story) {
+            // MODO BOSS HUNT: um time (1 a 3) contra UM chefe com vida enorme, fases e mecânicas próprias
+            const busy = myLocalTeam.find(m => isTraining(m.id));
+            if (busy) throw new Error(`${busy.name} está em treino com o Treinador.`);
+            const owned = getProfile().chars;
+            const team = myLocalTeam.map(m => applyProgress(c.list.find(x => x.id === m.id) || m, owned[m.id]));
+            const m = await buildBossMatch({ team });
+            teamA = m.teamA; teamB = m.teamB;
+            auxA = myLocalAux && ownsAux(myLocalAux.id) ? resolveAux(myLocalAux, a.list) : null;   // só auxiliares que você ganhou
+            auxB = null;
+            lvl = AI_LEVELS[m.aiLevel];
+            bg = m.bg;                                                       // mundo do chefe (world-sabath, world-silversword...)
+            boss = m.boss;                                                   // nome/ícone/fases para a UI
             document.title = m.title;
         } else if (story) {
             // MODO HISTÓRIA
@@ -179,13 +196,13 @@ export async function startAIMatch() {
         const all = story ? await withNpcs(c.list) : c.list;
         teamA = attachForms(teamA, all);
         teamB = attachForms(teamB, all);
-        statics = { a: { team: teamA }, b: { team: teamB } };
+        statics = { a: { team: teamA }, b: { team: teamB }, boss };
         battle = new Battle(teamA, teamB, { seed, auxA, auxB, arena, bg }); sessionStorage.setItem('pocketBattle', '1');
         ai = new AI(battle, 'b', { seed, level: lvl });                         // reação, esperteza, trocas... vêm do nível
         startHost();
     } catch (e) {
         console.error(e);
-        alert('Não foi possível iniciar a partida' + (story ? ' da fase' : ' contra a IA') + ': ' + e.message);
-        location.href = isColiseu() ? 'coliseu.html' : story ? 'historia.html' : 'index.html';
+        alert('Não foi possível iniciar a partida' + (story ? ' da fase' : isBossHunt() ? ' do Boss Hunt' : ' contra a IA') + ': ' + e.message);
+        location.href = isColiseu() ? 'coliseu.html' : isBossHunt() ? 'boss-hunt.html' : story ? 'historia.html' : 'index.html';
     }
 }

@@ -19,8 +19,17 @@ function side(S, statics) {
     const prot = find('protector');
     const inv = find('protector_inverse');
     const castName = cast ? (team[S.active]?.skills?.[cast.idx]?.name || statics.team[S.active]?.skills?.[cast.idx]?.name || '') : '';
+    // boss: fases (do JSON do chefe, com o gatilho de cada uma) e barras de luz (mecânica ward)
+    const mechs = statics.team[S.active]?.mechanics || [];
+    const phases = mechs.map((m, i) => m.type === 'phase'
+        ? { hpBelow: m.hpBelow ?? 0.5, banner: m.banner || '', on: !!find(`mech:${i}:on`) }
+        : null).filter(Boolean).sort((x, y) => y.hpBelow - x.hpBelow);
+    const wd = S.mods.find(m => m.data?.mech === 'ward');
     return {
         ready: true, team, activeIdx: S.active, energy: S.energy, switchCooldown: S.switchCd,
+        boss: statics.boss || null,
+        phases,
+        ward: wd ? { bars: [...(wd.data.bars || [])], max: wd.data.max || 1, count: wd.data.count || 0, left: wd.left || 0 } : null,
         buffs: S.stats,                                   // já inclui buffs, debuffs e passivos de auxiliar
         mods: [], consumables: [],
         status: {
@@ -49,6 +58,7 @@ export function toLegacyState(snap, statics) {
         time: snap.time,
         cues: (snap.cues || []).map(c => ({ ...c, key: KEY[c.side] })),
         winner: snap.winner ? KEY[snap.winner] : undefined,
+        boss: statics.boss || null,               // Boss Hunt: nome, ícone, descrição e fases do chefe
         logs: snap.logs,
         boxes: snap.drops.map(d => ({ id: d.id, owner: KEY[d.owner], kind: d.kind, x: d.x, y: d.y, timer: d.left })),
         p1: side(snap.a, statics.a),

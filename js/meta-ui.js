@@ -8,19 +8,14 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp
 // nome do jogador guardado pelo cloud.js (lido direto do cache para não importar o cloud.js aqui)
 const userName = () => { try { return localStorage.getItem('pocketUsername') || ''; } catch { return ''; } };
 
-// Barra de navegação com as moedas, o nome da conta e o botão Sair. active: 'mapa' | 'loja' | 'colecao' | 'treinador'
-// Qualquer elemento com data-logout é tratado pelo cloud.js (as páginas que usam esta barra já importam o cloud.js).
+// Barra de navegação simplificada: início, moedas, nome da conta e sair.
+// Os modos ficam no hub "Minha Conta" (conta.html); a batalha fica no hub "Batalha" (batalha.html).
 export function topbar(active) {
-    const tab = (href, label, key) => `<a class="tab ${active === key ? 'on' : ''}" href="${href}">${label}</a>`;
     const name = userName();
-    return `<a class="tab" href="index.html">🏠 Menu</a>
-        ${tab('historia.html', '📜 Mapa', 'mapa')}
-        ${tab('loja.html', '🎁 Loja', 'loja')}
-        ${tab('colecao.html', '🧑‍🤝‍🧑 Coleção', 'colecao')}
-        ${tab('treinador.html', '🏋️ Treinador', 'treinador')}
+    return `<button class="tab" onclick="(window.history.length > 1 ? window.history.back() : window.location.href='index.html')" title="Voltar para a página anterior">← Voltar</button>
+        <a class="tab on" href="index.html">🏠 Início</a>
         <span class="coins" id="coins">🪙 ${getProfile().coins}</span>
         ${name ? `<span style="color:var(--dim);font-size:.85rem" title="Conta logada">👤 ${esc(name)}</span>` : ''}
-        ${tab('coliseu.html', '🏟️ Coliseu', 'coliseu')}
         <a class="tab" href="#" data-logout title="Sair da conta">🚪 Sair</a>`;
 }
 export const refreshCoins = () => {

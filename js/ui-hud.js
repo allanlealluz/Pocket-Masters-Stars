@@ -36,6 +36,26 @@ function statusTags(p, c) {
     return h;
 }
 
+// ---- Boss Hunt: barras de luz (mecânica ward) e fases ----
+function wardPanel(p) {
+    const w = p.ward;
+    if (!w || !w.bars.length) return '';
+    const secs = Math.max(0, Math.ceil((w.left || 0) / 1000));
+    return `<div class="ward">
+        <div class="ward-head"><b>🔆 BARRAS DE LUZ</b><span>${w.bars.length}/${w.count} · ${secs}s</span></div>
+        <div class="ward-bars">${w.bars.map(v =>
+            `<div class="ward-bar"><i style="width:${Math.max(0, Math.min(100, (v / (w.max || 1)) * 100))}%"></i></div>`).join('')}</div>
+    </div>`;
+}
+
+function phaseTags(p) {
+    if (!p.phases?.length) return '';
+    return p.phases.map(ph => {
+        const pct = Math.round(ph.hpBelow * 100);
+        return `<span class="ph ${ph.on ? 'on' : ''}" title="${ph.on ? 'Fase ativa' : 'Fase ainda não ativada'} — abaixo de ${pct}% de vida">${ph.on ? '🔥' : '⏳'} ${pct}%</span>`;
+    }).join('');
+}
+
 // mine = true  -> painel completo (com skills clicáveis)
 // mine = false -> painel compacto do oponente (sem skills)
 export function renderHud(elId, key, mine) {
@@ -56,11 +76,12 @@ export function renderHud(elId, key, mine) {
                 <span>💨 <b>${c.eva + (p.buffs.eva || 0)}</b></span>
             </div>
         </div>
-        <div class="hud-name"><b>${c.name}</b><button class="info-btn" onclick="showInfo('${key}', ${p.activeIdx})" title="Ver detalhes">ℹ️</button>${tags}${statusTags(p, c)}</div>
+        <div class="hud-name"><b>${c.name}</b><button class="info-btn" onclick="showInfo('${key}', ${p.activeIdx})" title="Ver detalhes">ℹ️</button>${p.phases?.length ? '<span class="tag boss">👹 CHEFE</span>' : ''}${phaseTags(p)}${tags}${statusTags(p, c)}</div>
         <div class="hp-track">
             <div class="hp-fill ${c.isToxic ? 'toxic-bar' : ''}" style="width:${hpPct}%; ${c.isToxic ? ph(2000) : ''}"></div>
             <span>${Math.ceil(c.hp)} / ${c.maxHp}</span>
         </div>
+        ${wardPanel(p)}
         ${energyBar(p, c)}
         ${mine ? skillsGrid(p, c, key) : ''}
         ${auxPanel(p, key, mine)}

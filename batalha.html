@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Batalha - Pocket Masters</title>
+    <link rel="stylesheet" href="CSS/index.css">
+    <link rel="stylesheet" href="CSS/index-ai.css">
+    <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
+    <style>
+        .mode-card { width:100%; max-width:420px; padding:22px 24px; text-align:left; border:none; border-radius:16px;
+            color:#fff; cursor:pointer; transition: all .25s ease; letter-spacing:.5px; display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
+        .mode-card h2 { font-size:1.15rem; margin:0; font-weight:800; }
+        .mode-card p { font-size:.9rem; margin:0; opacity:.95; }
+        .mode-card small { font-size:.75rem; opacity:.75; margin-top:4px; }
+        .mode-card:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+        .mode-pvp { background: linear-gradient(135deg,#0066ff,#00d2d3); box-shadow: 0 0 18px rgba(0,210,211,.4); }
+        .mode-ia { background: linear-gradient(135deg,#c0392b,#e55039); box-shadow: 0 0 18px rgba(229,80,57,.4); }
+        .back-link { color:#8b8b99; font-size:.9rem; margin-top:6px; text-decoration:none; }
+        .back-link:hover { color:#fff; }
+    </style>
+</head>
+<body>
+
+    <div class="main-menu">
+        <img src="img/logo_pocket_masters_sem_fundo.png" alt="Pocket Masters Logo" class="logo">
+        <h1 style="color:#f1c40f; margin:0 0 18px; font-size:1.6rem; text-shadow:2px 2px 4px black;">⚔️ Batalha</h1>
+
+        <button class="mode-card mode-pvp" onclick="window.location.href='seletor.html'">
+            <h2>⚔️ PvP Clássico <span style="font-size:.8rem;opacity:.8">(Sala)</span></h2>
+            <p>Desafie um amigo via sala. Escolha um time de 3 lutadores do catálogo.</p>
+            <small>Crie ou entre em uma sala e jogue contra outro jogador.</small>
+        </button>
+
+        <button class="mode-card mode-ia" onclick="window.location.href='seletor.html?modo=ia'">
+            <h2>🤖 Contra a IA <span style="font-size:.8rem;opacity:.8">(Aleatório)</span></h2>
+            <p>Jogo único contra a IA, com um time aleatório do catálogo.</p>
+            <small>Escolha o nível da IA e jogue.</small>
+        </button>
+
+        <a href="index.html" class="back-link">← Voltar ao menu</a>
+    </div>
+
+</body>
+</html>

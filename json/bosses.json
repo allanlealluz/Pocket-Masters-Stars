@@ -1,0 +1,239 @@
+[
+  {
+    "id": "boss_cthulhu",
+    "name": "Cthulhu",
+    "npc": true,
+    "boss": true,
+    "tier": "boss",
+    "order": 1,
+    "world": "sabath",
+    "bg": "world-sabath",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Magico",
+    "types": ["Trevas"],
+    "image": "img/bosses/boss_cthulhu.svg",
+    "icon": "🐙",
+    "desc": "O Grande Antigo de Tales of Sabath. Dilata o tempo para travar a sua barra e rouba a energia que você acumulou.",
+    "lore": "Dorme entre as dobras do tempo. Cada segundo que você passa acordado é um segundo que ele já devorou.",
+    "phases": [0.66, 0.33],
+    "hp": 120, "maxHp": 120, "atk": 6, "crit": 5, "eva": 5,
+    "mechanics": [
+      { "type": "starve", "mult": 0.45, "banner": "🔋 FOME DE ENERGIA",
+        "desc": "Núcleo singular: enquanto você concentra um time inteiro na batalha, o chefe regenera 65% mais devagar." },
+      { "type": "warmup", "until": 0.78, "dealt": 0.35, "atk": 3, "banner": "👹 ELE DESPERTA",
+        "sub": "o tempo deixa de ser seu",
+        "desc": "Enquanto está acima de 78% de vida, o chefe não usa skills e causa menos dano — ele acorda na primeira fase." },
+      { "type": "aura", "banner": "⚔️ JOGO EM GRUPO", "foeMult": { "regen": 1.35 },
+        "desc": "Três contra um: enquanto ele estiver em campo, a sua equipe regenera energia 75% mais rápido." },
+      { "type": "phase", "hpBelow": 0.66, "banner": "🌀 O VÉU SE RASGA", "atkBonus": 2, "regenMult": 1.2, "mult": { "dealt": 1.1 },
+        "immune": ["stunned"], "desc": "Abaixo de 66% de vida: +2 ATK, energia 20% mais rápida e imune a atordoamento." },
+      { "type": "phase", "hpBelow": 0.33, "banner": "🕳️ FIM DOS TEMPOS", "atkBonus": 4, "critBonus": 8, "regenMult": 1.3, "heal": 25, "mult": { "dealt": 1.15 },
+        "desc": "Abaixo de 33% de vida: +4 ATK, +8 crítico, cura 25 e o dano dele aumenta 15%." },
+      { "type": "pulse", "every": 18, "first": 8, "banner": "⏳ DILATAÇÃO TEMPORAL",
+        "effects": [
+          { "type": "steal_energy", "target": "enemy", "value": 20 },
+          { "type": "energylock", "target": "enemy", "duration": 2 }
+        ],
+        "desc": "A cada 18s rouba 20 de energia e trava a sua barra por 2s." },
+      { "type": "pulse", "every": 26, "first": 14, "banner": "🌀 DESTRUIÇÃO TEMPORAL",
+        "effects": [
+          { "type": "curse", "target": "enemy", "duration": 6 },
+          { "type": "vulnerable", "target": "enemy", "duration": 4 }
+        ],
+        "desc": "A cada 26s amaldiçoa a regeneração e deixa você vulnerável por 4s." }
+    ],
+    "skills": [
+      { "name": "Toque do Vazio", "cost": 20, "type": "dmg", "mult": 0.7, "hits": 1, "critBonus": 0, "critMult": 1,
+        "effects": [
+          { "type": "energylock", "target": "enemy", "duration": 3 },
+          { "type": "curse", "target": "enemy", "duration": 4 }
+        ] },
+      { "name": "Espiral Temporal", "cost": 30, "type": "debuff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
+        "effects": [
+          { "type": "steal_energy", "target": "enemy", "value": 20 },
+          { "type": "stat", "stat": "eva", "value": -20, "target": "enemy", "duration": 5 }
+        ] },
+      { "name": "Colapso Temporal", "cost": 55, "type": "dmg", "mult": 1.1, "hits": 1, "critBonus": 5, "critMult": 1,
+        "channel": true, "channelMult": 3.5, "aoe": true,
+        "effects": [
+          { "type": "stun", "target": "enemy", "duration": 1.5 },
+          { "type": "vulnerable", "target": "enemy", "duration": 4 }
+        ] }
+    ]
+  },
+  {
+    "id": "boss_ganesha",
+    "name": "Ganesha",
+    "npc": true,
+    "boss": true,
+    "tier": "boss",
+    "order": 2,
+    "world": "silversword",
+    "bg": "world-silversword",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Heroi",
+    "types": ["Luz"],
+    "image": "img/bosses/boss_ganesha.svg",
+    "icon": "🐘",
+    "desc": "Guardião da luz de Silver Sword. Ergue barras de luz que precisam ser quebradas depressa — as que sobrarem endurecem o corpo dele para sempre.",
+    "lore": "Onde ele passa, a luz não ilumina: ela julga. Cada barra que fica de pé é uma sentença contra você.",
+    "phases": [0.5],
+    "hp": 115, "maxHp": 115, "atk": 6, "crit": 5, "eva": 10,
+    "mechanics": [
+      { "type": "starve", "mult": 0.45, "banner": "🔋 FOME DE ENERGIA",
+        "desc": "Núcleo singular: enquanto você concentra um time inteiro na batalha, o chefe regenera 55% mais devagar." },
+      { "type": "aura", "banner": "⚔️ JOGO EM GRUPO", "foeMult": { "regen": 1.35 },
+        "desc": "Três contra um: enquanto ele estiver em campo, a sua equipe regenera energia 35% mais rápido." },
+      { "type": "warmup", "until": 0.65, "dealt": 0.35, "atk": 3, "banner": "👹 O GUARDIÃO ACORDA",
+        "sub": "a luz deixa de te poupar",
+        "desc": "Enquanto está acima de 65% de vida, o chefe não usa skills e causa menos dano — ele acorda na primeira fase." },
+      { "type": "ward", "every": 24, "first": 8, "count": 2, "hp": 10, "window": 12, "atkPerBar": 2, "breakVulnerable": 5,
+        "banner": "🔆 BARRAS DE LUZ", "failBanner": "🌟 LUZ ENDURECIDA", "breakBanner": "💥 BARRAS QUEBRADAS",
+        "desc": "A cada 24s ergue 2 barra(s) de 10 HP por 12s: barra que sobrar dá +2 ATK permanente; quebrar todas deixa o chefe vulnerável." },
+      { "type": "phase", "hpBelow": 0.5, "banner": "🌟 AVATAR DO SOL", "atkBonus": 3, "critBonus": 8, "regenMult": 1.3, "heal": 10,
+        "immune": ["stunned"], "desc": "Abaixo de 50% de vida: +3 ATK, +8 crítico, cura 10 e imune a atordoamento." },
+      { "type": "pulse", "every": 22, "first": 10, "banner": "✨ PRECE DE GANESHA",
+        "effects": [
+          { "type": "heal", "target": "self", "value": 8 },
+          { "type": "haste", "target": "self", "duration": 4 }
+        ],
+        "desc": "A cada 22s cura 8 e ganha pressa por 4s." },
+      { "type": "enrage", "afterS": 60, "everyS": 14, "atk": 1, "max": 5, "banner": "🔆 FÚRIA SOLAR",
+        "desc": "Depois de 60s de luta, ganha +1 ATK a cada 14s (até 5x)." }
+    ],
+    "skills": [
+      { "name": "Golpe Solar", "cost": 20, "type": "dmg", "mult": 0.75, "hits": 1, "critBonus": 0, "critMult": 1,
+        "effects": [{ "type": "vulnerable", "target": "enemy", "duration": 3 }] },
+      { "name": "Prece de Ganesha", "cost": 30, "type": "buff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
+        "effects": [
+          { "type": "heal", "target": "self", "value": 12 },
+          { "type": "haste", "target": "self", "duration": 4 }
+        ] },
+      { "name": "Julgamento da Luz", "cost": 60, "type": "dmg", "mult": 1.2, "hits": 1, "critBonus": 8, "critMult": 1,
+        "channel": true, "channelMult": 3.5, "aoe": true,
+        "effects": [
+          { "type": "stun", "target": "enemy", "duration": 1.5 },
+          { "type": "weak", "target": "enemy", "value": 4, "duration": 6 }
+        ] }
+    ]
+  },
+  {
+    "id": "boss_mefyst",
+    "name": "Mefyst",
+    "npc": true,
+    "boss": true,
+    "tier": "boss",
+    "order": 3,
+    "world": "midgard",
+    "bg": "world-midgard",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Selvagem",
+    "types": ["Trevas", "Fogo"],
+    "image": "img/bosses/boss_mefyst.svg",
+    "icon": "😈",
+    "desc": "O demônio interdimensional de Midgard. Abre portais, queima a equipe inteira e fica mais forte quando está perto de cair.",
+    "lore": "Ele não veio para conquistar Midgard. Veio para provar que nenhum mundo é grande o bastante para caber a sua fome.",
+    "phases": [0.7, 0.4],
+    "hp": 130, "maxHp": 130, "atk": 7, "crit": 8, "eva": 5,
+    "mechanics": [
+      { "type": "starve", "mult": 0.45, "banner": "🔋 FOME DE ENERGIA",
+        "desc": "Núcleo singular: enquanto você concentra um time inteiro na batalha, o chefe regenera 55% mais devagar." },
+      { "type": "aura", "banner": "⚔️ JOGO EM GRUPO", "foeMult": { "regen": 1.35 },
+        "desc": "Três contra um: enquanto ele estiver em campo, a sua equipe regenera energia 35% mais rápido." },
+      { "type": "warmup", "until": 0.8, "dealt": 0.35, "atk": 3, "banner": "👹 O ABISMO ACORDA",
+        "sub": "ele para de brincar",
+        "desc": "Enquanto está acima de 80% de vida, o chefe não usa skills e causa menos dano — ele acorda na primeira fase." },
+      { "type": "phase", "hpBelow": 0.7, "banner": "🕳️ O PORTAL SE ABRE", "atkBonus": 2, "regenMult": 1.2, "mult": { "dealt": 1.05 },
+        "desc": "Abaixo de 70% de vida: +2 ATK e o dano dele aumenta 5%." },
+      { "type": "phase", "hpBelow": 0.4, "banner": "😈 FORMA VERDADEIRA", "atkBonus": 5, "critBonus": 10, "heal": 35, "mult": { "taken": 0.9, "dealt": 1.15 },
+        "desc": "Abaixo de 40% de vida: +5 ATK, +10 crítico, cura 35, recebe 10% menos dano e causa 15% mais." },
+      { "type": "pulse", "every": 26, "first": 8, "banner": "🕳️ PORTAIS GÊMEOS",
+        "effects": [
+          { "type": "summon", "target": "self", "mode": "retaliate", "name": "Sombra Interdimensional", "icon": "👤", "atkPercent": 30, "duration": 8, "attacks": 2 }
+        ],
+        "desc": "A cada 26s invoca uma sombra que revida 2 golpes." },
+      { "type": "pulse", "every": 16, "first": 9, "banner": "🔥 CHAMAS INTERDIMENSIONAIS",
+        "effects": [{ "type": "drain", "target": "enemy", "atkPercent": 30, "percent": 50 }],
+        "desc": "A cada 16s causa dano e cura 50% do que causou." },
+      { "type": "enrage", "afterS": 65, "everyS": 14, "atk": 1, "max": 5, "banner": "😈 FÚRIA ABISSAL",
+        "desc": "Depois de 65s de luta, ganha +1 ATK a cada 14s (até 5x)." }
+    ],
+    "skills": [
+      { "name": "Garra Interdimensional", "cost": 18, "type": "dmg", "mult": 0.55, "hits": 2, "critBonus": 0, "critMult": 1, "effects": [] },
+      { "name": "Chamas do Abismo", "cost": 35, "type": "dmg", "mult": 0.4, "hits": 1, "critBonus": 0, "critMult": 1, "aoe": true,
+        "effects": [
+          { "type": "toxic", "target": "enemy", "value": 2, "duration": 3 },
+          { "type": "curse", "target": "enemy", "duration": 4 }
+        ] },
+      { "name": "Portão do Abismo", "cost": 65, "type": "dmg", "mult": 1.3, "hits": 1, "critBonus": 5, "critMult": 1,
+        "channel": true, "channelMult": 4, "aoe": true,
+        "effects": [
+          { "type": "vulnerable", "target": "enemy", "duration": 5 },
+          { "type": "weak", "target": "enemy", "value": 5, "duration": 6 }
+        ] }
+    ]
+  },
+  {
+    "id": "boss_rei_demonio",
+    "name": "Rei Demônio",
+    "npc": true,
+    "boss": true,
+    "tier": "boss",
+    "order": 4,
+    "world": "azaroth",
+    "bg": "world-azaroth",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Lutador",
+    "types": ["Trevas"],
+    "image": "img/bosses/boss_rei_demonio.svg",
+    "icon": "👑",
+    "desc": "O Rei Demônio de Azaroth. Entra em postura púrpura onde devolve o golpe com parada morta, drena almas dos que batem nele e semeia o campo com Imps famintos.",
+    "lore": "Cada coroa tem um preço. Cada preço tem um sangue. Quando o Trono de Azaroth arde, é porque ele sentou de novo.",
+    "phases": [0.5],
+    "hp": 160, "maxHp": 160, "atk": 6, "crit": 6, "eva": 5,
+    "mechanics": [
+      { "type": "starve", "mult": 0.45, "banner": "🔋 FOME DE ENERGIA",
+        "desc": "Núcleo singular: enquanto você concentra um time inteiro na batalha, o chefe regenera 55% mais devagar." },
+      { "type": "aura", "banner": "⚔️ JOGO EM GRUPO", "foeMult": { "regen": 1.35 },
+        "desc": "Três contra um: enquanto ele estiver em campo, a sua equipe regenera energia 35% mais rápido." },
+      { "type": "warmup", "until": 0.66, "dealt": 0.35, "atk": 3, "banner": "👹 O REI DESPERTA",
+        "sub": "os Imps querem ver seu sangue",
+        "desc": "Enquanto está acima de 66% de vida, o chefe não usa skills e causa menos dano — ele acorda na primeira fase." },
+      { "type": "pulse", "every": 14, "first": 4, "banner": "🟣 POSTURA PÚRPURA",
+        "effects": [
+          { "type": "counter", "target": "self", "duration": 4, "value": 15 }
+        ],
+        "desc": "A cada 14s entra em postura púrpura por 4s: recebe o golpe com parada de língua, devolve 70% e ganha energia a cada pancada." },
+      { "type": "pulse", "every": 17, "first": 9, "banner": "🔥 CEIA DE ALMAS",
+        "effects": [
+          { "type": "drain", "target": "enemy", "atkPercent": 30, "percent": 60 }
+        ],
+        "desc": "A cada 17s drena as almas da equipe e cura 60% do dano causado." },
+      { "type": "pulse", "every": 20, "first": 6, "banner": "👿 LEGIÓN DE IMPS",
+        "effects": [
+          { "type": "summon", "target": "self", "mode": "retaliate", "name": "Imp Infernal", "icon": "👿", "atkPercent": 45, "duration": 10, "attacks": 3 }
+        ],
+        "desc": "A cada 20s invoca um Imp que revida 3 golpes." },
+      { "type": "phase", "hpBelow": 0.5, "banner": "👑 O TRONO FERVE", "atkBonus": 4, "critBonus": 8, "heal": 20, "mult": { "dealt": 1.15 },
+        "immune": ["stunned"], "desc": "Abaixo de 50% de vida: +4 ATK, +8 crítico, cura 20, 15% mais dano e imune a atordoamento." },
+      { "type": "enrage", "afterS": 70, "everyS": 14, "atk": 1, "max": 5, "banner": "👿 FÚRIA DO TRONO",
+        "desc": "Depois de 70s de luta, ganha +1 ATK a cada 14s (até 5x)." }
+    ],
+    "skills": [
+      { "name": "Garras do Rei", "cost": 18, "type": "dmg", "mult": 0.6, "hits": 2, "critBonus": 0, "critMult": 1,
+        "effects": [{ "type": "weak", "target": "enemy", "value": 3, "duration": 4 }] },
+      { "name": "Imps Vorazes", "cost": 30, "type": "dmg", "mult": 0.5, "hits": 1, "critBonus": 0, "critMult": 1, "aoe": true,
+        "effects": [{ "type": "toxic", "target": "enemy", "value": 2, "duration": 4 }] },
+      { "name": "Coroa de Fogo", "cost": 60, "type": "dmg", "mult": 1.35, "hits": 1, "critBonus": 5, "critMult": 1,
+        "channel": true, "channelMult": 3.5, "aoe": true,
+        "effects": [
+          { "type": "vulnerable", "target": "enemy", "duration": 5 },
+          { "type": "weak", "target": "enemy", "value": 5, "duration": 6 }
+        ] }
+    ]
+  }
+]

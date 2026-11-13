@@ -52,6 +52,22 @@ defineEffect('energy', { target: 'self', apply({ b, dst, ef }) {
 defineEffect('freeze_half',  { target: 'enemy', apply({ b, dst }) { dst.energy = Math.max(0, dst.energy - 50); b.emit('freeze', { side: dst.side, name: dst.fighter.name, amount: 50 }); } });
 defineEffect('freeze_total', { target: 'enemy', apply({ b, dst }) { dst.energy = 0; b.emit('freeze', { side: dst.side, name: dst.fighter.name, amount: 100 }); } });
 
+// Roubo de energia (chefes): tira da barra do alvo e passa para quem usou.
+// O que já foi gasto não volta; o ladrão só ganha o que realmente existia na barra.
+defineEffect('steal_energy', { target: 'enemy', apply({ b, src, dst, ef }) {
+    const want = Math.max(0, Math.floor(Number(ef.value ?? 30)));
+    const got = Math.floor(Math.min(want, Math.max(0, dst.energy)));
+    dst.energy -= got;
+    if (src) src.gain(got);
+    b.emit('steal', { side: dst.side, name: dst.fighter.name, amount: got, to: src?.fighter?.name });
+} });
+
+// Trava de energia: a barra NÃO regenera durante a duração (o que já está nela continua lá).
+// É a "barra travada" do Cthulhu: nem skill, nem regeneração — só esperar o tempo passar.
+defineEffect('energylock', { target: 'enemy', apply({ dst, ef }) {
+    give(dst, { key: 'energyLock', durationMs: ms(ef, 3), tag: 'debuff', flags: ['energyLock'] });
+} });
+
 // ================= ATRIBUTOS E STATUS =================
 defineEffect('stat', { target: 'self', apply({ b, dst, ef }) {
     const v = Number(ef.value) || 0;
@@ -342,7 +358,7 @@ export function normalize(raw) {
 // skipDamageMods: numa skill de dano, veneno/roubo de vida já foram tratados por golpe.
 // skipFoe: o alvo caiu durante a skill, então o que era "contra o inimigo" não vale para quem entrou no lugar.
 // Efeitos que a UI anuncia ("POSE DE CONTRA-ATAQUE", "ATORDOADO"...). Buff barrado por noBuffs não é anunciado.
-const ANNOUNCE = new Set(['stun', 'curse', 'vulnerable', 'nobuffs', 'noswitch', 'weak', 'haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse']);
+const ANNOUNCE = new Set(['stun', 'curse', 'vulnerable', 'nobuffs', 'noswitch', 'weak', 'haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'energylock']);
 const BUFF_TYPES = new Set(['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse']);
 
 export function runEffects(b, src, foe, effects = [], { skipDamageMods = false, skipFoe = false } = {}) {

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minha Conta - Pocket Masters</title>
+    <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
+    <link rel="stylesheet" href="CSS/meta.css">
+    <style>
+        .hub { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 8px; }
+        .hub-card { text-align: left; text-decoration: none; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; transition: transform .15s, border-color .15s; display: flex; flex-direction: column; gap: 6px; }
+        .hub-card:hover { transform: translateY(-3px); border-color: var(--cyan); }
+        .hub-card .ico { font-size: 2rem; }
+        .hub-card h2 { margin: 0; font-size: 1.05rem; color: var(--cyan); }
+        .hub-card p { margin: 0; color: var(--dim); font-size: .88rem; line-height: 1.35; }
+        .hub-card b { color: var(--gold); font-weight: 700; }
+    </style>
+</head>
+<body>
+<main>
+    <nav class="topbar" id="top"></nav>
+    <h1>🔓 Minha Conta</h1>
+    <p class="sub" id="welcome">Bem-vindo(a).</p>
+
+    <div class="hub">
+        <a class="hub-card" href="historia.html">
+            <span class="ico">📜</span>
+            <h2>Modo História</h2>
+            <p>Teleporte entre os mundos: Tales of Sabath, Azaroth, Midgard, Silver Sword, Tellus e Condor — arcos com chefes no meio do caminho.</p>
+        </a>
+
+        <a class="hub-card" href="coliseu.html">
+            <span class="ico">🏟️</span>
+            <h2>Coliseu</h2>
+            <p>Duelos contra rivais de nível e raridade parecidos com o seu time, cada luta com uma dinâmica de arena. De 5 em 5 lutas, um Campeão.</p>
+        </a>
+
+        <a class="hub-card" href="boss-hunt.html">
+            <span class="ico">👹</span>
+            <h2>Boss Hunt</h2>
+            <p>Um time contra UM chefe com muito HP, fases e habilidades próprias: Cthulhu, Ganesha, Mefyst e o Rei Demônio.</p>
+        </a>
+
+        <a class="hub-card" href="seletor.html?modo=pvpcolecao">
+            <span class="ico">⚔️</span>
+            <h2>PvP de Coleção</h2>
+            <p>Crie uma sala ou entre na de outro jogador e use os seus personagens <b>da Coleção, já no nível e com os pontos distribuídos deles</b>.</p>
+        </a>
+
+        <a class="hub-card" href="colecao.html">
+            <span class="ico">🧑‍🤝‍🧑</span>
+            <h2>Coleção</h2>
+            <p>Veja quantos personagens você tem e distribua os pontos de evolução em vida, ataque, esquiva e crítico.</p>
+        </a>
+
+        <a class="hub-card" href="loja.html">
+            <span class="ico">🎁</span>
+            <h2>Loja</h2>
+            <p>Gaste moedas com baús e contrate o Treinador que sobe o nível dos seus personagens.</p>
+        </a>
+
+        <a class="hub-card" href="treinador.html">
+            <span class="ico">🏋️</span>
+            <h2>Treinador</h2>
+            <p>Pague com moedas para subir um personagem de nível, inclusive além do limite dos baús.</p>
+        </a>
+    </div>
+</main>
+
+<script type="module">
+    import { topbar } from './js/meta-ui.js';
+    import { requireLogin, username } from './js/cloud.js';
+
+    await requireLogin();                      // exige a conta antes de mostrar o hub
+    document.getElementById('top').innerHTML = topbar('minha-conta');
+    document.getElementById('welcome').textContent = username() ? `Bem-vindo(a), ${username()}!` : 'Bem-vindo(a).';
+</script>
+</body>
+</html>

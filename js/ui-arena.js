@@ -16,14 +16,16 @@ export function renderArena() {
     const stage = document.getElementById('stage');
     if (!stage) return;
     applyBg(stage, state.bg);
-    const a = state.arena;
+    const a = state.arena, boss = state.boss;
     let el = document.getElementById('arena-chip');
-    if (!a || (!a.rule && !a.champion)) { el?.remove(); return; }
-    const key = `${a.rule}|${a.champion?.id || ''}`;
+    if (!a?.rule && !a?.champion && !boss) { el?.remove(); return; }
+    const key = `${a?.rule || ''}|${a?.champion?.id || ''}|${boss?.id || ''}`;
     if (!el) { el = document.createElement('div'); el.id = 'arena-chip'; stage.appendChild(el); }
     if (el.dataset.k === key) return;                         // só mexe no DOM quando muda
     el.dataset.k = key;
-    el.className = a.champion ? 'champ' : '';
-    el.innerHTML = (a.champion ? `<b>👑 ${esc(a.champion.name)}</b><small>${esc(a.champion.desc)}</small>` : '')
-        + (a.rule ? `<b>${esc(a.icon)} ${esc(a.name)}</b><small>${esc(a.desc)}</small>` : '');
+    el.className = boss ? 'boss' : a?.champion ? 'champ' : '';
+    const phases = (boss?.phases || []).map(p => `${Math.round(p * 100)}%`).join(' · ');
+    el.innerHTML = (boss ? `<b>👹 ${esc(boss.name)} · CHEFE</b><small>${esc(boss.desc || '')}${phases ? ` Fases: ${phases}.` : ''}</small>` : '')
+        + (a?.champion ? `<b>👑 ${esc(a.champion.name)}</b><small>${esc(a.champion.desc)}</small>` : '')
+        + (a?.rule ? `<b>${esc(a.icon)} ${esc(a.name)}</b><small>${esc(a.desc)}</small>` : '');
 }

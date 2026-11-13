@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="CSS/arena.css">
     <link rel="stylesheet" href="CSS/info.css">
     <link rel="stylesheet" href="CSS/coliseu.css">
+    <link rel="stylesheet" href="CSS/boss-hunt.css">
 </head>
 <body>
 
@@ -39,10 +40,11 @@
         import { initNet, startAIMatch } from './js/game.js';
         import { imgSrc } from './js/img.js';
         import './js/story-hook.js';
-        import './js/coliseu-hook.js';   // Modo Coliseu: recompensas e botões do fim da luta   // Modo História: registra vitória, moedas e XP
+        import './js/coliseu-hook.js';   // Modo Coliseu: recompensas e botões do fim da luta
+        import './js/boss-hunt-hook.js'; // Modo Boss Hunt: recompensas, tempo e recordes
 
         window.initNet = initNet;
-        if (['ia', 'coliseu'].includes(sessionStorage.getItem('pocketMode'))) startAIMatch();   // modo contra a IA: pula a tela de sala
+        if (['ia', 'coliseu', 'bosshunt'].includes(sessionStorage.getItem('pocketMode'))) startAIMatch();   // modos sem sala: começa direto
 
         document.getElementById('team-preview').innerHTML = myLocalTeam.map(c =>
             `<img src="${imgSrc(c)}" style="width:45px; height:45px; border-radius:50%; border:2px solid #aaa;">`

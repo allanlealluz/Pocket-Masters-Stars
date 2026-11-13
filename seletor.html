@@ -34,17 +34,22 @@
         import { imgSrc } from './js/img.js';
 
         const MODO = new URLSearchParams(location.search).get('modo');
+        const BOSSHUNT = MODO === 'bosshunt';        // Boss Hunt: um time de 1 a 3 contra UM chefe
+        const BOSS = BOSSHUNT ? new URLSearchParams(location.search).get('boss') : null;
+        if (BOSS) sessionStorage.setItem('pocketBoss', BOSS);   // a luta lê daqui (js/boss-hunt-run.js)
+        const PVPC = MODO === 'pvpcolecao';          // PvP de Coleção: sala com os personagens da coleta, já com o nível deles
         const STORY = MODO === 'historia' ? getCurrentStage() : null;   // sem fase escolhida no mapa = não é história
         const VS_IA = MODO === 'ia' || !!STORY;
         const COLISEU = MODO === 'coliseu';          // Modo Coliseu: 1 a 3 lutadores, só os que você tem
-        const OWNED = !!STORY || COLISEU;            // modos que usam só o que o jogador possui
+        const OWNED = !!STORY || COLISEU || BOSSHUNT || PVPC; // modos que usam só o que o jogador possui
 
-        // História e Coliseu usam a conta: carrega o progresso da nuvem antes de ler o perfil.
-        if (MODO === 'historia' || MODO === 'coliseu') await (await import('./js/cloud.js')).requireLogin();
+        // História, Coliseu, Boss Hunt e PvP de Coleção usam a conta: exige login antes de ler o perfil.
+        if (MODO === 'historia' || MODO === 'coliseu' || BOSSHUNT || PVPC) await (await import('./js/cloud.js')).requireLogin();
 
         // Modo História exige: time base escolhido + uma fase escolhida no mapa. Senão volta ao mapa.
         if (MODO === 'historia' && (!STORY || !getProfile().baseDone)) location.replace('historia.html');
-        if (COLISEU && !getProfile().baseDone) location.replace('historia.html');
+        if ((COLISEU || BOSSHUNT || PVPC) && !getProfile().baseDone) location.replace('historia.html');
+        if (BOSSHUNT && !BOSS) location.replace('boss-hunt.html');
 
         // Nos modos com conta só aparecem os personagens que você TEM (e que não estão com o Treinador),
         // já com nível e pontos aplicados
@@ -176,8 +181,8 @@
 
             document.getElementById('select-count').innerText = myTeam.length;
 
-            // Coliseu aceita de 1 a 3 lutadores; os outros modos exigem 3
-            document.getElementById('btn-enviar').style.display = (COLISEU ? myTeam.length >= 1 : myTeam.length === 3) ? 'block' : 'none';
+            // Coliseu e Boss Hunt aceitam de 1 a 3 lutadores; os outros modos exigem 3
+            document.getElementById('btn-enviar').style.display = (COLISEU || BOSSHUNT ? myTeam.length >= 1 : myTeam.length === 3) ? 'block' : 'none';
         }
 
         function toggleAux(auxId) {
@@ -192,11 +197,11 @@
         }
 
         function enviarEquipe() {
-            if (COLISEU ? myTeam.length < 1 : myTeam.length !== 3) return;
+            if (COLISEU || BOSSHUNT ? myTeam.length < 1 : myTeam.length !== 3) return;
             sessionStorage.setItem('myPocketTeam', JSON.stringify(myTeam));
             if (myAux) sessionStorage.setItem('myPocketAux', JSON.stringify(myAux));
             else sessionStorage.removeItem('myPocketAux');
-            sessionStorage.setItem('pocketMode', COLISEU ? 'coliseu' : VS_IA ? 'ia' : 'pvp');
+            sessionStorage.setItem('pocketMode', COLISEU ? 'coliseu' : BOSSHUNT ? 'bosshunt' : PVPC ? 'pvpcolecao' : VS_IA ? 'ia' : 'pvp');
             if (STORY) sessionStorage.setItem('pocketAILevel', STORY.stage.level);   // a fase manda no nível
             else clearCurrentStage();                                                   // fora da história, vitória não conta
             window.location.href = 'luta.html';
@@ -222,6 +227,25 @@
             box.style.cssText = 'display:flex; flex-direction:column; align-items:center; margin-bottom:18px;';
             box.innerHTML = `<span style="color:#ccc;font-weight:bold">Luta ${run.fight}${isChampionFight(run.fight) ? ' · 👑 CAMPEÃO DA ARENA' : ''} · de 1 a 3 lutadores (menos lutadores = rival menor)</span>
                 <a href="coliseu.html" style="color:#8b8b99;font-size:.85rem">← Voltar ao Coliseu</a>
+                <a href="colecao.html" style="color:#8b8b99;font-size:.85rem">⭐ = tem pontos para distribuir (Coleção)</a>`;
+        } else if (BOSSHUNT) {
+            const { loadBosses } = await import('./js/boss-hunt-run.js');
+            const box = document.getElementById('ai-level');
+            document.getElementById('titulo').textContent = '👹 Boss Hunt — monte seu time';
+            box.style.cssText = 'display:flex; flex-direction:column; align-items:center; margin-bottom:18px;';
+            let boss = null;
+            try { boss = (await loadBosses()).find(b => b.id === BOSS); } catch (e) { console.warn('[boss-hunt]', e); }
+            box.innerHTML = `<span style="color:#ccc;font-weight:bold">${boss ? esc(boss.icon || '👹') + ' ' + esc(boss.name) : 'Chefe'} · de 1 a 3 lutadores (mais lutadores = chefe com mais vida)</span>
+                <span style="color:#8b8b99;font-size:.85rem">${boss ? esc(boss.desc || '') : ''}</span>
+                <a href="boss-hunt.html" style="color:#8b8b99;font-size:.85rem">← Voltar ao Boss Hunt</a>
+                <a href="colecao.html" style="color:#8b8b99;font-size:.85rem">⭐ = tem pontos para distribuir (Coleção)</a>`;
+        } else if (PVPC) {
+            document.getElementById('titulo').textContent = '⚔️ PvP de Coleção — monte seu time';
+            const box = document.getElementById('ai-level');
+            box.style.cssText = 'display:flex; flex-direction:column; align-items:center; margin-bottom:18px;';
+            box.innerHTML = `<span style="color:#ccc;font-weight:bold">Sua coleção, no nível e com os pontos que você já distribuiu · sala contra outro jogador</span>
+                <span style="color:#8b8b99;font-size:.85rem">Desafie um amigo: escolha um time de 3 e entre na mesma sala.</span>
+                <a href="conta.html" style="color:#8b8b99;font-size:.85rem">← Voltar à Minha Conta</a>
                 <a href="colecao.html" style="color:#8b8b99;font-size:.85rem">⭐ = tem pontos para distribuir (Coleção)</a>`;
         } else if (VS_IA) {
             document.getElementById('titulo').textContent = 'Monte sua Equipe (vs IA)';

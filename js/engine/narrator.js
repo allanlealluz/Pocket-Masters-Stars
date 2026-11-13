@@ -5,12 +5,13 @@ const STATUS_TXT = {
     stun: '⛔ foi ATORDOADO', curse: '☠️ foi AMALDIÇOADO', vulnerable: '💔 ficou VULNERÁVEL', weak: '📉 ficou com FRAQUEZA',
     nobuffs: '🚫 não pode receber buffs', noswitch: '⛓️ não pode trocar de lutador',
     intangible: '👻 ficou INTANGÍVEL', bulwark: '🧱 assumiu a POSTURA DE MURALHA',
-    protector: '🛡️ virou o PROTETOR da equipe', protector_inverse: '🔁 ativou o PROTETOR INVERSO'
+    protector: '🛡️ virou o PROTETOR da equipe', protector_inverse: '🔁 ativou o PROTETOR INVERSO',
+    energylock: '⏳ teve a BARRA DE ENERGIA travada'
 };
 const TAG_TXT = {
     counter: '⚔️ POSE DE CONTRA-ATAQUE', shield: '🔰 ESCUDO', guard: '🛡️ GUARDA', haste: '⚡ PRESSA', stun: '⛔ ATORDOADO', curse: '☠️ MALDIÇÃO',
     vulnerable: '💔 VULNERÁVEL', weak: '📉 FRAQUEZA', nobuffs: '🚫 SEM BUFFS', noswitch: '⛓️ SEM TROCA', intangible: '👻 INTANGÍVEL',
-    bulwark: '🧱 MURALHA', protector: '🛡️ PROTETOR', protector_inverse: '🔁 INVERSO'
+    bulwark: '🧱 MURALHA', protector: '🛡️ PROTETOR', protector_inverse: '🔁 INVERSO', energylock: '⏳ BARRA TRAVADA'
 };
 const team = (s) => (s === 'a' ? 'AZUL' : 'VERMELHA');
 
@@ -37,6 +38,9 @@ const T = {
     toxicEnd:    (e) => [`🧪 O organismo de ${e.name} venceu a infecção tóxica.`, C.dim],
     shockStart:  (e) => [`🔌 ${e.name} levou um CHOQUE! (${e.duration}s)`, C.dmg],
     freeze:      (e) => [e.amount >= 100 ? `Congelamento Total! Energia de ${e.name} foi a zero!` : `Congelamento! ${e.name} perdeu ${e.amount} de Energia!`, C.dmg],
+    steal:       (e) => [`🌀 ${e.name} teve ${e.amount} de energia ROUBADA${e.to ? ' por ' + e.to : ''}!`, C.dmg],
+    ward:        (e) => [e.failed ? `🔆 ${e.name}: ${e.failed} barra(s) de luz resistiram e endureceram o chefe!` : `🔆 ${e.name}: ${(e.bars || []).length} barra(s) de luz — quebre todas antes que endureçam!`, e.failed ? C.dmg : C.buff],
+    wardBreak:   (e) => [`💥 Barra de luz quebrada! Restam ${e.left} de ${e.total}.`, C.buff],
     dispel:      (e) => [e.count ? `🧹 ${e.name} perdeu ${e.count} buff(s)!` : `🧹 ${e.name} não tinha buffs.`, e.count ? C.buff : C.dim],
     cleanse:     (e) => [e.count ? `✨ ${e.name} foi purificado de ${e.count} debuff(s)!` : `✨ ${e.name} não tinha debuffs.`, e.count ? C.buff : C.dim],
     buffBlocked: (e) => [`🚫 Buff bloqueado em ${e.name}!`, C.dmg],
@@ -80,6 +84,9 @@ export function cueOf(e) {
         case 'blocked':     return [tag(e.side, '🛡️ BLOQUEOU!', 'good')];
         case 'interrupted': return [tag(e.side, '💢 INTERROMPIDA!', 'bad')];
         case 'freeze':      return [tag(e.side, '❄️ ENERGIA CONGELADA', 'bad')];
+        case 'steal':       return [tag(e.side, `🌀 ENERGIA ROUBADA -${e.amount}`, 'bad')];
+        case 'ward':        return e.failed ? [tag(e.side, '🔆 LUZ ENDURECIDA', 'bad')] : [{ side: e.side, kind: 'banner', text: '🔆 BARRAS DE LUZ', sub: `${(e.bars || []).length} barra(s) — quebre todas!`, tone: 'buff' }];
+        case 'wardBreak':   return [tag(e.side, `💥 BARRA QUEBRADA (${e.left})`, 'good')];
         case 'toxic':       return e.renewed ? [] : [tag(e.side, '🦠 INFECTADO', 'bad')];
         case 'shockStart':  return [tag(e.side, '🔌 CHOQUE', 'bad')];
         case 'dispel':      return e.count ? [tag(e.side, '🧹 BUFFS REMOVIDOS', 'bad')] : [];

@@ -3,14 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pocket Masters - Início</title>
+    <title>Pocket Masters</title>
     <link rel="stylesheet" href="CSS/index.css">
     <link rel="stylesheet" href="CSS/index-ai.css">
     <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
     <style>
-        /* Botão "Modo História" (dourado) */
-        .btn-story { background: #f39c12; color: #111; box-shadow: 0 0 15px rgba(243, 156, 18, 0.3); }
-        .btn-story:hover { background: #ffb43a; transform: scale(1.05) translateY(-3px); box-shadow: 0 10px 25px rgba(243, 156, 18, 0.6); }
+        /* Botões de destaque */
+        .btn-login { background:#00d2d3;color:#111;box-shadow:0 0 15px rgba(0,210,211,.35); }
+        .btn-login:hover { background:#3ae8e9; transform: scale(1.05) translateY(-3px); box-shadow: 0 10px 25px rgba(0,210,211,.6); }
+        .btn-battle { background:#f39c12;color:#111;box-shadow:0 0 15px rgba(243,156,18,.35); }
+        .btn-battle:hover { background:#ffb43a; transform: scale(1.05) translateY(-3px); box-shadow: 0 10px 25px rgba(243,156,18,.6); }
     </style>
 </head>
 <body>
@@ -18,28 +20,24 @@
     <div class="main-menu">
         <img src="img/logo_pocket_masters_sem_fundo.png" alt="Pocket Masters Logo" class="logo">
 
-        <button class="menu-btn btn-story" onclick="window.location.href='historia.html'">
-            📜 Modo História
+        <button class="menu-btn btn-login" onclick="window.location.href='conta.html'">
+            🔓 Logar
         </button>
 
-        <button class="menu-btn" style="background:#c0392b;color:#fff;box-shadow:0 0 15px rgba(192,57,43,.4)" onclick="window.location.href='coliseu.html'">
-            🏟️ Coliseu
-        </button>
-
-        <button class="menu-btn btn-play" onclick="window.location.href='seletor.html'">
-            ⚔️ Iniciar Batalha
-        </button>
-
-        <button class="menu-btn btn-ai" onclick="window.location.href='seletor.html?modo=ia'">
-            🤖 Contra a IA
+        <button class="menu-btn btn-battle" onclick="window.location.href='batalha.html'">
+            ⚔️ Batalha
         </button>
 
         <button class="menu-btn btn-generator" onclick="window.location.href='criador.html'">
-            🛠️ Gerador de Fichas
+            🛠️ Criador de Fichas
+        </button>
+
+        <button class="menu-btn" style="background:#8257e6;color:#fff;box-shadow:0 0 15px rgba(130,87,230,.3)" onclick="window.location.href='criador-aux.html'">
+            🧰 Criador de Artefatos
         </button>
     </div>
 
-    <div class="version">v2.1.0 - Story Update</div>
+    <div class="version">v2.2.0 - Batalha & Conta</div>
 
 </body>
 </html>
