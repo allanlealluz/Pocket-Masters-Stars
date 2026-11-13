@@ -61,7 +61,7 @@ defineMechanic('pulse', { build(d, i, f) {
 
 // ---------- AURA: afeta o INIMIGO enquanto o chefe está em campo ----------
 defineMechanic('aura', { build(d, i, f, P) {
-    const foe = new Modifier({ key: `mechfoe:${P.side}:${i}`, tag: 'aura', persist: true,
+    const foe = new Modifier({ key: `mechfoe:${P.side}:${i}`, tag: 'aura', persist: true, team: true,
         flags: d.foeFlags || [], stats: d.foeStats || {}, mult: d.foeMult || {}, data: { mech: 'aura' } });
     return { foe, announceOnInstall: true };
 } });

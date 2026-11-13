@@ -46,8 +46,14 @@ export class Player {
         if (m.tag === 'buff' && this.has('noBuffs')) return false;          // bloqueio de buff: UM lugar só
         const flags = m.flags instanceof Set ? [...m.flags] : (m.flags || []);
         for (const fl of flags) if (this.has(`immune:${fl}`)) return false;   // imunidade (chefes): "immune:stunned" etc.
-        const i = m.key ? this.mods.findIndex(x => x.key === m.key && (x.owner == null || x.owner === this.active)) : -1;
-        if (m.owner == null) m.owner = this.active;
+        // mesma chave: substitui (escopo EQUIPA só substitui escopo EQUIPA; pessoal só substitui pessoal da frente)
+        const i = m.key ? this.mods.findIndex(x => {
+            if (x.key !== m.key) return false;
+            if (!!x.team !== !!m.team) return false;
+            return m.team ? true : (m.owner == null || x.owner == null || x.owner === this.active);
+        }) : -1;
+        if (m.team) m.owner = null;                                        // escopo EQUIPA: nunca prende a um lutador
+        else if (m.owner == null) m.owner = this.active;
         if (i < 0) this.mods.push(m);
         else if (m.replace) this.mods[i] = m;
         else this.mods[i].left = Math.max(this.mods[i].left, m.left);       // mesma chave: renova
@@ -72,10 +78,10 @@ export class Player {
     regenPerSec() { return this.has('stunned') || this.has('energyLock') ? 0 : BASE_REGEN * this.mult('regen'); }
     gain(v) { this.energy = clamp(this.energy + v, 0, 100); }
 
-    // Lutador da frente caiu: zera o que era "da equipe". Auxiliar e boneco (persist) continuam.
+    // Lutador da frente caiu: zera o que era "da equipe". Auxiliar e boneco (persist) continuam, assim como os de escopo equipe.
     // (a forma é desfeita pelo Battle antes de chamar aqui, para que os mods de "forma" não persistam)
     onFighterDown() {
-        this.mods = this.mods.filter(m => m.persist);
+        this.mods = this.mods.filter(m => m.persist || m.team);
         this.energy = 0; this.cast = null; this.charges = 0;
     }
 }

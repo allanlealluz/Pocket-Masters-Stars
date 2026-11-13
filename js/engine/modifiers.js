@@ -5,6 +5,7 @@
 //   stats    somados ao atributo:      { atk: 10, crit: 0.1 }
 //   mult     multiplicam o atributo:   { atk: 1.25 }
 //   flags    estados:                  ['immune', 'stun']
+//   team     vale para a EQUIPE inteira (não prende ao lutador da frente)
 //   onExpire (modifier, player, battle) chamado quando o tempo acaba (NÃO é chamado em remoções manuais)
 //   onIncoming (hit, modifier, player, battle) defesa do ALVO do golpe (escudo, guarda, contra-ataque...)
 //   onTeamIncoming (hit, modifier, player, battle) mexe no golpe antes de aplicar, mesmo quando o alvo é um aliado
@@ -12,8 +13,10 @@
 //
 // NOTA: não ponha maxHp em stats/mult. A vida máxima é guardada no Fighter (a transformação TOTAL cuida dela).
 export class Modifier {
-    constructor({ key, tag = '', replace = false, durationMs = Infinity, stats = {}, mult = {}, flags = [], data = {}, onExpire = null, onTick = null, onIncoming = null, onTeamIncoming = null, afterSkill = null, persist = false, order = 0 } = {}) {
+    constructor({ key, tag = '', replace = false, durationMs = Infinity, stats = {}, mult = {}, flags = [], data = {}, onExpire = null, onTick = null, onIncoming = null, onTeamIncoming = null, afterSkill = null, persist = false, order = 0, team = false } = {}) {
         this.key = key || null;
+        // team: fica com owner == null (vale para todos). Simplesmente funciona em onFighterDown (persist) e activeMods.
+        this.team = !!team;
         Object.assign(this, { tag, replace, stats, mult, flags, data, onExpire, onTick, onIncoming, onTeamIncoming, afterSkill, persist, order });
         this.total = durationMs;
         this.remaining = durationMs;

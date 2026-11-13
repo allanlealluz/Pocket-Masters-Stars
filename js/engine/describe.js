@@ -44,7 +44,7 @@ export function describeEffect(raw) {
         case 'vulnerable':   return `💔 Vulnerável${d || ' por 5s'}: inimigo recebe +50% de dano`;
         case 'nobuffs':      return `🚫 Inimigo não consegue receber buffs${d}`;
         case 'noswitch':     return `⛓️ Inimigo não consegue trocar de lutador${d}`;
-        case 'haste':        return `⚡ Pressa${d || ' por 5s'}: sua energia regenera 2x mais rápido`;
+        case 'haste':        return `⚡ Pressa${d || ' por 5s'}: a energia do seu TIME regenera 2x mais rápido (vale mesmo trocando o lutador da frente)`;
         case 'shield':       return `🔰 Escudo${d || ' por 5s'}: bloqueia TODO o dano do próximo golpe`;
         case 'guard':        return `🛡️ Guarda${d || ' por 5s'}: dano recebido ${e.value > 0 && e.value < 1 ? `x${e.value}` : 'pela metade'}`;
         case 'counter':      return `⚔️ POSE DE CONTRA-ATAQUE${dur(e, 1)}: você não usa skills e regenera 4x mais devagar, mas recebe só 30% do dano e devolve 70%${(e.value ?? 10) > 0 ? `; ganha ${e.value ?? 10} de energia por golpe` : ''}`;

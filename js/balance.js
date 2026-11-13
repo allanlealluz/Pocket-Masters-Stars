@@ -2,7 +2,7 @@ export const RULES = {
     Comum:    { pts: 10, maxLv: 20, db: 'normal' },
     Raro:     { pts: 15, maxLv: 15, db: 'rare' },
     Epico:    { pts: 20, maxLv: 10, db: 'epic' },
-    Lendario: { pts: 30, maxLv: 5,  db: 'legendary' }
+    Lendario: { pts: 25, maxLv: 5,  db: 'legendary' }
 };
 
 // valor inicial de cada atributo e quanto 1 ponto dá

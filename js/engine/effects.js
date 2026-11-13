@@ -68,7 +68,8 @@ defineEffect('curse',      { target: 'enemy', apply({ dst, ef }) { give(dst, { k
 defineEffect('vulnerable', { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'vulnerable', durationMs: ms(ef), tag: 'debuff', mult: { taken: 1.5 } }); } });
 defineEffect('nobuffs',    { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'nobuffs', durationMs: ms(ef), tag: 'debuff', flags: ['noBuffs'] }); } });
 defineEffect('noswitch',   { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'noswitch', durationMs: ms(ef), tag: 'debuff', flags: ['noSwitch'] }); } });
-defineEffect('haste',      { target: 'self',  apply({ b, dst, ef }) { grant(b, dst, { key: 'haste', durationMs: ms(ef), tag: 'buff', mult: { regen: 2 } }); } });
+// Pressa: a energia do TIME inteiro regenera 2x mais rápido — vale mesmo quando troca o lutador da frente
+defineEffect('haste',      { target: 'self',  apply({ b, dst, ef }) { grant(b, dst, { key: 'haste', durationMs: ms(ef), tag: 'buff', team: true, mult: { regen: 2 } }); } });
 
 defineEffect('shield', { target: 'self', apply({ b, dst, ef }) {                // bloqueia o próximo golpe e some
     grant(b, dst, { key: 'shield', durationMs: ms(ef), tag: 'buff', order: -10,

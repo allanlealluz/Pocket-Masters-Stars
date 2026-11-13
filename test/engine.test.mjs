@@ -344,6 +344,40 @@ test('dados: o host troca os times pelo catálogo (mesmo id = mesmos números do
     assert.equal(resolveAux(null, []), null);
 });
 
+test('pressa vale para o time todo, mesmo trocando o lutador da frente', () => {
+    const b = new Battle(
+        [dummy('A', [S('haste', 10, 'buff', 0, 0, [{ type: 'haste', target: 'self', duration: 20 }])]), dummy('C', [])],
+        [dummy('B', [])]);
+    fill(b, 'a'); b.useSkill('a', 0);
+    assert.equal(b.player('a').mult('regen'), 2);          // A está na frente
+    assert.equal(b.switchTo('a', 1), true);
+    assert.equal(b.player('a').mult('regen'), 2, 'Pressa continua valendo com C na frente (energia é do time)');
+    run(b, 3100);                                                         // cooldown da troca
+    assert.equal(b.switchTo('a', 0), true, 'volta para A');
+    assert.equal(b.player('a').mult('regen'), 2, 'e voltando para A');
+});
+
+test('artefato com aceleração de barra vale para o time todo, mesmo trocando', () => {
+    const reator = AUXES.find(a => a.id === 'reator' || a.id === 'reator_turbo');
+    const b = new Battle([dummy('A', [S('hit', 10, 'dmg', .1, 1)]), dummy('C', [])], [dummy('B', [])], { auxA: reator });
+    assert.ok(b.player('a').aux, 'artefato carregado');
+    b.player('a').aux.charge = 100;
+    b.useAux('a');
+    assert.equal(b.player('a').mult('regen'), 2);
+    b.switchTo('a', 1);
+    assert.equal(b.player('a').mult('regen'), 2, 'artefato continua acelerando com C na frente');
+});
+
+test('contra-ataque continua pessoal: não vale para quem entrou na frente', () => {
+    const b = new Battle(
+        [dummy('A', [S('ct', 10, 'buff', 0, 0, [{ type: 'counter', target: 'self', duration: 20 }])]), dummy('C', [])],
+        [dummy('B', [])]);
+    fill(b, 'a'); b.useSkill('a', 0);
+    assert.equal(b.player('a').mult('regen'), 0.25);                           // contra-ataque 1/4 de regen
+    b.switchTo('a', 1);
+    assert.equal(b.player('a').mult('regen'), 1, 'quem entrou na frente não está em contra-ataque');
+});
+
 // ---------- simulação: IA × IA ----------
 {
     const N = 300, wins = {}, games = {}; let timeouts = 0, totalT = 0;

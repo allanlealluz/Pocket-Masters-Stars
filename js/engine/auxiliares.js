@@ -37,8 +37,8 @@ export class Aux {
     install(P, foe) {
         const p = this.def.passive, n = (k) => num(p[k]), has = (k) => p[k] !== undefined;
         const stats = {}, mult = {}, flags = [];
+        const regen = has('energyRegenMult') ? n('energyRegenMult') : 0;   // aceleração de barra é do TIME (a energia é por time)
         if (n('atkBonus') && !P.has('noBuffs')) stats.atk = n('atkBonus');    // é um buff: some se estiverem bloqueados
-        if (has('energyRegenMult')) mult.regen = n('energyRegenMult');
         if (has('damageDealtMult')) mult.dealt = n('damageDealtMult');
         if (has('damageTakenMult')) mult.taken = n('damageTakenMult');
         if (has('critChanceMult')) mult.crit = n('critChanceMult');
@@ -56,9 +56,17 @@ export class Aux {
         if (lp) hooks.onAttack = (ctx, m, owner, b) => {
             if (ctx.dealt > 0 && owner.fighter.alive) b.heal(owner, owner.fighter, Math.max(1, Math.floor(ctx.dealt * lp / 100)), 'roubo de vida');
         };
-        const self = new Modifier({ key: `aux:${this.id}`, tag: 'aux', persist: true, stats, mult, flags, ...hooks });
-        this.mods = [self];
-        P.addMod(self);
+        this.mods = [];
+        if (Object.keys(stats).length || Object.keys(mult).length || flags.length || Object.keys(hooks).length) {
+            const self = new Modifier({ key: `aux:${this.id}`, tag: 'aux', persist: true, stats, mult, flags, ...hooks });
+            this.mods.push(self);
+            P.addMod(self);
+        }
+        if (regen) {                                                        // ativação alterna em conjunto; escopo equipe: continua valendo com outro lutador na frente
+            const team = new Modifier({ key: `aux:${this.id}:regen`, tag: 'aux', team: true, mult: { regen } });
+            this.mods.push(team);
+            P.addMod(team);
+        }
 
         if (n('blockEnemyBuffs') || n('enemyAtkPenalty')) {                   // efeitos no INIMIGO também são modificadores
             const m = new Modifier({ key: `aux:${this.id}:foe`, tag: 'aux', persist: true,

@@ -9,7 +9,7 @@ import { Modifier } from './modifiers.js';
 import { EFFECTS } from './effects.js';
 
 const SIDES = ['a', 'b'];
-const arenaMod = (o) => new Modifier({ tag: 'arena', persist: true, ...o });   // tag 'arena': dispel/cleanse não tiram
+const arenaMod = (o) => new Modifier({ tag: 'arena', persist: true, team: true, ...o });   // tag 'arena': dispel/cleanse não tiram; escopo equipe: vale para o time inteiro, mesmo após trocas
 const eachPlayer = (b, fn) => SIDES.forEach(s => fn(b.player(s), s));
 const randSide = (b) => (b.rng.chance(0.5) ? 'a' : 'b');
 
