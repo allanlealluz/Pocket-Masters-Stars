@@ -27,6 +27,18 @@ const vars = bgCssVars('area-azaroth-estradas-de-azaroth');
 assert.ok(vars['--arena-img'].includes('img/fundos/azaroth-estradas-de-azaroth.jpg'), 'deveria tentar a imagem da área');
 assert.ok(vars['--arena-img'].includes('img/fundos/azaroth-generic.jpg'), 'deveria ter fallback para o genérico');
 assert.ok(vars['--arena-img'].indexOf('estradas-de-azaroth') < vars['--arena-img'].indexOf('generic'), 'área deve vir antes do genérico');
+// cada camada precisa levar o PRÓPRIO tamanho/posição; senão a 1ª imagem aparece no tamanho
+// natural ancorada no topo (era o "zoom no topo" que aparecia no palco)
+const imgVar = vars['--arena-img'];
+assert.equal((imgVar.match(/center 72% \/ cover no-repeat/g) || []).length, 4, 'cena: cada candidata com size/pos próprios');
+assert.equal(vars['--arena-img-fill'], undefined, 'sem letreiro desfocado no enquadramento escolhido');
+assert.equal(bgCssVars('default')['--arena-img'], 'url("img/fundos/arena_bg.png") center bottom / cover no-repeat');
+// com base (document.baseURI), as urls viram absolutas — dentro de variável CSS o url() seria
+// resolvido contra CSS/arena.css (dava 404 em CSS/img/...)
+const absVars = bgCssVars('area-azaroth-estradas-de-azaroth', 'https://exemplo.com/jogo/luta.html');
+assert.ok(absVars['--arena-img'].includes('https://exemplo.com/jogo/img/fundos/azaroth-generic.jpg'), 'imagem deveria virar URL absoluta pela base');
+assert.ok(!absVars['--arena-img'].includes('url("img/'), 'não deveria sobrar caminho relativo');
+assert.equal(bgCssVars('coliseu')['--arena-img'], 'none');
 const defArea = resolveArenaBg('area-azaroth-estradas-de-azaroth');
 const defWorld = resolveArenaBg('world-azaroth');
 assert.equal(defArea.sky, defWorld.sky, 'área sem cadastro herda a paleta do mundo');

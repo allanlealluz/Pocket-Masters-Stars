@@ -32,7 +32,7 @@ function build(stage) {
             <div class="f-shadow"></div>
             <div class="f-summon"></div>
         </div>`;
-    stage.insertAdjacentHTML('afterbegin', `<div class="stage-vs">VS</div>${fighter('foe')}${fighter('me')}`);
+    stage.insertAdjacentHTML('afterbegin', `<div class="stage-bg"></div><div class="stage-vs">VS</div>${fighter('foe')}${fighter('me')}`);
     stage.dataset.ready = '1';
 }
 

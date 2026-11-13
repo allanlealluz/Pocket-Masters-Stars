@@ -27,19 +27,19 @@ export const DEFAULT_BG = 'default';
 
 export const ARENA_BGS = {
     default: {
-        name: 'Arena', img: 'img/arena_bg.png',
+        name: 'Arena', img: 'img/fundos/arena_bg.png',
         sky: '#150d2b', mid: '#2a1a4d', floor: '#3b2a63', ground: '#14121d', bottom: '#0a0a11',
         glow: 'rgba(0,210,211,.28)'
     },
 
     // ---------- modos ----------
     pvp: {
-        name: 'Arena PvP', img: 'img/arena_bg.png',
+        name: 'Arena PvP', img: 'img/fundos/arena_bg.png',
         sky: '#150d2b', mid: '#2a1a4d', floor: '#3b2a63', ground: '#14121d', bottom: '#0a0a11',
         glow: 'rgba(0,210,211,.28)'
     },
     ia: {
-        name: 'Arena contra a IA', img: 'img/arena_bg.png',
+        name: 'Arena contra a IA', img: 'img/fundos/arena_bg.png',
         sky: '#150d2b', mid: '#2a1a4d', floor: '#3b2a63', ground: '#14121d', bottom: '#0a0a11',
         glow: 'rgba(0,210,211,.28)'
     },
@@ -96,7 +96,7 @@ export function storyBgImages(worldId, areaSlug = null) {
     if (!worldId) return [];
     const list = [];
     if (areaSlug) list.push(`${BG_DIR}/${worldId}-${areaSlug}.jpg`, `${BG_DIR}/${worldId}-${areaSlug}.png`);
-    list.push(`/${BG_DIR}/${worldId}-generic.jpg`, `${BG_DIR}/${worldId}-generic.png`);
+    list.push(`${BG_DIR}/${worldId}-generic.jpg`, `${BG_DIR}/${worldId}-generic.png`);
     return list;
 }
 
@@ -111,11 +111,28 @@ function parseAreaId(id) {
     return { worldId: rest.slice(0, i), areaSlug: rest.slice(i + 1) };
 }
 
-function toImgCss(img) {
-    if (!img) return 'none';
-    if (Array.isArray(img)) return img.length ? img.map(u => `url("${u}")`).join(', ') : 'none';
-    const s = String(img);
-    return s.startsWith('url(') || s === 'none' ? s : `url("${s}")`;
+// Lista de url(...) absolutas (ou relativas quando não há base) — sem tamanho/posição.
+function toUrlList(img, base = '') {
+    if (!img) return [];
+    const list = Array.isArray(img) ? img : [img];
+    return list.filter(Boolean).map(u => {
+        const s = String(u);
+        if (s.startsWith('url(')) return s;
+        let url = s;
+        if (base) { try { url = new URL(s, base).href; } catch { url = s; } }
+        return `url("${url}")`;
+    });
+}
+
+// Cada candidato de imagem precisa virar uma camada COMPLETA (url + posição/tamanho/repeat).
+// Se as urls fossem só separadas por vírgula, o size/pos do shorthand do CSS valeria apenas
+// para a última camada — a 1ª apareceria no tamanho natural, ancorada no topo (parecia "zoom").
+// `base` (ex.: document.baseURI) transforma o caminho em URL absoluta: url() dentro de variável
+// CSS é resolvido contra o arquivo que USA a variável (CSS/arena.css), não contra a página.
+function toImgCss(img, size = 'cover', pos = 'center bottom', base = '') {
+    const urls = toUrlList(img, base);
+    if (!urls.length) return 'none';
+    return urls.map(u => `${u} ${pos} / ${size} no-repeat`).join(', ');
 }
 
 // Id -> definição completa. Id desconhecido (ou null) cai no fundo padrão.
@@ -127,21 +144,21 @@ export function resolveArenaBg(id) {
         const base = ARENA_BGS[`world-${area.worldId}`] || ARENA_BGS[DEFAULT_BG];
         // área com entrada explícita usa o img dela; senão, busca por convenção de arquivo
         const explicit = ARENA_BGS[id];
-        const auto = !explicit?.img;
         const img = explicit?.img ? explicit.img : storyBgImages(area.worldId, area.areaSlug);
-        // fundos por arquivo (img/fundos) ficam menores/encaixados por padrão; pode sobrescrever com size/pos
-        return { ...base, size: 'contain', pos: 'center bottom', ...(explicit || {}), name: (explicit || base).name || area.worldId, img, ...(auto ? {} : {}) };
+        // fundos por arquivo (img/fundos): preenchem a largura (cover) com enquadramento baixo,
+        // mantendo árvores/grama na base — o céu é cortado no palco muito largo
+        return { ...base, size: 'cover', pos: 'center 72%', ...(explicit || {}), name: (explicit || base).name || area.worldId, img };
     }
     if (ARENA_BGS[id]) {
         const base = ARENA_BGS[id];
         // mundo do catálogo sem img própria -> tenta o genérico por convenção de arquivo
         if (!base.img && typeof id === 'string' && id.startsWith('world-')) {
-            return { ...base, img: storyBgImages(id.slice(6)), size: base.size || 'contain', pos: base.pos || 'center bottom' };
+            return { ...base, img: storyBgImages(id.slice(6)), size: base.size || 'cover', pos: base.pos || 'center 72%' };
         }
         return base;
     }
     if (typeof id === 'string' && id.startsWith('world-')) {
-        return { ...ARENA_BGS[DEFAULT_BG], img: storyBgImages(id.slice(6)), size: 'contain', pos: 'center bottom' };
+        return { ...ARENA_BGS[DEFAULT_BG], img: storyBgImages(id.slice(6)), size: 'cover', pos: 'center 72%' };
     }
     return ARENA_BGS[DEFAULT_BG];
 }
@@ -160,13 +177,13 @@ export function stageBgId(world, stage = null) {
 }
 
 // Definição -> variáveis CSS aplicadas no #stage (a UI só faz setProperty; assim dá para testar sem DOM).
-export function bgCssVars(id) {
+// `base` (document.baseURI) deixa as imagens com URL absoluta — ver toImgCss.
+export function bgCssVars(id, base = '') {
     const def = resolveArenaBg(id);
-    const vars = { '--arena-img': toImgCss(def.img) };
-    const size = def.size ?? def.imgSize;
-    const pos = def.pos ?? def.position ?? def.imgPos;
-    if (size) vars['--arena-img-size'] = size;
-    if (pos) vars['--arena-img-pos'] = pos;
+    const size = def.size ?? def.imgSize ?? 'cover';
+    const pos = def.pos ?? def.position ?? def.imgPos ?? 'center bottom';
+    // a camada já leva posição/tamanho individuais (ver toImgCss)
+    const vars = { '--arena-img': toImgCss(def.img, size, pos, base) };
     for (const k of ['sky', 'mid', 'floor', 'ground', 'bottom', 'glow']) {
         if (def[k]) vars[`--arena-${k}`] = def[k];
     }

@@ -9,9 +9,7 @@ function applyBg(stage, id) {
     const key = id || 'default';
     if (stage.dataset.bg === key) return;
     stage.dataset.bg = key;
-    stage.style.removeProperty('--arena-img-size');
-    stage.style.removeProperty('--arena-img-pos');
-    for (const [k, v] of Object.entries(bgCssVars(id))) stage.style.setProperty(k, v);
+    for (const [k, v] of Object.entries(bgCssVars(id, document.baseURI))) stage.style.setProperty(k, v);
 }
 
 export function renderArena() {
