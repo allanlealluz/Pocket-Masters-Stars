@@ -27,7 +27,7 @@ t('configuração: mode, from, pick, duration e cap', () => {
     assert.deepEqual(stealCfg(steal(30)), { mode: 'steal', from: 'foes', pick: 'choice', duration: 2, maxCostMult: 0 });
     assert.equal(stealCfg(steal(30, { mode: 'copy' })).mode, 'copy');
     assert.equal(stealCfg(steal(30, { from: 'allies', pick: 'strongest', duration: 9, maxCostMult: 1 })).pick, 'strongest');
-    const b = mk([steal(30, { maxCostMult: 1, from: 'all' }), sk('Igual', 30), sk('Cara', 31)], [sk('X', 30)]);
+    const b = new Battle([fighter('A', [steal(30, { maxCostMult: 1, from: 'all' })]), fighter('Reserva', [sk('Igual', 30), sk('Cara', 31)])], [fighter('B', [sk('X', 30)])], { seed: 1 });
     assert.deepEqual(battleStealPool(b, b.player('a'), b.player('a').fighter.skills[0]).map(x => x.skill.name), ['Igual', 'X']);
 });
 
@@ -63,6 +63,21 @@ t('pool ignora skill bloqueada e cópia temporária', () => {
     const outra = { name: 'OutroRoubo', cost: 30, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1, effects: [], steal: { from: 'foes', pick: 'choice', duration: 2 } };
     const pool = battleStealPool(b, b.player('a'), outra).map(x => x.skill.name);
     assert.deepEqual(pool, ['Outra']);
+});
+
+t('as suas skills nunca entram no pool (mesmo com "todos")', () => {
+    const b = new Battle([fighter('A', [steal(30, { from: 'all' }), sk('Minha', 20)]), fighter('Reserva', [sk('Reserva dela', 30)])],
+        [fighter('B', [sk('Inimigo', 20)])], { seed: 1 });
+    const pool = battleStealPool(b, b.player('a'), b.player('a').fighter.skills[0]).map(x => x.skill.name);
+    assert.ok(!pool.includes('Minha'));                       // do próprio usuário: fora
+    assert.deepEqual(pool.sort(), ['Inimigo', 'Reserva dela'].sort());   // aliados de reserva: dentro
+});
+
+t('as suas skills nunca entram no pool (aliados idem)', () => {
+    const b = new Battle([fighter('A', [steal(30, { from: 'allies' }), sk('Minha', 20)]), fighter('Reserva', [sk('Reserva dela', 30)])],
+        [fighter('B', [sk('Inimigo', 20)])], { seed: 1 });
+    const pool = battleStealPool(b, b.player('a'), b.player('a').fighter.skills[0]).map(x => x.skill.name);
+    assert.deepEqual(pool, ['Reserva dela']);                 // só o reserva, não a sua skill, não o inimigo
 });
 
 t('o ladrão cair desbloqueia o dono', () => {

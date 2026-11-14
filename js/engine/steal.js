@@ -16,7 +16,8 @@
 //   duration     segundos que a skill roubada/copiada fica no lugar desta habilidade (padrão 12)
 //   maxCostMult  teto opcional: custo da skill alvo <= custo desta skill × isto (ausente = sem teto)
 //
-// Ficam fora da lista: coringas (wild), outras skills de roubo/cópia, cópias temporários e skills bloqueadas.
+// Ficam fora da lista: coringas (wild), outras skills de roubo/cópia, cópias temporários, skills bloqueadas
+// e as skills do próprio usuário (o pool nunca oferece as suas).
 // Skill roxa (channel) e de cargas PODEM ser roubadas: o clone mantém custo, tipo e efeitos originais.
 //
 // Este arquivo não conhece DOM nem a IA: é usado pelo battle.js, pelo ai.js, pelo describe.js e pela UI.
@@ -63,7 +64,8 @@ export function stealSides(cfg, casterSide) {
 
 // Lista as skills disponíveis: [{ skill, from, side, char, slot }].
 // `sides` = [{ side: 'a'|'b', team: [Fighter ou ficha] }]. Serve tanto para o motor quanto para a UI.
-export function stealPool(own, sides) {
+// `except` = { side, char } — o PRÓPRIO usuário nunca é alvo (as suas skills não entram).
+export function stealPool(own, sides, except = null) {
     const cfg = stealCfg(own);
     if (!cfg) return [];
     const cap = cfg.maxCostMult > 0 ? Math.floor((Number(own.cost) || 0) * cfg.maxCostMult) : Infinity;
@@ -71,6 +73,7 @@ export function stealPool(own, sides) {
     for (const { side, team } of sides) {
         for (let char = 0; char < team.length; char++) {
             const f = team[char];
+            if (except && except.side === side && except.char === char) continue;   // as suas skills não
             (f.skills || []).forEach((sk, slot) => {
                 if (!sk || sk === own || sk.steal || sk.wild || sk.stolen) return;
                 if (skillLocked(sk)) return;                          // já está bloqueada por outro roubo
@@ -82,10 +85,12 @@ export function stealPool(own, sides) {
     return out;
 }
 
+// `own` é materializada (o custo já é o efetivo). `except` deixa de fora o próprio usuário:
+// com "todos", as suas skills não entram no pool (a do caster e as dele mesmo).
 export function battleStealPool(b, P, own) {
     const cfg = stealCfg(own);
     if (!cfg) return [];
-    return stealPool(own, stealSides(cfg, P.side).map(side => ({ side, team: b.player(side).team })));
+    return stealPool(own, stealSides(cfg, P.side).map(side => ({ side, team: b.player(side).team })), { side: P.side, char: P.active });
 }
 
 const power = (s) => (Number(s.cost) || 0) + (Number(s.mult) || 0) * 100 * (Number(s.hits) || 1) + (s.effects?.length || 0) * 5;

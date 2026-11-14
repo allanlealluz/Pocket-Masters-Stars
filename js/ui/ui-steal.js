@@ -26,7 +26,8 @@ function stealContext(key, idx) {
     const side = SIDE[key];
     if (!cfg || !side) return null;
     const sides = stealSides(cfg, side).map(s => ({ side: s, team: state[KEY[s]]?.team || [] }));
-    return { p, own, cfg, pool: stealPool(own, sides) };
+    const pool = stealPool(own, sides, { side, char: p.activeIdx });
+    return { p, own, cfg, pool };
 }
 
 // A grade de skills usa isto para mostrar "SEM ALVO" quando não há o que roubar.
