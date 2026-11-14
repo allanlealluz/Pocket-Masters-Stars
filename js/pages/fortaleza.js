@@ -1,0 +1,319 @@
+// js/pages/fortaleza.js — Fortaleza do jogador: cofre, guardiões, artefatos expostos e troféus.
+// Tudo o que aparece aqui vem do PRÓPRIO perfil (save.js + catálogo), então o fallback JSON basta.
+// A base pública (base-public.js) só é carregada sob demanda — a página renderiza mesmo com Firestore fora do ar.
+import { getProfile, ownedAuxIds, isTraining, STORY_KEY, GUARD_MAX,
+    vaultTick, vaultDeposit, vaultWithdraw, toggleGuard, guardClear, toggleAuxExposed } from '../core/save.js';
+import { getCharacters, getAux, getNpcs } from '../data/catalog.js';
+import { applyProgress, RARITY_LABEL, rarityKey } from '../core/progression.js';
+import { imgSrc } from '../ui/img.js';
+import { WORLDS, STARTER_AUX, worldAuxIds } from '../data/story-data.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const fmt = (n) => Number(n).toLocaleString('pt-BR');
+const story = (() => { try { return JSON.parse(localStorage.getItem(STORY_KEY) || '{}'); } catch { return {}; } })();
+const auxCache = new Map();                                   // id -> { id, name, icon, ... }
+const charCatalog = [];                                        // fichas do catálogo (uma vez só)
+
+const toast = (msg) => {
+    const t = $('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 3500);
+};
+
+// ---------- rendimento do cofre (3%/dia, calculado ao abrir a base) ----------
+const tick = vaultTick();
+if (tick.gained > 0) toast(`🏛️ Seu cofre rendeu +${fmt(tick.gained)} moedas!`);
+
+// ---------- cofre da Fortaleza ----------
+function renderCoins() {
+    const p = getProfile();
+    $('vault-balance').textContent = `${fmt(p.base.vault)} 🪙`;
+    $('pocket-balance').textContent = `${fmt(p.coins)} 🪙`;
+}
+
+function wireVault() {
+    document.querySelectorAll('[data-dep]').forEach(btn => btn.addEventListener('click', () => {
+        const p = getProfile();
+        const amount = btn.dataset.dep === 'all' ? p.coins : Number(btn.dataset.dep);
+        if (vaultDeposit(amount)) { toast(`🪙 Depositado ${fmt(amount)} moedas no cofre.`); renderCoins(); }
+        else toast('Não deu para transferir tudo isso.');
+    }));
+    document.querySelectorAll('[data-wth]').forEach(btn => btn.addEventListener('click', () => {
+        const p = getProfile();
+        const amount = btn.dataset.wth === 'all' ? p.base.vault : Number(btn.dataset.wth);
+        if (vaultWithdraw(amount)) { toast(`🪙 Sacado ${fmt(amount)} moedas do cofre.`); renderCoins(); }
+        else toast('Não há tudo isso no cofre.');
+    }));
+}
+
+// ---------- guardiões ----------
+function renderGuards() {
+    const p = getProfile();
+    const owned = Object.entries(p.chars).map(([id, entry]) => {
+        const ficha = charCatalog.find(c => c.id === id) || null;
+        const prog = ficha ? applyProgress(ficha, entry) : null;
+        return { id, entry, ficha, prog };
+    });
+    $('grid-owned').innerHTML = owned.length
+        ? owned.map(({ id, entry, ficha, prog }) => {
+            const name = ficha ? ficha.name : `Ficha #${id}`;
+            const lv = prog?.level ?? entry.lv ?? 1;
+            const rarity = ficha ? (RARITY_LABEL[rarityKey(ficha.rarity)] || '') : '';
+            const training = isTraining(id);
+            const on = p.base.guards.includes(id);
+            return `<button type="button" class="pick ${on ? 'on' : ''}${training ? ' disabled' : ''}" data-guard="${esc(id)}" ${training ? 'disabled' : ''}>
+                <img src="${esc(imgSrc(ficha))}" alt="${esc(name)}">
+                <b>${esc(name)}</b>
+                <span class="lv">Nv ${lv}${rarity ? ` · ${esc(rarity)}` : ''}</span>
+                ${training ? '<small>🏋️ em treino</small>' : ''}
+            </button>`;
+        }).join('')
+        : '<p style="grid-column:1/-1;color:#8b8b99">Você ainda não tem personagens. Escolha seu time base no menu Batalha.</p>';
+
+    $('guards-count').textContent = `${p.base.guards.length}/${GUARD_MAX}`;
+    $('guards-clear').disabled = p.base.guards.length === 0;
+
+    $('grid-owned').querySelectorAll('[data-guard]').forEach(btn => {
+        btn.addEventListener('click', () => toggleGuard(btn.dataset.guard) && refreshGuards());
+    });
+    renderSlots();
+}
+
+function renderSlots() {
+    const p = getProfile();
+    const slots = [];
+    for (let i = 0; i < GUARD_MAX; i++) {
+        const id = p.base.guards[i];
+        if (!id) { slots.push('<div class="gslot"><span style="font-size:1.6rem">👤</span>Vazio</div>'); continue; }
+        const ficha = charCatalog.find(c => c.id === id) || null;
+        const name = ficha ? ficha.name : `#${id}`;
+        slots.push(`<div class="gslot filled"><img src="${esc(imgSrc(ficha))}" alt="${esc(name)}" style="width:56px;height:56px;border-radius:50%;object-fit:cover;border:2px solid #1dd1a1"><b>${esc(name)}</b></div>`);
+    }
+    $('guards-slots').innerHTML = slots.join('');
+}
+
+function refreshGuards() { renderGuards(); }
+
+// ---------- artefatos em exposição ----------
+function renderAux() {
+    const ids = ownedAuxIds();
+    const exposed = getProfile().base.exposed;
+    $('aux-exposure-count').textContent = `${exposed.length}/${ids.length} expostos`;
+    if (!ids.length) {
+        $('grid-aux').innerHTML = '<p style="grid-column:1/-1;color:#8b8b99">Você ainda não tem artefatos. Vença chefes da história ou ganhe baús.</p>';
+        return;
+    }
+    $('grid-aux').innerHTML = ids.map(id => {
+        const a = auxCache.get(id);
+        const name = a ? a.name : id;
+        const icon = a?.icon || '🧰';
+        const on = exposed.includes(id);
+        return `<button type="button" class="pick ${on ? 'on' : ''}" data-aux="${esc(id)}" aria-pressed="${on}">
+            <span style="font-size:1.6rem;line-height:1">${esc(icon)}</span>
+            <b>${esc(name)}</b>
+            <span class="tag">${on ? 'Exposta' : 'Protegida'}</span>
+        </button>`;
+    }).join('');
+    $('grid-aux').querySelectorAll('[data-aux]').forEach(btn => {
+        btn.addEventListener('click', () => toggleAuxExposed(btn.dataset.aux) && renderAux());
+    });
+}
+
+// ---------- troféus ----------
+function renderTrophies() {
+    const p = getProfile();
+    const owned = Object.entries(p.chars);
+    const bestLv = owned.reduce((acc, [, e]) => Math.max(acc, e.lv || 1), owned.length ? 1 : 0);
+    const bossesCleared = WORLDS.reduce((acc, w) => acc + w.bosses.filter((_, i) => (story[w.id] || 0) >= (i + 1) * 5).length, 0);
+    const totalBosses = WORLDS.reduce((a, w) => a + w.bosses.length, 0);
+    const totalAux = new Set([...STARTER_AUX, ...WORLDS.flatMap(w => worldAuxIds(w))]).size;
+
+    $('trophies').innerHTML = [
+        `<div class="trophy"><span class="big">${owned.length}</span><small>fichas no elenco</small></div>`,
+        `<div class="trophy"><span class="big">${bestLv}</span><small>nível do herói mais forte</small></div>`,
+        `<div class="trophy"><span class="big">${bossesCleared}<small style="font-size:.6em;color:#8b8b99">/${totalBosses}</small></span><small>chefes da história derrotados</small></div>`,
+        `<div class="trophy"><span class="big">${ownedAuxIds().length}<small style="font-size:.6em;color:#8b8b99">/${totalAux}</small></span><small>artefatos na mala</small></div>`
+    ].join('');
+}
+
+// ---------- invasões: listando e atacando outras bases ----------
+const ATTACK_RESULTS = $('attack-results');
+let basePublic = null;                                     // carregado sob demanda (Firestore só se existir)
+let raidRun = null;
+const tryBasePublic = async () => {
+    if (basePublic) return basePublic;
+    try { basePublic = await import('../data/base-public.js'); return basePublic; }
+    catch (e) { console.warn('[fortaleza] base pública indisponível', e); return null; }
+};
+const tryRaidRun = async () => {
+    if (raidRun) return raidRun;
+    try { raidRun = await import('../modes/raid-run.js'); return raidRun; }
+    catch (e) { console.warn('[fortaleza] módulo da raid indisponível', e); return null; }
+};
+
+// ---------- sessão do Firebase (a Fortaleza funciona offline; atacar/publicar precisa de conta) ----------
+let currentUserPromise = null;
+function currentUser() {
+    if (currentUserPromise) return currentUserPromise;
+    currentUserPromise = (async () => {
+        try {
+            const { auth } = await import('../data/firebase.js');
+            const { onAuthStateChanged } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
+            return await Promise.race([
+                new Promise(resolve => onAuthStateChanged(auth, resolve)),
+                new Promise(resolve => setTimeout(() => resolve(null), 3000))
+            ]);
+        } catch (e) { console.warn('[fortaleza] Firebase fora do ar', e); return null; }
+    })();
+    return currentUserPromise;
+}
+
+const setAttackEnabled = (enabled) => {
+    const sec = $('sec-attack');
+    sec.classList.toggle('locked', !enabled);
+    sec.querySelectorAll('input, button').forEach(el => { el.disabled = !enabled; });
+    $('attack-status').textContent = enabled ? '' : 'Sua base ainda não é pública — faça login em Minha Conta para publicar e atacar outra Fortaleza.';
+};
+let currentTargets = [];
+
+function renderAttackStats() {
+    const p = getProfile();
+    $('my-raid-stats').textContent =
+        `⚔️ Suas invasões: ${p.base.raids.won} ganha(s) · ${p.base.raids.lost} perdida(s) · ${fmt(p.base.raids.coinsLoot)} 🪙 saqueados`;
+}
+
+function renderTargets(list, emptyMsg) {
+    currentTargets = Array.isArray(list) ? list : [];
+    if (!currentTargets.length) {
+        ATTACK_RESULTS.innerHTML = '';
+        $('attack-status').textContent = emptyMsg || 'Nenhuma base encontrada.';
+        return;
+    }
+    $('attack-status').textContent = '';
+    ATTACK_RESULTS.innerHTML = currentTargets.map((t, i) => {
+        const guards = t.guards || [];
+        const n = guards.length;
+        const avg = n ? Math.round(guards.reduce((s, g) => s + (g.lv || 1), 0) / n) : 0;
+        const exposed = (t.exposed || []).length;
+        const canAttack = n >= 1;
+        return `<div class="pick${canAttack ? '' : ' disabled'}">
+            <span style="font-size:1.6rem;line-height:1">🏰</span>
+            <b>${esc(t.username || 'Sem nome')}</b>
+            <span class="lv">${n ? `${n} guardiã(s) · Nv ≈ ${avg}` : 'Sem guardiões'}</span>
+            <span class="tag">Cofre: ${fmt(t.vault || 0)} 🪙</span>
+            <span class="tag">🎒 ${exposed} exposto(s)</span>
+            <button class="btn ${canAttack ? 'deposit' : 'ghost'}" data-idx="${i}" ${canAttack ? '' : 'disabled'}>⚔️ Atacar</button>
+        </div>`;
+    }).join('');
+    ATTACK_RESULTS.querySelectorAll('[data-idx]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const t = currentTargets[Number(btn.dataset.idx)];
+            if (!t) return;
+            const rr = await tryRaidRun();
+            if (!rr) { $('attack-status').textContent = 'Sem conexão — check a internet/Firebase.'; return; }
+            rr.setRaidTarget(t);
+            rr.startRaidRun(t);
+            window.location.href = 'pages/seletor.html?modo=raid';
+        });
+    });
+}
+
+function wireAttack() {
+    $('attack-recent-btn').addEventListener('click', async () => {
+        $('attack-status').textContent = 'Carregando as bases mais recentes…';
+        const bp = await tryBasePublic();
+        if (!bp) { $('attack-status').textContent = 'Sem conexão com a base pública — check a internet/Firebase.'; return; }
+        const list = await bp.listRecentBases(6);
+        renderTargets(list, 'Nenhuma base pública encontrada ainda — publique a sua (basta abrir qualquer página do jogo com a conta e esperar uns segundos).');
+    });
+    $('attack-search-btn').addEventListener('click', doSearch);
+    $('attack-search').addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
+    renderAttackStats();
+}
+
+async function doSearch() {
+    const q = $('attack-search').value.trim();
+    if (!q) { $('attack-status').textContent = 'Digite um nome de usuário exato.'; return; }
+    $('attack-status').textContent = `Procurando bases de "${q}"…`;
+    const bp = await tryBasePublic();
+    if (!bp) { $('attack-status').textContent = 'Sem conexão com a base pública — check a internet/Firebase.'; return; }
+    const list = await bp.searchBases(q, 6);
+    renderTargets(list, `Nada encontrado para "${q}". O nome precisa ser exato (maiúsculas e minúsculas tanto faz).`);
+}
+
+// ---------- invasões (registro) ----------
+function renderRaidLog() {
+    const log = getProfile().base.raidLog || [];
+    $('raid-log').innerHTML = log.length
+        ? log.map(r => `<div><b>${esc(r.who || 'Invasor')}</b> — ${r.win ? 'venceu sua base' : 'foi rebatido'}${r.coins ? ` · <b>${fmt(r.coins)} 🪙</b>` : ''}${r.auxId ? ` · 🎒 ${esc(r.auxId)}` : ''}</div>`).join('')
+        : '<div class="empty">Nenhuma invasão registrada ainda. (Em breve: outras bases poderão ser atacadas de verdade.)</div>';
+}
+
+// ---------- arranque ----------
+async function boot() {
+    try {
+        const bp = await tryBasePublic();
+        const user = await currentUser();
+        const canRaid = !!(bp && user);
+        setAttackEnabled(canRaid);
+
+        if (bp && user) {
+            try {
+                const settled = await bp.settleMyBase();
+                if (settled) {
+                    toast(`⚔️ A sua base foi invadida: ${fmt(settled.coins)} 🪙 roubados${settled.auxIds.length ? ` + ${settled.auxIds.length} artefato(s)` : ''}.`);
+                    renderCoins(); renderAux(); renderRaidLog();
+                }
+            } catch (e) { console.warn('[fortaleza] não consegui ler a sua base pública', e); }
+
+            try {
+                await bp.syncMyBase();
+                $('attack-status').textContent = '';
+            } catch (e) {
+                const msg = String(e?.message || e || '');
+                const denied = /permission|insufficient/i.test(msg);
+                $('attack-status').textContent = denied
+                    ? '🔒 As suas regras do Firebase bloquearam a publicação da base. Inclua o bloco /bases/{uid} (ver `docs/firestore-bases.md`).'
+                    : `❌ Não consegui publicar a sua base: ${msg}`;
+                console.warn('[fortaleza] não consegui publicar a base', e);
+            }
+
+            // Vigilância em tempo real: se alguém atacar enquanto você está na Fortaleza, você vê na hora e o loot é debitado
+            if (typeof bp.watchMyBase === 'function') {
+                try {
+                    const off = bp.watchMyBase(async (claims) => {
+                        if (!claims.length) return;
+                        try {
+                            const settled = await bp.settleMyBase();
+                            if (settled) {
+                                toast(`⚡ Sua base está sendo invadida agora — ${fmt(settled.coins)} 🪙 levados (${fmt(settled.settled)} fatura(s) processada(s)).`);
+                                renderCoins(); renderAux(); renderRaidLog();
+                            }
+                        } catch (e) { console.warn('[fortaleza] não consegui debitar a invasão', e); }
+                    });
+                    if (typeof off === 'function') window.addEventListener('beforeunload', off);
+                } catch (e) { console.warn('[fortaleza] não consegui ligar a vigilância da base', e); }
+            }
+        }
+
+        const [charsRes, npcsRes, auxRes] = await Promise.all([getCharacters(), getNpcs(), getAux()]);
+        charCatalog.push(...(charsRes?.list || []), ...(npcsRes?.list || []));
+        (auxRes?.list || []).forEach(a => auxCache.set(a.id, a));
+        $('guards-clear').addEventListener('click', () => { guardClear(); refreshGuards(); });
+        renderCoins();
+        wireVault();
+        wireAttack();
+        renderGuards();
+        renderAux();
+        renderTrophies();
+        renderRaidLog();
+    } catch (e) {
+        console.error('[fortaleza]', e);
+        $('grid-owned').innerHTML = '<p style="color:#ff7675">Não consegui carregar o catálogo de personagens. Verifique a conexão e recarregue.</p>';
+        $('grid-aux').innerHTML = '<p style="color:#ff7675">Catálogo indisponível.</p>';
+    }
+}
+boot();

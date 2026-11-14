@@ -1,0 +1,136 @@
+// js/data/base-public.js — a Fortaleza pública: o doc "bases/{uid}" no Firestore.
+//
+// Estratégia (cliente confiável):
+//   • Cada jogador publica o próprio doc aqui (nome, guardiões, itens expostos, cofre, troféus).
+//   • Você ATACA a base de qualquer um — a lista mais recente ou por nome.
+//   • Na vitória, o atacante escreve uma CLAIM no doc da vítima ("o João levou 80 🪙 e 1 artefato").
+//     O atacante ainda NÃO debita da vítima — o cliente dela, ao abrir a Fortaleza, DEBITA a própria conta
+//     conforme as claims acumuladas (e registra em Invasões).
+//
+// As regras do Firestore precisam permitir: ler; criar/editar o próprio doc (com merge); acrescentar UMA claim
+// ao doc de outra pessoa (arrayUnion). Ver docs/firestore-bases.md — precisa ser aplicado manualmente.
+import { collection, getDocs, getDoc, setDoc, doc, arrayUnion, serverTimestamp, query, where, orderBy, limit, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { db, auth } from './firebase.js';
+import { getProfile, setBaseSyncHook, notifyChange } from '../core/save.js';
+
+const COL = 'bases';
+const KEY_NAME = 'pocketUsername';
+
+// ---------- sincronização (debounced) ----------
+export function buildMine() {
+    const p = getProfile();
+    const username = (localStorage.getItem(KEY_NAME) || 'Sem nome').trim() || 'Sem nome';
+    const guards = p.base.guards.map(id => {
+        const e = p.chars[id];
+        return e ? { id, lv: e.lv || 1, spent: e.spent || {} } : null;
+    }).filter(Boolean);
+    return {
+        v: 1,
+        uid: null,                                // preenchido na hora de gravar
+        username,
+        usernameLower: username.toLowerCase(),
+        guards,
+        exposed: [...p.base.exposed],
+        vault: p.base.vault,
+        trophies: { ...p.base.raids },
+        updatedAt: serverTimestamp()
+    };
+}
+
+export async function syncMyBase() {
+    const user = auth.currentUser;
+    if (!user) throw new Error('não autenticado');
+    const data = { ...buildMine(), uid: user.uid };
+    await setDoc(doc(db, COL, user.uid), data, { merge: true });   // sem catch: o erro sobe até o caller (a página mostra na tela)
+    return true;
+}
+
+let timer = null, pending = false;
+export function scheduleSync() {                  // evita uma escrita por clique a cada render
+    pending = true;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+        if (!pending) return;
+        pending = false;
+        syncMyBase();
+    }, 3000);
+}
+setBaseSyncHook(scheduleSync);
+
+// ---------- leitura ----------
+export async function listRecentBases(n = 8) {
+    try {
+        const snap = await getDocs(query(collection(db, COL), orderBy('updatedAt', 'desc'), limit(n)));
+        return snap.docs.map(d => d.data()).filter(d => d && d.uid && d.uid !== auth.currentUser?.uid);
+    } catch (e) { console.warn('[bases] lista recente falhou', e); return []; }
+}
+
+export async function searchBases(term, max = 10) {
+    const t = String(term || '').trim().toLowerCase();
+    if (!t) return [];
+    try {
+        const snap = await getDocs(query(collection(db, COL), where('usernameLower', '==', t), limit(max)));
+        return snap.docs.map(d => d.data()).filter(d => d && d.uid !== auth.currentUser?.uid);
+    } catch (e) { console.warn('[bases] busca falhou', e); return []; }
+}
+
+// ---------- fatura: o cliente DO INVASOR assina a doc da vítima ----------
+export async function claimRaidOnVictim(victim, { coins, auxId }) {
+    if (!victim?.uid) return false;
+    const user = auth.currentUser;
+    const attackerName = (localStorage.getItem(KEY_NAME) || '').trim() || (user ? 'Invasor' : 'Sem conta');
+    try {
+        await setDoc(doc(db, COL, victim.uid), {
+            claims: arrayUnion({ at: Date.now(), attackerUid: user?.uid || null, attackerName, coins: Math.floor(coins || 0), auxId: auxId || null })
+        }, { merge: true });
+        return true;
+    } catch (e) { console.warn('[bases] fatura não registrada na base da vítima', e); return false; }
+}
+
+// ---------- cashout: o cliente DA VÍTIMA debita a própria conta ----------
+// Devolve { coins, auxIds, settled } quando havia claims para processar, ou null.
+export async function settleMyBase() {
+    const user = auth.currentUser;
+    if (!user) return null;
+    const ref = doc(db, COL, user.uid);
+    let snap;
+    try { snap = await getDoc(ref); } catch (e) { console.warn('[bases] não consegui ler o próprio doc', e); return null; }
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    const claims = Array.isArray(data.claims) ? data.claims : [];
+    if (!claims.length) return null;
+
+    const p = getProfile();
+    let coins = 0; const auxIds = []; const log = [];
+    for (const c of claims) {
+        coins += Math.max(0, Math.floor(Number(c.coins) || 0));
+        if (c.auxId) auxIds.push(c.auxId);
+        log.push({ at: c.at || Date.now(), who: c.attackerName || 'Invasor', win: true, coins: Math.floor(Number(c.coins) || 0), auxId: c.auxId || null });
+    }
+    const taken = Math.min(p.base.vault, coins);
+    p.base.vault -= taken;
+    // artefatos levados: tira da base exposta e da conta dela
+    for (const id of auxIds) {
+        if (!p.base.exposed.includes(id)) continue;          // já processada antes?
+        p.base.exposed = p.base.exposed.filter(x => x !== id);
+        p.aux = p.aux.filter(x => x !== id);
+    }
+    p.base.raidLog = [...log.reverse(), ...(p.base.raidLog || [])].slice(-10);   // mais recente primeiro
+    try { localStorage.setItem('pocketProfile', JSON.stringify(p)); } catch (e) { console.warn('[bases] não consegui salvar o perfil', e); }
+    try { await setDoc(ref, { claims: [] }, { merge: true }); } catch (e) { console.warn('[bases] não consegui limpar as claims', e); }
+    notifyChange();
+    return { coins: taken, auxIds, settled: claims.length };
+}
+
+// ---------- assinatura em tempo real (a Fortaleza usa para pegar invasões na hora) ----------
+// Devolve uma função para cancelar a assinatura (a página cancela no beforeunload).
+export function watchMyBase(onClaims) {
+    const user = auth.currentUser;
+    if (!user) return () => {};
+    return onSnapshot(doc(db, COL, user.uid), (snap) => {
+        const p = snap.data();
+        if (!p) return;
+        const claims = Array.isArray(p.claims) ? p.claims : [];
+        if (claims.length > 0) onClaims(claims);
+    }, (e) => console.warn('[bases] onSnapshot falhou', e));
+}

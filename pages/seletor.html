@@ -40,16 +40,19 @@
         if (BOSS) sessionStorage.setItem('pocketBoss', BOSS);   // a luta lê daqui (js/boss-hunt-run.js)
         const PVPC = MODO === 'pvpcolecao';          // PvP de Coleção: sala com os personagens da coleta, já com o nível deles
         const STORY = MODO === 'historia' ? getCurrentStage() : null;   // sem fase escolhida no mapa = não é história
+        const RAID = MODO === 'raid';                 // Fortaleza: atacar a base de outro jogador
         const VS_IA = MODO === 'ia' || !!STORY;
         const COLISEU = MODO === 'coliseu';          // Modo Coliseu: 1 a 3 lutadores, só os que você tem
-        const OWNED = !!STORY || COLISEU || BOSSHUNT || PVPC; // modos que usam só o que o jogador possui
+        const OWNED = !!STORY || COLISEU || BOSSHUNT || PVPC || RAID; // modos que usam só o que o jogador possui
+        const RAID_TARGET = RAID ? await import('./js/modes/raid-run.js').then(m => m.getRaidTarget()) : null;
+        if (RAID && !RAID_TARGET) location.replace('pages/fortaleza.html');
 
         // História, Coliseu, Boss Hunt e PvP de Coleção usam a conta: exige login antes de ler o perfil.
         if (MODO === 'historia' || MODO === 'coliseu' || BOSSHUNT || PVPC) await (await import('./js/data/cloud.js')).requireLogin();
 
         // Modo História exige: time base escolhido + uma fase escolhida no mapa. Senão volta ao mapa.
         if (MODO === 'historia' && (!STORY || !getProfile().baseDone)) location.replace('pages/historia.html');
-        if ((COLISEU || BOSSHUNT || PVPC) && !getProfile().baseDone) location.replace('pages/historia.html');
+        if ((COLISEU || BOSSHUNT || PVPC || RAID) && !getProfile().baseDone) location.replace('pages/historia.html');
         if (BOSSHUNT && !BOSS) location.replace('pages/boss-hunt.html');
 
         // Nos modos com conta só aparecem os personagens que você TEM (e que não estão com o Treinador),
@@ -182,8 +185,8 @@
 
             document.getElementById('select-count').innerText = myTeam.length;
 
-            // Coliseu e Boss Hunt aceitam de 1 a 3 lutadores; os outros modos exigem 3
-            document.getElementById('btn-enviar').style.display = (COLISEU || BOSSHUNT ? myTeam.length >= 1 : myTeam.length === 3) ? 'block' : 'none';
+            // Coliseu, Boss Hunt e Fortaleza aceitam de 1 a 3 lutadores; os outros modos exigem 3
+            document.getElementById('btn-enviar').style.display = (COLISEU || BOSSHUNT || RAID ? myTeam.length >= 1 : myTeam.length === 3) ? 'block' : 'none';
         }
 
         function toggleAux(auxId) {
@@ -198,11 +201,11 @@
         }
 
         function enviarEquipe() {
-            if (COLISEU || BOSSHUNT ? myTeam.length < 1 : myTeam.length !== 3) return;
+            if (COLISEU || BOSSHUNT || RAID ? myTeam.length < 1 : myTeam.length !== 3) return;
             sessionStorage.setItem('myPocketTeam', JSON.stringify(myTeam));
             if (myAux) sessionStorage.setItem('myPocketAux', JSON.stringify(myAux));
             else sessionStorage.removeItem('myPocketAux');
-            sessionStorage.setItem('pocketMode', COLISEU ? 'coliseu' : BOSSHUNT ? 'bosshunt' : PVPC ? 'pvpcolecao' : VS_IA ? 'ia' : 'pvp');
+            sessionStorage.setItem('pocketMode', COLISEU ? 'coliseu' : BOSSHUNT ? 'bosshunt' : PVPC ? 'pvpcolecao' : RAID ? 'raid' : VS_IA ? 'ia' : 'pvp');
             if (STORY) sessionStorage.setItem('pocketAILevel', STORY.stage.level);   // a fase manda no nível
             else clearCurrentStage();                                                   // fora da história, vitória não conta
             window.location.href = 'pages/luta.html';
@@ -228,6 +231,16 @@
             box.style.cssText = 'display:flex; flex-direction:column; align-items:center; margin-bottom:18px;';
             box.innerHTML = `<span style="color:#ccc;font-weight:bold">Luta ${run.fight}${isChampionFight(run.fight) ? ' · 👑 CAMPEÃO DA ARENA' : ''} · de 1 a 3 lutadores (menos lutadores = rival menor)</span>
                 <a href="pages/coliseu.html" style="color:#8b8b99;font-size:.85rem">← Voltar ao Coliseu</a>
+                <a href="pages/colecao.html" style="color:#8b8b99;font-size:.85rem">⭐ = tem pontos para distribuir (Coleção)</a>`;
+        } else if (RAID) {
+            const { lootCoins } = await import('./js/modes/raid-run.js');
+            const box = document.getElementById('ai-level');
+            const n = RAID_TARGET.guards?.length || 0;
+            document.getElementById('titulo').textContent = `🏰 Fortaleza: atacar ${RAID_TARGET.username}`;
+            box.style.cssText = 'display:flex; flex-direction:column; align-items:center; margin-bottom:18px;';
+            box.innerHTML = `<span style="color:#ccc;font-weight:bold">${n} guardiã(s) da base, pela IA Mestre · de 1 a 3 lutadores seus</span>
+                <span style="color:#ffd700;font-weight:bold">🎒 Cofre: até <b>${lootCoins(RAID_TARGET.vault)} 🪙</b> + 1 artefato exposto (se houver)</span>
+                <a href="pages/fortaleza.html" style="color:#8b8b99;font-size:.85rem">← Voltar à Fortaleza</a>
                 <a href="pages/colecao.html" style="color:#8b8b99;font-size:.85rem">⭐ = tem pontos para distribuir (Coleção)</a>`;
         } else if (BOSSHUNT) {
             const { loadBosses } = await import('./js/modes/boss-hunt-run.js');

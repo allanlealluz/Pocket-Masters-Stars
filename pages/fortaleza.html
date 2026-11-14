@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <base href="../">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fortaleza - Pocket Masters</title>
+    <link rel="stylesheet" href="CSS/index.css">
+    <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
+    <style>
+        body { overflow:auto; justify-content:flex-start; padding:20px 12px 32px; }
+        .main-menu { width:min(1020px,100%); padding:20px; gap:0; border-radius:18px; align-items:stretch; }
+        .back-link { color:#8b8b99; font-size:.95rem; margin:14px 6px 0; text-decoration:none; }
+        .back-link:hover { color:#fff; }
+        .fort-title { display:flex; align-items:center; gap:14px; margin:0 0 6px; width:100%; }
+        .fort-title img { width:64px; height:auto; filter:drop-shadow(0 4px 10px rgba(0,0,0,.6)); }
+        .fort-title h1 { font-size:1.6rem; color:#f1c40f; margin:0; text-shadow:2px 2px 4px black; }
+        .fort-title small { color:#8b8b99; font-size:.85rem; }
+        #toast { display:none; text-align:center; color:#55efc4; font-weight:700; font-size:.9rem; padding:8px; }
+        .section { width:100%; margin:14px 0 0; padding:16px 18px; border:1px solid rgba(255,255,255,.06); border-radius:14px; background:rgba(255,255,255,.03); }
+        .section h2 { font-size:1.05rem; color:#00d2d3; letter-spacing:.5px; margin:0 0 10px; display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; }
+        .section h2 small { color:#8b8b99; font-weight:600; }
+        .section p { color:#9a9ab0; font-size:.85rem; margin:0 0 10px; }
+        .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+        .btn { padding:9px 14px; border:0; border-radius:9px; font:inherit; font-size:.85rem; font-weight:800; cursor:pointer; background:#00d2d3; color:#00181a; transition:transform .1s, filter .1s; }
+        .btn:hover { transform:translateY(-2px); filter:brightness(1.05); }
+        .btn.ghost { background:#2a2a3d; color:#cfcfdd; }
+        .btn.deposit { background:#f1c40f; color:#201a00; }
+        .btn:disabled { opacity:.4; cursor:not-allowed; transform:none; }
+        .btn.wth { background:#1dd1a1; color:#001c12; }
+        .vault-count { color:#ffd700; font-size:1.5rem; font-weight:800; text-shadow:0 0 14px rgba(255,215,0,.25); }
+        .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:10px; }
+        .pick { background:#1c1e26; border:1px solid #2c2f3a; border-radius:12px; padding:10px 6px; text-align:center; color:#e1e1e6; cursor:pointer; transition:transform .12s, box-shadow .12s, border-color .12s; display:flex; flex-direction:column; align-items:center; gap:6px; font:inherit; }
+        .pick:hover { transform:translateY(-2px); }
+        .pick.on { border-color:#f1c40f; box-shadow:0 0 0 2px rgba(241,196,15,.45), 0 0 20px rgba(241,196,15,.2); }
+        .pick.off { opacity:.75; }
+        .pick.disabled { opacity:.45; cursor:not-allowed; }
+        .pick img { width:58px; height:58px; border-radius:50%; border:2px solid #3a3a52; object-fit:cover; }
+        .pick small { font-size:.68rem; color:#8b8b99; line-height:1.35; }
+        .pick b { font-size:.8rem; line-height:1.25; }
+        .pick .tag { font-size:.62rem; background:#2a2a3d; color:#cfcfdd; border-radius:5px; padding:2px 6px; letter-spacing:.5px; }
+        .pick .lv { font-size:.68rem; color:#55efc4; font-weight:700; }
+        .guards-slots { display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
+        .gslot { flex:1; min-width:120px; border:1px dashed #3a3a52; border-radius:12px; padding:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:#6a6a7d; }
+        .gslot.filled { border-style:solid; border-color:#1dd1a1; color:#cfcfdd; }
+        .gslot.filled b { color:#55efc4; }
+        .trophy { text-align:center; padding:12px 16px; border:1px solid #2c2f3a; border-radius:12px; background:#171822; display:flex; flex-direction:column; gap:4px; align-items:center; min-width:110px; }
+        .trophy .big { font-size:1.6rem; font-weight:800; color:#f1c40f; }
+        .trophy small { color:#8b8b99; font-size:.72rem; }
+        .raid { color:#9a9ab0; font-size:.85rem; display:flex; flex-direction:column; gap:6px; }
+        .raid div { border-bottom:1px solid rgba(255,255,255,.05); padding:6px 0; }
+        .raid div b { color:#cfcfdd; }
+        .raid .empty { border:0; font-style:italic; }
+        #sec-attack.locked { filter: grayscale(.6); opacity: .75; }
+        #sec-attack.locked input:disabled, #sec-attack.locked button:disabled { opacity: .45; cursor: not-allowed; }
+        @media (max-width: 560px) {
+            .fort-title h1 { font-size:1.25rem; }
+            .grid { grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-menu">
+        <a href="index.html" class="back-link" style="margin:0 0 12px">← Voltar ao menu</a>
+
+        <div class="fort-title">
+            <img src="img/logo_pocket_masters_sem_fundo.png" alt="Pocket Masters">
+            <div>
+                <h1>🏰 Minha Fortaleza</h1>
+                <small>Sua base: moedas, artefatos e guardiões. Tudo que estiver aqui dentro pode virar loot.</small>
+            </div>
+        </div>
+        <div id="toast"></div>
+
+        <div class="section" id="sec-vault">
+            <h2><span>🏛️ Cofre da Fortaleza</span><span class="vault-count" id="vault-balance">0 🪙</span></h2>
+            <p>3% de rendimento por dia (mínimo de 10 🪙/dia) sobre o que estiver guardado aqui, calculado ao abrir a Fortaleza. Em compensação, tudo no cofre pode ser roubado numa invasão.</p>
+            <div class="row">
+                <button class="btn deposit" data-dep="10">+10</button>
+                <button class="btn deposit" data-dep="50">+50</button>
+                <button class="btn deposit" data-dep="100">+100</button>
+                <button class="btn deposit" data-dep="all">Depositar tudo</button>
+                <span style="flex:1"></span>
+                <button class="btn wth" data-wth="10">−10</button>
+                <button class="btn wth" data-wth="50">−50</button>
+                <button class="btn wth" data-wth="100">−100</button>
+                <button class="btn wth" data-wth="all">Sacar tudo</button>
+            </div>
+            <div style="color:#8b8b99;font-size:.85rem;margin-top:8px">🪙 Na sua carteira: <b id="pocket-balance"></b></div>
+        </div>
+
+        <div class="section" id="sec-guards">
+            <h2><span>🦸 Guardiões <small id="guards-count">0/3</small></span><button class="btn ghost" id="guards-clear">Liberar todos</button></h2>
+            <p>Escolha até <b>3</b> personagens para defender a Fortaleza. Eles ficam indisponíveis enquanto forem guardiões (não podem entrar em treino).</p>
+            <div class="grid" id="grid-owned"></div>
+            <div class="guards-slots" id="guards-slots"></div>
+        </div>
+
+        <div class="section" id="sec-aux">
+            <h2><span>🧰 Artefatos em exposição</span><small id="aux-exposure-count"></small></h2>
+            <p>Artefatos em exposição ficam visíveis para quem visita e podem ser roubados numa invasão. Os protegidos ficam escondidos.</p>
+            <div class="grid" id="grid-aux"></div>
+        </div>
+
+        <div class="section" id="sec-trofeus">
+            <h2><span>🗿 Troféus</span></h2>
+            <div class="row" id="trophies" style="align-items:stretch"></div>
+        </div>
+
+        <div class="section" id="sec-attack">
+            <h2><span>⚔️ Atacar outra Fortaleza</span><small>veja bases recentes ou busque pelo nome</small></h2>
+            <div class="row">
+                <input id="attack-search" placeholder="Nome de usuário exato…" maxlength="20" autocomplete="off" style="flex:1;min-width:150px;padding:12px;border-radius:10px;border:1px solid #3a3a52;background:#12121b;color:#fff;font:inherit">
+                <button class="btn deposit" id="attack-search-btn">🔎 Buscar</button>
+                <button class="btn ghost" id="attack-recent-btn">🏰 Recentes</button>
+            </div>
+            <p id="attack-status" style="color:#ff7675;font-size:.85rem;margin:8px 0 4px;min-height:1.2em"></p>
+            <div class="grid" id="attack-results"></div>
+            <p id="my-raid-stats" style="color:#8b8b99;font-size:.8rem;margin:6px 0 0"></p>
+        </div>
+
+        <div class="section" id="sec-log">
+            <h2><span>📜 Invasões</span></h2>
+            <div class="raid" id="raid-log"></div>
+        </div>
+    </div>
+    <script type="module" src="js/pages/fortaleza.js"></script>
+</body>
+</html>

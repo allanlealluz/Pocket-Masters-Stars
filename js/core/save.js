@@ -18,10 +18,37 @@ export const START_COINS = 0;
 // ----- gancho de sincronização (registrado pelo cloud.js) -----
 let changeHook = null;
 export const setChangeHook = (fn) => { changeHook = fn; };
-export const notifyChange = () => { try { changeHook?.(); } catch (e) { console.warn('[save] gancho falhou', e); } };
+export const notifyChange = () => { try { changeHook?.(); } catch (e) { console.warn('[save] gancho falhou', e); } try { baseSyncHook?.(); } catch (e) { console.warn('[save] gancho da base falhou', e); } };
+
+// gancho separado para a Fortaleza pública (publicado em js/data/base-public.js)
+let baseSyncHook = null;
+export const setBaseSyncHook = (fn) => { baseSyncHook = fn; };
+
+// ----- base da Fortaleza -----
+// guards = ids das fichas escolhidas para defender (máx. 3, sem as em treino)
+// exposed = ids de auxiliares em exposição (na base); os outros ficam escondidos
+// vault = moedas guardadas no cofre (rendem 3%/dia; podem ser roubadas numa invasão)
+const emptyBase = () => ({ guards: [], vault: 0, lastTick: 0, exposed: [], raidLog: [], raids: { won: 0, lost: 0, coinsLoot: 0 } });
+const normalizeBase = (b) => ({
+    guards: Array.isArray(b?.guards) ? [...new Set(b.guards.filter(x => typeof x === 'string' && x))].slice(0, 3) : [],
+    exposed: Array.isArray(b?.exposed) ? [...new Set(b.exposed.filter(x => typeof x === 'string' && x))] : [],
+    vault: Math.max(0, Math.floor(Number(b?.vault) || 0)),
+    lastTick: Math.max(0, Math.floor(Number(b?.lastTick) || 0)),
+    raidLog: Array.isArray(b?.raidLog) ? b.raidLog.slice(-10) : [],
+    raids: {
+        won: Math.max(0, Math.floor(Number(b?.raids?.won) || 0)),
+        lost: Math.max(0, Math.floor(Number(b?.raids?.lost) || 0)),
+        coinsLoot: Math.max(0, Math.floor(Number(b?.raids?.coinsLoot) || 0))
+    }
+});
+export const GUARD_MAX = 3;
+
+// moedas do cofre rendem 3% ao dia (mínimo 10) quando passam os dias fora da Fortaleza
+export const BASE_INTEREST = 0.03;
+const BASE_TICK_MS = 86400000;
 
 const emptySpent = () => ({ vida: 0, atq: 0, esq: 0, crit: 0 });
-const emptyProfile = () => ({ v: 1, coins: START_COINS, baseDone: false, chars: {}, aux: [], training: [] });
+const emptyProfile = () => ({ v: 1, coins: START_COINS, baseDone: false, chars: {}, aux: [], training: [], base: emptyBase() });
 
 export function getProfile() {
     try {
@@ -29,6 +56,7 @@ export function getProfile() {
         if (d && d.v === 1 && d.chars) {
             if (!Array.isArray(d.aux)) d.aux = [];                 // perfis antigos não tinham aux
             if (!Array.isArray(d.training)) d.training = [];       // nem training
+            d.base = normalizeBase(d.base);                       // nem Fortaleza
             return d;
         }
     } catch {}
@@ -205,4 +233,60 @@ export function resetAll() {
         localStorage.removeItem(EVENTS_KEY);
     } catch {}
     notifyChange();
+}
+
+// ---------- Fortaleza (base do jogador) ----------
+// Rendimento: 3%/dia sobre o que estiver no cofre (mínimo de 10 por dia), calculado
+// quando você abre a Fortaleza. Guardado aqui pode ser roubado numa invasão.
+export const getBase = () => getProfile().base;
+export const getVault = () => getProfile().base.vault;
+
+export function vaultTick() {
+    const p = getProfile(), b = p.base, now = Date.now();
+    if (!b.lastTick) { b.lastTick = now; save(p); return { gained: 0, first: true }; }
+    const days = Math.floor((now - b.lastTick) / BASE_TICK_MS);
+    if (days <= 0 || b.vault <= 0) { b.lastTick = now; save(p); return { gained: 0 }; }
+    const gained = Math.max(10, Math.floor(b.vault * BASE_INTEREST * days));
+    b.vault += gained; b.lastTick = now; save(p);
+    return { gained, days };
+}
+
+export function vaultDeposit(n) {
+    n = Math.floor(Math.abs(Number(n) || 0));
+    const p = getProfile(), b = p.base;
+    if (n <= 0 || p.coins < n) return false;
+    p.coins -= n; b.vault += n; save(p); return true;
+}
+
+export function vaultWithdraw(n) {
+    n = Math.floor(Math.abs(Number(n) || 0));
+    const p = getProfile(), b = p.base;
+    if (n <= 0 || b.vault < n) return false;
+    b.vault -= n; p.coins += n; save(p); return true;
+}
+
+export function toggleGuard(id) {
+    const p = getProfile(), b = p.base;
+    if (!p.chars[id] || p.training.some(t => t.id === id)) return b.guards;
+    b.guards = b.guards.includes(id) ? b.guards.filter(x => x !== id)
+        : b.guards.length < GUARD_MAX ? [...b.guards, id] : b.guards;
+    save(p); return b.guards;
+}
+
+export function guardClear() {
+    const p = getProfile(); p.base.guards = []; save(p); return p.base.guards;
+}
+
+export function toggleAuxExposed(id) {
+    const p = getProfile(), b = p.base;
+    if (!ownedAuxIds().includes(id)) return b.exposed;
+    b.exposed = b.exposed.includes(id) ? b.exposed.filter(x => x !== id) : [...b.exposed, id];
+    save(p); return b.exposed;
+}
+
+// raidLog: últimos ataques à sua base (máx. 10). Estrutura: { at, who, win, coins, auxId }
+export function raidLogAdd(entry) {
+    const p = getProfile(), b = p.base;
+    b.raidLog = [{ ...entry, at: Date.now() }, ...b.raidLog].slice(0, 10);
+    save(p); return b.raidLog;
 }

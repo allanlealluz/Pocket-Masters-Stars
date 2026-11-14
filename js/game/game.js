@@ -14,6 +14,7 @@ import { getStageSetup } from '../modes/story.js';
 import { AI_LEVELS, clampLevel, getAILevel, rarityAllowed } from '../core/ai-levels.js';
 import { isColiseu, buildColiseuMatch } from '../modes/coliseu-run.js';
 import { isBossHunt, buildBossMatch } from '../modes/boss-hunt-run.js';
+import { isRaid, buildRaidEnemy, startRaidRun, getRaidTarget } from '../modes/raid-run.js';
 
 const STEP = 33, SYNC_EVERY = 2;                       // simula a 30/s, manda snapshot a ~15/s
 const $ = (id) => document.getElementById(id);
@@ -167,6 +168,22 @@ export async function startAIMatch() {
             bg = m.bg;                                                       // mundo do chefe (world-sabath, world-silversword...)
             boss = m.boss;                                                   // nome/ícone/fases para a UI
             document.title = m.title;
+        } else if (isRaid()) {
+            // MODO FORTALEZA: atacar a base de outro jogador — os guardiões dele jogam pela IA
+            const target = getRaidTarget();
+            if (!target) throw new Error('Alvo da Fortaleza não selecionado (abra o seletor pela Fortaleza).');
+            const busy = myLocalTeam.find(m => isTraining(m.id));
+            if (busy) throw new Error(`${busy.name} está em treino com o Treinador.`);
+            const enemy = buildRaidEnemy(target, c.list);
+            if (!enemy.length) throw new Error('Essa base está sem guardiões: não vale atacar.');
+            teamA = resolveTeam(myLocalTeam, c.list);
+            teamB = enemy;
+            auxA = myLocalAux && ownsAux(myLocalAux.id) ? resolveAux(myLocalAux, a.list) : null;   // só auxiliares que você ganhou
+            auxB = null;
+            lvl = AI_LEVELS[4];                                              // Mestre: por enquanto os guardiões sempre jogam no máximo
+            bg = null;                                                       // arena pública — sem mundo dedicado ainda
+            document.title = `🏰 Fortaleza: ${target.username}`;
+            startRaidRun(target);
         } else if (story) {
             // MODO HISTÓRIA
             // Quem está com o Treinador não pode lutar (o time pode estar desatualizado no sessionStorage).
@@ -204,6 +221,6 @@ export async function startAIMatch() {
     } catch (e) {
         console.error(e);
         alert('Não foi possível iniciar a partida' + (story ? ' da fase' : isBossHunt() ? ' do Boss Hunt' : ' contra a IA') + ': ' + e.message);
-        location.href = isColiseu() ? 'pages/coliseu.html' : isBossHunt() ? 'pages/boss-hunt.html' : story ? 'pages/historia.html' : 'index.html';
+        location.href = isRaid() ? 'pages/fortaleza.html' : isColiseu() ? 'pages/coliseu.html' : isBossHunt() ? 'pages/boss-hunt.html' : story ? 'pages/historia.html' : 'index.html';
     }
 }
