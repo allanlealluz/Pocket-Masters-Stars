@@ -1,9 +1,9 @@
 // node test/arena-bg.test.mjs — fundos de arena: registro, precedência (área > mundo > padrão) e transporte no snapshot.
 import assert from 'node:assert/strict';
 import { Battle } from '../js/engine/battle.js';
-import { toLegacyState } from '../js/view-state.js';
-import { ARENA_BGS, resolveArenaBg, stageBgId, bgCssVars } from '../js/arena-bg.js';
-import { WORLDS, buildStages } from '../js/story-data.js';
+import { toLegacyState } from '../js/game/view-state.js';
+import { ARENA_BGS, resolveArenaBg, stageBgId, bgCssVars } from '../js/data/arena-bg.js';
+import { WORLDS, buildStages } from '../js/data/story-data.js';
 
 // 1) todo mundo do Modo História tem um fundo definido (hoje: 1 por mundo)
 for (const w of WORLDS) assert.ok(ARENA_BGS[`world-${w.id}`], `mundo sem fundo: ${w.id}`);

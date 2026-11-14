@@ -3,7 +3,7 @@
 // Lê json/personagens.json e json/auxiliares.json (se o banco tiver mais coisa que o JSON, atualize o JSON antes).
 // A filiação vem do campo "world" da ficha; a lista WORLD_CHARS do story-data.js só vale para fichas sem esse campo.
 import fs from 'fs';
-import { WORLDS, WORLD_CHARS, worldCharIds, worldOfChar, CHARS_PER_WORLD, AUX_PER_WORLD, STARTER_AUX, worldAuxIds } from '../js/story-data.js';
+import { WORLDS, WORLD_CHARS, worldCharIds, worldOfChar, CHARS_PER_WORLD, AUX_PER_WORLD, STARTER_AUX, worldAuxIds } from '../js/data/story-data.js';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url), 'utf8'));
 const chars = read('../json/personagens.json'), auxes = read('../json/auxiliares.json');

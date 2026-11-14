@@ -1,7 +1,7 @@
 // node test/view-state.test.mjs — o snapshot passa pela rede (JSON) e vira o state que a UI espera.
 import assert from 'node:assert/strict';
 import { Battle } from '../js/engine/battle.js';
-import { toLegacyState } from '../js/view-state.js';
+import { toLegacyState } from '../js/game/view-state.js';
 const S = (name, cost, type, mult, hits, effects = [], extra = {}) => ({ name, cost, type, mult, hits, critBonus: 0, critMult: 1, effects, ...extra });
 const F = (name, skills) => ({ name, role: 'X', types: ['Y'], hp: 50, maxHp: 50, atk: 10, crit: 0, eva: 0, image: '', skills });
 const A = [F('A', [S('sum', 10, 'buff', 0, 0, [{ type: 'summon', mode: 'assist', name: 'Bob', icon: '🪆', duration: 9 }]), S('roxa', 30, 'dmg', 1, 1, [], { channel: true })])];

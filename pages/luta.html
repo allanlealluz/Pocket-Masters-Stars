@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <base href="../">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Batalha - Pocket Masters</title>
+    <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <link rel="stylesheet" href="CSS/luta.css">
+    <link rel="stylesheet" href="CSS/fx.css">
+    <link rel="stylesheet" href="CSS/arena.css">
+    <link rel="stylesheet" href="CSS/info.css">
+    <link rel="stylesheet" href="CSS/coliseu.css">
+    <link rel="stylesheet" href="CSS/boss-hunt.css">
+</head>
+<body>
+
+    <div id="screen-connect" style="display:flex; flex-direction:column; justify-content:center; align-items:center; height:100%; gap:15px; padding:20px;">
+        <h2 style="color:#00d2d3; margin:0; text-shadow: 2px 2px 4px black;">Pocket Masters Arena</h2>
+        <div id="team-preview" style="display:flex; gap:10px; margin-bottom: 10px;"></div>
+
+        <input type="text" id="room-id" placeholder="Nome da Sala" style="padding:12px; width:100%; max-width:300px; border-radius:6px; border:1px solid #333; background:#222; color:white; text-align: center; font-size: 16px;">
+        <div id="room-buttons" style="display:flex; gap:10px; width:100%; max-width:300px;">
+            <button onclick="initNet('host')" style="padding:14px; flex:1; background:#8257e6; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">CRIAR SALA</button>
+            <button onclick="initNet('join')" style="padding:14px; flex:1; background:#00d2d3; color:black; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">ENTRAR</button>
+        </div>
+        <div id="status" style="color:#f1c40f; font-size:1rem; font-weight: bold;"></div>
+    </div>
+
+    <!-- o game.js troca display:none por flex quando a batalha começa -->
+    <div id="screen-arena" style="display:none;">
+        <div id="hud-foe" class="hud foe"></div>
+        <div id="stage"></div>
+        <div id="hud-me" class="hud me"></div>
+        <div id="log-area"></div>
+    </div>
+
+    <script type="module">
+        import { myLocalTeam } from './js/game/state.js';
+        import { initNet, startAIMatch } from './js/game/game.js';
+        import { imgSrc } from './js/ui/img.js';
+        import './js/modes/story-hook.js';
+        import './js/modes/coliseu-hook.js';   // Modo Coliseu: recompensas e botões do fim da luta
+        import './js/modes/boss-hunt-hook.js'; // Modo Boss Hunt: recompensas, tempo e recordes
+
+        window.initNet = initNet;
+        if (['ia', 'coliseu', 'bosshunt'].includes(sessionStorage.getItem('pocketMode'))) startAIMatch();   // modos sem sala: começa direto
+
+        document.getElementById('team-preview').innerHTML = myLocalTeam.map(c =>
+            `<img src="${imgSrc(c)}" style="width:45px; height:45px; border-radius:50%; border:2px solid #aaa;">`
+        ).join('');
+    </script>
+</body>
+</html>

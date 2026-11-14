@@ -2,8 +2,8 @@
 import { JSDOM } from 'jsdom';
 import fs from 'node:fs';
 
-const html = fs.readFileSync(new URL('../luta.html', import.meta.url), 'utf8').replace(/<script[\s\S]*?<\/script>/g, '');
-const dom = new JSDOM(html, { url: 'http://localhost/luta.html', pretendToBeVisual: true });
+const html = fs.readFileSync(new URL('../pages/luta.html', import.meta.url), 'utf8').replace(/<script[\s\S]*?<\/script>/g, '');
+const dom = new JSDOM(html, { url: 'http://localhost/pages/luta.html', pretendToBeVisual: true });
 const { window } = dom;
 Object.assign(globalThis, { window, document: window.document, sessionStorage: window.sessionStorage, alert: (m) => { throw new Error('alert: ' + m); } });
 window.Element.prototype.animate = () => ({ cancel() {}, set onfinish(f) { setTimeout(f, 0); } });
@@ -22,7 +22,7 @@ globalThis.fetch = async (u) => ({ ok: true, json: async () => (u.includes('aux'
 
 const errors = [];
 process.on('uncaughtException', (e) => { errors.push(e); });
-const game = await import('../js/game.js');
+const game = await import('../js/game/game.js');
 await game.startAIMatch();
 
 const wait = (ms) => new Promise(r => setTimeout(r, ms));

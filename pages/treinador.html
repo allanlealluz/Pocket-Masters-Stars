@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <base href="../">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Treinador - Pocket Masters</title>
+    <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
+    <link rel="stylesheet" href="CSS/meta.css">
+    <style>
+        .note { padding: 10px 14px; margin-bottom: 14px; border-left: 4px solid var(--cyan); background: var(--surface); border-radius: 8px; font-size: .9rem; color: #c9c9d3; }
+        .away { display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 14px; background: var(--surface); border: 1px solid var(--border); border-left: 5px solid var(--gold); border-radius: 10px; text-align: left; }
+        .away img { width: 56px; height: 56px; object-fit: contain; image-rendering: pixelated; }
+        .away .info { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+        .away small { color: var(--dim); }
+        .away.done { border-left-color: var(--ok); }
+        .lvs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 14px 0 10px; }
+        .lvs button { padding: 8px 2px; border-radius: 8px; border: 2px solid var(--border); background: var(--surface); color: var(--text); font-weight: 800; font-size: 1rem; cursor: pointer; }
+        .lvs button small { display: block; font-size: .65rem; font-weight: 600; color: var(--gold); margin-top: 2px; }
+        .lvs button.on { border-color: var(--cyan); box-shadow: 0 0 10px rgba(0,210,211,.4); }
+        .lvs button:disabled { opacity: .3; cursor: not-allowed; }
+        .sum { line-height: 1.7; }
+        .sum b { color: var(--cyan); }
+        .warn { color: #ff7675; font-size: .85rem; min-height: 1.2em; margin-top: 6px; }
+    </style>
+</head>
+<body>
+<main>
+    <nav class="topbar" id="top"></nav>
+    <h1>🏋️ Treinador</h1>
+    <p class="sub" id="sub"></p>
+    <div id="away"></div>
+    <div id="view"><p class="msg">Carregando…</p></div>
+</main>
+
+<div class="modal" id="modal" hidden><div class="panel" id="panel"></div></div>
+
+<script type="module">
+    import { getCharacters } from './js/data/catalog.js';
+    import { getProfile, startTraining, collectTraining } from './js/core/save.js';
+    import { TRAINER, trainingCost, maxLevels, trainingWins } from './js/core/trainer.js';
+    import { rarityKey, maxLevel, RARITY_LABEL } from './js/core/progression.js';
+    import { topbar, cardHtml, refreshCoins, esc } from './js/ui/meta-ui.js';
+    import { imgSrc } from './js/ui/img.js';
+    import { requireLogin } from './js/data/cloud.js';
+
+    const $ = (id) => document.getElementById(id);
+    await requireLogin();   // login + progresso da conta antes de ler o perfil
+    if (!getProfile().baseDone) location.replace('pages/historia.html');
+    $('top').innerHTML = topbar('treinador');
+    $('sub').textContent = `Pague moedas para o treinador subir um personagem de 1 a ${TRAINER.maxLevels} níveis. Quanto mais níveis e mais rara a carta, mais caro. `
+        + `Enquanto treina, ele fica fora do seu time e só volta depois de ${TRAINER.winsPerLevel} vitória(s) por nível no Modo História. `
+        + `É preciso manter pelo menos ${TRAINER.minTeam} personagens disponíveis.`;
+
+    let catalog = [], pick = 1, flash = '';
+    const byId = (id) => catalog.find(c => c.id === id);
+    const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+
+    function renderAway() {
+        const p = getProfile();
+        const rows = p.training.map(t => {
+            const c = byId(t.id), e = p.chars[t.id];
+            if (!c || !e) return '';
+            const done = t.winsLeft <= 0, to = Math.min(maxLevel(e.r), e.lv + t.levels);
+            return `<div class="away ${done ? 'done' : ''}">
+                <img src="${imgSrc(c)}" alt="">
+                <div class="info"><b>${esc(c.name)}</b>
+                    <small>Nível ${e.lv} → ${to}</small>
+                    <small>${done ? '✅ Treino concluído!' : `Faltam ${plural(t.winsLeft, 'vitória', 'vitórias')} no Modo História`}</small></div>
+                ${done ? `<button class="primary" data-collect="${esc(t.id)}">Buscar</button>` : ''}
+            </div>`;
+        }).join('');
+        $('away').innerHTML = (flash ? `<div class="note">${esc(flash)}</div>` : '') + rows;
+        $('away').querySelectorAll('[data-collect]').forEach(b => b.onclick = () => {
+            const r = collectTraining(b.dataset.collect);
+            if (r) flash = `${byId(r.id)?.name || r.id} voltou do treino: nível ${r.from} → ${r.to}. Distribua os pontos novos na Coleção.`;
+            renderAll();
+        });
+    }
+
+    function renderGrid() {
+        const p = getProfile(), away = new Set(p.training.map(t => t.id));
+        const list = catalog.filter(c => p.chars[c.id] && !away.has(c.id)).sort((a, b) => p.chars[b.id].lv - p.chars[a.id].lv);
+        $('view').innerHTML = list.length
+            ? `<div class="mgrid">${list.map(c => cardHtml(c, { lv: p.chars[c.id].lv })).join('')}</div>`
+            : '<p class="msg">Nenhum personagem disponível agora.</p>';
+        $('view').querySelectorAll('button.mcard').forEach(b => b.onclick = () => openPanel(b.dataset.id));
+    }
+
+    function renderAll() { renderAway(); renderGrid(); refreshCoins(); }
+
+    function openPanel(id) {
+        const p = getProfile(), c = byId(id), e = p.chars[id];
+        if (!c || !e) return;
+        const rk = rarityKey(e.r), max = maxLevels(e);
+        const box = $('panel');
+        box.className = `panel r-${rk}`;
+        const head = `<img class="big" src="${imgSrc(c)}" alt="">
+            <h2>${esc(c.name)}</h2>
+            <small style="color:var(--dim)"><span class="rar">${RARITY_LABEL[rk]}</span> · Nível ${e.lv} de ${maxLevel(e.r)}</small>`;
+
+        if (max < 1) {
+            box.innerHTML = `${head}<p style="margin-top:12px">Este personagem já está no nível máximo.</p>
+                <div class="actions"><button class="primary" id="close">Fechar</button></div>`;
+            $('close').onclick = closePanel;
+            $('modal').hidden = false;
+            return;
+        }
+
+        pick = Math.min(Math.max(1, pick), max);
+        const cost = trainingCost(e, pick), wins = trainingWins(pick);
+        const warn = p.training.length >= TRAINER.slots ? 'Seu treinador já está ocupado com outro personagem.'
+            : Object.keys(p.chars).length - p.training.length - 1 < TRAINER.minTeam ? `Você precisa de pelo menos ${TRAINER.minTeam} outros personagens disponíveis.`
+            : p.coins < cost ? `Faltam ${cost - p.coins} 🪙.` : '';
+
+        const buttons = Array.from({ length: TRAINER.maxLevels }, (_, i) => i + 1).map(n =>
+            `<button data-n="${n}" class="${n === pick ? 'on' : ''}" ${n > max ? 'disabled' : ''}>+${n}<small>${n > max ? '—' : trainingCost(e, n) + ' 🪙'}</small></button>`).join('');
+
+        box.innerHTML = `${head}
+            <div class="lvs">${buttons}</div>
+            <div class="sum">Nível <b>${e.lv} → ${e.lv + pick}</b> (+${plural(pick, 'ponto', 'pontos')} para distribuir)<br>
+                Custo: <b>${cost} 🪙</b> · Fora do time por ${plural(wins, 'vitória', 'vitórias')}</div>
+            <div class="warn">${esc(warn)}</div>
+            <div class="actions">
+                <button class="ghost" id="close">Cancelar</button>
+                <button class="primary" id="go" ${warn ? 'disabled' : ''}>Treinar por ${cost} 🪙</button>
+            </div>`;
+        $('modal').hidden = false;
+
+        box.querySelectorAll('.lvs button:not(:disabled)').forEach(b => b.onclick = () => { pick = Number(b.dataset.n); openPanel(id); });
+        $('close').onclick = closePanel;
+        $('go').onclick = () => {
+            const r = startTraining(id, pick);
+            if (!r.ok) { alert('Não foi possível treinar (' + r.reason + ').'); openPanel(id); return; }
+            flash = `${c.name} foi treinar: volta depois de ${plural(trainingWins(pick), 'vitória', 'vitórias')} no Modo História. (−${r.cost} 🪙)`;
+            closePanel();
+            renderAll();
+        };
+    }
+    function closePanel() { $('modal').hidden = true; }
+    $('modal').onclick = (ev) => { if (ev.target === $('modal')) closePanel(); };
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closePanel(); });
+
+    try {
+        catalog = (await getCharacters()).list;
+        renderAll();
+    } catch (err) {
+        console.error(err);
+        $('view').innerHTML = '<p class="msg err">Não consegui carregar os personagens. Rode por um servidor (http://) e recarregue.</p>';
+    }
+</script>
+</body>
+</html>

@@ -13,7 +13,7 @@
 // O nível de dificuldade (js/ai-levels.js) liga e desliga cada uma dessas percepções.
 import { makeRng } from './rng.js';
 import { typeMult, typesOf } from './types.js';
-import { evaChance, critChance } from '../balance.js';
+import { evaChance, critChance } from '../core/balance.js';
 import { wildPool } from './wild.js';
 
 const BASE_REGEN = 6;   // energia por segundo (igual ao player.js)

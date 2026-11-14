@@ -3,7 +3,7 @@
 //   strike: esquiva -> monta o golpe -> b.deliver (interrupção, defesas dos modificadores, dano)
 import { typeMult, typesOf } from './types.js';
 import { runEffects } from './effects.js';
-import { evaChance, critChance } from '../balance.js';
+import { evaChance, critChance } from '../core/balance.js';
 
 const CRIT_MULT = 1.5;   // o balance.js tem CRIT_DMG = 2.0, mas o combate antigo sempre usou 1.5. Troque aqui se quiser.
 

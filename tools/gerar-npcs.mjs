@@ -631,7 +631,7 @@ for (const n of NPCS) {
 
 // confere com o story-data.js (se existir): todo NPC citado nos arcos/chefes tem ficha, e nenhuma sobra
 try {
-    const { WORLDS: SW } = await import('../js/story-data.js');
+    const { WORLDS: SW } = await import('../js/data/story-data.js');
     const need = new Set(SW.flatMap(w => [...w.arcs.flatMap(a => a.mobs), ...w.bosses.map(b => b.id)]).filter(i => i.startsWith('npc_')));
     need.forEach(i => { if (!ids.has(i)) errors.push(`${i}: citado no story-data.js mas sem ficha aqui`); });
     ids.forEach(i => { if (!need.has(i)) warns.push(`${i}: tem ficha, mas nenhuma fase usa`); });

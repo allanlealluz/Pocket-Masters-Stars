@@ -6,8 +6,8 @@ import { AI } from '../js/engine/ai.js';
 import { RULES, MECH } from '../js/engine/arena.js';
 import { makeRng } from '../js/engine/rng.js';
 import { coliseuMatch, buildOpponents, pickRule, rewardsFor, isChampionFight, championFor, avgLevel,
-    CHAMPION_EVERY, championHpMult } from '../js/coliseu.js';
-import { rarityKey } from '../js/progression.js';
+    CHAMPION_EVERY, championHpMult } from '../js/modes/coliseu.js';
+import { rarityKey } from '../js/core/progression.js';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url), 'utf8'));
 const CHAMPS = read('../json/campeoes.json'), NPCS = read('../json/npcs.json'), CHARS = read('../json/personagens.json');

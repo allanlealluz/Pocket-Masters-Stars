@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { Battle } from '../js/engine/battle.js';
 import { AI } from '../js/engine/ai.js';
 import { describeSkill, describeEffect, skillBadges, matchups } from '../js/engine/describe.js';
-import { pickSource, resolveTeam, resolveAux } from '../js/data.js';
+import { pickSource, resolveTeam, resolveAux } from '../js/data/catalog.js';
 
 const S = (name, cost, type, mult, hits, effects = [], extra = {}) => ({ name, cost, type, mult, hits, critBonus: 0, critMult: 1, effects, ...extra });
 const F = (name, role, type, hp, atk, crit, eva, skills) => ({ id: name, name, rarity: 'normal', level: 1, role, types: [type], image: '', hp, maxHp: hp, atk, crit, eva, skills });

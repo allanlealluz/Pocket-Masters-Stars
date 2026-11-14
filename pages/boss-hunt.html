@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <base href="../">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Boss Hunt - Pocket Masters</title>
+    <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
+    <link rel="stylesheet" href="CSS/meta.css">
+    <link rel="stylesheet" href="CSS/boss-hunt.css">
+</head>
+<body>
+<main>
+    <nav class="topbar" id="top"></nav>
+    <h1>👹 Boss Hunt</h1>
+    <p class="sub">Um time (de 1 a 3 lutadores) contra <b>um chefe só</b>: vida enorme, fases e habilidades próprias.
+        Quebre as mecânicas dele — cada chefe tem uma forma diferente de te punir por demorar.</p>
+    <div id="view"><p class="msg">Carregando…</p></div>
+</main>
+
+<script type="module">
+    import { topbar, esc } from './js/ui/meta-ui.js';
+    import { requireLogin } from './js/data/cloud.js';
+    import { getProfile } from './js/core/save.js';
+    import { loadBosses, getHunt } from './js/modes/boss-hunt-run.js';
+    import { describeMechanic } from './js/engine/mechanics.js';
+    import { REWARD, bossRewards } from './js/modes/boss-hunt.js';
+    import { WORLDS } from './js/data/story-data.js';
+
+    const $ = (id) => document.getElementById(id);
+    await requireLogin();                                            // login + progresso da conta antes de ler o perfil
+    if (!getProfile().baseDone) location.replace('pages/historia.html');   // primeiro escolha o time base
+    $('top').innerHTML = topbar('bosshunt');
+
+    const fmt = (ms) => {
+        const s = Math.max(0, Math.round(ms / 1000));
+        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    };
+    const worldName = (id) => WORLDS.find(w => w.id === id)?.name || id;
+
+    function phaseBar(phases = []) {
+        // barra de vida dividida nas fases: cheio -> fase 1 -> fase 2 -> fase 3
+        const cuts = [...phases, 0];
+        const cls = ['on', 'mid', 'low'];
+        return `<div class="boss-phases"><small>Fases</small>${cuts.map((p, i) => {
+            const prev = i === 0 ? 1 : cuts[i - 1];
+            return `<i class="${cls[Math.min(i, cls.length - 1)]}" title="${Math.round(prev * 100)}%–${Math.round(p * 100)}%"></i>`;
+        }).join('')}</div>`;
+    }
+
+    function card(b, hunt) {
+        const clears = hunt.seen[b.id] || 0, best = hunt.best[b.id] || 0;
+        const r = bossRewards({ boss: b, team: [{ level: 1 }] });
+        const mechs = (b.mechanics || []).map(m => `<div>${esc(describeMechanic(m))}</div>`).join('')
+            || '<div>Sem mecânicas: só vida, ataque e as skills da ficha.</div>';
+        return `<div class="boss-card ${clears ? 'done' : ''}">
+            <div class="boss-head">
+                <img src="${esc(b.image)}" alt="" onerror="this.style.visibility='hidden'">
+                <div>
+                    <h2>${esc(b.icon || '👹')} ${esc(b.name)} ${clears ? '✅' : ''}</h2>
+                    <div class="world">${esc(worldName(b.world))} · ${esc(b.role)}</div>
+                    <div class="tags">${(b.types || []).map(t => `<span>${esc(t).toUpperCase()}</span>`).join('')}</div>
+                </div>
+            </div>
+            <p class="boss-desc">${esc(b.desc || '')}</p>
+            ${phaseBar(b.phases)}
+            <div class="boss-stats">
+                <div><b>${Math.round((b.hp ?? b.maxHp ?? 0))}</b><small>VIDA BASE</small></div>
+                <div><b>${Math.round(b.atk ?? 0)}</b><small>ATAQUE</small></div>
+                <div><b>${Math.round(b.crit ?? 0)}%</b><small>CRÍTICO</small></div>
+                <div><b>${Math.round(b.eva ?? 0)}%</b><small>ESQUIVA</small></div>
+            </div>
+            <div class="boss-mechs">${mechs}</div>
+            <div class="boss-foot">
+                <div class="record">${clears ? `🏅 ${clears} vitória(s)${best ? ` · ⏱️ melhor: <b>${fmt(best)}</b>` : ''}` : `💰 ~${r.coins} 🪙 · ~${r.xp} XP<br><span style="color:#8b8b99">+${REWARD.firstCoins} 🪙 na 1ª vitória</span>`}</div>
+                <button class="primary" data-go="${esc(b.id)}">Caçar</button>
+            </div>
+        </div>`;
+    }
+
+    async function render() {
+        let bosses;
+        try { bosses = await loadBosses(); }
+        catch (e) {
+            console.error(e);
+            $('view').innerHTML = '<p class="msg err">Não consegui carregar os chefes. Rode por um servidor (http://) e recarregue.</p>';
+            return;
+        }
+        const hunt = getHunt();
+        $('view').innerHTML = `
+            <div class="bosses">${bosses.map(b => card(b, hunt)).join('')}</div>
+            <div class="actions"><button class="link" id="back">← Voltar ao menu</button></div>
+            <p class="sub" style="text-align:center;margin-top:14px">Perder não custa nada: o chefe continua lá. A recompensa cresce com o nível do seu time.</p>`;
+        $('view').querySelectorAll('[data-go]').forEach(btn => {
+            btn.onclick = () => { location.href = `pages/seletor.html?modo=bosshunt&boss=${encodeURIComponent(btn.dataset.go)}`; };
+        });
+        $('back').onclick = () => { location.href = 'index.html'; };
+    }
+    render();
+</script>
+</body>
+</html>

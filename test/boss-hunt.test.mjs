@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { Battle } from '../js/engine/battle.js';
 import { normalize } from '../js/engine/effects.js';
 import { MECHANICS, describeMechanic } from '../js/engine/mechanics.js';
-import { BOSS, avgLevel, bossLevel, scaleBoss, bossMatch, bossRewards, isValidBoss, REWARD } from '../js/boss-hunt.js';
+import { BOSS, avgLevel, bossLevel, scaleBoss, bossMatch, bossRewards, isValidBoss, REWARD } from '../js/modes/boss-hunt.js';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url), 'utf8'));
 const BOSSES = read('../json/bosses.json');
