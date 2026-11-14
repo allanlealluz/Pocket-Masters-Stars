@@ -13,7 +13,7 @@ import { spawnDrop, rollDrops, claimDrop, tickDrops } from './drops.js';
 import { Arena } from './arena.js';
 import { syncMechanics } from './mechanics.js';
 import { drawWild } from './wild.js';
-import { resolveSteal, applySteal, restoreAllSteals } from './steal.js';
+import { resolveSteal, applySteal, restoreAllSteals, skillLocked } from './steal.js';
 import { formView, leaveForm } from './form.js';
 
 const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -63,7 +63,7 @@ export class Battle {
     // ---------- COMANDOS ----------
     useSkill(side, idx, opts = {}) {
         const P = this.player(side), f = P.fighter, own = f.skills[idx];
-        if (this.winner || !own || !f.alive || P.has('stunned') || P.has('counterStance') || P.cast || P.energy < own.cost) return false;
+        if (this.winner || !own || !f.alive || P.has('stunned') || P.has('counterStance') || P.cast || skillLocked(own) || P.energy < own.cost) return false;
         // Skill de ROUBO: paga o custo e coloca a skill escolhida no lugar dela por alguns segundos (engine/steal.js).
         // Sem escolha (ou nada para roubar) = não gasta energia.
         if (own.steal) {

@@ -1,19 +1,22 @@
 // js/engine/steal.js — ROUBO DE HABILIDADE (escolhido, não aleatório).
 //
 // Diferente da CORINGA (js/engine/wild.js), aqui QUEM USA escolhe a habilidade: ela não é sorteada.
-// A skill roubada passa a ocupar o PRÓPRIO slot da skill de roubo por alguns segundos; quando o
-// tempo acaba, a habilidade de roubo volta. O dono original NÃO perde a skill (é uma cópia temporária).
+// A skill alvo passa a ocupar o PRÓPRIO slot desta habilidade por alguns segundos; quando o
+// tempo acaba, a habilidade original volta. O dono não perde a skill: na CÓPIA ele continua
+// usando; no ROUBO fica sem usá-la enquanto você a segura (ver `mode` abaixo).
 //
 // Na ficha do lutador:
 //   { "name": "Roubo de Habilidade", "cost": 30, "type": "buff", "mult": 0, "hits": 0, "effects": [],
-//     "steal": { "from": "foes", "pick": "choice", "duration": 12 } }
+//     "steal": { "mode": "steal", "from": "foes", "pick": "choice", "duration": 12 } }
 //
+//   mode         "steal" (padrão: ROUBO, o dono NÃO consegue usar a skill enquanto você a tem)
+//                "copy" (CÓPIA: o dono continua usando; esta skill custa 25% a menos)
 //   from         "foes" (padrão: inimigos) | "allies" (aliados) | "all" (qualquer lutador da batalha)
 //   pick         "choice" (padrão: o jogador escolhe na hora) | "strongest" | "cheapest"
-//   duration     segundos que a skill roubada fica no lugar da skill de roubo (padrão 12)
-//   maxCostMult  teto opcional: custo da skill roubada <= custo do roubo × isto (ausente = sem teto)
+//   duration     segundos que a skill roubada/copiada fica no lugar desta habilidade (padrão 12)
+//   maxCostMult  teto opcional: custo da skill alvo <= custo desta skill × isto (ausente = sem teto)
 //
-// Ficam fora da lista: coringas (wild), outras skills de roubo e a própria skill de roubo.
+// Ficam fora da lista: coringas (wild), outras skills de roubo/cópia, cópias temporários e skills bloqueadas.
 // Skill roxa (channel) e de cargas PODEM ser roubadas: o clone mantém custo, tipo e efeitos originais.
 //
 // Este arquivo não conhece DOM nem a IA: é usado pelo battle.js, pelo ai.js, pelo describe.js e pela UI.
@@ -21,15 +24,35 @@
 import { Modifier } from './modifiers.js';
 
 export const STEAL_DURATION = 12;
+// CÓPIA: custa 25% a menos que o ROUBO com o mesmo custo base.
+export const COPY_COST_MULT = 0.75;
 
 export function stealCfg(s) {
     const c = s?.steal;
     if (!c) return null;
     const from = c.from === 'allies' || c.from === 'all' ? c.from : 'foes';
     const pick = c.pick === 'strongest' || c.pick === 'cheapest' ? c.pick : 'choice';
+    const mode = c.mode === 'copy' ? 'copy' : 'steal';
     const duration = Math.max(1, Number(c.duration) || STEAL_DURATION);
     const cap = Number(c.maxCostMult);
-    return { from, pick, duration, maxCostMult: cap > 0 ? cap : 0 };
+    return { mode, from, pick, duration, maxCostMult: cap > 0 ? cap : 0 };
+}
+
+// Custo EFETIVO em batalha: a cópia aplica o desconto sobre o custo base.
+export function skillCost(s) {
+    const base = Number(s?.baseCost ?? s?.cost) || 0;
+    return stealCfg(s)?.mode === 'copy' ? Math.max(1, Math.round(base * COPY_COST_MULT)) : base;
+}
+
+// Materializa a skill para a luta: guarda o custo base e aplica o desconto da cópia.
+// Usado pelo Player e pela transformação (form.js) — o criador guarda o custo base.
+export function materializeSkill(s) {
+    const out = { ...s };
+    if (stealCfg(out)) {
+        out.baseCost = Number(out.baseCost ?? out.cost) || 0;
+        out.cost = skillCost(out);
+    }
+    return out;
 }
 
 // Lados de onde a skill `own` pode roubar, na ordem em que entram na lista.
@@ -49,7 +72,8 @@ export function stealPool(own, sides) {
         for (let char = 0; char < team.length; char++) {
             const f = team[char];
             (f.skills || []).forEach((sk, slot) => {
-                if (!sk || sk === own || sk.steal || sk.wild) return;
+                if (!sk || sk === own || sk.steal || sk.wild || sk.stolen) return;
+                if (skillLocked(sk)) return;                          // já está bloqueada por outro roubo
                 if ((Number(sk.cost) || 0) > cap) return;
                 out.push({ skill: sk, from: f.name, side, char, slot });
             });
@@ -78,7 +102,27 @@ export function resolveSteal(b, P, own, ref) {
     return null;                                        // "choice": a UI precisa mandar a escolha
 }
 
-// Troca o slot `slot` (a própria skill de roubo) pela cópia da skill escolhida.
+// ---- bloqueio do dono (só o modo "steal") ----
+// O dono da skill não a perde, mas não pode usá-la enquanto o ladrão a segura.
+// `lockedBy` é uma lista de tokens (dois ladrões podem roubar a mesma skill).
+let lockSeq = 0;
+export const skillLocked = (s) => !!(s && Array.isArray(s.lockedBy) && s.lockedBy.length);
+
+function lockSkill(skill, name) {
+    if (!skill) return null;
+    const token = ++lockSeq;
+    if (!Array.isArray(skill.lockedBy)) skill.lockedBy = [];
+    skill.lockedBy.push({ token, name });
+    return token;
+}
+
+function unlockSkill(skill, token) {
+    if (!skill || !Array.isArray(skill.lockedBy)) return;
+    skill.lockedBy = skill.lockedBy.filter(x => x.token !== token);
+    if (!skill.lockedBy.length) delete skill.lockedBy;
+}
+
+// Troca o slot `slot` (a própria skill de roubo/cópia) pela cópia da skill escolhida.
 export function applySteal(b, P, own, slot, pick) {
     const f = P.fighter;
     if (!f || f.skills[slot] !== own) return false;
@@ -91,16 +135,20 @@ export function applySteal(b, P, own, slot, pick) {
     f.skills[slot] = copy;
 
     const cfg = stealCfg(own);
+    let lockToken = null;
+    if (cfg.mode === 'steal') lockToken = lockSkill(pick.skill, f.name);   // dono fica sem usar
     const m = new Modifier({
         key: 'steal', tag: 'steal', replace: true, durationMs: cfg.duration * 1000,
-        data: { slot, owner: P.active, from: pick.from, skill: pick.skill.name, back: own.name },
+        data: { slot, owner: P.active, from: pick.from, skill: pick.skill.name, back: own.name, mode: cfg.mode },
         onExpire: (mod, owner, battle) => restoreSteal(battle, owner, mod)
     });
     m.original = own;                                  // fora do snapshot: a ficha original volta no fim
     m.actor = f;
+    m.lockedSkill = cfg.mode === 'steal' ? pick.skill : null;   // fora do snapshot
+    m.lockToken = lockToken;
     P.addMod(m);
 
-    b.emit('skillSteal', { side: P.side, name: f.name, skill: pick.skill.name, from: pick.from, duration: cfg.duration });
+    b.emit('skillSteal', { side: P.side, name: f.name, skill: pick.skill.name, from: pick.from, duration: cfg.duration, mode: cfg.mode });
     return true;
 }
 
@@ -116,8 +164,9 @@ export function restoreSteal(b, P, m, { silent = false } = {}) {
     if (Array.isArray(base) && base[slot]?.stolen) base[slot] = m.original;
 
     if (m.data?.owner === P.active && P.cast?.idx === slot) b.interrupt(P, 'o roubo terminou');
+    if (m.lockedSkill && m.lockToken != null) { unlockSkill(m.lockedSkill, m.lockToken); m.lockToken = null; m.lockedSkill = null; }
     P.removeMods(x => x === m);
-    if (!silent) b.emit('skillReturn', { side: P.side, name: f.name, skill: m.data?.skill, back: m.data?.back });
+    if (!silent) b.emit('skillReturn', { side: P.side, name: f.name, skill: m.data?.skill, back: m.data?.back, mode: m.data?.mode || 'steal' });
     return true;
 }
 

@@ -3,7 +3,7 @@
 import { normalize } from './effects.js';
 import { TYPE_ADVANTAGE } from './types.js';
 import { wildCap } from './wild.js';
-import { stealCfg } from './steal.js';
+import { stealCfg, skillCost, COPY_COST_MULT } from './steal.js';
 
 export const TYPE_LABEL = {
     heroi: 'Herói', magico: 'Mágico', selvagem: 'Selvagem', fofo: 'Fofo', lutador: 'Lutador', mecanico: 'Mecânico',
@@ -103,11 +103,15 @@ export function describeSkill(s, atk) {
     const lines = [];
     const steal = stealCfg(s);
     if (steal) {
+        const copy = steal.mode === 'copy';
         const from = steal.from === 'allies' ? 'dos seus aliados' : steal.from === 'all' ? 'de qualquer lutador da batalha' : 'dos inimigos';
         const pick = steal.pick === 'strongest' ? 'a mais forte' : steal.pick === 'cheapest' ? 'a mais barata' : 'a que você escolher';
-        lines.push(`🌀 ROUBO DE HABILIDADE: gasta ${s.cost} de energia, pega ${pick} skill ${from} e coloca no lugar desta habilidade por ${steal.duration}s`);
-        lines.push('A skill roubada mantém custo, tipo e efeitos originais (usa o SEU ATK, crítico e buffs). Quando o tempo acaba, esta habilidade volta');
-        if (steal.maxCostMult > 0) lines.push(`Só pode roubar skills de custo até ${Math.floor((Number(s.cost) || 0) * steal.maxCostMult)}`);
+        const cost = skillCost(s);
+        lines.push(`${copy ? '📋 CÓPIA' : '🌀 ROUBO'} DE HABILIDADE: gasta ${cost} de energia${copy ? ` (custo base ${Number(s.baseCost ?? s.cost) || 0}, −${Math.round((1 - COPY_COST_MULT) * 100)}% da cópia)` : ''}, pega ${pick} skill ${from} e coloca no lugar desta habilidade por ${steal.duration}s`);
+        lines.push(copy
+            ? 'O dono original continua com a skill e pode usá-la. A cópia usa o SEU ATK, crítico e buffs. Quando o tempo acaba, esta habilidade volta'
+            : 'O dono original NÃO consegue usar essa skill enquanto você a tiver. A cópia usa o SEU ATK, crítico e buffs. Quando o tempo acaba, esta habilidade volta');
+        if (steal.maxCostMult > 0) lines.push(`Só pode ${copy ? 'copiar' : 'roubar'} skills de custo até ${Math.floor((Number(s.baseCost ?? s.cost) || 0) * steal.maxCostMult)}`);
     }
     if (s.wild) {
         const de = s.wild.from === 'allies' ? 'dos seus aliados' : s.wild.from === 'foes' ? 'dos inimigos' : 'de qualquer lutador da batalha (seus e dos inimigos)';
@@ -132,7 +136,7 @@ export function describeSkill(s, atk) {
 }
 
 export function skillBadges(s) {
-    if (s.steal) return ['🌀 Roubo'];
+    if (s.steal) return [s.steal.mode === 'copy' ? '📋 Cópia' : '🌀 Roubo'];
     if (s.wild) return ['🎲 Coringa'];
     const b = [];
     if (s.mult > 0 && s.type !== 'heal') b.push(s.aoe ? '🌪️ Área' : '🎯 Alvo único');

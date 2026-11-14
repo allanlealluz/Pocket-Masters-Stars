@@ -43,7 +43,7 @@ export function openStealPicker(key, idx) {
 
     const ov = document.createElement('div');
     ov.id = 'info-modal';
-    ov.className = 'steal-modal';
+    ov.className = cfg.mode === 'copy' ? 'steal-modal copy-modal' : 'steal-modal';
     // fecha no fundo só quando o toque/mouse COMEÇOU no fundo: o clique que sobra do
     // toque que abriu a lista (que começou no botão da skill) não fecha nada.
     let downOnBackdrop = false;
@@ -52,9 +52,11 @@ export function openStealPicker(key, idx) {
     ov.innerHTML = `<div class="inf-card">
         <button class="inf-close" aria-label="Fechar">✕</button>
         <div class="inf-body">
-            <h2 class="steal-title">🌀 Roubo de Habilidade</h2>
+            <h2 class="steal-title">${cfg.mode === 'copy' ? '📋 Cópia de Habilidade' : '🌀 Roubo de Habilidade'}</h2>
             <p class="steal-sub">Escolha a skill que vai ocupar o lugar de <b>${esc(own.name)}</b> por ${cfg.duration}s.
-                O dono original <b>não perde</b> a habilidade.</p>
+                ${cfg.mode === 'copy'
+                    ? 'O dono original continua com ela e pode usá-la normalmente.'
+                    : 'O dono original <b>não consegue usar</b> essa skill enquanto você a tiver.'}</p>
             <div class="steal-list">${pool.map((x, k) => `
                 <button class="steal-pick" data-k="${k}" data-type="${esc(x.skill.type || '')}">
                     <span class="sp-ico">${ICON[x.skill.type] || '✨'}</span>
@@ -64,7 +66,7 @@ export function openStealPicker(key, idx) {
                     </span>
                     <span class="sp-cost">${esc(x.skill.cost)} E</span>
                 </button>`).join('')}</div>
-            <p class="steal-tip">A skill roubada usa o seu ATK, crítico e buffs. Ao fim do tempo, ${esc(own.name)} volta ao normal.</p>
+            <p class="steal-tip">A skill ${cfg.mode === 'copy' ? 'copiada' : 'roubada'} usa o seu ATK, crítico e buffs. Ao fim do tempo, ${esc(own.name)} volta ao normal.</p>
         </div>
     </div>`;
     ov.querySelector('.inf-close').onclick = close;

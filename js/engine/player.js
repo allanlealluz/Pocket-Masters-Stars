@@ -2,6 +2,7 @@
 // TODA regra sobre "um jogador" mora aqui. Ninguém mais mexe em status direto.
 import { normalize } from './effects.js';
 import { Aux } from './auxiliares.js';
+import { materializeSkill } from './steal.js';
 
 export const BASE_REGEN = 6;   // energia por segundo
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -11,7 +12,7 @@ export class Fighter {
         Object.assign(this, structuredClone(data));            // inclui "mechanics" (chefes)
         this.maxHp = data.maxHp ?? data.hp;
         this.hp = data.hp ?? this.maxHp;
-        this.skills = (data.skills || []).map(s => ({ ...s, effects: (s.effects || []).map(normalize) }));
+        this.skills = (data.skills || []).map(s => materializeSkill({ ...s, effects: (s.effects || []).map(normalize) }));
         this.toxic = null;     // { dmg, ticks, acc } — o veneno fica no LUTADOR (continua no banco e contagia na troca)
         this.form = null;      // { base } enquanto transformado (ver form.js)
     }

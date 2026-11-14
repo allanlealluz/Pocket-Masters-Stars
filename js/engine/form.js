@@ -12,7 +12,7 @@
 //
 // Este arquivo NÃO importa effects.js (o effects.js é quem importa este).
 import { Modifier } from './modifiers.js';
-import { restoreAllSteals } from './steal.js';
+import { restoreAllSteals, materializeSkill } from './steal.js';
 
 // campos do Fighter que a forma pode sobrescrever (e que são guardados para voltar ao normal)
 const KEYS = ['name', 'image', 'rarity', 'role', 'types', 'atk', 'crit', 'eva', 'maxHp', 'skills', 'mechanics'];
@@ -63,13 +63,13 @@ export function enterForm(b, P, f, ef) {
         Object.assign(f, {
             name: alt.name, image: alt.image, rarity: alt.rarity, role: alt.role, types: alt.types || [],
             atk: alt.atk, crit: alt.crit, eva: alt.eva, mechanics: alt.mechanics || [],
-            skills: (alt.skills || []).map(s => ({ ...s }))
+            skills: (alt.skills || []).map(s => materializeSkill(s))
         });
         f.maxHp = alt.maxHp ?? alt.hp;
         f.hp = Math.max(1, Math.round(f.maxHp * ratio));                 // vida proporcional à de antes
     }
     for (const k of ['name', 'image', 'role', 'types']) if (def[k] !== undefined) f[k] = def[k];
-    if (def.skills) f.skills = f.skills.map((s, i) => (def.skills[i] ? { ...def.skills[i] } : s));   // troca por slot
+    if (def.skills) f.skills = f.skills.map((s, i) => (def.skills[i] ? materializeSkill(def.skills[i]) : s));   // troca por slot
 
     // o Modifier é o relógio; stats/mult/flags da forma moram nele (some junto, inclusive se o lutador cair)
     P.addMod(new Modifier({

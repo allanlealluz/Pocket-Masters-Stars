@@ -11,14 +11,17 @@
 //   order        "random" (padrão) | "cycle" (percorre a lista sempre na mesma sequência)
 //   maxCostMult  quanto o teto passa do custo da coringa (padrão 1.7 = +70%)
 //
-// Ficam fora do sorteio: skills roxas (channel), skills de cargas (chargeRequired) e outras coringas.
+// Ficam fora do sorteio: skills roxas (channel), skills de cargas, skills de roubo/cópia,
+// skills bloqueadas por um roubo ativo e outras coringas.
 // Este arquivo não importa nada de propósito: é usado pelo battle.js, pelo ai.js e pelo describe.js.
+
+import { skillLocked } from './steal.js';
 
 export const WILD_MULT = 1.7;
 
 export const wildCap = (s) => Math.floor(s.cost * (Number(s.wild?.maxCostMult) > 0 ? Number(s.wild.maxCostMult) : WILD_MULT));
 
-const usable = (s, own) => s !== own && !s.wild && !s.channel && !s.chargeRequired && s.cost <= wildCap(own);
+const usable = (s, own) => s !== own && !s.wild && !s.steal && !s.channel && !s.chargeRequired && !skillLocked(s) && s.cost <= wildCap(own);
 
 // Lista, na ordem da equipe, o que a coringa `own` (do jogador P) pode sortear: [{ skill, from: "nome do lutador" }]
 export function wildPool(b, P, own) {

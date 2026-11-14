@@ -1,13 +1,14 @@
 // node test/steal.test.mjs — roubo de habilidade: pool, escolha, troca de slot, retorno e IA.
 import assert from 'node:assert/strict';
 import { Battle } from '../js/engine/battle.js';
-import { stealCfg, battleStealPool } from '../js/engine/steal.js';
+import { stealCfg, battleStealPool, skillCost, materializeSkill } from '../js/engine/steal.js';
 import { describeSkill, skillBadges } from '../js/engine/describe.js';
 import { AI } from '../js/engine/ai.js';
 import { toLegacyState } from '../js/game/view-state.js';
 
 const sk = (name, cost, extra = {}) => ({ name, cost, type: 'dmg', mult: 0.2, hits: 1, critBonus: 0, critMult: 1, effects: [], ...extra });
 const steal = (cost, cfg = {}) => ({ name: 'Roubo', cost, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1, effects: [], steal: { from: 'foes', pick: 'choice', duration: 2, ...cfg } });
+const copy = (cost, cfg = {}) => steal(cost, { mode: 'copy', ...cfg });
 const fighter = (name, skills) => ({ id: name, name, rarity: 'normal', level: 1, role: 'Neutro', types: [], hp: 9999, maxHp: 9999, atk: 10, crit: 0, eva: 0, skills });
 const mk = (a, b, seed = 1) => new Battle([fighter('A', a)], [fighter('B', b)], { seed });
 const cast = (b, ref, i = 0) => { b.player('a').energy = 100; return b.useSkill('a', i, ref ? { steal: ref } : {}); };
@@ -22,11 +23,73 @@ t('pool: só o lado configurado e sem coringa/roubo', () => {
     assert.deepEqual(pool, ['Dele 1', 'Roxa', 'Carga']);
 });
 
-t('configuração: from, pick, duration e cap', () => {
-    assert.deepEqual(stealCfg(steal(30)), { from: 'foes', pick: 'choice', duration: 2, maxCostMult: 0 });
+t('configuração: mode, from, pick, duration e cap', () => {
+    assert.deepEqual(stealCfg(steal(30)), { mode: 'steal', from: 'foes', pick: 'choice', duration: 2, maxCostMult: 0 });
+    assert.equal(stealCfg(steal(30, { mode: 'copy' })).mode, 'copy');
     assert.equal(stealCfg(steal(30, { from: 'allies', pick: 'strongest', duration: 9, maxCostMult: 1 })).pick, 'strongest');
     const b = mk([steal(30, { maxCostMult: 1, from: 'all' }), sk('Igual', 30), sk('Cara', 31)], [sk('X', 30)]);
     assert.deepEqual(battleStealPool(b, b.player('a'), b.player('a').fighter.skills[0]).map(x => x.skill.name), ['Igual', 'X']);
+});
+
+t('cópia: 25% mais barata, dono continua usando', () => {
+    assert.equal(skillCost(copy(40)), 30);
+    assert.equal(materializeSkill(copy(40)).baseCost, 40);
+    assert.equal(materializeSkill(copy(40)).cost, 30);
+    const b = mk([copy(40)], [sk('Dele', 40)]);
+    assert.equal(b.player('a').fighter.skills[0].cost, 30);      // materializado na luta
+    assert.equal(cast(b, { side: 'b', char: 0, slot: 0 }), true);
+    assert.equal(b.player('a').energy, 70);                      // pagou 30, não 40
+    assert.equal(b.player('b').fighter.skills[0].lockedBy, undefined);
+    b.player('b').energy = 100;
+    assert.equal(b.useSkill('b', 0), true);                      // o dono usa a skill dele
+});
+
+t('roubo bloqueia o dono enquanto durar', () => {
+    const b = mk([steal(30)], [sk('Dele', 40)]);
+    assert.equal(cast(b, { side: 'b', char: 0, slot: 0 }), true);
+    const alvo = b.player('b').fighter.skills[0];
+    assert.equal(alvo.lockedBy.length, 1);
+    b.player('b').energy = 100;
+    assert.equal(b.useSkill('b', 0), false);                     // dono sem usar
+    assert.equal(b.player('b').energy, 100);                     // não gasta energia
+    b.tick(2100);
+    assert.equal(alvo.lockedBy, undefined);                     // desbloqueou
+    assert.equal(b.useSkill('b', 0), true);
+});
+
+t('pool ignora skill bloqueada e cópia temporária', () => {
+    const b = mk([steal(30), sk('Minha', 10)], [sk('Alvo', 40), sk('Outra', 20)]);
+    assert.equal(cast(b, { side: 'b', char: 0, slot: 0 }), true);
+    const outra = { name: 'OutroRoubo', cost: 30, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1, effects: [], steal: { from: 'foes', pick: 'choice', duration: 2 } };
+    const pool = battleStealPool(b, b.player('a'), outra).map(x => x.skill.name);
+    assert.deepEqual(pool, ['Outra']);
+});
+
+t('o ladrão cair desbloqueia o dono', () => {
+    const b = mk([steal(30)], [sk('Alvo', 40)]);
+    assert.equal(cast(b, { side: 'b', char: 0, slot: 0 }), true);
+    const A = b.player('a');
+    b.damageFighter(A, A.fighter, 99999, { source: 'teste' });
+    b.checkDeaths(A);
+    assert.equal(b.player('b').fighter.skills[0].lockedBy, undefined);
+});
+
+t('transformar o ladrão desbloqueia o dono', () => {
+    const transform = { name: 'Forma', cost: 20, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
+        effects: [{ type: 'transform', duration: 2, form: { name: 'Forma' } }] };
+    const b = mk([steal(30), transform], [sk('Alvo', 40)]);
+    assert.equal(cast(b, { side: 'b', char: 0, slot: 0 }), true);
+    assert.equal(b.useSkill('a', 1), true);
+    assert.equal(b.player('b').fighter.skills[0].lockedBy, undefined);
+});
+
+t('a IA não usa skill bloqueada', () => {
+    const b = mk([steal(30)], [sk('Alvo', 40), sk('Outra', 20)]);
+    assert.equal(cast(b, { side: 'b', char: 0, slot: 0 }), true);
+    const ai = new AI(b, 'b', { seed: 1 });
+    b.player('b').energy = 100;
+    assert.equal(ai.cast(0, b.player('b').fighter), false);
+    assert.equal(ai.cast(1, b.player('b').fighter), true);
 });
 
 t('escolha explícita: paga o custo, troca o slot e volta no fim', () => {
@@ -121,7 +184,13 @@ t('descrição e selo', () => {
     const txt = describeSkill(steal(30), 10).join(' ');
     assert.ok(txt.includes('escolher'));
     assert.ok(txt.includes('2s'));
+    assert.ok(txt.includes('NÃO consegue usar'));
     assert.ok(describeSkill(steal(30, { pick: 'strongest', from: 'all' }), 10).join(' ').includes('mais forte'));
+    assert.ok(skillBadges(copy(40))[0].includes('Cópia'));
+    const txtC = describeSkill(copy(40), 10).join(' ');
+    assert.ok(txtC.includes('CÓPIA'));
+    assert.ok(txtC.includes('30 de energia'));
+    assert.ok(txtC.includes('continua com a skill'));
 });
 
 t('snapshot pela rede: o slot roubado chega marcado para a UI', () => {
@@ -130,7 +199,8 @@ t('snapshot pela rede: o slot roubado chega marcado para a UI', () => {
     const snap = JSON.parse(JSON.stringify(b.snapshot()));
     const st = toLegacyState(snap, { a: { team: b.player('a').team }, b: { team: b.player('b').team } });
     assert.equal(st.p1.team[0].skills[0].name, 'Roubada');
-    assert.deepEqual(st.p1.team[0].stolen, { slot: 0, from: 'B', left: 2000 });
+    assert.deepEqual(st.p1.team[0].stolen, { slot: 0, from: 'B', left: 2000, mode: 'steal' });
+    assert.equal(st.p2.team[0].skills[0].lockedBy.length, 1);
 });
 
 t('roubo durante a forma some quando a forma acaba', () => {

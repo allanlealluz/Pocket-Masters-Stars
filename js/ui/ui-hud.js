@@ -31,7 +31,7 @@ function statusTags(p, c) {
         [st.bulwark, '#e17055', `🧱MURALHA${st.bulwark ? ' ' + st.bulwark.stacks + '/' + st.bulwark.max : ''}`],
         [st.protector, '#0984e3', '🛡️PROTETOR'], [st.protectorInverse, '#8e44ad', '🔁INVERSO'],
         [st.intangible, '#74b9ff', '👻INTANGÍVEL'],
-        [c.stolen, '#1dd1a1', `🌀ROUBO${c.stolen ? ' ' + Math.max(0, Math.ceil((c.stolen.left || 0) / 1000)) + 's' : ''}`],
+        [c.stolen, '#1dd1a1', c.stolen ? `${c.stolen.mode === 'copy' ? '📋CÓPIA' : '🌀ROUBO'} ${Math.max(0, Math.ceil((c.stolen.left || 0) / 1000))}s` : ''],
         [st.channel, '#c58cff', '🟣CANALIZANDO'], [st.buffBlock, '#ff7675', '🚫SEM BUFFS'], [st.switchBlock, '#ff7675', '⛓️SEM TROCA']
     ].forEach(([on, col, txt]) => { if (on) h += tagSpan(col, txt); });
     return h;

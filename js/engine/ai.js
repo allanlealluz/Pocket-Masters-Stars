@@ -15,7 +15,7 @@ import { makeRng } from './rng.js';
 import { typeMult, typesOf } from './types.js';
 import { evaChance, critChance } from '../core/balance.js';
 import { wildPool } from './wild.js';
-import { battleStealPool } from './steal.js';
+import { battleStealPool, skillLocked } from './steal.js';
 
 const BASE_REGEN = 6;   // energia por segundo (igual ao player.js)
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -64,7 +64,8 @@ export class AI {
     // usa a skill e lembra dela (para não ficar repetindo a mesma)
     cast(i, c) {
         const s = c.skills[i], name = s?.name;
-        // ROUBO: a IA não espera clique: escolhe na hora a skill de maior valor do pool.
+        if (skillLocked(s)) return false;                 // roubada por alguém: não pode usar
+        // ROUBO/CÓPIA: a IA não espera clique: escolhe na hora a skill de maior valor do pool.
         const opts = s?.steal ? { steal: this.bestSteal(s) } : undefined;
         if (opts && !opts.steal) return false;
         if (!this.b.useSkill(this.side, i, opts)) return false;
@@ -102,20 +103,21 @@ export class AI {
     // Jogada sem pensar (mais comum nos níveis baixos): sorteia uma skill e espera a energia dela.
     // Mesmo distraída, não sorteia skill de efeito que seria inútil agora (ex.: debuff que já está ativo).
     dumb(P, F, c) {
-        if (this.randIdx === null || this.randChar !== c.name) {
+        if (this.randIdx === null || this.randChar !== c.name || this.randIdx < 0) {
             this.randIdx = this.pickDumb(P, F, c);
             this.randChar = c.name;
         }
         const i = this.randIdx, s = c.skills[i];
+        if (!s || skillLocked(s)) { this.randIdx = null; return; }     // virou inútil enquanto esperava: sorteia de novo
         if (this.futile(s, P, F, c)) { this.randIdx = null; return; }     // virou inútil enquanto esperava: sorteia de novo
         if (P.energy >= s.cost) { this.randIdx = null; this.cast(i, c); }
     }
 
     pickDumb(P, F, c) {
-        const all = c.skills.map((_, i) => i);
+        const all = c.skills.map((_, i) => i).filter(i => !skillLocked(c.skills[i]));
         const ok = all.filter(i => !this.futile(c.skills[i], P, F, c));
         const list = ok.length ? ok : all;
-        return list[Math.floor(this.rng.next() * list.length)];
+        return list.length ? list[Math.floor(this.rng.next() * list.length)] : -1;
     }
 
     // Jogada pensada: nota de cada skill, escolhe a melhor.
@@ -123,6 +125,7 @@ export class AI {
         const S = this.read(P, F, c);
         let best = -1, bestScore = -Infinity, bestRaw = -Infinity;
         c.skills.forEach((s, i) => {
+            if (skillLocked(s)) return;                                  // bloqueada por roubo: não tenta
             const raw = this.skillValue(s, S);
             let score = raw / Math.max(s.cost, 10);                                      // HP "ganho" por energia gasta
             const waitSec = Math.max(0, s.cost - P.energy) / Math.max(1, S.myRate);
@@ -141,7 +144,7 @@ export class AI {
     // Números usados por todas as notas (calculados uma vez por decisão).
     read(P, F, c) {
         const t = F.fighter;
-        const mine = c.skills.filter(isDamage), theirs = t.skills.filter(isDamage);
+        const mine = c.skills.filter(s => isDamage(s) && !skillLocked(s)), theirs = t.skills.filter(s => isDamage(s) && !skillLocked(s));
         const myExp = mine.map(s => this.dmgOf(P, F, s).exp);
         const foeExp = theirs.map(s => this.dmgOf(F, P, s).exp);
         const dpe = (skills, exps) => skills.length ? Math.max(...skills.map((s, i) => exps[i] / s.cost)) : 0.1;

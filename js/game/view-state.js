@@ -23,7 +23,7 @@ function side(S, statics) {
     const st = S.mods.find(m => m.key === 'steal');
     if (st) {
         const i = st.data?.owner ?? S.active;
-        if (team[i]) team[i].stolen = { slot: st.data?.slot ?? -1, from: st.data?.from || '', left: st.left || 0 };
+        if (team[i]) team[i].stolen = { slot: st.data?.slot ?? -1, from: st.data?.from || '', left: st.left || 0, mode: st.data?.mode || 'steal' };
     }
     // boss: fases (do JSON do chefe, com o gatilho de cada uma) e barras de luz (mecânica ward)
     const mechs = statics.team[S.active]?.mechanics || [];

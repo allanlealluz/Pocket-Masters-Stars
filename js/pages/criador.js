@@ -4,7 +4,7 @@ import { saveCharacter, characterExists } from '../data/db.js';
 import { normalize } from '../engine/effects.js';
 import { describeEffect } from '../engine/describe.js';
 import { WILD_MULT } from '../engine/wild.js';
-import { STEAL_DURATION } from '../engine/steal.js';
+import { STEAL_DURATION, COPY_COST_MULT, skillCost } from '../engine/steal.js';
 import { WORLDS } from '../data/story-data.js';
 
 const $ = (id) => document.getElementById(id);
@@ -253,8 +253,9 @@ $('skills').innerHTML = SK_TITLES.map((t, i) => `
         </div>
         <p class="fx-empty" id="s${i}_whint" style="margin:0 0 6px;display:none"></p>
         <div class="row2">
-            <label class="chk"><input type="checkbox" id="s${i}_steal"> 🌀 Roubo de habilidade (escolhido)</label>
-            <select id="s${i}_stfrom" title="De quem pode roubar"><option value="foes">Rouba de: inimigos</option><option value="allies">Rouba de: aliados</option><option value="all">Rouba de: todos</option></select>
+            <label class="chk"><input type="checkbox" id="s${i}_steal"> 🌀 Roubo / 📋 Cópia de habilidade (escolhido)</label>
+            <select id="s${i}_stmode" title="Roubo bloqueia a skill no dono; cópia é 25% mais barata"><option value="steal">🌀 Roubo: bloqueia o dono</option><option value="copy">📋 Cópia: 25% mais barata</option></select>
+            <select id="s${i}_stfrom" title="De quem pode roubar/copiar"><option value="foes">Pega de: inimigos</option><option value="allies">Pega de: aliados</option><option value="all">Pega de: todos</option></select>
             <select id="s${i}_stpick" title="Quem escolhe a skill"><option value="choice">Quem usa escolhe</option><option value="strongest">Automático: a mais forte</option><option value="cheapest">Automático: a mais barata</option></select>
             <input type="number" id="s${i}_stdur" placeholder="Duração (s)" min="1" max="60" value="${STEAL_DURATION}">
         </div>
@@ -306,9 +307,13 @@ SK_TITLES.forEach((_, i) => {
         el.style.display = on ? '' : 'none';
         if (!on) return;
         const c = wildCost(i), dur = Math.min(60, Math.max(1, parseInt($(`s${i}_stdur`).value) || STEAL_DURATION));
+        const copy = $(`s${i}_stmode`).value === 'copy';
+        const eff = copy ? Math.max(1, Math.round(c * COPY_COST_MULT)) : c;
         const de = { foes: 'dos inimigos', allies: 'dos seus aliados', all: 'de qualquer lutador' }[$(`s${i}_stfrom`).value] || 'dos inimigos';
         const quem = { choice: 'a skill que você escolher', strongest: 'a skill mais forte', cheapest: 'a skill mais barata' }[$(`s${i}_stpick`).value] || 'a skill que você escolher';
-        el.textContent = `🌀 Gasta ${c} de energia, pega ${quem} ${de} e coloca no lugar desta habilidade por ${dur}s. A skill roubada usa o seu ATK/buffs; ao fim, esta habilidade volta.`;
+        el.textContent = `${copy ? '📋' : '🌀'} Gasta ${eff} de energia${copy ? ` (base ${c}, −${Math.round((1 - COPY_COST_MULT) * 100)}% da cópia)` : ''}, pega ${quem} ${de} e coloca no lugar desta habilidade por ${dur}s. `
+            + (copy ? 'O dono continua usando a skill dele. ' : 'O dono fica sem usar essa skill enquanto você a tiver. ')
+            + 'A skill alvo usa o seu ATK/buffs; ao fim, esta habilidade volta.';
         el.style.color = '';
     };
     const sync = () => {
@@ -319,14 +324,14 @@ SK_TITLES.forEach((_, i) => {
         $(`s${i}_dmg`).style.display = !special && $(`s${i}_tipo`).value === 'dmg' ? '' : 'none';
         $(`s${i}_tipo`).style.display = special ? 'none' : '';
         $(`s${i}_wfrom`).style.display = $(`s${i}_word`).style.display = wild ? '' : 'none';
-        $(`s${i}_stfrom`).style.display = $(`s${i}_stpick`).style.display = $(`s${i}_stdur`).style.display = steal ? '' : 'none';
+        $(`s${i}_stmode`).style.display = $(`s${i}_stfrom`).style.display = $(`s${i}_stpick`).style.display = $(`s${i}_stdur`).style.display = steal ? '' : 'none';
         $(`s${i}_fxlist`).closest('.fx-box').style.display = special ? 'none' : '';
         dica(); dicaRoubo();
     };
-    // coringa e roubo são excludentes: marcar um desmarca o outro
+    // coringa e roubo/cópia são excludentes: marcar um desmarca o outro
     $(`s${i}_wild`).onchange = () => { if ($(`s${i}_wild`).checked) $(`s${i}_steal`).checked = false; sync(); };
     $(`s${i}_steal`).onchange = () => { if ($(`s${i}_steal`).checked) $(`s${i}_wild`).checked = false; sync(); };
-    [`s${i}_custo`, `s${i}_stdur`, `s${i}_stfrom`, `s${i}_stpick`].forEach(id => $(id).addEventListener('input', sync));
+    [`s${i}_custo`, `s${i}_stdur`, `s${i}_stmode`, `s${i}_stfrom`, `s${i}_stpick`].forEach(id => $(id).addEventListener('input', sync));
     $(`s${i}_tipo`).onchange = sync;
     sync();
     drawFx(i);
@@ -401,7 +406,7 @@ function buildSkill(i) {
     if ($(`s${i}_steal`).checked) {
         const duration = Math.min(60, Math.max(1, parseInt(n('stdur')) || STEAL_DURATION));
         return { name, cost: Math.min(100, Math.max(1, parseInt(n('custo')) || 20)), type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1, effects: [], desc: n('desc').trim(),
-            steal: { from: n('stfrom'), pick: n('stpick'), duration } };
+            steal: { mode: n('stmode') === 'copy' ? 'copy' : 'steal', from: n('stfrom'), pick: n('stpick'), duration } };
     }
 
     // CORINGA: o custo é dela; dano e efeitos vêm da skill sorteada (ver js/engine/wild.js)
@@ -473,9 +478,10 @@ function fichaTexto(c) {
     const mundo = WORLDS.find(w => w.id === c.world);              // usado no cabeçalho da ficha
     const sk = c.skills.map(s => {
         const wild = s.wild ? `\n🎲 Coringa: usa uma skill sorteada (${de[s.wild.from] || 'qualquer lutador'}, custo até ${Math.floor(s.cost * WILD_MULT)}${s.wild.order === 'cycle' ? ', em sequência fixa' : ''})` : '';
-        const steal = s.steal ? `\n🌀 Roubo: pega ${s.steal.pick === 'choice' ? 'a skill que você escolher' : s.steal.pick === 'strongest' ? 'a mais forte' : 'a mais barata'} ${de[s.steal.from] || 'dos inimigos'} e ocupa o lugar desta habilidade por ${s.steal.duration || STEAL_DURATION}s` : '';
+        const copy = s.steal?.mode === 'copy';
+        const steal = s.steal ? `\n${copy ? '📋 Cópia' : '🌀 Roubo'}: pega ${s.steal.pick === 'choice' ? 'a skill que você escolher' : s.steal.pick === 'strongest' ? 'a mais forte' : 'a mais barata'} ${de[s.steal.from] || 'dos inimigos'} e coloca no lugar desta habilidade por ${s.steal.duration || STEAL_DURATION}s${copy ? ' (o dono continua usando a dele)' : ' (o dono fica sem usar a dele)'}` : '';
         const inev = s.unavoidable ? '\n🎯 Inesquivável: o golpe sempre acerta' : '';
-        return `\n${s.name}:\nEfeito/dano: ${s.desc}${wild}${steal}${inev}${s.effects.length ? '\n' + s.effects.map(e => '• ' + describeEffect(e)).join('\n') : ''}\nGasta: ${s.cost} de barra`;
+        return `\n${s.name}:\nEfeito/dano: ${s.desc}${wild}${steal}${inev}${s.effects.length ? '\n' + s.effects.map(e => '• ' + describeEffect(e)).join('\n') : ''}\nGasta: ${skillCost(s)} de barra${copy ? ` (base ${s.cost}, −${Math.round((1 - COPY_COST_MULT) * 100)}%)` : ''}`;
     }).join('\n');
     return `Raridade: ${$('raridade').value}
 Nível: ${c.level}

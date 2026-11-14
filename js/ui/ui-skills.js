@@ -13,10 +13,11 @@ export function skillsGrid(p, c, key) {
     return `<div class="skills">` + c.skills.map((s, i) => {
         const casting = !!ch && ch.idx === i;
         const steal = s.steal ? stealCfg(s) : null;
+        const locked = !!s.lockedBy?.length;                      // dono está sem usar (roubo ativo)
         const noTarget = !!steal && !stealHasTargets(key, i);     // nada válido para roubar neste momento
-        const ready = c.hp > 0 && !p.status.stunned && !p.status.counter && !ch && e >= s.cost && !noTarget;
+        const ready = c.hp > 0 && !p.status.stunned && !p.status.counter && !ch && e >= s.cost && !noTarget && !locked;
         const stolen = c.stolen && c.stolen.slot === i;
-        const cls = ['skill', s.channel && 'chan', s.wild && 'wild', steal && 'steal', stolen && 'stolen', ready && 'ready', casting && 'casting'].filter(Boolean).join(' ');
+        const cls = ['skill', s.channel && 'chan', s.wild && 'wild', steal && (steal.mode === 'copy' ? 'copy' : 'steal'), locked && 'locked', stolen && 'stolen', ready && 'ready', casting && 'casting'].filter(Boolean).join(' ');
         const fill = Math.min(100, (e / Math.max(1, s.cost)) * 100);   // o botão "enche" junto com a energia
         // roubo com escolha do jogador: o clique abre a lista de skills antes de gastar energia
         const choose = !!steal && steal.pick === 'choice' && ready;
@@ -37,9 +38,11 @@ export function skillsGrid(p, c, key) {
             extra += `<div class="s-prog"><i style="width:${prog}%"></i></div><div class="s-note">CARREGANDO...</div>`;
         } else if (stolen) {
             const secs = Math.max(0, Math.ceil((c.stolen.left || 0) / 1000));
-            extra += `<div class="s-note">🌀 ROUBADA · ${secs}s</div>`;
+            extra += `<div class="s-note">${c.stolen.mode === 'copy' ? '📋 COPIADA' : '🌀 ROUBADA'} · ${secs}s</div>`;
+        } else if (locked) {
+            extra += `<div class="s-note">🔒 ROUBADA</div>`;
         } else if (steal) {
-            extra += `<div class="s-note">${noTarget ? '🌀 SEM ALVO' : '🌀 ROUBO'}</div>`;
+            extra += `<div class="s-note">${noTarget ? '🌀 SEM ALVO' : steal.mode === 'copy' ? '📋 CÓPIA' : '🌀 ROUBO'}</div>`;
         } else if (s.wild) {
             extra += `<div class="s-note">🎲 MAGIA CAÓTICA</div>`;
         } else if (s.channel) {
@@ -47,7 +50,7 @@ export function skillsGrid(p, c, key) {
         }
 
         const title = steal
-            ? `Roubo: ${steal.pick === 'strongest' ? 'pega a mais forte' : steal.pick === 'cheapest' ? 'pega a mais barata' : 'você escolhe'} por ${steal.duration}s`
+            ? `${steal.mode === 'copy' ? 'Cópia' : 'Roubo'}: ${steal.pick === 'strongest' ? 'pega a mais forte' : steal.pick === 'cheapest' ? 'pega a mais barata' : 'você escolhe'} por ${steal.duration}s${steal.mode === 'copy' ? ' (25% mais barata)' : ''}`
             : s.wild ? `Coringa: usa uma skill sorteada de custo até ${wildCap(s)}` : '';
         return `<div class="${cls}" data-type="${s.type || ''}" ${title ? `title="${title}"` : ''} style="--fill:${fill}%;${s.wild ? ph(2200) : ''}"
                      ${evts}>

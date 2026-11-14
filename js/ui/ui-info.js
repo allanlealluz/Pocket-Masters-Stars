@@ -2,6 +2,7 @@
 // Serve para o seletor e para a batalha (com abas para ver o time inteiro).
 import { describeSkill, skillBadges, matchups, typeLabel } from '../engine/describe.js';
 import { describeMechanic } from '../engine/mechanics.js';
+import { skillCost, skillLocked } from '../engine/steal.js';
 import { worldOfChar } from '../data/story-data.js';
 import { imgSrc } from './img.js';
 import './wild-style.js';
@@ -21,9 +22,9 @@ function charHtml(c, live) {
     const tags = [c.role, ...(c.types || [])].filter(Boolean).map(t => `<span class="tag">${esc(typeLabel(t))}</span>`).join('')
         + (w ? `<span class="tag" title="Mundo de origem">${w.icon} ${esc(w.name)}</span>` : '');
     const skills = (c.skills || []).map((s, i) => `
-        <div class="inf-skill${s.wild ? ' wild' : ''}${s.steal ? ' steal' : ''}" data-type="${esc(s.type)}">
-            <div class="inf-skill-head"><span class="inf-n">${i + 1}</span><b>${esc(s.name)}</b><span class="inf-cost">⚡ ${esc(s.cost)}</span></div>
-            <div class="inf-badges">${skillBadges(s).map(b => `<span>${esc(b)}</span>`).join('')}</div>
+        <div class="inf-skill${s.wild ? ' wild' : ''}${s.steal ? (s.steal.mode === 'copy' ? ' copy' : ' steal') : ''}${skillLocked(s) ? ' locked' : ''}" data-type="${esc(s.type)}">
+            <div class="inf-skill-head"><span class="inf-n">${i + 1}</span><b>${esc(s.name)}</b><span class="inf-cost">⚡ ${esc(skillCost(s))}</span></div>
+            <div class="inf-badges">${skillBadges(s).map(b => `<span>${esc(b)}</span>`).join('')}${skillLocked(s) ? '<span>🔒 Bloqueada</span>' : ''}</div>
             ${s.desc ? `<p class="inf-desc">${esc(s.desc)}</p>` : ''}
             <ul>${describeSkill(s, c.atk).map(l => `<li>${esc(l)}</li>`).join('')}</ul>
         </div>`).join('');
