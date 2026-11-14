@@ -1,6 +1,6 @@
 // js/pages/fortaleza.js — Fortaleza do jogador: cofre, guardiões, artefatos expostos e troféus.
-// Tudo o que aparece aqui vem do PRÓPRIO perfil (save.js + catálogo), então o fallback JSON basta.
-// A base pública (base-public.js) só é carregada sob demanda — a página renderiza mesmo com Firestore fora do ar.
+// A página exige login (como as outras áreas da conta): a base pertence à sua conta e
+// precisa existir para outras pessoas te atacarem / você atacá-las.
 import { getProfile, ownedAuxIds, isTraining, STORY_KEY, GUARD_MAX,
     vaultTick, vaultDeposit, vaultWithdraw, toggleGuard, guardClear, toggleAuxExposed } from '../core/save.js';
 import { getCharacters, getAux, getNpcs } from '../data/catalog.js';
@@ -22,10 +22,6 @@ const toast = (msg) => {
     t.style.display = 'block';
     setTimeout(() => { t.style.display = 'none'; }, 3500);
 };
-
-// ---------- rendimento do cofre (3%/dia, calculado ao abrir a base) ----------
-const tick = vaultTick();
-if (tick.gained > 0) toast(`🏛️ Seu cofre rendeu +${fmt(tick.gained)} moedas!`);
 
 // ---------- cofre da Fortaleza ----------
 function renderCoins() {
@@ -154,28 +150,12 @@ const tryRaidRun = async () => {
     catch (e) { console.warn('[fortaleza] módulo da raid indisponível', e); return null; }
 };
 
-// ---------- sessão do Firebase (a Fortaleza funciona offline; atacar/publicar precisa de conta) ----------
-let currentUserPromise = null;
-function currentUser() {
-    if (currentUserPromise) return currentUserPromise;
-    currentUserPromise = (async () => {
-        try {
-            const { auth } = await import('../data/firebase.js');
-            const { onAuthStateChanged } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
-            return await Promise.race([
-                new Promise(resolve => onAuthStateChanged(auth, resolve)),
-                new Promise(resolve => setTimeout(() => resolve(null), 3000))
-            ]);
-        } catch (e) { console.warn('[fortaleza] Firebase fora do ar', e); return null; }
-    })();
-    return currentUserPromise;
-}
-
+// ---------- Fortaleza = online (requireLogin garante a conta); aqui, se a Firebase CDN não carrega, a seção fica desabilitada ----------
 const setAttackEnabled = (enabled) => {
     const sec = $('sec-attack');
     sec.classList.toggle('locked', !enabled);
     sec.querySelectorAll('input, button').forEach(el => { el.disabled = !enabled; });
-    $('attack-status').textContent = enabled ? '' : 'Sua base ainda não é pública — faça login em Minha Conta para publicar e atacar outra Fortaleza.';
+    $('attack-status').textContent = enabled ? '' : 'Sem conexão com a base pública — check a internet; suas raids estão fora do ar neste aparelho.';
 };
 let currentTargets = [];
 
@@ -255,12 +235,16 @@ function renderRaidLog() {
 // ---------- arranque ----------
 async function boot() {
     try {
-        const bp = await tryBasePublic();
-        const user = await currentUser();
-        const canRaid = !!(bp && user);
-        setAttackEnabled(canRaid);
+        await (await import('../data/cloud.js')).requireLogin();   // corta tudo antes de ler o perfil: a base pertence à conta
 
-        if (bp && user) {
+        // Rendimento do cofre (3%/dia, calculado ao abrir a base) — só depois do login sincronizar o perfil
+        const tick = vaultTick();
+        if (tick.gained > 0) toast(`🏛️ Seu cofre rendeu +${fmt(tick.gained)} moedas!`);
+
+        const bp = await tryBasePublic();
+        setAttackEnabled(!!bp);
+
+        if (bp) {
             try {
                 const settled = await bp.settleMyBase();
                 if (settled) {

@@ -49,7 +49,8 @@ service cloud.firestore {
 
 ## Como funciona a raid
 
-1. O atacante abre a Fortaleza, vê “Recentes” ou busca por nome exato e escolhe o alvo.
+1. A vítima **loga na sua conta** e abre a Fortaleza; o doc `bases/{uid}` é publicado no Firestore.
+2. O atacante abre a Fortaleza, vê “Recentes” ou busca por nome exato e escolhe o alvo.
 2. No seletor, ele monta um time (1 a 3 dos seus).
 3. A luta roda no motor com a **IA Mestre** no comando da defesa (sempre a mais inteligente — táticas chegam depois).
 4. Na vitória, o atacante fica com **30% do cofre** (mínimo 20 se houver ≥ 80) e **um artefato exposto** (aleatório).
