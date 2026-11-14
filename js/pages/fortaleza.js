@@ -6,6 +6,8 @@ import { getProfile, ownedAuxIds, isTraining, STORY_KEY, GUARD_MAX,
 import { getCharacters, getAux, getNpcs } from '../data/catalog.js';
 import { applyProgress, RARITY_LABEL, rarityKey } from '../core/progression.js';
 import { imgSrc } from '../ui/img.js';
+import { showCharInfo } from '../ui/ui-info.js';
+import { buildRaidEnemy, lootCoins } from '../modes/raid-run.js';
 import { WORLDS, STARTER_AUX, worldAuxIds } from '../data/story-data.js';
 
 const $ = (id) => document.getElementById(id);
@@ -165,6 +167,15 @@ function renderAttackStats() {
         `⚔️ Suas invasões: ${p.base.raids.won} ganha(s) · ${p.base.raids.lost} perdida(s) · ${fmt(p.base.raids.coinsLoot)} 🪙 saqueados`;
 }
 
+async function attackTarget(t) {
+    if (!t) return;
+    const rr = await tryRaidRun();
+    if (!rr) { $('attack-status').textContent = 'Sem conexão — check a internet/Firebase.'; return; }
+    rr.setRaidTarget(t);
+    rr.startRaidRun(t);
+    window.location.href = 'pages/seletor.html?modo=raid';
+}
+
 function renderTargets(list, emptyMsg) {
     currentTargets = Array.isArray(list) ? list : [];
     if (!currentTargets.length) {
@@ -179,24 +190,47 @@ function renderTargets(list, emptyMsg) {
         const avg = n ? Math.round(guards.reduce((s, g) => s + (g.lv || 1), 0) / n) : 0;
         const exposed = (t.exposed || []).length;
         const canAttack = n >= 1;
-        return `<div class="pick${canAttack ? '' : ' disabled'}">
+        return `<div class="pick${canAttack ? '' : ' disabled'}" data-inspect="${i}" role="button" tabindex="0" aria-label="Ver os guardiões de ${esc(t.username || 'Sem nome')}" title="Toque para ver os guardiões antes de atacar">
             <span style="font-size:1.6rem;line-height:1">🏰</span>
             <b>${esc(t.username || 'Sem nome')}</b>
             <span class="lv">${n ? `${n} guardiã(s) · Nv ≈ ${avg}` : 'Sem guardiões'}</span>
             <span class="tag">Cofre: ${fmt(t.vault || 0)} 🪙</span>
             <span class="tag">🎒 ${exposed} exposto(s)</span>
+            <span class="tag" style="color:#f1c40f">👁️ ver guardiões</span>
             <button class="btn ${canAttack ? 'deposit' : 'ghost'}" data-idx="${i}" ${canAttack ? '' : 'disabled'}>⚔️ Atacar</button>
         </div>`;
     }).join('');
     ATTACK_RESULTS.querySelectorAll('[data-idx]').forEach(btn => {
-        btn.addEventListener('click', async () => {
-            const t = currentTargets[Number(btn.dataset.idx)];
-            if (!t) return;
-            const rr = await tryRaidRun();
-            if (!rr) { $('attack-status').textContent = 'Sem conexão — check a internet/Firebase.'; return; }
-            rr.setRaidTarget(t);
-            rr.startRaidRun(t);
-            window.location.href = 'pages/seletor.html?modo=raid';
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            attackTarget(currentTargets[Number(btn.dataset.idx)]);
+        });
+    });
+    const inspectTarget = (t) => {
+        if (!t) return;
+        const views = buildRaidEnemy(t, charCatalog);
+        if (!views.length) {
+            toast('Essa fortaleza ainda não publicou guardiões — não há defesa para inspecionar.');
+            return;
+        }
+        const coins = lootCoins(t.vault);
+        const exposed = (t.exposed || []).length;
+        const loot = [coins > 0 ? `${fmt(coins)} 🪙 do cofre` : '', exposed ? '1 artefato exposto' : ''].filter(Boolean);
+        const banner = `🏰 Base de <b>${esc(t.username || 'Sem nome')}</b> — ${loot.length ? `se vencer, você leva ${loot.join(' + ')}.` : 'sem loot no momento.'}`;
+        showCharInfo(views, 0, {
+            banner,
+            action: { label: '⚔️ Atacar esta base', onClick: () => attackTarget(t) }
+        });
+    };
+    ATTACK_RESULTS.querySelectorAll('[data-inspect]').forEach(card => {
+        card.addEventListener('click', (e) => {
+            if (e.target.closest('[data-idx]')) return;
+            inspectTarget(currentTargets[Number(card.dataset.inspect)]);
+        });
+        card.addEventListener('keydown', (e) => {
+            if (e.target !== card || (e.key !== 'Enter' && e.key !== ' ')) return;
+            e.preventDefault();
+            inspectTarget(currentTargets[Number(card.dataset.inspect)]);
         });
     });
 }

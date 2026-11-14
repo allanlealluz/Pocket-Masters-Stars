@@ -57,12 +57,12 @@ function charHtml(c, live) {
 function close() { document.getElementById('info-modal')?.remove(); document.removeEventListener('keydown', onKey); }
 function onKey(e) { if (e.key === 'Escape') close(); }
 
-function open(innerFn, { tabs = null, note = '' } = {}) {
+function open(innerFn, { tabs = null, note = '', banner = '', action = null } = {}) {
     close();
     const ov = document.createElement('div');
     ov.id = 'info-modal';
     ov.onclick = (e) => { if (e.target === ov) close(); };
-    ov.innerHTML = `<div class="inf-card"><button class="inf-close" aria-label="Fechar">✕</button><div class="inf-tabs"></div><div class="inf-body"></div>${note ? `<div class="inf-note">${note}</div>` : ''}</div>`;
+    ov.innerHTML = `<div class="inf-card"><button class="inf-close" aria-label="Fechar">✕</button><div class="inf-tabs"></div>${banner ? `<div class="inf-banner">${banner}</div>` : ''}<div class="inf-body"></div>${action ? '<div class="inf-actions"></div>' : ''}${note ? `<div class="inf-note">${note}</div>` : ''}</div>`;
     ov.querySelector('.inf-close').onclick = close;
     document.body.appendChild(ov);
     document.addEventListener('keydown', onKey);
@@ -78,14 +78,25 @@ function open(innerFn, { tabs = null, note = '' } = {}) {
         b.onclick = () => show(i);
         tabsEl.appendChild(b);
     });
+    if (action) {
+        const btn = document.createElement('button');
+        btn.className = 'inf-action';
+        btn.innerHTML = action.label || 'Continuar';
+        btn.onclick = () => { close(); action.onClick?.(); };
+        ov.querySelector('.inf-actions').appendChild(btn);
+    }
     return show;
 }
 
 // Um personagem do seletor, ou o time inteiro na batalha (aba por lutador, com HP atual).
-export function showCharInfo(list, idx = 0, { live = false } = {}) {
+// banner: linha opcional no topo (ex.: a base inimiga que está sendo inspecionada).
+// action: botão opcional no rodapé (ex.: atacar a base inspecionada).
+export function showCharInfo(list, idx = 0, { live = false, banner = '', action = null } = {}) {
     const team = Array.isArray(list) ? list : [list];
     const show = open((i) => charHtml(team[i], live), {
         tabs: team.length > 1 ? team : null,
+        banner,
+        action,
         note: live ? '⏱️ A batalha continua enquanto você lê.' : ''
     });
     show(idx);
