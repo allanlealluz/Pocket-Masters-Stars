@@ -26,6 +26,7 @@
     import { describeMechanic } from './js/engine/mechanics.js';
     import { REWARD, bossRewards } from './js/modes/boss-hunt.js';
     import { WORLDS } from './js/data/story-data.js';
+    import { resolveArenaBg } from './js/data/arena-bg.js';
 
     const $ = (id) => document.getElementById(id);
     await requireLogin();                                            // login + progresso da conta antes de ler o perfil
@@ -53,7 +54,12 @@
         const r = bossRewards({ boss: b, team: [{ level: 1 }] });
         const mechs = (b.mechanics || []).map(m => `<div>${esc(describeMechanic(m))}</div>`).join('')
             || '<div>Sem mecânicas: só vida, ataque e as skills da ficha.</div>';
-        return `<div class="boss-card ${clears ? 'done' : ''}">
+        // fundo do cartão = mundo ao qual o chefe pertence (mesma imagem usada na luta)
+        const bgId = b.bg || (b.world ? `world-${b.world}` : null);
+        const raw = bgId ? resolveArenaBg(bgId).img : null;
+        const first = Array.isArray(raw) ? raw[0] : raw;
+        const worldImg = first ? `url("${new URL(first, document.baseURI).href}")` : 'none';
+        return `<div class="boss-card ${clears ? 'done' : ''}" style="--world-img:${esc(worldImg)}">
             <div class="boss-head">
                 <img src="${esc(b.image)}" alt="" onerror="this.style.visibility='hidden'">
                 <div>

@@ -15,7 +15,14 @@
 .ward-bar i { display: block; height: 100%; background: linear-gradient(90deg, #f1c40f, #fff7c2); transition: width .15s linear; }
 
 .bosses { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
-.boss-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--surface); border: 2px solid var(--border); border-radius: 14px; }
+/* O mundo do chefe aparece como pano de fundo do cartão (mesma imagem da luta),
+   escurecido por um degradê para o texto continuar legível. */
+.boss-card {
+    display: flex; flex-direction: column; gap: 10px; padding: 14px;
+    background: linear-gradient(rgba(20,22,29,.84), rgba(20,22,29,.93)), var(--world-img, none) center 72% / cover no-repeat;
+    background-color: var(--surface);
+    border: 2px solid var(--border); border-radius: 14px;
+}
 .boss-card.done { border-color: var(--ok); box-shadow: 0 0 14px rgba(46,204,113,.18); }
 
 .boss-head { display: flex; gap: 12px; align-items: center; }

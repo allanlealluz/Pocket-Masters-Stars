@@ -51,33 +51,35 @@ export const ARENA_BGS = {
 
     // ---------- Modo História: 1 por mundo ----------
     // (quando cada arco tiver o seu, é só declarar area-... e apontar no arco em story-data.js)
+    // Cada mundo aponta direto para o arquivo que existe em img/fundos (evita request 404 e
+    // garante que o fundo apareça mesmo em navegador que não faz fallback entre camadas).
     'world-azaroth': {
-        name: 'Azaroth', img: null,
+        name: 'Azaroth', img: 'img/fundos/azaroth-generic.jpg', pos: 'center 72%',
         sky: '#2b1408', mid: '#55280f', floor: '#6b3a18', ground: '#1a0d06', bottom: '#090402',
         glow: 'rgba(230,126,34,.30)'
     },
     'world-silversword': {
-        name: 'Silversword', img: null,
+        name: 'Silversword', img: 'img/fundos/silversword-generic.jpg', pos: 'center 72%',
         sky: '#12202b', mid: '#24384a', floor: '#3a5266', ground: '#101820', bottom: '#05080b',
         glow: 'rgba(178,190,195,.25)'
     },
     'world-midgard': {
-        name: 'Midgard', img: null,
+        name: 'Midgard', img: 'img/fundos/midgard-generic.png', pos: 'center 72%',
         sky: '#0b1c2e', mid: '#143a56', floor: '#2a5f7f', ground: '#0a1520', bottom: '#03080d',
         glow: 'rgba(116,185,255,.32)'
     },
     'world-sabath': {
-        name: 'Tales of Sabath', img: null,
+        name: 'Tales of Sabath', img: 'img/fundos/sabath-generic.png', pos: 'center 72%',
         sky: '#160b1f', mid: '#2e1440', floor: '#452263', ground: '#120a1a', bottom: '#050208',
         glow: 'rgba(162,155,254,.30)'
     },
     'world-tellus': {
-        name: 'Tellus', img: null,
+        name: 'Tellus', img: 'img/fundos/tellus-generic.png', pos: 'center 72%',
         sky: '#0a1f12', mid: '#14402a', floor: '#24603f', ground: '#0a1a11', bottom: '#030805',
         glow: 'rgba(46,204,113,.30)'
     },
     'world-condor': {
-        name: 'Sombra do Condor', img: null,
+        name: 'Sombra do Condor', img: 'img/fundos/condor-generic.png', pos: 'center 72%',
         sky: '#1a0c10', mid: '#3a1620', floor: '#5a2430', ground: '#140a0d', bottom: '#050203',
         glow: 'rgba(231,76,60,.30)'
     }
