@@ -4,7 +4,7 @@ import { wildCap } from '../engine/wild.js';
 import { stealCfg } from '../engine/steal.js';
 import './wild-style.js';
 import './steal-style.js';
-import './ui-steal.js';
+import { stealHasTargets } from './ui-steal.js';
 
 export function skillsGrid(p, c, key) {
     const ch = p.status.channel;
@@ -12,16 +12,20 @@ export function skillsGrid(p, c, key) {
 
     return `<div class="skills">` + c.skills.map((s, i) => {
         const casting = !!ch && ch.idx === i;
-        const ready = c.hp > 0 && !p.status.stunned && !p.status.counter && !ch && e >= s.cost;
-        const stolen = c.stolen && c.stolen.slot === i;
         const steal = s.steal ? stealCfg(s) : null;
+        const noTarget = !!steal && !stealHasTargets(key, i);     // nada válido para roubar neste momento
+        const ready = c.hp > 0 && !p.status.stunned && !p.status.counter && !ch && e >= s.cost && !noTarget;
+        const stolen = c.stolen && c.stolen.slot === i;
         const cls = ['skill', s.channel && 'chan', s.wild && 'wild', steal && 'steal', stolen && 'stolen', ready && 'ready', casting && 'casting'].filter(Boolean).join(' ');
         const fill = Math.min(100, (e / Math.max(1, s.cost)) * 100);   // o botão "enche" junto com a energia
         // roubo com escolha do jogador: o clique abre a lista de skills antes de gastar energia
         const choose = !!steal && steal.pick === 'choice' && ready;
         const act = choose ? `chooseSteal('${key}', ${i})` : `clickSkill('${key}', ${i})`;
-        // em modos com escolha abre pelo clique (evita o toque selecionar a opção sem querer)
-        const evts = choose ? `onclick="${act}"` : `onmousedown="${act}" ontouchstart="${act}"`;
+        // NÃO usar onclick aqui: o HUD é recriado a cada tique de energia, então o nó do mousedown
+        // some antes do mouseup e o click nunca dispara. mousedown/touchstart abre na hora.
+        const evts = choose
+            ? `onmousedown="${act}" ontouchstart="event.preventDefault(); ${act}"`
+            : `onmousedown="${act}" ontouchstart="${act}"`;
 
         let extra = '';
         if (s.chargeRequired) {
@@ -35,7 +39,7 @@ export function skillsGrid(p, c, key) {
             const secs = Math.max(0, Math.ceil((c.stolen.left || 0) / 1000));
             extra += `<div class="s-note">🌀 ROUBADA · ${secs}s</div>`;
         } else if (steal) {
-            extra += `<div class="s-note">🌀 ROUBO</div>`;
+            extra += `<div class="s-note">${noTarget ? '🌀 SEM ALVO' : '🌀 ROUBO'}</div>`;
         } else if (s.wild) {
             extra += `<div class="s-note">🎲 MAGIA CAÓTICA</div>`;
         } else if (s.channel) {

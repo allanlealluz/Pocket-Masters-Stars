@@ -8,6 +8,7 @@ const KEY = { a: 'p1', b: 'p2' };
 const SIDE = { p1: 'a', p2: 'b' };
 const ICON = { dmg: '⚔️', heal: '💚', buff: '⬆️', debuff: '⬇️' };
 let overlay = null;
+let openedAt = 0;
 
 function close() {
     overlay?.remove();
@@ -16,25 +17,38 @@ function close() {
 }
 function onKey(e) { if (e.key === 'Escape') close(); }
 
-export function openStealPicker(key, idx) {
+// Pool atual + config do roubo. Devolve null se o slot não é um roubo válido.
+function stealContext(key, idx) {
     const p = state[key];
     const actor = p?.team?.[p.activeIdx];
     const own = actor?.skills?.[idx];
     const cfg = stealCfg(own);
     const side = SIDE[key];
-    if (!cfg || !side) return false;
-
+    if (!cfg || !side) return null;
     const sides = stealSides(cfg, side).map(s => ({ side: s, team: state[KEY[s]]?.team || [] }));
-    const pool = stealPool(own, sides);
-    if (!pool.length) return false;
+    return { p, own, cfg, pool: stealPool(own, sides) };
+}
+
+// A grade de skills usa isto para mostrar "SEM ALVO" quando não há o que roubar.
+export const stealHasTargets = (key, idx) => (stealContext(key, idx)?.pool.length || 0) > 0;
+
+export function openStealPicker(key, idx) {
+    const ctx = stealContext(key, idx);
+    if (!ctx || !ctx.pool.length) return false;
+    const { own, cfg, pool } = ctx;
 
     close();
     document.getElementById('info-modal')?.remove();     // não empilha com a ficha do personagem
+    openedAt = Date.now();                               // ignora o "clique fantasma" do toque que abriu a lista
 
     const ov = document.createElement('div');
     ov.id = 'info-modal';
     ov.className = 'steal-modal';
-    ov.onclick = (ev) => { if (ev.target === ov) close(); };
+    // fecha no fundo só quando o toque/mouse COMEÇOU no fundo: o clique que sobra do
+    // toque que abriu a lista (que começou no botão da skill) não fecha nada.
+    let downOnBackdrop = false;
+    ov.onmousedown = (ev) => { downOnBackdrop = ev.target === ov; };
+    ov.onclick = (ev) => { if (ev.target === ov && downOnBackdrop) close(); downOnBackdrop = false; };
     ov.innerHTML = `<div class="inf-card">
         <button class="inf-close" aria-label="Fechar">✕</button>
         <div class="inf-body">
@@ -55,7 +69,12 @@ export function openStealPicker(key, idx) {
     </div>`;
     ov.querySelector('.inf-close').onclick = close;
     ov.querySelectorAll('.steal-pick').forEach(btn => {
-        btn.onclick = () => {
+        let down = false;
+        btn.onmousedown = () => { down = true; };
+        btn.onclick = (ev) => {
+            const keyboard = ev.detail === 0;
+            // só escolhe se o clique começou na própria opção e depois do "clique fantasma"
+            if ((!keyboard && !down) || Date.now() - openedAt < 350) { down = false; return; }
             const x = pool[Number(btn.dataset.k)];
             if (!x) return;
             close();
@@ -68,6 +87,6 @@ export function openStealPicker(key, idx) {
     return true;
 }
 
-// a UI da batalha chama esta função pelo onclick do botão da skill
+// a UI da batalha chama esta função pelo onmousedown/ontouchstart do botão da skill
 if (typeof window !== 'undefined') window.chooseSteal = (key, idx) => openStealPicker(key, idx);
 
