@@ -55,11 +55,11 @@
         if ((COLISEU || BOSSHUNT || PVPC || RAID) && !getProfile().baseDone) location.replace('pages/historia.html');
         if (BOSSHUNT && !BOSS) location.replace('pages/boss-hunt.html');
 
-        // Nos modos com conta só aparecem os personagens que você TEM (e que não estão com o Treinador),
-        // já com nível e pontos aplicados
+        // Nos modos com conta só aparecem os personagens que você TEM e que não estão em nada — nem Treinador, nem a Fortaleza (guardiões)
         const doJogador = (list) => {
             const p = getProfile();
-            return list.filter(c => p.chars[c.id] && !p.training.some(t => t.id === c.id)).map(c => applyProgress(c, p.chars[c.id]));
+            const locked = [...p.training.map(t => t.id), ...(p.base?.guards || [])];
+            return list.filter(c => p.chars[c.id] && !locked.includes(c.id)).map(c => applyProgress(c, p.chars[c.id]));
         };
 
         let allCharacters = [];
@@ -111,7 +111,7 @@
             rosterDiv.innerHTML = '';
 
             if (OWNED && !allCharacters.length) {
-                rosterDiv.innerHTML = "<p style='color:#f1c40f; text-align:center;'>Nenhum personagem disponível agora (veja o Treinador).</p>";
+                rosterDiv.innerHTML = "<p style='color:#f1c40f; text-align:center;'>Nenhum personagem disponível no momento. Personagens no Treinador ou guardando a Fortaleza não podem ser usados. <a href='pages/fortaleza.html' style='color:#00d2d3; text-decoration:underline;'>Abrir Fortaleza</a></p>";
                 return;
             }
 

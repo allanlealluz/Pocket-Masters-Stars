@@ -15,8 +15,8 @@ export const CRIT_DMG = 2.0;
 
 // Tetos (em %) da chance de esquivar e da chance de crítico NO COMBATE.
 // Passou disso, não conta: esquiva nunca é garantida e crítico nunca é garantido.
-export const EVA_CAP  = 75;
-export const CRIT_CAP = 75;
+export const EVA_CAP  = 76;
+export const CRIT_CAP = 76;
 
 // Chance real (0 a 1), já somando base + pontos + buffs. Quem usa: engine/skill.js e engine/ai.js.
 export const evaChance  = (eva)  => Math.max(0, Math.min(EVA_CAP,  eva))  / 100;
