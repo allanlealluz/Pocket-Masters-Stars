@@ -20,6 +20,7 @@ input:focus,select:focus,textarea:focus{outline:1px solid var(--accent)}
 .points-info{text-align:center;padding:10px;background:rgba(0,122,204,.2);border-radius:5px;margin:20px 0;font-weight:bold}
 .sk{margin-bottom:26px}
 .sk.is-wild{border:2px dashed #ff4fd8;border-radius:8px;padding:10px;box-shadow:0 0 10px rgba(255,79,216,.3)}
+.sk.is-steal{border:2px solid #1dd1a1;border-radius:8px;padding:10px;box-shadow:0 0 10px rgba(29,209,161,.3)}
 button{width:100%;padding:15px;background:var(--accent);color:#fff;border:none;border-radius:5px;font-size:1.2em;cursor:pointer;margin-top:20px;font-weight:bold}
 button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:wait}
 #status{margin-top:12px;text-align:center;font-weight:bold}

@@ -3,6 +3,7 @@
 import { normalize } from './effects.js';
 import { TYPE_ADVANTAGE } from './types.js';
 import { wildCap } from './wild.js';
+import { stealCfg } from './steal.js';
 
 export const TYPE_LABEL = {
     heroi: 'Herói', magico: 'Mágico', selvagem: 'Selvagem', fofo: 'Fofo', lutador: 'Lutador', mecanico: 'Mecânico',
@@ -100,6 +101,14 @@ export function describeEffect(raw) {
 // Linhas explicando a skill. `atk` (opcional) mostra o dano aproximado por golpe.
 export function describeSkill(s, atk) {
     const lines = [];
+    const steal = stealCfg(s);
+    if (steal) {
+        const from = steal.from === 'allies' ? 'dos seus aliados' : steal.from === 'all' ? 'de qualquer lutador da batalha' : 'dos inimigos';
+        const pick = steal.pick === 'strongest' ? 'a mais forte' : steal.pick === 'cheapest' ? 'a mais barata' : 'a que você escolher';
+        lines.push(`🌀 ROUBO DE HABILIDADE: gasta ${s.cost} de energia, pega ${pick} skill ${from} e coloca no lugar desta habilidade por ${steal.duration}s`);
+        lines.push('A skill roubada mantém custo, tipo e efeitos originais (usa o SEU ATK, crítico e buffs). Quando o tempo acaba, esta habilidade volta');
+        if (steal.maxCostMult > 0) lines.push(`Só pode roubar skills de custo até ${Math.floor((Number(s.cost) || 0) * steal.maxCostMult)}`);
+    }
     if (s.wild) {
         const de = s.wild.from === 'allies' ? 'dos seus aliados' : s.wild.from === 'foes' ? 'dos inimigos' : 'de qualquer lutador da batalha (seus e dos inimigos)';
         lines.push(`🎲 MAGIA CAÓTICA: gasta ${s.cost} de energia e usa uma skill ${s.wild.order === 'cycle' ? 'em sequência fixa' : 'sorteada'} ${de}, de custo até ${wildCap(s)} (pode sair uma mais barata)`);
@@ -123,6 +132,7 @@ export function describeSkill(s, atk) {
 }
 
 export function skillBadges(s) {
+    if (s.steal) return ['🌀 Roubo'];
     if (s.wild) return ['🎲 Coringa'];
     const b = [];
     if (s.mult > 0 && s.type !== 'heal') b.push(s.aoe ? '🌪️ Área' : '🎯 Alvo único');

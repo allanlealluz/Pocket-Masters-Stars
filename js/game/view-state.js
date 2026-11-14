@@ -19,6 +19,12 @@ function side(S, statics) {
     const prot = find('protector');
     const inv = find('protector_inverse');
     const castName = cast ? (team[S.active]?.skills?.[cast.idx]?.name || statics.team[S.active]?.skills?.[cast.idx]?.name || '') : '';
+    // roubo ativo: marca o slot que está ocupado pela skill roubada (a skill em si já vem no snapshot)
+    const st = S.mods.find(m => m.key === 'steal');
+    if (st) {
+        const i = st.data?.owner ?? S.active;
+        if (team[i]) team[i].stolen = { slot: st.data?.slot ?? -1, from: st.data?.from || '', left: st.left || 0 };
+    }
     // boss: fases (do JSON do chefe, com o gatilho de cada uma) e barras de luz (mecânica ward)
     const mechs = statics.team[S.active]?.mechanics || [];
     const phases = mechs.map((m, i) => m.type === 'phase'

@@ -12,6 +12,7 @@
 //
 // Este arquivo NÃO importa effects.js (o effects.js é quem importa este).
 import { Modifier } from './modifiers.js';
+import { restoreAllSteals } from './steal.js';
 
 // campos do Fighter que a forma pode sobrescrever (e que são guardados para voltar ao normal)
 const KEYS = ['name', 'image', 'rarity', 'role', 'types', 'atk', 'crit', 'eva', 'maxHp', 'skills', 'mechanics'];
@@ -51,6 +52,7 @@ export function enterForm(b, P, f, ef) {
     if (b.winner || !f.alive) return false;
     if (ef.into && !ef.intoData) return false;                           // "into" que não foi resolvido (forma dentro de forma): ignora
     if (f.form) leaveForm(b, P, f, { silent: true, sync: false });       // uma forma por vez: a nova parte do normal
+    restoreAllSteals(b, P);                                               // a forma assume o corpo: roubos ativos terminam antes
 
     const def = ef.form || {}, alt = ef.intoData || null;
     const from = f.name, ratio = f.hp / f.maxHp;
@@ -85,6 +87,7 @@ export function enterForm(b, P, f, ef) {
 export function leaveForm(b, P, f, { silent = false, sync = true, dead = false } = {}) {
     const st = f.form;
     if (!st) return false;
+    restoreAllSteals(b, P, { silent: true });                             // roubos feitos durante a forma somem com ela
     f.form = null;
     P.removeMods(m => m.key === 'form');
     if (!dead) b.interrupt(P, 'fim da transformação');

@@ -50,7 +50,8 @@ function publish(send) {
 
 // ---------- comandos: jogador, convidado e IA usam a mesma porta ----------
 const CMD = {
-    skill:  (b, s, i) => b.useSkill(s, i),
+    // arg de skill: número (slot) ou { idx, steal } — steal = { side, char, slot } escolhido no roubo
+    skill:  (b, s, a) => b.useSkill(s, (a && typeof a === 'object') ? a.idx : a, { steal: a && typeof a === 'object' ? a.steal : undefined }),
     switch: (b, s, i) => b.switchTo(s, i),
     aux:    (b, s) => b.useAux(s),
     drop:   (b, s, id) => b.claimDrop(s, id)
@@ -64,7 +65,7 @@ function command(cmd, arg) {
     } else if (ctx.conn?.open) ctx.conn.send({ type: 'CMD', cmd, arg });
 }
 // a UI chama estes nomes nos onmousedown/ontouchstart (o 1º argumento, a chave do jogador, não importa mais)
-window.clickSkill = (_k, i) => command('skill', i);
+window.clickSkill = (_k, i, steal) => command('skill', steal ? { idx: i, steal } : i);
 window.switchChar = (_k, i) => command('switch', i);
 window.useAux = () => command('aux');
 window.clickBox = (id) => command('drop', id);

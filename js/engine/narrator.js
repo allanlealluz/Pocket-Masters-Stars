@@ -19,6 +19,8 @@ const T = {
     arena:       (e) => (e.text ? [e.text, C.buff] : null),
     start:       () => ['A Batalha Começou!', C.buff],
     skill:       (e) => e.wild ? [`🎲 ${e.name} usou ${e.wild} e saiu ${e.skill} (de ${e.from})!`, C.buff] : [e.aoe ? `🌪️ ${e.name} usou ${e.skill} atacando TODA A EQUIPE!` : `⚔️ ${e.name} usou ${e.skill}!`, C.buff],
+    skillSteal:  (e) => [`🌀 ${e.name} ROUBOU ${e.skill} de ${e.from}! (${e.duration}s)`, C.buff],
+    skillReturn: (e) => [`↩️ ${e.name} devolveu ${e.skill} e recuperou ${e.back}.`, C.dim],
     status:      (e) => [`${e.name}: ${STATUS_TXT[e.kind] || e.kind}${e.duration ? ` (${e.duration}s)` : ''}`, ['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse'].includes(e.kind) ? C.buff : C.dmg],
     countered:   (e) => [`⚔️ ${e.name} CONTRA-ATACOU! Recebeu ${e.taken} e devolveu ${e.reflected}!`, C.buff],
     cast:        (e) => [`🟣 ${e.name} começa a canalizar ${e.skill}...`, C.buff],
@@ -78,6 +80,8 @@ export function cueOf(e) {
             return out;
         }
         case 'mech':        return e.title ? [{ side: e.side, kind: 'banner', text: e.title, sub: e.sub || '', tone: e.tone || 'dmg' }] : [];
+        case 'skillSteal':  return [{ side: e.side, kind: 'banner', text: `🌀 ${e.skill}`, sub: `ROUBADA DE ${String(e.from).toUpperCase()} · ${e.duration}s`, tone: 'buff' }, tag(e.side, '🌀 HABILIDADE ROUBADA', 'good')];
+        case 'skillReturn': return [tag(e.side, '↩️ ROUBO ACABOU', 'info')];
         case 'status':      return TAG_TXT[e.kind] ? [tag(e.side, TAG_TXT[e.kind], ['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse'].includes(e.kind) ? 'good' : 'bad')] : [];
         case 'countered':   return [tag(e.side, '⚔️ CONTRA-ATACOU!', 'good')];
         case 'dodge':       return [tag(e.side, '💨 ESQUIVOU!', 'info')];

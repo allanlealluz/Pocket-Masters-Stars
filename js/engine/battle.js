@@ -13,6 +13,7 @@ import { spawnDrop, rollDrops, claimDrop, tickDrops } from './drops.js';
 import { Arena } from './arena.js';
 import { syncMechanics } from './mechanics.js';
 import { drawWild } from './wild.js';
+import { resolveSteal, applySteal, restoreAllSteals } from './steal.js';
 import { formView, leaveForm } from './form.js';
 
 const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -60,9 +61,17 @@ export class Battle {
     foe(side) { return this.players[side === 'a' ? 'b' : 'a']; }
 
     // ---------- COMANDOS ----------
-    useSkill(side, idx) {
+    useSkill(side, idx, opts = {}) {
         const P = this.player(side), f = P.fighter, own = f.skills[idx];
         if (this.winner || !own || !f.alive || P.has('stunned') || P.has('counterStance') || P.cast || P.energy < own.cost) return false;
+        // Skill de ROUBO: paga o custo e coloca a skill escolhida no lugar dela por alguns segundos (engine/steal.js).
+        // Sem escolha (ou nada para roubar) = não gasta energia.
+        if (own.steal) {
+            const pick = resolveSteal(this, P, own, opts.steal);
+            if (!pick) return false;
+            P.energy -= own.cost;
+            return applySteal(this, P, own, idx, pick);
+        }
         // Skill CORINGA: paga o custo dela e usa uma skill sorteada (engine/wild.js). Sem nada para sortear = não gasta nada.
         let skill = own, via = {};
         if (own.wild) {
@@ -268,6 +277,7 @@ export class Battle {
     checkDeaths(P) {
         if (this.winner || P.fighter.alive) return;
         if (P.fighter.form) leaveForm(this, P, P.fighter, { silent: true, sync: false, dead: true });
+        restoreAllSteals(this, P);                                // o slot roubado volta antes de o Player limpar os mods
         P.onFighterDown();
         const next = P.team.findIndex(f => f.alive);
         if (next === -1) {

@@ -15,6 +15,7 @@ import { makeRng } from './rng.js';
 import { typeMult, typesOf } from './types.js';
 import { evaChance, critChance } from '../core/balance.js';
 import { wildPool } from './wild.js';
+import { battleStealPool } from './steal.js';
 
 const BASE_REGEN = 6;   // energia por segundo (igual ao player.js)
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -62,15 +63,19 @@ export class AI {
 
     // usa a skill e lembra dela (para não ficar repetindo a mesma)
     cast(i, c) {
-        if (!this.b.useSkill(this.side, i)) return false;
-        this.hist.push({ key: `${c.name}:${c.skills[i].name}`, t: this.b.time });
+        const s = c.skills[i], name = s?.name;
+        // ROUBO: a IA não espera clique: escolhe na hora a skill de maior valor do pool.
+        const opts = s?.steal ? { steal: this.bestSteal(s) } : undefined;
+        if (opts && !opts.steal) return false;
+        if (!this.b.useSkill(this.side, i, opts)) return false;
+        this.hist.push({ key: `${c.name}:${name}`, t: this.b.time });
         if (this.hist.length > 6) this.hist.shift();
         return true;
     }
 
     // Skill de efeito (buff/debuff/cura) usada várias vezes seguidas: cada repetição vale menos.
     repeatPenalty(c, s) {
-        if (isDamage(s) || s.wild || !this.hist.length) return 1;
+        if (isDamage(s) || s.wild || s.steal || !this.hist.length) return 1;
         const key = `${c.name}:${s.name}`;
         let n = 0;
         for (let i = this.hist.length - 1; i >= 0 && this.hist[i].key === key; i--) n++;
@@ -194,6 +199,7 @@ export class AI {
 
     // ================= NOTA DE UMA SKILL (em "HP equivalente") =================
     skillValue(s, S) {
+        if (s.steal) return this.stealValue(s, S);
         if (s.wild) return this.wildValue(s, S);
         const { P, F, t } = S, L = this.L;
         let v = 0;
@@ -219,6 +225,27 @@ export class AI {
         if (!pool.length) return 0;
         const vals = pool.map(x => this.skillValue(x.skill, S));
         return s.wild.order === 'cycle' ? vals[(s.wildIdx || 0) % vals.length] : vals.reduce((a, x) => a + x, 0) / vals.length;
+    }
+
+    // Roubo: vale a MELHOR skill disponível (o jogador/IA escolhe), com um pequeno desconto
+    // porque o slot fica ocupado e a habilidade de roubo some até o fim da duração.
+    stealValue(s, S) {
+        const pool = battleStealPool(this.b, S.P, s);
+        let v = 0;
+        for (const x of pool) v = Math.max(v, this.skillValue(x.skill, S));
+        return v * 0.8;
+    }
+
+    // Escolha da IA: melhor "valor por energia" entre as skills que ela pode roubar.
+    bestSteal(s) {
+        const P = this.b.player(this.side), F = this.b.foe(this.side);
+        const S = this.read(P, F, P.fighter);
+        let best = null, bestV = -Infinity;
+        for (const x of battleStealPool(this.b, P, s)) {
+            const v = this.skillValue(x.skill, S) / Math.max(10, Number(x.skill.cost) || 10);
+            if (v > bestV) { bestV = v; best = x; }
+        }
+        return best ? { side: best.side, char: best.char, slot: best.slot } : null;
     }
 
     // Quantos ataques meus cabem numa janela de `d` segundos, depois de pagar a skill `s`.
@@ -376,7 +403,7 @@ export class AI {
     // ================= SKILL INÚTIL AGORA? (usado pela jogada "distraída") =================
     // Skill de efeito em que TODOS os efeitos seriam desperdício: debuff que já está ativo, alvo imune, cura com vida cheia...
     futile(s, P, F, c) {
-        if (isDamage(s) || s.wild) return false;
+        if (isDamage(s) || s.wild || s.steal) return false;
         const fx = s.effects || [];
         return fx.length > 0 && fx.every(ef => this.effectFutile(ef, P, F, c));
     }
