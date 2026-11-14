@@ -43,6 +43,7 @@
         import './js/modes/story-hook.js';
         import './js/modes/coliseu-hook.js';   // Modo Coliseu: recompensas e botões do fim da luta
         import './js/modes/boss-hunt-hook.js'; // Modo Boss Hunt: recompensas, tempo e recordes
+        import './js/ui/ui-keyboard.js';       // 1/2/3 acionam as skills
 
         window.initNet = initNet;
         if (['ia', 'coliseu', 'bosshunt'].includes(sessionStorage.getItem('pocketMode'))) startAIMatch();   // modos sem sala: começa direto
