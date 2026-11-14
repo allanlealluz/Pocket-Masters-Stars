@@ -15,7 +15,7 @@ import { makeRng } from './rng.js';
 import { typeMult, typesOf } from './types.js';
 import { evaChance, critChance } from '../core/balance.js';
 import { wildPool } from './wild.js';
-import { battleStealPool, skillLocked } from './steal.js';
+import { battleStealPool, skillLocked, stealCfg } from './steal.js';
 
 const BASE_REGEN = 6;   // energia por segundo (igual ao player.js)
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -230,13 +230,13 @@ export class AI {
         return s.wild.order === 'cycle' ? vals[(s.wildIdx || 0) % vals.length] : vals.reduce((a, x) => a + x, 0) / vals.length;
     }
 
-    // Roubo: vale a MELHOR skill disponível (o jogador/IA escolhe), com um pequeno desconto
-    // porque o slot fica ocupado e a habilidade de roubo some até o fim da duração.
+    // Roubo/cópia: vale a MELHOR skill disponível (o jogador/IA escolhe), com desconto
+    // porque o slot fica ocupado. O roubo vale mais que a cópia porque o dono também fica sem a skill.
     stealValue(s, S) {
         const pool = battleStealPool(this.b, S.P, s);
         let v = 0;
         for (const x of pool) v = Math.max(v, this.skillValue(x.skill, S));
-        return v * 0.8;
+        return stealCfg(s)?.mode === 'steal' ? v : v * 0.8;
     }
 
     // Escolha da IA: melhor "valor por energia" entre as skills que ela pode roubar.
