@@ -6,6 +6,7 @@ import { describeEffect } from '../engine/describe.js';
 import { WILD_MULT } from '../engine/wild.js';
 import { STEAL_DURATION, COPY_COST_MULT, skillCost } from '../engine/steal.js';
 import { WORLDS } from '../data/story-data.js';
+import { uploadToImgbb } from '../data/imgbb.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -640,6 +641,8 @@ function imgNote() {
             : 'Este navegador não grava em pastas (use Chrome ou Edge). O arquivo será baixado para você colocar em img/.')
         : m === 'db'
             ? `A imagem vai dentro da ficha no banco${f ? ` (${kb(f.size)} KB, máximo ${kb(MAX_DB_BYTES)} KB)` : ` (máximo ${kb(MAX_DB_BYTES)} KB)`}. Carrega junto com o catálogo, então prefira imagens pequenas.`
+        : m === 'imgbb'
+            ? 'A imagem vai para o imgbb (serviço gratuito, aceita hotlink) e a URL vira "Imagem". Não precisa publicar nada no projeto. Requer a chave do imgbb em js/data/imgbb.js.'
             : 'Só o caminho/URL digitado em "Imagem" é salvo; o arquivo não é enviado.';
 }
 $('imgMode').onchange = imgNote;
@@ -678,6 +681,14 @@ async function storeImage(c) {
             r.readAsDataURL(f);
         });
         return `Imagem guardada no banco (${kb(f.size)} KB).`;
+    }
+
+    if (mode === 'imgbb') {
+        c.image = await uploadToImgbb(f);
+        $('imagem').value = c.image;
+        $('imgPrev').src = c.image;
+        $('imgPrev').style.display = 'block';
+        return `Imagem enviada para o imgbb (${kb(f.size)} KB).`;
     }
 
     // pasta: se o campo "Imagem" já tem img/arquivo.ext, usa esse nome; senão cria <id>_pixelart.<ext>
@@ -719,6 +730,8 @@ $('btnGerar').onclick = async () => {
     try { c = buildChar(); } catch (e) { return alert(e.message); }
 
     // a imagem vem primeiro: escolher a pasta precisa acontecer logo após o clique
+    const st = $('status');
+    st.textContent = $('imgMode').value === 'imgbb' ? 'Enviando a imagem para o imgbb…' : 'Preparando a imagem…';
     let imgMsg = '';
     try { imgMsg = await storeImage(c); } catch (e) { return alert(e.message); }
 
@@ -727,7 +740,7 @@ $('btnGerar').onclick = async () => {
     out.style.display = 'block';
     try { await navigator.clipboard.writeText(out.textContent); } catch {}
 
-    const st = $('status'), btn = $('btnGerar');
+    const btn = $('btnGerar');
     btn.disabled = true;
     st.textContent = 'Salvando no Firebase...';
     try {

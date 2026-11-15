@@ -3,45 +3,9 @@
 import { topbar, esc } from '../ui/meta-ui.js';
 import { getCharacters } from '../data/catalog.js';
 import { requireLogin } from '../data/cloud.js';
-
-// =====================================================================
-// Chave da API do imgbb (https://api.imgbb.com/) — grátis, sem cartão.
-// 1) Crie uma conta grátis em https://imgbb.com/
-// 2) Acesse https://api.imgbb.com/ e faça login
-// 3) Copie a sua API key e cole AQUI dentro das aspas:
-// =====================================================================
-const IMGBB_KEY = 'REDACTED_IMGBB_KEY';                 // ← cole a sua chave aqui
-const IMGBB_LIMIT = 32 * 1024 * 1024; // imgbb aceita arquivos grandes; limite só de segurança
+import { uploadToImgbb, IMGBB_LIMIT } from '../data/imgbb.js';
 
 const $ = (id) => document.getElementById(id);
-
-async function withTimeout(p, ms) {
-    const tm = new Promise((_, rej) => setTimeout(() =>
-        rej(new Error('timeout: o imgbb não respondeu em 15s. Verifique a internet e a chave.')), ms));
-    return Promise.race([p, tm]);
-}
-
-// Upload para o imgbb via API; devolve a URL pública direta da imagem
-async function uploadToImgbb(file) {
-    if (!IMGBB_KEY) throw new Error('IMGBB_KEY vazia: pegue uma chave grátis em https://api.imgbb.com/ e cole no topo de js/pages/criador-skin.js');
-    const dataUrl = await new Promise((res, rej) => {
-        const r = new FileReader();
-        r.onload = () => res(r.result);
-        r.onerror = rej;
-        r.readAsDataURL(file);
-    });
-    const base64 = String(dataUrl).split(',')[1] || '';
-    const res = await withTimeout(fetch('https://api.imgbb.com/1/upload', {
-        method: 'POST',
-        body: new URLSearchParams({ key: IMGBB_KEY, image: base64 })
-    }), 15000);
-    const j = await res.json().catch(() => ({}));
-    if (!res.ok || !j?.success) {
-        const msg = j?.error?.message || j?.error || (j?.success === false ? 'resposta inválida' : `HTTP ${res.status}`);
-        throw new Error(String(msg));
-    }
-    return j.data.url || j.data.display_url;
-}
 
 await requireLogin();   // o Firestore só aceita escrita de contas logadas
 $('top').innerHTML = topbar('criador-skin');

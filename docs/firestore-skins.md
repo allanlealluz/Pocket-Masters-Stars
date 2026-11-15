@@ -37,7 +37,7 @@ O criador de skins **padrão** é "Enviar arquivo (imgbb)" — a imagem vai para
 1. Crie uma conta grátis em [imgbb.com](https://imgbb.com/).
 2. Acesse [api.imgbb.com](https://api.imgbb.com/) e faça login.
 3. Copie a sua **API key**.
-4. Em `js/pages/criador-skin.js`, cole a chave na constante `IMGBB_KEY` (topo do arquivo, linha **6**: `const IMGBB_KEY = ''; // ← cole a sua chave aqui`).
+4. Em `js/data/imgbb.js`, cole a chave na constante `IMGBB_KEY` (ex.: `const IMGBB_KEY = 'SUA_CHAVE_AQUI'; // cole a sua chave do imgbb aqui`).
 5. Pronto: no Criador de Skins, escolha o arquivo e a imagem já vai para a conta do imgbb; o link fica salvo na skin.
 
 Sem a chave, o envio automático falha com a mensagem:
