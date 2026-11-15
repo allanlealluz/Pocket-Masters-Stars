@@ -5,6 +5,7 @@ import { stealCfg } from '../engine/steal.js';
 import './wild-style.js';
 import './steal-style.js';
 import { stealHasTargets } from './ui-steal.js';
+import { transformChoose } from './ui-transform.js';
 
 export function skillsGrid(p, c, key) {
     const ch = p.status.channel;
@@ -13,18 +14,23 @@ export function skillsGrid(p, c, key) {
     return `<div class="skills">` + c.skills.map((s, i) => {
         const casting = !!ch && ch.idx === i;
         const steal = s.steal ? stealCfg(s) : null;
+        const transformChoice = !!transformChoose(key, i);                    // transformação total com escolha de personagem
         const locked = !!s.lockedBy?.length;                      // dono está sem usar (roubo ativo)
         const noTarget = !!steal && !stealHasTargets(key, i);     // nada válido para roubar neste momento
         const ready = c.hp > 0 && !p.status.stunned && !p.status.counter && !ch && e >= s.cost && !noTarget && !locked;
         const stolen = c.stolen && c.stolen.slot === i;
-        const cls = ['skill', s.channel && 'chan', s.wild && 'wild', steal && (steal.mode === 'copy' ? 'copy' : 'steal'), locked && 'locked', stolen && 'stolen', ready && 'ready', casting && 'casting'].filter(Boolean).join(' ');
+        const cls = ['skill', s.channel && 'chan', s.wild && 'wild', steal && (steal.mode === 'copy' ? 'copy' : 'steal'), transformChoice && 'tf', locked && 'locked', stolen && 'stolen', ready && 'ready', casting && 'casting'].filter(Boolean).join(' ');
         const fill = Math.min(100, (e / Math.max(1, s.cost)) * 100);   // o botão "enche" junto com a energia
+        // transformação total com escolha de participante: o clique abre a lista antes de gastar energia
+        const chooseTransformActive = transformChoice && ready;
         // roubo com escolha do jogador: o clique abre a lista de skills antes de gastar energia
-        const choose = !!steal && steal.pick === 'choice' && ready;
-        const act = choose ? `chooseSteal('${key}', ${i})` : `clickSkill('${key}', ${i})`;
+        const chooseStealActive = !!steal && steal.pick === 'choice' && ready;
+        const act = chooseTransformActive ? `chooseTransform('${key}', ${i})`
+            : chooseStealActive ? `chooseSteal('${key}', ${i})`
+            : `clickSkill('${key}', ${i})`;
         // NÃO usar onclick aqui: o HUD é recriado a cada tique de energia, então o nó do mousedown
         // some antes do mouseup e o click nunca dispara. mousedown/touchstart abre na hora.
-        const evts = choose
+        const evts = (chooseTransformActive || chooseStealActive)
             ? `onmousedown="${act}" ontouchstart="event.preventDefault(); ${act}"`
             : `onmousedown="${act}" ontouchstart="${act}"`;
 
@@ -41,6 +47,8 @@ export function skillsGrid(p, c, key) {
             extra += `<div class="s-note">${c.stolen.mode === 'copy' ? '📋 COPIADA' : '🌀 ROUBADA'} · ${secs}s</div>`;
         } else if (locked) {
             extra += `<div class="s-note">🔒 ROUBADA</div>`;
+        } else if (transformChoice) {
+            extra += `<div class="s-note">✨ ESCOLHER</div>`;
         } else if (steal) {
             extra += `<div class="s-note">${noTarget ? '🌀 SEM ALVO' : steal.mode === 'copy' ? '📋 CÓPIA' : '🌀 ROUBO'}</div>`;
         } else if (s.wild) {
@@ -49,7 +57,9 @@ export function skillsGrid(p, c, key) {
             extra += `<div class="s-note">🟣 AUTO-DISPARO</div>`;
         }
 
-        const title = steal
+        const title = transformChoice
+            ? 'Transformação total: você escolhe um dos participantes da batalha para virar'
+            : steal
             ? `${steal.mode === 'copy' ? 'Cópia' : 'Roubo'}: ${steal.pick === 'strongest' ? 'pega a mais forte' : steal.pick === 'cheapest' ? 'pega a mais barata' : 'você escolhe'} por ${steal.duration}s${steal.mode === 'copy' ? ' (25% mais barata)' : ''}`
             : s.wild ? `Coringa: usa uma skill sorteada de custo até ${wildCap(s)}` : '';
         return `<div class="${cls}" data-type="${s.type || ''}" ${title ? `title="${title}"` : ''} style="--fill:${fill}%;${s.wild ? ph(2200) : ''}"

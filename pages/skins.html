@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <base href="../">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skins - Pocket Masters</title>
+    <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
+    <link rel="stylesheet" href="CSS/meta.css">
+    <style>
+        .balance { display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px; margin-bottom: 12px;
+            border: 1px solid #6c5ce7; border-radius: 12px; background: rgba(108, 92, 231, .18);
+            color: #d6d0ff; font-weight: 800; font-size: 1.05rem; }
+        .balance small { font-weight: 600; color: var(--dim); font-size: .68rem; margin-left: 4px; }
+        .skin-note { font-size: .78rem; color: var(--dim); margin: -4px 0 12px; line-height: 1.4; }
+        .skin-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px;
+            padding: 12px 10px; background: var(--surface); border: 3px solid var(--border); border-radius: 10px; text-align: center; }
+        .skin-card img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; background: #333; }
+        .skin-card h3 { font-size: .9rem; line-height: 1.2; }
+        .skin-card .owner { font-size: .72rem; color: var(--dim); }
+        .skin-card .price { color: #b9a8ff; font-weight: 800; font-size: .9rem; }
+        .skin-card .tag-ok { color: #00d2d3; font-weight: 700; font-size: .72rem; }
+        .skin-card.active { border-color: var(--cyan); box-shadow: 0 0 16px rgba(0, 210, 211, .35); }
+        .skin-card.locked { opacity: .55; }
+        .skin-card.locked img { filter: brightness(0); opacity: .5; }
+        .skin-card button { padding: 8px 10px; border: 0; border-radius: 8px; font: inherit; font-weight: 800; font-size: .8rem; cursor: pointer; width: 100%; }
+        .skin-card button.buy { background: #6c5ce7; color: #fff; }
+        .skin-card button.buy:hover { filter: brightness(1.12); }
+        .skin-card button.own { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+        .skin-card button.own:hover { border-color: var(--cyan); color: #fff; }
+        .skin-card button.on { background: var(--cyan); color: #001214; }
+        .skin-card button:disabled { opacity: .45; cursor: not-allowed; }
+        .section-skin { margin-bottom: 20px; }
+        .section-skin h2 { font-size: .95rem; color: var(--dim); font-weight: 700; margin-bottom: 8px; }
+    </style>
+</head>
+<body>
+<main>
+    <nav class="topbar" id="top"></nav>
+    <h1>✨ Skins</h1>
+    <p class="sub">Cada personagem <b>repetido</b> vindo de baú dá 1 poeira estelar. Gaste aqui para liberar skins — elas mudam a imagem e o nome do personagem na sua tela.</p>
+    <div id="balance" class="balance"></div>
+    <p class="skin-note">Baús (Loja) são a forma de ganhar repetidos. Personagens que você ainda não tem mostram a skin bloqueada.</p>
+    <div id="view"><p class="msg">Carregando…</p></div>
+    <p style="margin-top:18px"><a class="link" href="pages/criador-skin.html">🛠️ Cadastrar skin (catálogo do banco)</a> · <a class="link" href="pages/conta.html">Minha Conta</a></p>
+</main>
+
+<script type="module" src="js/pages/skins.js"></script>
+</body>
+</html>

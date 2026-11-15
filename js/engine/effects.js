@@ -239,6 +239,33 @@ defineEffect('toxic', { target: 'enemy', damageMod: true,
     prep(e, raw) { e.value = typeof raw.value === 'number' ? raw.value : undefined; },   // sem value = 20% do dano causado
     apply({ b, dst, ef }) { b.infect(dst, dst.fighter, Math.max(1, Number(ef.value) || 1), ef.duration || 5); } });
 
+// Chamas: dano contínuo por pulso, quebra (remove) escudos na aplicação e impede CURA enquanto durar.
+defineEffect('flames', { target: 'enemy', apply({ b, src, dst, ef }) {
+    if (!dst.fighter.alive) return;
+    const every = Math.max(0.5, Number(ef.every) || 1) * 1000;
+    const duration = Math.max(1, Number(ef.duration) || 5);
+    const dmg = Math.max(0, Number(ef.value) || 0);                       // dano fixo por pulso
+    const pct = Math.max(0, Number(ef.atkPercent) || 0);                 // % do ATK do causador por pulso
+    const atk = Number(src.stat('atk')) || 0;
+    dst.removeMods(m => m.key === 'shield');                              // chamas apagam escudos
+    let acc = 0;
+    give(dst, { key: 'flames', durationMs: duration * 1000, tag: 'debuff', replace: true, flags: ['noHeal'],
+        data: { dmg, pct },
+        onTick(dt, m, owner, battle) {
+            if (battle.winner) return;
+            acc += dt;
+            while (acc >= every) {
+                acc -= every;
+                const f = owner.fighter;
+                if (!f?.alive) break;
+                const per = Math.max(1, Math.floor(dmg + atk * pct / 100));
+                battle.damageFighter(owner, f, per, { source: '🔥 Chamas' });
+                battle.checkDeaths(owner);
+            }
+        } });
+    b.emit('flamesStart', { side: dst.side, name: dst.fighter.name, duration });
+} });
+
 defineEffect('shock', { target: 'enemy', apply({ b, dst, ef }) {
     const every = (ef.every || 2) * 1000, lock = (ef.lock ?? 1) * 1000, dmg = ef.damage ?? 1;
     let acc = 0;
@@ -285,7 +312,39 @@ defineEffect('box', { target: 'self', apply({ b, src, ef }) {
     for (let i = 0; i < Math.max(1, Number(ef.count) || 1); i++) b.spawnDrop(src.side, 'box');
 } });
 
+// Clona o lutador (só dados, sem os efeitos de runtime) para usar como forma de transformação total.
+function cloneAlt(f) {
+    return JSON.parse(JSON.stringify(f, (k, v) => (k === 'form' || k === 'toxic' || k === 'charges' ? undefined : v)));
+}
+// "escolha": acha o personagem pelo id pedido pela UI, priorizando o lado indicado em { side } (ou qualquer um se não vier).
+function resolveTransformChoice(b, src, pick) {
+    if (!pick || pick.into == null) return null;
+    const fmt = (v) => String(v ?? '');
+    const sides = pick.intoSide ? [pick.intoSide] : ['a', 'b'];
+    for (const s of sides) {
+        const P = b.player(s);
+        const found = P.team.find(f => fmt(f.id) === fmt(pick.into));
+        if (found) return found;
+    }
+    return null;
+}
+
 defineEffect('transform', { target: 'self', apply({ b, src, ef }) {
+    ef = { ...ef };
+    const mode = ef.intoMode || 'fixed';               // criadores sem intoMode (ou com into fixo) ficam no padrão
+    if (mode === 'front') {
+        const foe = b.foe(src.side)?.fighter;
+        if (!foe?.alive) return;
+        ef.into = foe.id;
+        ef.intoData = cloneAlt(foe);
+    } else if (mode === 'choice') {
+        const pick = b.pendingInto;
+        const alt = resolveTransformChoice(b, src, pick);
+        if (!alt) return;
+        ef.into = alt.id;
+        ef.intoData = cloneAlt(alt);
+    }
+    b.pendingInto = null;
     const tickEveryMs = Math.max(0, Number(ef.tickEveryMs) || 0);
     const tickEffects = Array.isArray(ef.tickEffects) ? ef.tickEffects.slice().map(normalize) : [];
     if (tickEveryMs > 0 && tickEffects.length)
@@ -363,7 +422,7 @@ export function normalize(raw) {
 // skipDamageMods: numa skill de dano, veneno/roubo de vida já foram tratados por golpe.
 // skipFoe: o alvo caiu durante a skill, então o que era "contra o inimigo" não vale para quem entrou no lugar.
 // Efeitos que a UI anuncia ("POSE DE CONTRA-ATAQUE", "ATORDOADO"...). Buff barrado por noBuffs não é anunciado.
-const ANNOUNCE = new Set(['stun', 'curse', 'vulnerable', 'nobuffs', 'noswitch', 'weak', 'haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'energylock']);
+const ANNOUNCE = new Set(['stun', 'curse', 'vulnerable', 'nobuffs', 'noswitch', 'weak', 'haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'energylock', 'flames']);
 const BUFF_TYPES = new Set(['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse']);
 
 export function runEffects(b, src, foe, effects = [], { skipDamageMods = false, skipFoe = false } = {}) {

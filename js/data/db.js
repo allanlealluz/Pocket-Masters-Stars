@@ -6,7 +6,7 @@ import { db } from './firebase.js';   // o app/config do Firebase agora mora em 
 
 const clean = (o) => JSON.parse(JSON.stringify(o));
 
-export const dataSource = { personagens: null, auxiliares: null, npcs: null, campeoes: null };  // de onde veio cada coleção: 'database' | 'json'
+export const dataSource = { personagens: null, auxiliares: null, npcs: null, campeoes: null, skins: null };  // de onde veio cada coleção: 'database' | 'json'
 
 async function load(col, jsonUrl) {
     const { list, source } = await pickSource({
@@ -27,6 +27,7 @@ export const loadCharacters = () => load('personagens', 'json/personagens.json')
 export const loadAux = () => load('auxiliares', 'json/auxiliares.json');
 export const loadNpcs = () => load('npcs', 'json/npcs.json');
 export const loadChampions = () => load('campeoes', 'json/campeoes.json');
+export const loadSkins = () => load('skins', 'json/skins.json');
 
 export const characterExists = async (id) => (await getDoc(doc(db, 'personagens', id))).exists();
 export const saveCharacter = (c) => setDoc(doc(db, 'personagens', c.id), clean(c));
@@ -34,6 +35,10 @@ export const saveCharacter = (c) => setDoc(doc(db, 'personagens', c.id), clean(c
 // usados pelo criador-aux.html
 export const auxExists = async (id) => (await getDoc(doc(db, 'auxiliares', id))).exists();
 export const saveAux = (a) => setDoc(doc(db, 'auxiliares', a.id), clean(a));
+
+// usados pelo criador-skin.html
+export const skinExists = async (id) => (await getDoc(doc(db, 'skins', id))).exists();
+export const saveSkin = (s) => setDoc(doc(db, 'skins', s.id), clean(s));
 
 // Envia uma lista inteira para uma coleção (em lotes de 400)
 export async function uploadAll(col, items) {

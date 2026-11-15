@@ -67,6 +67,7 @@
         const chest = cfg.chests.find(c => c.id === id);
         const r = buyChest(chest, catalog, cfg.dupRefund);
         if (!r.ok) { render(); return; }
+        refreshCoins();   // atualiza moedas e poeira estelar na barra de cima na hora
         const c = r.char, rk = rarityKey(c.rarity);
         const p = $('panel');
         p.className = `panel reveal r-${rk}`;
@@ -75,7 +76,7 @@
             <img class="big" src="${esc(c.image || '')}" alt="" onerror="this.style.visibility='hidden'">
             <h2>${esc(c.name)}</h2>
             <small style="color:var(--dim)">${esc(c.role)} · ${esc((c.types || []).join('/'))}</small>
-            <p style="margin-top:10px;color:var(--gold)">${r.isNew ? 'Adicionado à sua coleção.' : `+${r.refund} 🪙 devolvidos`}</p>
+            <p style="margin-top:10px;color:var(--gold)">${r.isNew ? 'Adicionado à sua coleção.' : `+${r.refund} 🪙 devolvidos · +${r.stardust || 0} ✨ poeira estelar`}</p>
             <div class="actions"><button class="primary" id="again">Fechar</button></div>`;
         $('modal').hidden = false;
         $('again').focus();

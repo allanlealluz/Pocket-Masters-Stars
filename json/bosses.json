@@ -215,7 +215,7 @@
         "desc": "A cada 17s drena as almas da equipe e cura 60% do dano causado." },
       { "type": "pulse", "every": 20, "first": 6, "banner": "👿 LEGIÓN DE IMPS",
         "effects": [
-          { "type": "summon", "target": "self", "mode": "retaliate", "name": "Imp Infernal", "icon": "👿", "atkPercent": 45, "duration": 10, "attacks": 3 }
+          { "type": "summon", "target": "self", "mode": "retaliate", "name": "Imp Infernal", "icon": "👿", "atkPercent": 45, "duration": 10, "attacks": 4 }
         ],
         "desc": "A cada 20s invoca um Imp que revida 3 golpes." },
       { "type": "phase", "hpBelow": 0.5, "banner": "👑 O TRONO FERVE", "atkBonus": 4, "critBonus": 8, "heal": 20, "mult": { "dealt": 1.15 },

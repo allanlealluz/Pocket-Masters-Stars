@@ -18,8 +18,8 @@ function screen(win, btn) {
            <p style="margin:0;color:#9a9ab0;font-size:.85rem">Critique a equipe e tente de novo quando os guardiões dela estiverem trocados.</p>`;
     return `${head}${body}
         <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
-            <button onclick="location.href='pages/fortaleza.html'" style="${btn}">🏰 Voltar à Fortaleza</button>
-            <button onclick="location.href='pages/coliseu.html'" style="${btn}">🏟️ Coliseu</button>
+            <button onclick="location.replace('pages/fortaleza.html')" style="${btn}">🏰 Voltar à Fortaleza</button>
+            <button onclick="location.replace('pages/coliseu.html')" style="${btn}">🏟️ Coliseu</button>
         </div>`;
 }
 

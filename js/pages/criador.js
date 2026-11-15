@@ -75,6 +75,12 @@ const FX = {
                     p: [DUR(5), N('every', 'A cada (s)', 2), N('lock', 'Trava (s)', 1), N('damage', 'Dano por choque', 1)] },
 
     toxic:        { g: 'Dano em cadeia', icon: '🦠', label: 'Veneno', target: 'enemy', p: [N('value', 'Dano/s fixo (vazio = 20% do dano causado)', ''), DUR(5)] },
+    flames:       { g: 'Dano em cadeia', icon: '🔥', label: 'Chamas (dano contínuo, apaga escudos e impede cura)', target: 'enemy',
+                    any: ['value', 'atkPercent'],
+                    p: [N('value', 'Dano por pulso (fixo)', '', { placeholder: 'Ex.: 4' }),
+                        N('atkPercent', '+ % do ATK por pulso', '', { placeholder: 'Ex.: 15' }),
+                        N('every', 'A cada (s)', 1, { placeholder: 'Ex.: 1' }),
+                        DUR(5)] },
     drain:        { g: 'Dano em cadeia', icon: '🩸', label: 'Roubo de vida (só skill de Dano)', target: 'self', dmgOnly: true, p: [N('percent', '% do dano causado', 50, { req: true })] },
     damage:       { g: 'Dano em cadeia', icon: '💢', label: 'Dano direto / dano em si mesmo', target: 'enemy', any: ['atkPercent', 'value'],
                     p: [S('target', 'Alvo', [['self', 'Em si (custo)'], ['enemy', 'No inimigo']], 'self'),
@@ -82,8 +88,10 @@ const FX = {
                         C('aoe', 'Em área (toda a equipe do alvo)'), C('nonlethal', 'Em si: nunca mata (deixa 1 de vida)'), C('pierce', 'No inimigo: ignora escudo')] },
 
     transform:      { g: 'Transformação', icon: '✨', label: 'Transformação total (vira outro personagem)', target: 'self',
-                      hint: 'Usa os atributos, habilidades, tipos e mecânicas de outro personagem/forma. A vida é mantida proporcionalmente; ao fim da duração volta ao normal.',
-                      p: [DUR(10), X('into', 'ID do personagem/forma (into)', '', { req: true })] },
+                      hint: 'Modo "fixo" já convive com os outros dois: "inimigo da frente" vira quem está te encarando nesta batalha, e "escolha" abre uma lista com todos os participantes.',
+                      p: [DUR(10),
+                          S('intoMode', 'Personagem que você vira', [['fixed', 'Fixo (ID do catálogo)'], ['choice', 'Escolher um participante ao usar'], ['front', 'Copiar o inimigo à frente']], 'fixed'),
+                          X('into', 'ID do personagem/forma (into)', '', { placeholder: 'Apenas para o modo fixo — ex.: char_08' })] },
     transform_form: { g: 'Transformação', icon: '🔮', label: 'Transformação parcial (ajusta a forma atual)', target: 'self',
                       hint: 'A forma dura o tempo escolhido e volta ao normal sozinha. Preencha só o que muda; campos vazios não alteram nada.',
                       p: [DUR(10),
@@ -151,9 +159,16 @@ function buildFxList(label, list, dmgOnlyOk = false) {
 function toEffect(type, vals) {
     const d = FX[type];
     if (type === 'transform') {
-        const into = String(vals.into || '').trim();
-        if (!into) throw new Error('preencha "ID do personagem/forma (into)".');
-        return { type: 'transform', target: 'self', duration: Number(vals.duration) || 10, into };
+        const mode = String(vals.intoMode || 'fixed').toLowerCase();
+        const e = { type: 'transform', target: 'self', duration: Number(vals.duration) || 10, intoMode: mode };
+        if (mode === 'fixed') {
+            const into = String(vals.into || '').trim();
+            if (!into) throw new Error('preencha "ID do personagem/forma (into)".');
+            e.into = into;
+        } else if (mode !== 'choice' && mode !== 'front') {
+            throw new Error(`"${mode}" não é um modo de transformação total válido.`);
+        }
+        return e;
     }
     if (type === 'transform_form') {
         const e = { type: 'transform', target: 'self', duration: Number(vals.duration) || 10, form: {} };

@@ -81,7 +81,7 @@ export function openStealPicker(key, idx) {
             const x = pool[Number(btn.dataset.k)];
             if (!x) return;
             close();
-            window.clickSkill?.(key, idx, { side: x.side, char: x.char, slot: x.slot });
+            window.clickSkill?.(key, idx, { steal: { side: x.side, char: x.char, slot: x.slot } });
         };
     });
     document.body.appendChild(ov);

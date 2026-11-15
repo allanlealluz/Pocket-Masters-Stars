@@ -65,13 +65,26 @@ export const BASE_INTEREST = 0.03;
 const BASE_TICK_MS = 86400000;
 
 const emptySpent = () => ({ vida: 0, atq: 0, esq: 0, crit: 0 });
-const emptyProfile = () => ({ v: 1, coins: START_COINS, baseDone: false, chars: {}, aux: [], training: [], base: emptyBase() });
+const emptyProfile = () => ({ v: 1, coins: START_COINS, baseDone: false, chars: {}, aux: [], training: [],
+    base: emptyBase(),
+    stardust: 0,                       // poeira estelar: ganha 1 por personagem repetido vindo de baú/prêmio
+    skins: [],                          // ids de skins que você comprou
+    activeSkins: {}                     // { "<charId>": "<skinId>" } — skin ativa por personagem
+});
+
+// Normaliza skins/poeira de perfis antigos (antes desse sistema existir).
+function normalizeSkins(d) {
+    d.stardust = Math.max(0, Math.floor(Number(d.stardust) || 0));
+    d.skins = Array.isArray(d.skins) ? [...new Set(d.skins.filter(x => typeof x === 'string' && x))] : [];
+    d.activeSkins = (d.activeSkins && typeof d.activeSkins === 'object') ? Object.fromEntries(Object.entries(d.activeSkins).filter(([, v]) => typeof v === 'string' && v)) : {};
+}
 
 // Ajusta o perfil para o modelo atual de artefatos:
 //   1) migra o modelo antigo (exposed/protegido) uma única vez;
 //   2) mantém mochila/cofre coerentes (sem ids repetidos ou que não são seus).
 function prepareProfile(p) {
     p.base = normalizeBase(p.base);
+    normalizeSkins(p);
     if (!p.base.auxSeeded) seedAuxPlacement(p);
     cleanAuxPlacement(p);
     return p;
@@ -293,7 +306,37 @@ export function buyChest(chest, catalog, dupRefund = 0.4, rand = Math.random) {
     const isNew = grantChar(char);
     const refund = isNew ? 0 : Math.round(chest.price * dupRefund);
     if (refund) addCoins(refund);
-    return { ok: true, char, isNew, refund };
+    const stardust = isNew ? 0 : 1;                      // repetido: +1 poeira estelar (além das moedas)
+    if (stardust) { const p = getProfile(); p.stardust = Math.max(0, Math.floor(Number(p.stardust) || 0) + 1); save(p); }
+    return { ok: true, char, isNew, refund, stardust };
+}
+
+// ---------- skins (poeira estelar) ----------
+// Poeira estelar: ganha 1 por personagem repetido (em baús/prêmios). Gaste na página Skins.
+export const getStardust = () => getProfile().stardust;
+export const ownedSkinIds = () => [...getProfile().skins];
+export const activeSkins = () => ({ ...getProfile().activeSkins });
+
+export function spendStardust(n) {
+    n = Math.floor(Math.abs(Number(n) || 0));
+    const p = getProfile(); if (p.stardust < n) return false;
+    p.stardust -= n; save(p); return true;
+}
+
+// Compra uma skin (não ativa automaticamente). Devolve true/false (já tinha ou faltou poeira).
+export function buySkin(skinId, price) {
+    price = Math.max(0, Math.floor(Number(price) || 0));
+    const p = getProfile();
+    if (p.skins.includes(skinId) || p.stardust < price) return false;
+    p.stardust -= price; p.skins.push(skinId); save(p); return true;
+}
+
+// skinId null/undefined desativa a skin ativa do personagem. Devolve true/false.
+export function activateSkin(charId, skinId) {
+    const p = getProfile();
+    if (skinId && !p.skins.includes(skinId)) return false;
+    if (skinId) p.activeSkins[charId] = skinId; else delete p.activeSkins[charId];
+    save(p); return true;
 }
 
 // ----- XP e nível -----

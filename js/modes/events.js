@@ -156,7 +156,7 @@ export function acceptEvent() {
     const p = pendingEvent();
     if (!p || p.started) return;
     sessionStorage.setItem(NOW_KEY, JSON.stringify({ worldId: p.worldId, n: p.n, event: p.id }));
-    location.href = 'pages/seletor.html?modo=historia';
+    location.replace('pages/seletor.html?modo=historia');
 }
 
 export function fleeEvent() {
@@ -165,13 +165,13 @@ export function fleeEvent() {
     if (p.kind === 'ambush') setMsg(`🏃 Você fugiu da emboscada e deixou ${applyLoss(p.flee)} 🪙 para trás.`);
     else setMsg(`Você deixou ${p.charName} para lá.`);
     clearPending();
-    location.href = 'pages/historia.html';
+    location.replace('pages/historia.html');
 }
 
 function nextStage(worldId, n) {
-    if (n >= STAGES_PER_WORLD) return location.href = 'pages/historia.html';
+    if (n >= STAGES_PER_WORLD) return location.replace('pages/historia.html');
     sessionStorage.setItem(NOW_KEY, JSON.stringify({ worldId, n: n + 1 }));
-    location.href = 'pages/seletor.html?modo=historia';
+    location.replace('pages/seletor.html?modo=historia');
 }
 
 if (typeof window !== 'undefined') {
@@ -217,8 +217,8 @@ export function eventOver({ win, world, stage, ids, btn = DEF_BTN }) {
     const p = pendingEvent();
     const buttons = (next) => `<div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center">
         ${next ? `<button onclick="eventNext('${world.id}', ${stage.n})" style="${btn}">Próxima fase</button>` : ''}
-        <button onclick="location.href='pages/historia.html'" style="${btn}">Mapa</button>
-        ${win ? `<button onclick="location.href='pages/colecao.html'" style="${btn}">Coleção</button>` : ''}</div>`;
+        <button onclick="location.replace('pages/historia.html')" style="${btn}">Mapa</button>
+        ${win ? `<button onclick="location.replace('pages/colecao.html')" style="${btn}">Coleção</button>` : ''}</div>`;
     if (!p || p.id !== stage.id) return `<p style="margin:0;color:#ccc">Evento já encerrado.</p>${buttons(false)}`;
 
     const g = globalStage(world.id, stage.n);

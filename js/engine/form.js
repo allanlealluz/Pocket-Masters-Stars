@@ -13,6 +13,8 @@
 // Este arquivo NÃO importa effects.js (o effects.js é quem importa este).
 import { Modifier } from './modifiers.js';
 import { restoreAllSteals, materializeSkill } from './steal.js';
+import { applyProgress, enemySpent } from '../core/progression.js';
+import { getProfile } from '../core/save.js';
 
 // campos do Fighter que a forma pode sobrescrever (e que são guardados para voltar ao normal)
 const KEYS = ['name', 'image', 'rarity', 'role', 'types', 'atk', 'crit', 'eva', 'maxHp', 'skills', 'mechanics'];
@@ -55,18 +57,25 @@ export function enterForm(b, P, f, ef) {
     restoreAllSteals(b, P);                                               // a forma assume o corpo: roubos ativos terminam antes
 
     const def = ef.form || {}, alt = ef.intoData || null;
-    const from = f.name, ratio = f.hp / f.maxHp;
+    const from = f.name;
     const state = f.form = { base: Object.fromEntries(KEYS.map(k => [k, f[k]])) };
     b.interrupt(P, 'transformação');                                     // os slots vão mudar: a conjuração roxa cai
 
     if (alt) {                                                           // TOTAL: vira outro personagem
+        // o personagem da forma "herda" o seu nível; os pontos são distribuídos pela build dele
+        // (os seus, se você o tiver na coleção; senão a distribuição padrão equilibrada, igual aos inimigos)
+        const lvl = Math.max(1, f.level || 1);
+        const entry = getProfile().chars[alt.id];
+        const spent = entry?.spent || enemySpent(Math.max(0, lvl - 1));
+        const prog = applyProgress(alt, { lv: lvl, spent });
+        const hpRatio = f.maxHp ? f.hp / f.maxHp : 1;
         Object.assign(f, {
-            name: alt.name, image: alt.image, rarity: alt.rarity, role: alt.role, types: alt.types || [],
-            atk: alt.atk, crit: alt.crit, eva: alt.eva, mechanics: alt.mechanics || [],
-            skills: (alt.skills || []).map(s => materializeSkill(s))
+            name: prog.name, image: prog.image, rarity: prog.rarity, role: prog.role, types: prog.types || [],
+            atk: prog.atk, crit: prog.crit, eva: prog.eva, mechanics: prog.mechanics || [], level: lvl,
+            skills: (prog.skills || []).map(s => materializeSkill(s))
         });
-        f.maxHp = alt.maxHp ?? alt.hp;
-        f.hp = Math.max(1, Math.round(f.maxHp * ratio));                 // vida proporcional à de antes
+        f.maxHp = prog.maxHp ?? prog.hp;
+        f.hp = Math.max(1, Math.round(f.maxHp * hpRatio));               // vida proporcional à de antes
     }
     for (const k of ['name', 'image', 'role', 'types']) if (def[k] !== undefined) f[k] = def[k];
     if (def.skills) f.skills = f.skills.map((s, i) => (def.skills[i] ? materializeSkill(def.skills[i]) : s));   // troca por slot

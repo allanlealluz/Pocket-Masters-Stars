@@ -15,12 +15,15 @@ export function topbar(active) {
     return `<button class="tab" onclick="(window.history.length > 1 ? window.history.back() : window.location.href='index.html')" title="Voltar para a página anterior">← Voltar</button>
         <a class="tab on" href="index.html">🏠 Início</a>
         <span class="coins" id="coins">🪙 ${getProfile().coins}</span>
+        <span class="coins stardust" id="stardust" title="Poeira estelar: ganha 1 por personagem repetido">✨ ${getProfile().stardust || 0}</span>
         ${name ? `<span style="color:var(--dim);font-size:.85rem" title="Conta logada">👤 ${esc(name)}</span>` : ''}
         <a class="tab" href="#" data-logout title="Sair da conta">🚪 Sair</a>`;
 }
 export const refreshCoins = () => {
     const el = document.getElementById('coins');
     if (el) el.textContent = `🪙 ${getProfile().coins}`;
+    const st = document.getElementById('stardust');
+    if (st) st.textContent = `✨ ${getProfile().stardust || 0}`;
 };
 
 // Carta de personagem. opts: { lv, locked, sel, pts }

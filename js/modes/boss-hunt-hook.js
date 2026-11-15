@@ -27,9 +27,9 @@ function screen(win, btn) {
     return `${head}${body}
         <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
             <button onclick="location.reload()" style="${btn}">${win ? 'Caçar de novo' : 'Tentar de novo'}</button>
-            <button onclick="location.href='pages/seletor.html?modo=bosshunt&amp;boss=${encodeURIComponent(r.boss)}'" style="${btn}">Trocar time</button>
-            <button onclick="location.href='pages/boss-hunt.html'" style="${btn}">Boss Hunt</button>
-            ${win ? `<button onclick="location.href='pages/colecao.html'" style="${btn}">Coleção</button>` : ''}
+            <button onclick="location.replace('pages/seletor.html?modo=bosshunt&amp;boss=${encodeURIComponent(r.boss)}')" style="${btn}">Trocar time</button>
+            <button onclick="location.replace('pages/boss-hunt.html')" style="${btn}">Boss Hunt</button>
+            ${win ? `<button onclick="location.replace('pages/colecao.html')" style="${btn}">Coleção</button>` : ''}
         </div>`;
 }
 

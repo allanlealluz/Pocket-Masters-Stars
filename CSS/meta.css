@@ -19,6 +19,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--cyan); outline-
 .tab:hover { color: var(--text); border-color: var(--dim); }
 .tab.on { color: #001214; background: var(--cyan); border-color: var(--cyan); }
 .coins { margin-left: auto; font-weight: 800; color: var(--gold); font-size: 1.05rem; }
+.stardust { margin-left: 0; color: #b9a8ff; }
 
 h1 { font-size: 1.5rem; color: var(--cyan); text-shadow: 2px 2px 4px rgba(0,0,0,.8); }
 .head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }

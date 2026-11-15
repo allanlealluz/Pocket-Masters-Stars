@@ -17,7 +17,7 @@ export async function pickSource({ fromDb, fromJson, attempts = 2, timeoutMs = 8
     return { list: await fromJson(), source: 'json' };
 };
 
-const COL = { loadCharacters: 'personagens', loadAux: 'auxiliares', loadNpcs: 'npcs', loadChampions: 'campeoes' };
+const COL = { loadCharacters: 'personagens', loadAux: 'auxiliares', loadNpcs: 'npcs', loadChampions: 'campeoes', loadSkins: 'skins' };
 
 async function fetchList(fn, jsonUrl) {
     try {
@@ -34,10 +34,12 @@ async function fetchList(fn, jsonUrl) {
 
 let chars = null, auxes = null;
 let npcs = null, champs = null;
+let skins = null;
 export const getNpcs = () => (npcs ||= fetchList('loadNpcs', 'json/npcs.json').catch(e => { npcs = null; throw e; }));
 
 export const getCharacters = () => (chars ||= fetchList('loadCharacters', 'json/personagens.json').catch(e => { chars = null; throw e; }));
 export const getAux = () => (auxes ||= fetchList('loadAux', 'json/auxiliares.json').catch(e => { auxes = null; throw e; }));
+export const getSkins = () => (skins ||= fetchList('loadSkins', 'json/skins.json').catch(e => { skins = null; throw e; }));
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 

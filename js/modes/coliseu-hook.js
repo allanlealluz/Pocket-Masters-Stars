@@ -30,9 +30,9 @@ function screen(win, btn) {
     return `${head}${body}
         <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
             <button onclick="location.reload()" style="${btn}">${win ? 'Próxima: ' + nextLabel : 'Tentar de novo'}</button>
-            <button onclick="location.href='pages/seletor.html?modo=coliseu'" style="${btn}">Trocar time</button>
-            <button onclick="location.href='pages/coliseu.html'" style="${btn}">Coliseu</button>
-            ${win ? `<button onclick="location.href='pages/colecao.html'" style="${btn}">Coleção</button>` : ''}
+            <button onclick="location.replace('pages/seletor.html?modo=coliseu')" style="${btn}">Trocar time</button>
+            <button onclick="location.replace('pages/coliseu.html')" style="${btn}">Coliseu</button>
+            ${win ? `<button onclick="location.replace('pages/colecao.html')" style="${btn}">Coleção</button>` : ''}
         </div>`;
 }
 

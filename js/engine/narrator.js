@@ -6,12 +6,13 @@ const STATUS_TXT = {
     nobuffs: '🚫 não pode receber buffs', noswitch: '⛓️ não pode trocar de lutador',
     intangible: '👻 ficou INTANGÍVEL', bulwark: '🧱 assumiu a POSTURA DE MURALHA',
     protector: '🛡️ virou o PROTETOR da equipe', protector_inverse: '🔁 ativou o PROTETOR INVERSO',
-    energylock: '⏳ teve a BARRA DE ENERGIA travada'
+    energylock: '⏳ teve a BARRA DE ENERGIA travada', flames: '🔥 está PEGANDO FOGO',
+    healBlocked: '🚫 NÃO conseguiu se curar (chamas)'
 };
 const TAG_TXT = {
     counter: '⚔️ POSE DE CONTRA-ATAQUE', shield: '🔰 ESCUDO', guard: '🛡️ GUARDA', haste: '⚡ PRESSA', stun: '⛔ ATORDOADO', curse: '☠️ MALDIÇÃO',
     vulnerable: '💔 VULNERÁVEL', weak: '📉 FRAQUEZA', nobuffs: '🚫 SEM BUFFS', noswitch: '⛓️ SEM TROCA', intangible: '👻 INTANGÍVEL',
-    bulwark: '🧱 MURALHA', protector: '🛡️ PROTETOR', protector_inverse: '🔁 INVERSO', energylock: '⏳ BARRA TRAVADA'
+    bulwark: '🧱 MURALHA', protector: '🛡️ PROTETOR', protector_inverse: '🔁 INVERSO', energylock: '⏳ BARRA TRAVADA', flames: '🔥 CHAMAS', healBlocked: '🚫 SEM CURA'
 };
 const team = (s) => (s === 'a' ? 'AZUL' : 'VERMELHA');
 
@@ -46,6 +47,7 @@ const T = {
     dispel:      (e) => [e.count ? `🧹 ${e.name} perdeu ${e.count} buff(s)!` : `🧹 ${e.name} não tinha buffs.`, e.count ? C.buff : C.dim],
     cleanse:     (e) => [e.count ? `✨ ${e.name} foi purificado de ${e.count} debuff(s)!` : `✨ ${e.name} não tinha debuffs.`, e.count ? C.buff : C.dim],
     buffBlocked: (e) => [`🚫 Buff bloqueado em ${e.name}!`, C.dmg],
+    healBlocked: (e) => [`🚫 ${e.name} NÃO conseguiu se curar (chamas)!`, C.dmg],
     intangible:  (e) => [`👻 ${e.name} ficou INTANGÍVEL: golpes e efeitos passam direto!`, C.buff],
     bulwark:     (e) => [`🧱 ${e.name}: MURALHA ${e.stacks}/${e.max}${e.reduce ? ` (-${Math.round(e.reduce)}% de dano recebido)` : ''}${e.dmg ? ` (+${Math.round(e.dmg)}% de dano causado)` : ''}${e.decayed ? ' — um acúmulo se desfez' : ''}`, C.buff],
     protector:   (e) => [`🛡️ ${e.name} absorveu ${e.amount} de dano de ${e.from}!`, C.buff],
@@ -98,6 +100,7 @@ export function cueOf(e) {
         case 'dispel':      return e.count ? [tag(e.side, '🧹 BUFFS REMOVIDOS', 'bad')] : [];
         case 'cleanse':     return e.count ? [tag(e.side, '✨ PURIFICADO', 'good')] : [];
         case 'buffBlocked': return [tag(e.side, '🚫 BUFF BLOQUEADO', 'bad')];
+        case 'healBlocked': return [tag(e.side, '🚫 SEM CURA!', 'bad')];
         case 'intangible':  return [tag(e.side, '👻 INTANGÍVEL', 'good')];
         case 'bulwark':     return [tag(e.side, `🧱 MURALHA ${e.stacks}/${e.max}`, e.decayed ? 'info' : 'good')];
         case 'protector':   return [tag(e.side, '🛡️ ABSORVEU', 'good')];

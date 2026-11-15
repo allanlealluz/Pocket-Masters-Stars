@@ -44,10 +44,12 @@
     import { showCharInfo } from './js/ui/ui-info.js';
     import { wildCap } from './js/engine/wild.js';
     import { requireLogin } from './js/data/cloud.js';
+    import { preloadSkins, effectiveList } from './js/ui/skin.js';
 
     const $ = (id) => document.getElementById(id);
     await requireLogin();   // login + progresso da conta antes de ler o perfil
     if (!getProfile().baseDone) location.replace('pages/historia.html');
+    await preloadSkins();   // catálogo de skins: o seu personagem sai com a skin ativa (nome e imagem)
     $('top').innerHTML = topbar('colecao');
 
     let catalog = [], openId = null, infoList = [];
@@ -125,7 +127,7 @@
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !document.getElementById('info-modal')) closePanel(); });
 
     try {
-        catalog = (await getCharacters()).list;
+        catalog = effectiveList((await getCharacters()).list);   // a skin ativa troca imagem e nome exibidos
         renderGrid();
     } catch (err) {
         console.error(err);

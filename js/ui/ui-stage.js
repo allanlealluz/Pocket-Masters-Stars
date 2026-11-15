@@ -5,14 +5,14 @@ import { imgSrc } from './img.js';
 import { typeMult, typesOf } from '../engine/types.js';
 
 const mem = {};   // memória por lado: quem estava em campo, HP e energia no frame anterior
-const STATUS_CLS = ['stunned', 'shield', 'haste', 'cursed', 'guard', 'vulnerable', 'counter', 'intangible', 'bulwark', 'protector', 'protectorInverse'];
+const STATUS_CLS = ['stunned', 'shield', 'haste', 'cursed', 'guard', 'vulnerable', 'counter', 'intangible', 'bulwark', 'protector', 'protectorInverse', 'flames'];
 
 // selos fixos embaixo do nome: o que está ativo AGORA naquele lado
 const BADGES = [
     ['counter', '⚔️ CONTRA-ATAQUE', 'good'], ['shield', '🔰 ESCUDO', 'good'], ['guard', '🛡️ GUARDA', 'good'], ['haste', '⚡ PRESSA', 'good'],
     ['intangible', '👻 INTANGÍVEL', 'good'], ['bulwark', '🧱 MURALHA', 'good'], ['protector', '🛡️ PROTETOR', 'good'], ['protectorInverse', '🔁 INVERSO', 'good'],
     ['stunned', '⛔ ATORDOADO', 'bad'], ['cursed', '☠️ MALDIÇÃO', 'bad'], ['vulnerable', '💔 VULNERÁVEL', 'bad'], ['weak', '📉 FRAQUEZA', 'bad'],
-    ['shock', '🔌 CHOQUE', 'bad'], ['buffBlock', '🚫 SEM BUFFS', 'bad'], ['switchBlock', '⛓️ SEM TROCA', 'bad']
+    ['shock', '🔌 CHOQUE', 'bad'], ['buffBlock', '🚫 SEM BUFFS', 'bad'], ['switchBlock', '⛓️ SEM TROCA', 'bad'], ['flames', '🔥 CHAMAS', 'bad']
 ];
 
 const play = (el, frames, ms, fill) =>

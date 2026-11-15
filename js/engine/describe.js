@@ -72,6 +72,7 @@ export function describeEffect(raw) {
         case 'toxic':        return typeof e.value === 'number'
             ? `🦠 Veneno: ${e.value} de dano por segundo durante ${e.duration || 5}s`
             : `🦠 Veneno: 20% do dano causado, por segundo, durante ${e.duration || 5}s (passa para o reserva se ele entrar)`;
+        case 'flames':      return `🔥 Chamas${e.duration ? ` por ${e.duration}s` : ''}: ${e.value ? `${e.value} de dano` : ''}${e.atkPercent ? `${e.value ? ' + ' : ''}${e.atkPercent}% do ATK` : ''} a cada ${e.every || 1}s. Apaga escudos e o alvo não consegue se curar`;
         case 'shock':        return `🔌 Choque por ${e.duration || 5}s: a cada ${e.every || 2}s causa ${e.damage ?? 1} de dano e trava a barra de energia por ${e.lock ?? 1}s`;
         case 'freeze_half':  return '❄️ Congela: o inimigo perde 50 de energia';
         case 'freeze_total': return '❄️ Congelamento total: energia do inimigo vai a zero';

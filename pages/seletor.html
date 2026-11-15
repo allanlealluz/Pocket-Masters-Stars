@@ -47,6 +47,7 @@
     <script type="module">
         import { getCharacters, getAux } from './js/data/catalog.js';
         import { showCharInfo, showAuxInfo } from './js/ui/ui-info.js';
+        import { preloadSkins, effectiveList } from './js/ui/skin.js';
         import { AI_LEVELS, clampLevel, DEFAULT_AI_LEVEL } from './js/core/ai-levels.js';
         import { getCurrentStage, clearCurrentStage } from './js/modes/story.js';
         import { auxSource } from './js/data/story-data.js';
@@ -99,7 +100,7 @@
         async function carregarPersonagens() {
             try {
                 const r = await getCharacters();
-                allCharacters = OWNED ? doJogador(r.list) : r.list; sources.chars = r.source;
+                allCharacters = effectiveList(OWNED ? doJogador(r.list) : r.list); sources.chars = r.source;
                 renderizarRoster(); mostrarFonte();
             } catch (error) {
                 console.error("Erro ao carregar personagens:", error);
@@ -349,6 +350,7 @@
             modal.querySelectorAll('[data-tab-img]').forEach(img => img.addEventListener('click', () => window.open(img.src, '_blank', 'noopener')));
         }
         wireTabelas();
+        await preloadSkins();   // skin ativa da conta: troca imagem e nome na seleção de time
 
         carregarPersonagens();
         carregarAuxiliares();

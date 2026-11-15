@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <base href="../">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Criador de Skins - Pocket Masters</title>
+    <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
+    <link rel="stylesheet" href="CSS/meta.css">
+    <style>
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; }
+        .card { padding: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+        .card h2 { font-size: 1rem; margin: 0 0 12px; color: var(--gold); }
+        label { display: block; font-size: .85rem; color: var(--dim); font-weight: 700; margin: 10px 0 4px; }
+        input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+            background: #12121b; color: var(--text); font: inherit; }
+        textarea { min-height: 60px; resize: vertical; }
+        .hint { display: block; margin-top: 3px; font-size: .72rem; color: var(--dim); font-weight: 400; }
+        .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .row .block { flex: 1 1 140px; }
+        .img-modes { display: flex; gap: 8px; margin-top: 8px; }
+        .img-modes label { display: flex; align-items: center; gap: 6px; margin: 0; padding: 10px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; font-weight: 700; color: var(--dim); }
+        .img-modes input { width: auto; margin: 0; }
+        .img-modes label:has(input:checked) { border-color: var(--cyan); color: #fff; }
+        #preview { display: none; width: 96px; height: 96px; object-fit: cover; border-radius: 8px; background: #333; margin-top: 12px; }
+        .actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+        #status { font-size: .85rem; margin: 8px 0 0; min-height: 1.5em; font-weight: 700; }
+        #status.ok { color: var(--ok); } #status.bad { color: #ff7675; }
+        #problems { font-size: .82rem; line-height: 1.5; margin-bottom: 10px; }
+        #problems .e { color: #ff7675; } #problems .w { color: #f1c40f; } #problems .o { color: var(--ok); }
+        #out { max-height: 240px; overflow: auto; font-family: Consolas, monospace; font-size: .75rem; white-space: pre;
+            background: #12121b; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+        #lista { max-height: 320px; overflow: auto; font-size: .8rem; line-height: 1.7; }
+        #lista b { color: var(--cyan); }
+    </style>
+</head>
+<body>
+<main>
+    <nav class="topbar" id="top"></nav>
+    <h1>🛠️ Criador de Skins</h1>
+    <p class="sub">Cadastre skins na coleção <code>skins</code> do Firestore. O jogador compra com poeira estelar na página Skins e ativa por personagem (troca a imagem e o nome na exibição).</p>
+
+    <div class="grid">
+        <section class="card">
+            <h2>Dados da skin</h2>
+
+            <label for="nome">Nome da skin <span style="color:#ff7675">*</span></label>
+            <input id="nome" placeholder="Ex.: Gusttavo Oni Desperto" autocomplete="off">
+
+            <label for="id">ID (gerado pelo nome; você pode editar) <span style="color:#ff7675">*</span></label>
+            <input id="id" placeholder="Ex.: gusttavo_oni_desperto" autocomplete="off" spellcheck="false">
+
+            <label for="charId">Personagem <span style="color:#ff7675">*</span></label>
+            <select id="charId"></select>
+            <small class="hint">A skin fica vinculada a esse personagem. Antes dele ser coletado, fica bloqueada na loja.</small>
+
+            <label for="price">Preço em poeira estelar <span style="color:#ff7675">*</span></label>
+            <div class="row"><div class="block"><input id="price" type="number" min="0" step="1" value="1"></div></div>
+            <small class="hint">Repetido vindo de baú dá 1 poeira: 1 = preço justo inicial.</small>
+
+            <label for="desc">Descrição (opcional)</label>
+            <textarea id="desc" placeholder="Ex.: a versão desperta de Gusttavo Oni."></textarea>
+
+            <label for="imagePath">Imagem da skin</label>
+            <div class="img-modes" role="radiogroup" aria-label="Origem da imagem">
+                <label><input type="radio" name="imgmode" value="db" checked> Enviar arquivo (Storage)</label>
+                <label><input type="radio" name="imgmode" value="path"> Caminho no projeto</label>
+            </div>
+            <input id="imagePath" placeholder="img/skins/gusttavo_oni_desperto.png" hidden>
+            <input id="imageFile" type="file" accept="image/*">
+            <small class="hint">Recomendado: “Enviar arquivo” — a imagem vai direto para o Firebase Storage (pasta <code>skins/</code>) e o Firestore guarda a URL. O caminho no projeto só serve se você quiser publicar a imagem pelo GitHub Pages.</small>
+
+            <img id="preview" alt="pré-visualização da skin">
+
+            <div id="problems"></div>
+            <div class="actions">
+                <button id="btnValidar" class="ghost">Validar</button>
+                <button id="btnCopiar" class="ghost">Copiar JSON</button>
+                <button id="btnSalvar" class="primary">Salvar no Firebase</button>
+            </div>
+            <p id="status"></p>
+        </section>
+
+        <section class="card">
+            <h2>O que vai ser salvo</h2>
+            <pre id="out">—</pre>
+            <h2 style="margin-top:14px">Skins já cadastradas <small id="count"></small></h2>
+            <p id="vazio" class="hint" hidden>Nada cadastrado ainda.</p>
+            <div id="lista"></div>
+            <div class="actions"><button id="btnReload" class="ghost">Recarregar lista</button></div>
+        </section>
+    </div>
+</main>
+
+<script type="module" src="js/pages/criador-skin.js"></script>
+</body>
+</html>

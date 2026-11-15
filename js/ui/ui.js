@@ -39,7 +39,7 @@ export function showGameOver(winnerKey) {
         <h1 style="color:${color}; font-size:3rem; text-shadow:2px 2px 10px black;">${isWinner ? '🏆 VOCÊ VENCEU!' : '💀 VOCÊ PERDEU!'}</h1>
         <div style="display:flex; gap:12px;">
             <button onclick="location.reload()" style="${btn}">Jogar de novo</button>
-            <button onclick="location.href='index.html'" style="${btn}">Menu</button>
+            <button onclick="location.replace('index.html')" style="${btn}">Menu</button>
         </div>`;
     document.getElementById('screen-arena').appendChild(overlay);
 }

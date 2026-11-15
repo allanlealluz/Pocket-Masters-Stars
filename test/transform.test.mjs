@@ -1,0 +1,93 @@
+// node test/transform.test.mjs — Transformação total: fixo, escolha de participante, inimigo da frente,
+// e nivelamento do personagem na forma (mesmo nível do seu, pontos distribuídos pela build).
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const store = new Map();
+globalThis.localStorage = { getItem: (k) => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k), clear: () => store.clear() };
+globalThis.sessionStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+
+const { Battle } = await import('../js/engine/battle.js');
+const { applyProgress } = await import('../js/core/progression.js');
+const { PER_PT } = await import('../js/core/balance.js');
+const { attachForms } = await import('../js/engine/form.js');
+
+const S = (name, cost, type, mult, hits, effects = [], extra = {}) => ({ name, cost, type, mult, hits, critBonus: 0, critMult: 1, effects, ...extra });
+const F = (id, name, role, type, hp, atk, crit, eva, skills) => ({ id, name, rarity: 'normal', role, types: [type], image: '', hp, maxHp: hp, atk, crit, eva, skills });
+const fill = (b, side) => { b.player(side).energy = 100; };
+const fx = (type, o = {}) => ({ type, target: 'self', ...o });
+
+// perfil: a dona de 'cBig' tem 9 pontos em ATK → aplicar na forma
+store.set('pocketProfile', JSON.stringify({
+    v: 1, coins: 0, baseDone: true, chars: { cBig: { r: 'normal', lv: 1, xp: 0, spent: { atq: 9, vida: 0, esq: 0, crit: 0 } } },
+    aux: [], training: [], stardust: 0, skins: [], activeSkins: {}, base: {}
+}));
+
+const SPLIT = [S('Forma', 0, 'buff', 0, 0, [fx('transform', { duration: 10, intoMode: 'choice' })])];
+const FRONT = [S('Forma', 0, 'buff', 0, 0, [fx('transform', { duration: 10, intoMode: 'front' })])];
+const FIXED = [S('Forma', 0, 'buff', 0, 0, [fx('transform', { duration: 10, into: 'cBig' })])];
+
+const A = applyProgress(F('cA', 'Amado', 'Lutador', 'Neutro', 30, 10, 0, 0, FIXED), { lv: 10, spent: { atq: 2 } });
+const B = applyProgress(F('cB', 'Fantasma', 'Mágico', 'Neutro', 40, 20, 0, 0, []), { lv: 3, spent: {} });
+const C = applyProgress(F('cBig', 'Grande', 'Heroi', 'Neutro', 50, 30, 5, 5, []), { lv: 1, spent: {} });
+
+const t = (name, fn) => { fn(); console.log('ok -', name); };
+
+// --- 1) transformação fixa: nível, pontos (própria build de cBig) e atributos ---
+{
+    const me = applyProgress(F('me', 'Amado', 'Lutador', 'Neutro', 30, 10, 0, 0, FIXED), { lv: 10, spent: { atq: 2 } });
+    const [resolvedMe] = attachForms([me], [me, B, C]);
+    const b = new Battle([resolvedMe], [B]);
+    fill(b, 'a');
+    b.useSkill('a', 0);
+    const f = b.player('a').fighter;
+    assert.equal(f.name, 'Grande');
+    assert.equal(f.level, 10);
+    assert.equal(f.atk, 30 + 9 * PER_PT.atq);   // base ATK de cBig + 9 pontos da própria build
+    console.log('ok - transformação total fixa: nível e pontos via build própria');
+}
+
+// --- 2) escolha de participante da partida ---
+{
+    const me = applyProgress(F('me', 'Amado', 'Lutador', 'Neutro', 30, 10, 0, 0, SPLIT), { lv: 7, spent: {} });
+    const b = new Battle([me], [B]);
+    fill(b, 'a');
+    b.useSkill('a', 0);                     // sem escolha → não gasta
+    assert.equal(b.player('a').energy, 100);
+
+    b.useSkill('a', 0, { into: 'cB' });     // agora escolhe o adversário da partida
+    const f = b.player('a').fighter;
+    assert.equal(f.name, 'Fantasma');
+    assert.equal(f.level, 7);
+    console.log('ok - transformação total com escolha de participante');
+
+    // vida proporcional à de antes
+    assert.equal(f.hp, f.maxHp);
+}
+
+// --- 3) copia o inimigo à frente ---
+{
+    const me = applyProgress(F('me', 'Amado', 'Lutador', 'Neutro', 30, 10, 0, 0, FRONT), { lv: 9, spent: { atq: 1 } });
+    const b = new Battle([me], [B]);
+    fill(b, 'a');
+    b.useSkill('a', 0);
+    const f = b.player('a').fighter;
+    assert.equal(f.name, 'Fantasma');
+    assert.equal(f.level, 9);
+    assert.equal(f.atk, 20 + 3 * PER_PT.atq);   // cB é inimigo: distribuição padrão de 8 pontos: 3 ATQ + 3 VIDA + 1 ESQ + 1 CRIT
+    console.log('ok - transformação total copia o inimigo à frente');
+}
+
+// --- 4) vida proporcional à de antes (fixa) ---
+{
+    const me = applyProgress(F('me', 'Amado', 'Lutador', 'Neutro', 30, 10, 0, 0, FIXED), { lv: 10, spent: {} });
+    me.hp = 12;                                                // 40% de vida
+    const [resolvedMe] = attachForms([me], [me, B, C]);
+    const b = new Battle([resolvedMe], [B]);
+    fill(b, 'a');
+    b.useSkill('a', 0);
+    const f = b.player('a').fighter;
+    assert.equal(f.hp, Math.round(f.maxHp * 0.4));
+}
+
+console.log('\nTransformação total: tudo ok');

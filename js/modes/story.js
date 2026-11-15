@@ -185,8 +185,8 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
         <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
             ${hasNext ? `<button onclick="storyNext()" style="${btnStyle}">Próxima fase</button>` : ''}
             <button onclick="location.reload()" style="${btnStyle}">${isWinner ? 'Jogar de novo' : 'Tentar de novo'}</button>
-            <button onclick="location.href='pages/historia.html'" style="${btnStyle}">Mapa</button>
-            ${isWinner ? `<button onclick="location.href='pages/colecao.html'" style="${btnStyle}">Coleção</button>` : ''}
+            <button onclick="location.replace('pages/historia.html')" style="${btnStyle}">Mapa</button>
+            ${isWinner ? `<button onclick="location.replace('pages/colecao.html')" style="${btnStyle}">Coleção</button>` : ''}
         </div>`;
 
     const html = `${head}${reward}${tail}`;
@@ -200,6 +200,6 @@ if (typeof window !== 'undefined') {
         const cur = getCurrentStage();
         if (!cur) return;
         setCurrentStage(cur.world.id, cur.stage.n + 1);
-        location.href = 'pages/seletor.html?modo=historia';
+        location.replace('pages/seletor.html?modo=historia');
     };
 }

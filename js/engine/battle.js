@@ -64,6 +64,10 @@ export class Battle {
     useSkill(side, idx, opts = {}) {
         const P = this.player(side), f = P.fighter, own = f.skills[idx];
         if (this.winner || !own || !f.alive || P.has('stunned') || P.has('counterStance') || P.cast || skillLocked(own) || P.energy < own.cost) return false;
+        this.pendingInto = opts.into != null ? opts : null;   // escolha da transformação total com opção de escolher participante
+        // Transformação com "escolha": sem o participante escolhido, não gasta energia nem inicia a skill.
+        const needsChoice = (own.effects || []).some(e => e && e.type === 'transform' && e.intoMode === 'choice');
+        if (needsChoice && !(opts && opts.into)) { this.pendingInto = null; return false; }
         // Skill de ROUBO: paga o custo e coloca a skill escolhida no lugar dela por alguns segundos (engine/steal.js).
         // Sem escolha (ou nada para roubar) = não gasta energia.
         if (own.steal) {
@@ -187,6 +191,7 @@ export class Battle {
     }
 
     heal(P, f, v, source = null) {
+        if (P.has('noHeal')) { this.emit('healBlocked', { side: P.side, name: f.name, source }); return 0; }   // quem está queimando não se cura
         const add = Math.max(0, Math.min(f.maxHp - f.hp, Math.floor(v * (this.arena?.healMult ?? 1))));
         f.hp += add;
         this.emit('heal', { side: P.side, name: f.name, amount: add, source });
