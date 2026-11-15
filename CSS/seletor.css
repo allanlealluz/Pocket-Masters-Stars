@@ -124,3 +124,55 @@
             background: #00e5e6; 
             transform: scale(1.05);
         }
+
+        /* Botão e modal das tabelas de vantagem */
+        .tabelas-btn {
+            margin: 0 0 18px; padding: 10px 18px;
+            border: 2px solid #6c5ce7; border-radius: 10px;
+            background: rgba(108, 92, 231, .15); color: #d6d0ff;
+            font: inherit; font-weight: 800; font-size: .9rem;
+            cursor: pointer; transition: transform .15s, background .15s;
+        }
+        .tabelas-btn:hover { transform: translateY(-2px); background: rgba(108, 92, 231, .3); }
+        .tab-overlay {
+            position: fixed; inset: 0; z-index: 30000;
+            display: flex; align-items: center; justify-content: center;
+            padding: 16px; background: rgba(0, 0, 0, .86);
+            backdrop-filter: blur(3px); overflow: auto;
+        }
+        .tab-overlay[hidden] { display: none; }
+        .tab-box {
+            position: relative; width: 100%; max-width: 1000px; max-height: 94vh;
+            display: flex; flex-direction: column;
+            background: #17171f; border: 1px solid #34344a; border-radius: 14px;
+            box-shadow: 0 18px 60px rgba(0, 0, 0, .6); overflow: hidden;
+        }
+        .tab-close {
+            position: absolute; top: 8px; right: 8px; z-index: 2;
+            width: 36px; height: 36px; border: 0; border-radius: 50%;
+            background: #2a2a3d; color: #fff; font-size: 1.1rem; font-weight: 800;
+            cursor: pointer;
+        }
+        .tab-close:hover { background: #3a3a52; }
+        .tab-head {
+            display: flex; gap: 6px; padding: 10px 52px 10px 10px;
+            border-bottom: 1px solid #2a2a3d; flex-wrap: wrap;
+        }
+        .tab-head button {
+            padding: 8px 14px; border: 1px solid #34344a; border-radius: 8px;
+            background: #1e1e2a; color: #9a9ab0;
+            font: inherit; font-weight: 800; font-size: .82rem; cursor: pointer;
+        }
+        .tab-head button.on { border-color: #00d2d3; color: #fff; background: #132126; }
+        .tab-body { padding: 12px; overflow: auto; }
+        .tab-body img {
+            display: block; width: 100%; height: auto;
+            border-radius: 10px; background: #0b0b10; cursor: zoom-in;
+        }
+        .tab-body img[hidden] { display: none; }
+        .tab-hint { margin: 0; padding: 0 14px 12px; text-align: center; color: #8b8b99; font-size: .78rem; }
+        @media (max-width: 560px) {
+            .tab-head { padding-right: 48px; }
+            .tab-head button { flex: 1 1 auto; padding: 7px 9px; font-size: .75rem; }
+            .tab-body { padding: 8px; }
+        }

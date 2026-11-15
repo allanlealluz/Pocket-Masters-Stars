@@ -14,6 +14,7 @@
     <h1 id="titulo">Monte sua Equipe</h1>
     <p class="subtitle">Escolha até 3 lutadores (<span id="select-count">0</span>/3) · toque em ℹ️ para ver o que cada um faz</p>
     <div id="data-badge" class="data-badge"></div>
+    <button id="btn-tabelas" type="button" class="tabelas-btn" aria-haspopup="dialog">📊 Tabelas de vantagem</button>
     <div id="ai-level" style="display:none; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:18px;"></div>
 
     <div id="character-roster"></div>
@@ -25,6 +26,24 @@
     <div id="aux-roster"></div>
 
     <button id="btn-enviar" onclick="enviarEquipe()">Enviar Equipe</button>
+
+    <div id="tabelas-modal" class="tab-overlay" role="dialog" aria-modal="true" aria-label="Tabelas de vantagem e desvantagem" hidden>
+        <div class="tab-box">
+            <button type="button" class="tab-close" id="tabelas-close" aria-label="Fechar as tabelas">✕</button>
+            <div class="tab-head" role="tablist" aria-label="Tabelas">
+                <button type="button" data-tab="elementos" class="on" role="tab" aria-selected="true">🔥 Elementos</button>
+                <button type="button" data-tab="especial" role="tab" aria-selected="false">🌑 Especial</button>
+                <button type="button" data-tab="tipos" role="tab" aria-selected="false">⚔️ Classes</button>
+            </div>
+            <div class="tab-body">
+                <img data-tab-img="elementos" src="img/tabelas/tabela_elementos.jpg" alt="Tabela de vantagens e desvantagens entre os elementos Fogo, Água, Planta, Elétrico, Vento e Terra" title="Clique para abrir em tamanho real">
+                <img data-tab-img="especial" src="img/tabelas/tabela_especial.jpg" alt="Tabela de vantagens e desvantagens entre Trevas, Luz e Neutro" title="Clique para abrir em tamanho real" hidden>
+                <img data-tab-img="tipos" src="img/tabelas/tabela_tipos.jpg" alt="Tabela de vantagens e desvantagens entre as classes Herói, Mágico, Selvagem, Fofo, Lutador e Mecânico" title="Clique para abrir em tamanho real" hidden>
+            </div>
+            <p class="tab-hint">V = vantagem · D = desvantagem · — = sem vantagem ou desvantagem</p>
+        </div>
+    </div>
+
     <script type="module">
         import { getCharacters, getAux } from './js/data/catalog.js';
         import { showCharInfo, showAuxInfo } from './js/ui/ui-info.js';
@@ -296,6 +315,41 @@
             box.querySelectorAll('button').forEach(b => b.onclick = () => choose(b.dataset.n));
             choose(clampLevel(sessionStorage.getItem('pocketAILevel') || DEFAULT_AI_LEVEL));
         }
+        // ---------- tabelas de vantagem ----------
+        function wireTabelas() {
+            const modal = document.getElementById('tabelas-modal');
+            const btn = document.getElementById('btn-tabelas');
+            if (!modal || !btn) return;
+            const show = (name) => {
+                modal.querySelectorAll('[data-tab]').forEach(b => {
+                    const on = b.dataset.tab === name;
+                    b.classList.toggle('on', on);
+                    b.setAttribute('aria-selected', String(on));
+                });
+                modal.querySelectorAll('[data-tab-img]').forEach(img => { img.hidden = img.dataset.tabImg !== name; });
+            };
+            const open = () => {
+                modal.hidden = false;
+                document.body.style.overflow = 'hidden';
+                show('elementos');
+                modal.querySelector('.tab-close')?.focus();
+            };
+            const close = () => {
+                modal.hidden = true;
+                document.body.style.overflow = '';
+                btn.focus();
+            };
+            btn.addEventListener('click', open);
+            modal.querySelector('#tabelas-close').addEventListener('click', close);
+            modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !modal.hidden) close();
+            });
+            modal.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
+            modal.querySelectorAll('[data-tab-img]').forEach(img => img.addEventListener('click', () => window.open(img.src, '_blank', 'noopener')));
+        }
+        wireTabelas();
+
         carregarPersonagens();
         carregarAuxiliares();
     </script>
