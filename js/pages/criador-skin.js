@@ -3,13 +3,47 @@
 import { topbar, esc } from '../ui/meta-ui.js';
 import { getCharacters } from '../data/catalog.js';
 import { requireLogin } from '../data/cloud.js';
-import { uploadSkinImage } from '../data/storage-skins.js';
+
+// =====================================================================
+// Chave da API do imgbb (https://api.imgbb.com/) — grátis, sem cartão.
+// 1) Crie uma conta grátis em https://imgbb.com/
+// 2) Acesse https://api.imgbb.com/ e faça login
+// 3) Copie a sua API key e cole AQUI dentro das aspas:
+// =====================================================================
+const IMGBB_KEY = 'REDACTED_IMGBB_KEY';                 // ← cole a sua chave aqui
+const IMGBB_LIMIT = 32 * 1024 * 1024; // imgbb aceita arquivos grandes; limite só de segurança
 
 const $ = (id) => document.getElementById(id);
-const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() =>
-    rej(new Error(`timeout: o Firebase Storage não respondeu em ${Math.round(ms / 1000)}s. Verifique se o Storage está ativado (console do Firebase → Storage) e se as regras permitem upload.`)), ms))]);
 
-await requireLogin();   // o Storage e o Firestore só aceitam escrita de contas logadas
+async function withTimeout(p, ms) {
+    const tm = new Promise((_, rej) => setTimeout(() =>
+        rej(new Error('timeout: o imgbb não respondeu em 15s. Verifique a internet e a chave.')), ms));
+    return Promise.race([p, tm]);
+}
+
+// Upload para o imgbb via API; devolve a URL pública direta da imagem
+async function uploadToImgbb(file) {
+    if (!IMGBB_KEY) throw new Error('IMGBB_KEY vazia: pegue uma chave grátis em https://api.imgbb.com/ e cole no topo de js/pages/criador-skin.js');
+    const dataUrl = await new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.onerror = rej;
+        r.readAsDataURL(file);
+    });
+    const base64 = String(dataUrl).split(',')[1] || '';
+    const res = await withTimeout(fetch('https://api.imgbb.com/1/upload', {
+        method: 'POST',
+        body: new URLSearchParams({ key: IMGBB_KEY, image: base64 })
+    }), 15000);
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j?.success) {
+        const msg = j?.error?.message || j?.error || (j?.success === false ? 'resposta inválida' : `HTTP ${res.status}`);
+        throw new Error(String(msg));
+    }
+    return j.data.url || j.data.display_url;
+}
+
+await requireLogin();   // o Firestore só aceita escrita de contas logadas
 $('top').innerHTML = topbar('criador-skin');
 
 // ---------- id automático pelo nome ----------
@@ -29,12 +63,12 @@ getCharacters().then(r => {
     $('charId').innerHTML = '<option value="">— não consegui carregar o catálogo —</option>';
 });
 
-// ---------- imagem: enviar arquivo para o Storage (recomendado) ou caminho no projeto ----------
+// ---------- imagem: enviar arquivo para o imgbb ou caminho no projeto ----------
 const preview = $('preview');
 const setPreview = (src) => { preview.src = src; preview.style.display = src ? 'block' : 'none'; };
 const pathMode = () => document.querySelector('input[name="imgmode"]:checked')?.value === 'path';
 const usePath = pathMode;
-const looksLikeImage = (s) => /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(s || '') || (s || '').startsWith('data:') || (s || '').startsWith('blob:') || (s || '').startsWith('https://firebasestorage.googleapis.com/');
+const looksLikeImage = (s) => /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(s || '') || (s || '').startsWith('data:') || (s || '').startsWith('blob:') || /^https?:\/\//.test(s || '');
 
 const syncImageUi = () => {
     const p = pathMode();
@@ -50,27 +84,26 @@ $('imagePath').addEventListener('blur', () => {
     if (v && !/^img\/|^https?:|^data:|^blob:/.test(v)) $('imagePath').value = v.startsWith('/') ? v.slice(1) : v;
 });
 
-// envio imediato para o Storage quando escolher o arquivo (a URL pública vai para o Firestore)
+// envio imediato para o imgbb quando escolher o arquivo (a URL pública vai para o Firestore)
 $('imageFile').addEventListener('change', async (ev) => {
     const f = ev.target.files?.[0];
     window._imgUrl = ''; window._objectUrl = '';
     if (!f) { syncImageUi(); return; }
-    if (f.size > 1024 * 1024) { alert('Essa imagem tem mais de 1024 KB. Use uma menor.'); ev.target.value = ''; syncImageUi(); return; }
+    if (f.size > IMGBB_LIMIT) { alert('Essa imagem tem mais de 32 MB. Use uma menor.'); ev.target.value = ''; syncImageUi(); return; }
     if (!/^image\//.test(f.type || '')) { alert('O arquivo precisa ser uma imagem.'); ev.target.value = ''; syncImageUi(); return; }
     window._objectUrl = URL.createObjectURL(f);
     setPreview(window._objectUrl);
     const st = $('status');
-    st.textContent = 'Enviando imagem para o Storage…'; st.className = '';
+    st.textContent = 'Enviando imagem para o imgbb…'; st.className = '';
     try {
-        const id = ($('id').value || slug($('nome').value)).trim() || 'skin';
-        const url = await withTimeout(uploadSkinImage(f, id), 15000);
+        const url = await uploadToImgbb(f);
         window._imgUrl = url;
         setPreview(url);
-        st.textContent = '✅ Imagem salva no Storage.'; st.className = 'ok';
+        st.textContent = '✅ Imagem salva no imgbb.'; st.className = 'ok';
     } catch (err) {
         console.error('[criador-skin] upload', err);
         window._imgUrl = '';
-        st.textContent = '❌ Não consegui enviar a imagem para o Storage: ' + (err.message || err); st.className = 'bad';
+        st.textContent = '❌ Não consegui enviar a imagem para o imgbb: ' + (err.message || err); st.className = 'bad';
     }
     syncImageUi();
 });
@@ -101,8 +134,8 @@ function validar(s) {
     if (!Number.isInteger(s.price) || s.price < 0) e.push('O preço precisa ser um número inteiro ≥ 0.');
     else if (s.price === 0) w.push('Preço 0: qualquer jogador libera a skin na hora.');
     const img = s.image || '';
-    if (!img) e.push(usePath() ? 'Informe o caminho da imagem (ex.: img/skins/nome.png).' : 'Envie o arquivo da imagem — ele vai para o Storage.');
-    else if (!usePath() && !/^https:\/\/firebasestorage\.googleapis\.com\//.test(img)) w.push('A imagem não parece vir do Storage; confira se o envio terminou.');
+    if (!img) e.push(usePath() ? 'Informe o caminho da imagem (ex.: img/skins/nome.png).' : 'Envie o arquivo da imagem — ele vai para o imgbb.');
+    else if (!usePath() && !/^https?:\/\/(i\.ibb\.co|ibb\.co|[^/]*freeimage\.)/.test(img)) w.push('A imagem não parece vir do imgbb/freeimage; confira se o envio terminou.');
     else if (!img.startsWith('data:') && !/^(img\/|https?:\/\/|blob:)/.test(img)) w.push('O caminho não começa com "img/" nem http(s):// — confira se está no projeto.');
     return { e, w };
 }

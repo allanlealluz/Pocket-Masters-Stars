@@ -63,12 +63,15 @@
 
             <label for="imagePath">Imagem da skin</label>
             <div class="img-modes" role="radiogroup" aria-label="Origem da imagem">
-                <label><input type="radio" name="imgmode" value="db" checked> Enviar arquivo (Storage)</label>
-                <label><input type="radio" name="imgmode" value="path"> Caminho no projeto</label>
+                <label><input type="radio" name="imgmode" value="db" checked> Enviar arquivo (imgbb)</label>
+                <label><input type="radio" name="imgmode" value="path"> Link direto</label>
             </div>
-            <input id="imagePath" placeholder="img/skins/gusttavo_oni_desperto.png" hidden>
+            <input id="imagePath" placeholder="https://i.ibb.co/... ou img/skins/nome.png" hidden>
             <input id="imageFile" type="file" accept="image/*">
-            <small class="hint">Recomendado: “Enviar arquivo” — a imagem vai direto para o Firebase Storage (pasta <code>skins/</code>) e o Firestore guarda a URL. O caminho no projeto só serve se você quiser publicar a imagem pelo GitHub Pages.</small>
+            <small class="hint">
+                “Enviar arquivo” envia a imagem para o imgbb e grava automaticamente o link no Firestore. Para usar, cole sua chave gratuita (https://api.imgbb.com/) em <code>js/pages/criador-skin.js</code> (<code>IMGBB_KEY</code>).
+                “Link direto” aceita qualquer URL de imagem — inclusive <code>img/skins/nome.png</code> do projeto ou um link copiado de imgbb/freeimage.
+            </small>
 
             <img id="preview" alt="pré-visualização da skin">
 
