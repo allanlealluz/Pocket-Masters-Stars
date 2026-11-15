@@ -18,7 +18,7 @@ function screen(win, btn) {
     const head = `<p style="margin:0;color:#ccc">👹 Boss Hunt — ${esc(r.icon)} ${esc(r.name)}</p>`;
     const body = win
         ? `<p style="margin:0;color:#f1c40f;font-size:1.2rem">+${r.coins} 🪙 · +${r.xp} XP</p>`
-            + (r.ascension > 0 ? `<p style="margin:0;color:#c7ecee;font-size:.9rem">👑 Ascensão ${r.ascension}${r.ascension >= 5 ? ' (máximo)' : ''}: +${r.ascension * 20}% de recompensa</p>` : '')
+            + (r.ascension > 0 ? `<p style="margin:0;color:#c7ecee;font-size:.9rem">👑 Ascensão ${r.ascension}${r.ascension >= 10 ? ' (máximo)' : ''}: +${r.ascension * 20}% de recompensa</p>` : '')
             + (r.first ? `<p style="margin:0;color:#ffeaa7;font-size:.95rem">🏅 Primeira vitória contra este chefe: bônus incluído!</p>` : '')
             + `<p style="margin:0;color:#dfe6e9;font-size:.95rem">⏱️ Tempo: ${time(r.ms)}${r.nextBest ? ' · 🥇 novo recorde!' : r.best ? ` · melhor: ${time(r.best)}` : ''}</p>`
             + r.ups.map(u => `<p style="margin:0;color:#55efc4">⬆️ ${esc(r.names[u.id] || u.id)} subiu para o nível ${u.to}! +${u.to - u.from} ponto(s) para distribuir</p>`).join('')

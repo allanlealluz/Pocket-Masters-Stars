@@ -73,16 +73,16 @@ test('vida cresce com o time e com o nível; o chefe entra sozinho', () => {
 });
 
 // ---------- ascensão ----------
-test('ascensão: cada vitória deixa o chefe um pouco mais forte (teto 5)', () => {
+test('ascensão: cada vitória deixa o chefe um pouco mais forte (teto 10)', () => {
     const b = BOSSES[2], team3 = team(1, 1, 1);
-    const s0 = scaleBoss(b, team3, 0), s1 = scaleBoss(b, team3, 1), s5 = scaleBoss(b, team3, 5);
+    const s0 = scaleBoss(b, team3, 0), s1 = scaleBoss(b, team3, 1), s10 = scaleBoss(b, team3, 10);
     assert.ok(s1.maxHp > s0.maxHp && s1.atk >= s0.atk, 'subiu de vida/ataque com 1 ascensão');
-    const hpMult = 1 + BOSS.ascension.hpPerWin * 5, atkMult = 1 + BOSS.ascension.atkPerWin * 5;
-    assert.equal(s5.maxHp, Math.round((b.maxHp ?? b.hp) * BOSS.hpTeam(3) * hpMult));
+    const hpMult = 1 + BOSS.ascension.hpPerWin * 10, atkMult = 1 + BOSS.ascension.atkPerWin * 10;
+    assert.equal(s10.maxHp, Math.round((b.maxHp ?? b.hp) * BOSS.hpTeam(3) * hpMult));
     // acima do teto retorna o mesmo que o teto
-    const s9 = scaleBoss(b, team3, 9);
-    assert.equal(s9.maxHp, s5.maxHp);
-    assert.equal(s9.atk, s5.atk);
+    const s99 = scaleBoss(b, team3, 99);
+    assert.equal(s99.maxHp, s10.maxHp);
+    assert.equal(s99.atk, s10.atk);
 });
 
 test('bossMatch propaga a ascensão (título e ficha)', () => {
@@ -97,11 +97,16 @@ test('bossMatch propaga a ascensão (título e ficha)', () => {
 test('recompensa cresce com a ascensão', () => {
     const b = BOSSES[0], team3 = team(1, 1, 1);
     const r0 = bossRewards({ boss: b, team: team3, ascension: 0 });
-    const r5 = bossRewards({ boss: b, team: team3, ascension: 5 });
-    assert.equal(r5.coins, Math.round((REWARD.coins + REWARD.coinsPerLevel * 1) * (1 + 5 * REWARD.ascensionPerLevel)));
-    assert.equal(r5.xp, Math.round((REWARD.xp + REWARD.xpPerLevel * 1) * (1 + 5 * REWARD.ascensionPerLevel)));
-    assert.ok(r5.coins > r0.coins && r5.xp > r0.xp);
-    assert.equal(r5.ascension, 5);
+    const r10 = bossRewards({ boss: b, team: team3, ascension: 10 });
+    assert.equal(r10.coins, Math.round((REWARD.coins + REWARD.coinsPerLevel * 1) * (1 + 10 * REWARD.ascensionPerLevel)));
+    assert.equal(r10.xp, Math.round((REWARD.xp + REWARD.xpPerLevel * 1) * (1 + 10 * REWARD.ascensionPerLevel)));
+    assert.ok(r10.coins > r0.coins && r10.xp > r0.xp);
+    assert.equal(r10.ascension, 10);
+    // acima do teto, permanece no teto
+    const r99 = bossRewards({ boss: b, team: team3, ascension: 99 });
+    assert.equal(r99.ascension, 10);
+    assert.equal(r99.coins, r10.coins);
+    assert.equal(r99.xp, r10.xp);
 });
 
 // ---------- recompensas ----------

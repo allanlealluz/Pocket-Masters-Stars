@@ -12,8 +12,8 @@ export const BOSS = {
     // 3 contra 1: o time de caçadores concentra todos os esforços num único alvo — leve vantagem.
     hunterAtk: 1.05,       // +5% de ataque para a SUA equipe
     // ASCENSÃO: cada vitória conta como um piso a mais para a próxima caça. Vida +10% e ATK +3% por
-    // vitória (teto 5) — o chefe que você derrotou uma vez já não é o mesmo na próxima vez.
-    ascension: { hpPerWin: 0.10, atkPerWin: 0.03, maxLevel: 5 },
+    // vitória (teto 10) — o chefe que você derrotou uma vez já não é o mesmo na próxima vez.
+    ascension: { hpPerWin: 0.10, atkPerWin: 0.03, maxLevel: 10 },
     // A vida do chefe acompanha o número de lutadores (cada um tem a própria energia, então o dano
     // do time cresce quase linear): 1 lutador = 40%, 2 = 70%, 3 = 100% da vida base.
     hpTeam: (n) => 0.40 + 0.30 * (Math.min(3, Math.max(1, n)) - 1),   // 0.40 · 0.70 · 1.00
@@ -32,7 +32,7 @@ export const bossLevel = (avgLv) => Math.max(1, Math.round(avgLv));
 export const ascensionMult = (wins) => { const n = Math.min(Math.max(0, Math.floor(Number(wins) || 0)), BOSS.ascension.maxLevel); return { hp: 1 + BOSS.ascension.hpPerWin * n, atk: 1 + BOSS.ascension.atkPerWin * n, level: n }; };
 
 // Ficha final do chefe (antes de entrar no Battle). `boss` é uma entrada de json/bosses.json.
-// `ascension` = número de vitórias contra este chefe (0..5), contagens só do modo Boss Hunt.
+// `ascension` = número de vitórias contra este chefe (0..10), contagens só do modo Boss Hunt.
 export function scaleBoss(boss, team, ascension = 0) {
     const size = Math.max(1, team.length);
     const lv = bossLevel(avgLevel(team));
