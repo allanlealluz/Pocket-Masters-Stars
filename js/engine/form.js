@@ -71,10 +71,25 @@ export function enterForm(b, P, f, ef) {
     for (const k of ['name', 'image', 'role', 'types']) if (def[k] !== undefined) f[k] = def[k];
     if (def.skills) f.skills = f.skills.map((s, i) => (def.skills[i] ? materializeSkill(def.skills[i]) : s));   // troca por slot
 
+    // efeitos periódicos enquanto a forma durar (ex.: dano/maldição a cada X s). O effects.js normaliza
+    // os efeitos e deixa ef._runTick; o form.js só chama no ritmo certo (e para de chamar quando a forma acaba).
+    const tickEveryMs = Math.max(0, Number(ef.tickEveryMs) || 0);
+    const runTick = typeof ef._runTick === 'function' ? ef._runTick : null;
+    let tickAcc = 0;
+
     // o Modifier é o relógio; stats/mult/flags da forma moram nele (some junto, inclusive se o lutador cair)
     P.addMod(new Modifier({
         key: 'form', tag: 'form', replace: true, durationMs: (Number(ef.duration) || 10) * 1000,
         stats: def.stats || {}, mult: def.mult || {}, flags: def.flags || [], data: { name: f.name },
+        onTick: tickEveryMs > 0 && runTick
+            ? (dt, m, owner, battle) => {
+                tickAcc += dt;
+                while (tickAcc >= tickEveryMs && !battle.winner) {
+                    tickAcc -= tickEveryMs;
+                    runTick(battle, owner);
+                }
+            }
+            : null,
         onExpire: (m, owner, battle) => { if (f.form === state) leaveForm(battle, owner, f); }
     }));
 

@@ -36,6 +36,11 @@ button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:wait}
 .fx-box button.del{background:#8b2f2f;padding:4px 9px}
 .fx-card{background:#333;border-left:4px solid var(--accent);border-radius:6px;padding:10px;margin-top:8px}
 .fx-card.self-dmg{border-left-color:#ff7675}
+.fxlist{box-sizing:border-box;flex:1 1 100%;display:flex;flex-direction:column}
+.fx-sub{margin-top:8px;background:#2e2e33;border-left-color:#6c5ce7}
+.fx-subadd{display:flex;gap:8px;margin-top:8px;align-items:center}
+.fx-subadd select{flex:1}
+.fx-subadd .add{width:auto;padding:8px 12px;margin-top:0;background:#00d2d3;color:#111;white-space:nowrap}
 .fx-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .fx-head span{display:flex;gap:4px}
 .fx-params{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}

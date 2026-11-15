@@ -93,7 +93,12 @@ const FX = {
                           N('atk', 'Bônus de ATK (somado)', '', { placeholder: 'Ex.: 5' }),
                           N('crit', 'Bônus de Crítico (somado)', '', { placeholder: 'Ex.: 20' }),
                           N('eva', 'Bônus de Esquiva (somado)', '', { placeholder: 'Ex.: 10' }),
+                          N('mult_dealt', 'Multiplicador de dano causado (mais ou menos)', '', { placeholder: 'Ex.: 1.5 = +50% / 0.5 = metade' }),
+                          N('mult_taken', 'Multiplicador de dano recebido (mais ou menos)', '', { placeholder: 'Ex.: 0.5 = metade / 1.5 = mais dano' }),
                           N('mult_regen', 'Multiplicador de regeneração de energia', '', { placeholder: 'Ex.: 1.5 (150% do regen)' }),
+                          { key: '__group_tick', label: 'Efeito periódico enquanto estiver na forma', group: true },
+                          N('tick_every', 'A cada X segundos (0 ou vazio = nunca)', '', { placeholder: 'Ex.: 2' }),
+                          { key: 'tick_effects', label: 'Efeitos aplicados a cada pulso', t: 'fxlist', def: [] },
                           { key: '__group_skill', label: 'Trocar habilidade durante a forma', group: true },
                           S('swap_slot', 'Slot da habilidade a substituir', [['', 'Não trocar nenhuma'], ['0', 'Slot 1'], ['1', 'Slot 2'], ['2', 'Slot 3 (a habilidade que ativa a transformação)']], ''),
                           X('swap_name', 'Nome da nova habilidade', '', { placeholder: 'Ex.: Massacre das Cem Garras' }),
@@ -104,6 +109,7 @@ const FX = {
                           N('swap_critBonus', 'Bônus de crítico (%)', '', { placeholder: 'Ex.: 10' }),
                           C('swap_aoe', 'Em área (atinge toda a equipe inimiga)'),
                           X('swap_desc', 'Descrição', '', { placeholder: 'Ex.: Rajada feroz de múltiplos golpes' }),
+                          { key: 'swap_effects', label: 'Efeitos da nova habilidade', t: 'fxlist', def: [] },
                           { key: '__group_advanced', label: 'Avançado (opcional)', group: true },
                           X('role', 'Função/role', '', { placeholder: 'Ex.: Lutador' }),
                           X('types', 'Tipos/elementos', '', { placeholder: 'Ex.: Trevas, Fogo' }),
@@ -122,6 +128,23 @@ const FX_OPTIONS = GROUPS.map(g => `<optgroup label="${g}">${Object.entries(FX).
 function parseJsonField(label, raw) {
     if (raw == null || String(raw).trim() === '') return null;
     try { return JSON.parse(raw); } catch { throw new Error(`"${label}" precisa ser um JSON v?lido.`); }
+}
+
+// Transforma a lista de efeitos aninhada (fxlist) em efeitos já validados/normalizados do motor.
+// dmgOnlyOk: se a habilidade trocada for de Dano, efeitos marcados como dmgOnly são aceitos.
+function buildFxList(label, list, dmgOnlyOk = false) {
+    const out = [];
+    for (let n = 0; list && n < list.length; n++) {
+        const y = list[n];
+        if (!y || !y.type) throw new Error(`${label} — efeito ${n + 1}: preencha o tipo.`);
+        const dy = FX[y.type];
+        if (!dy) throw new Error(`${label} — efeito ${n + 1}: efeito desconhecido "${y.type}".`);
+        if (dy.dmgOnly && !dmgOnlyOk) throw new Error(`${label} — efeito ${n + 1} (${dy.label}): só funciona em habilidade de Dano.`);
+        const e = toEffect(y.type, y.vals || {});
+        try { normalize(e); } catch (err) { throw new Error(`${label} — efeito ${n + 1} (${dy.label}): ${err.message}`); }
+        out.push(e);
+    }
+    return out;
 }
 
 // vals (o que est? nos campos) -> efeito no formato do motor
@@ -148,18 +171,37 @@ function toEffect(type, vals) {
         if (vals.eva !== '' && vals.eva != null) stats.eva = Number(vals.eva);
         if (Object.keys(stats).length) form.stats = stats;
         const mult = {};
+        if (vals.mult_dealt !== '' && vals.mult_dealt != null) mult.dealt = Number(vals.mult_dealt);
+        if (vals.mult_taken !== '' && vals.mult_taken != null) mult.taken = Number(vals.mult_taken);
         if (vals.mult_regen !== '' && vals.mult_regen != null) mult.regen = Number(vals.mult_regen);
         if (Object.keys(mult).length) form.mult = mult;
         if (vals.flags) {
             const flags = String(vals.flags).split(',').map(x => x.trim()).filter(Boolean);
             if (flags.length) form.flags = flags;
         }
+
+        // efeitos periódicos enquanto a forma durar (ex.: dano/maldição a cada X s)
+        const tickSecs = vals.tick_every === '' || vals.tick_every == null ? 0 : Number(vals.tick_every);
+        if (vals.tick_every !== '' && vals.tick_every != null && !Number.isFinite(tickSecs))
+            throw new Error('"A cada X segundos" precisa ser um número.');
+        const tickEffects = buildFxList('Efeitos a cada pulso da forma', vals.tick_effects, false);
+        if (tickEffects.length && tickSecs > 0) e.tickEveryMs = Math.max(0, tickSecs) * 1000;
+        else if (tickEffects.length) throw new Error('preencha "A cada X segundos" para os efeitos periódicos.');
+        else if (tickSecs > 0) throw new Error('adicione ao menos 1 efeito em "Efeitos aplicados a cada pulso".');
+        if (tickEffects.length) e.tickEffects = tickEffects;
+
+        // troca de habilidade: tipo, dano e EFEITOS da nova skill
         const skills = {};
+        const swapEffects = buildFxList('Efeitos da nova habilidade', vals.swap_effects, vals.swap_type === 'dmg');
+        if (swapEffects.length && (vals.swap_slot === '' || vals.swap_slot == null))
+            throw new Error('você adicionou efeitos, mas não escolheu o slot da habilidade a substituir.');
         if (vals.swap_slot !== '' && vals.swap_slot != null) {
             const slot = String(vals.swap_slot);
             if (!String(vals.swap_name || '').trim()) throw new Error('preencha o nome da nova habilidade da forma.');
             const st = vals.swap_type || 'dmg';
             const dmg = st === 'dmg';
+            // dano em si mesmo por último: se derrubar o lutador, os outros efeitos já foram aplicados
+            const selfDmg = (x) => x.type === 'damage' && x.target === 'self';
             const sk = {
                 name: String(vals.swap_name).trim(),
                 cost: Math.min(100, Math.max(1, parseInt(vals.swap_cost) || 20)),
@@ -168,7 +210,7 @@ function toEffect(type, vals) {
                 hits: dmg ? Math.max(1, parseInt(vals.swap_hits) || 1) : 0,
                 critBonus: dmg ? (parseInt(vals.swap_critBonus) || 0) : 0,
                 critMult: 1,
-                effects: [],
+                effects: [...swapEffects.filter(x => !selfDmg(x)), ...swapEffects.filter(selfDmg)],
                 desc: String(vals.swap_desc || '').trim()
             };
             if (dmg && vals.swap_aoe) sk.aoe = true;
@@ -177,7 +219,7 @@ function toEffect(type, vals) {
         const extra = parseJsonField('Avançado: substituir skills por slot em JSON', vals.skillsJson);
         if (extra && typeof extra === 'object') Object.assign(skills, extra);
         if (Object.keys(skills).length) form.skills = skills;
-        if (!Object.keys(form).length) throw new Error('preencha ao menos um campo da transformação parcial (bônus, aparência ou troca de habilidade).');
+        if (!Object.keys(form).length && !e.tickEveryMs) throw new Error('preencha ao menos um campo da transformação parcial (bônus, aparência, troca de habilidade ou efeito periódico).');
         return e;
     }    if (type === 'revert') return { type: 'revert', target: 'self' };
 
@@ -205,10 +247,32 @@ function descOf(x) {
 // ================= EFEITOS POR HABILIDADE (estado) =================
 const fx = [[], [], []];
 
-const paramHtml = (i, j, p, v) => {
-    const at = `data-fx="${i}:${j}:${p.key}"`;
+function renderNestedFx(i, j, key, list) {
+    if (!list.length) return '<p class="fx-empty">Nenhum efeito ainda.</p>';
+    return list.map((y, n) => {
+        const d = FX[y.type] || { icon: '❓', label: y.type || 'desconhecido', p: [] };
+        const inner = (d.p || []).map(p => paramHtml(i, j, p, y.vals?.[p.key], { key, n })).filter(Boolean).join('');
+        return `<div class="fx-card fx-sub ${isSelfDmg(y) ? 'self-dmg' : ''}">
+            <div class="fx-head"><b>${d.icon} ${d.label}</b>
+                <span><button type="button" class="ghost" data-nxmv="${i}:${j}:${key}:${n}:-1" title="Subir">↑</button><button type="button" class="ghost" data-nxmv="${i}:${j}:${key}:${n}:1" title="Descer">↓</button><button type="button" class="del" data-nxdel="${i}:${j}:${key}:${n}" title="Remover">✕</button></span></div>
+            <div class="fx-params">${inner}</div>
+            <div class="fx-desc" id="desc_${i}_${j}_${key}_${n}">${esc(descOf(y))}</div>
+        </div>`;
+    }).join('');
+}
+
+const paramHtml = (i, j, p, v, sub = null) => {
+    const at = sub ? `data-nx="${i}:${j}:${sub.key}:${sub.n}:${p.key}"` : `data-fx="${i}:${j}:${p.key}"`;
     if (p.group) return `<div class="fx-group"><span class="fx-group-title">${p.label}</span></div>`;
     const hint = p.placeholder ? `<small class="pm-hint">${esc(p.placeholder)}</small>` : '';
+    if (p.t === 'fxlist') {
+        if (sub) return `<p class="pm pm-hint" style="flex:1 1 100%">⚠️ efeitos aninhados não são aceitos aqui.</p>`;
+        const list = Array.isArray(v) ? v : [];
+        return `<label class="pm" style="flex:1 1 100%">${p.label}
+            <div class="fxlist" id="fxlist_${i}_${j}_${p.key}">${renderNestedFx(i, j, p.key, list)}</div>
+            <div class="fx-subadd"><select id="fxsel_${i}_${j}_${p.key}">${FX_OPTIONS}</select><button type="button" class="add" data-nxadd="${i}:${j}:${p.key}">+ Adicionar efeito</button></div>
+        </label>`;
+    }
     if (p.t === 'chk') return `<label class="pm chk"><input type="checkbox" ${at} ${v ? 'checked' : ''}> ${p.label}</label>`;
     if (p.t === 'sel') return `<label class="pm">${p.label}<select ${at}>${p.options.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select>${hint}</label>`;
     if (p.t === 'area') return `<label class="pm" style="flex:1 1 100%">${p.label}<textarea ${at} rows="4" placeholder='${esc(p.placeholder || '')}'>${esc(v ?? '')}</textarea>${hint}</label>`;
@@ -338,6 +402,38 @@ SK_TITLES.forEach((_, i) => {
 });
 
 $('skills').addEventListener('click', (ev) => {
+    // ---- efeitos aninhados (fxlist): efeitos da hab trocada / efeitos periódicos da forma ----
+    const nb = ev.target.closest('button[data-nxadd],button[data-nxdel],button[data-nxmv]');
+    if (nb) {
+        if (nb.dataset.nxadd !== undefined) {
+            const [si, sj, key] = nb.dataset.nxadd.split(':');
+            const i = +si, j = +sj;
+            const eff = fx[i]?.[j]; if (!eff) return;
+            const arr = Array.isArray(eff.vals[key]) ? eff.vals[key] : (eff.vals[key] = []);
+            const sel = document.getElementById(`fxsel_${i}_${j}_${key}`);
+            if (sel) arr.push(newFx(sel.value));
+            drawFx(i);
+            return;
+        }
+        if (nb.dataset.nxdel !== undefined) {
+            const [si, sj, key, sn] = nb.dataset.nxdel.split(':');
+            const i = +si, j = +sj, n = +sn;
+            const eff = fx[i]?.[j]; if (!eff) return;
+            const arr = Array.isArray(eff.vals[key]) ? eff.vals[key] : [];
+            arr.splice(n, 1);
+            drawFx(i);
+            return;
+        }
+        const [si, sj, key, sn, sdir] = nb.dataset.nxmv.split(':');
+        const i = +si, j = +sj, n = +sn, k = n + +sdir;
+        const eff = fx[i]?.[j]; if (!eff) return;
+        const arr = Array.isArray(eff.vals[key]) ? eff.vals[key] : [];
+        if (k < 0 || k >= arr.length) return;
+        [arr[n], arr[k]] = [arr[k], arr[n]];
+        drawFx(i);
+        return;
+    }
+    // ---- efeitos normais da habilidade ----
     const b = ev.target.closest('button[data-add],button[data-del],button[data-mv]');
     if (!b) return;
     if (b.dataset.add !== undefined) {
@@ -356,6 +452,21 @@ $('skills').addEventListener('click', (ev) => {
     }
 });
 $('skills').addEventListener('input', (ev) => {
+    // ---- edição de um parâmetro de efeito aninhado ----
+    const nx = ev.target.dataset.nx;
+    if (nx) {
+        const [si, sj, key, sn, pKey] = nx.split(':');
+        const i = +si, j = +sj, n = +sn;
+        const eff = fx[i]?.[j]; if (!eff) return;
+        const arr = Array.isArray(eff.vals[key]) ? eff.vals[key] : [];
+        const item = arr[n]; if (!item) return;
+        item.vals[pKey] = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value;
+        const d = document.getElementById(`desc_${i}_${j}_${key}_${n}`);
+        if (d) d.textContent = descOf(item);
+        if (pKey === 'target') drawFx(i);                    // troca a cor do cartão (dano em si)
+        return;
+    }
+    // ---- edição de um parâmetro de efeito normal ----
     const k = ev.target.dataset.fx;
     if (!k) return;
     const [i, j, key] = k.split(':');

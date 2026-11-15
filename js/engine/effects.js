@@ -286,6 +286,11 @@ defineEffect('box', { target: 'self', apply({ b, src, ef }) {
 } });
 
 defineEffect('transform', { target: 'self', apply({ b, src, ef }) {
+    const tickEveryMs = Math.max(0, Number(ef.tickEveryMs) || 0);
+    const tickEffects = Array.isArray(ef.tickEffects) ? ef.tickEffects.slice().map(normalize) : [];
+    if (tickEveryMs > 0 && tickEffects.length)
+        ef._runTick = (battle, owner) => runEffects(battle, owner, battle.foe(owner.side), tickEffects);
+    else ef._runTick = null;
     enterForm(b, src, src.fighter, ef);
 } });
 

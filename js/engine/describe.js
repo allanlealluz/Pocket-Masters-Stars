@@ -90,6 +90,12 @@ export function describeEffect(raw) {
             if (form.skills) bits.push('habilidades alteradas');
             if (form.stats) bits.push('atributos alterados');
             if (form.types || form.role) bits.push('tipo/afinidade alterada');
+            if (form.mult) {
+                if (form.mult.taken !== undefined) bits.push(`recebe ${Math.round(form.mult.taken * 100)}% do dano`);
+                if (form.mult.dealt !== undefined) bits.push(`causa ${Math.round(form.mult.dealt * 100)}% de dano`);
+                if (form.mult.regen !== undefined) bits.push('regeneração multiplicada');
+            }
+            if (e.tickEveryMs) bits.push(`efeitos a cada ${e.tickEveryMs / 1000}s`);
             return `✨ TRANSFORMAÇÃO${secs}: muda de forma${bits.length ? ` (${bits.join(', ')})` : ''} e volta ao normal ao fim`;
         }
         case 'revert':       return '↩️ Encerra a transformação e volta à forma original';
