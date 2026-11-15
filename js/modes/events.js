@@ -1,4 +1,6 @@
 // js/events.js — eventos aleatórios do Modo História: EMBOSCADA (rouba moedas se perder) e MINICHEFE (chance de ganhar o personagem).
+// A EMBOSCADA pode vir vazia ou trazer um personagem do mundo (chance de capturar ao vencer, por raridade: normal 45% / raro 25% / épico e lendário 10%).
+// Lendário aparece com menos frequência e entra com mais pontos e nível (luta bem difícil; ainda assim 10% de chance de capturar).
 // Não importa o story.js (o story.js é quem importa este arquivo). Todo o balanceamento está em CFG.
 //
 // Fluxo:  vence uma fase -> rollEvent() sorteia -> fica "pendente" no localStorage -> jogador escolhe
@@ -26,6 +28,11 @@ export const CFG = {
     lossCapMult: 4,              // ...e no máximo 4x o que a fase paga
     fleePct: 0.5,                // fugir custa metade da perda
     ambushRewardMult: 0.6,       // vencer paga 60% de uma fase normal
+    ambCharChance: 0.35,         // chance da emboscada vir com um personagem do mundo
+    ambLegendaryChance: 0.10,    //   ...e chance de ser um lendário (luta absurda, épico comprimido)
+    ambBonusPts: { normal: 2, rare: 4, epic: 6, legendary: 12 },   // pontos extras que ele recebe na emboscada
+    ambLegendLevel: 2,           // lendário entra 2 níveis acima (em vez de 1); os outros entram igual/1 acima
+    captureAmb: { normal: 0.45, rare: 0.25, epic: 0.10, legendary: 0.10 }, // chance de capturar ao vencer a emboscada
 
     // minichefe
     miniBonusPts: { normal: 4, rare: 6, epic: 8, legendary: 10 },       // pontos extras no personagem
@@ -61,18 +68,45 @@ export const noteBattle = (i) => { battleInfo = { ...battleInfo, ...i }; };
 const arcOf = (world, n) => world.arcs[Math.floor((n - 1) / 5)];
 const newId = () => `evt-${Date.now().toString(36)}`;
 
+// chances de um personagem aparecer como inimigo na emboscada
+function ambCharDetails(world, stage) {
+    const pool = worldCharIds(world.id, CATALOG).filter(id => !owns(id))
+        .map(id => CATALOG.find(c => c.id === id)).filter(Boolean);
+    if (!pool.length) return null;
+    const leg = pool.filter(c => rarityKey(c.rarity) === 'legendary');
+    const nonLeg = pool.filter(c => rarityKey(c.rarity) !== 'legendary');
+    const legendary = leg.length && Math.random() < CFG.ambLegendaryChance;
+    const c = legendary ? pick(leg) : pick(nonLeg.length ? nonLeg : pool);
+    const rk = rarityKey(c.rarity);
+    const mobs = arcOf(world, stage.n).mobs;
+    const pickMob = () => mobs[Math.floor(Math.random() * mobs.length)] || mobs[0];
+    const bonus = CFG.ambBonusPts[rk] ?? 2;
+    return {
+        enemies: [c.id, pickMob(), pickMob()].filter(Boolean),
+        extra: { [c.id]: bonus },
+        level: Math.min(5, stage.level + (rk === 'legendary' ? CFG.ambLegendLevel : 1)),
+        charId: c.id, charName: c.name, image: c.image || '', rarity: rk
+    };
+}
+
 function makeAmbush(world, stage) {
     const coins = getProfile().coins;
     if (coins < CFG.minCoinsAmbush) return null;
     const g = globalStage(world.id, stage.n);
     const cap = CFG.lossCapMult * coinsFor(g, false, false);
     const loss = Math.min(coins, Math.max(CFG.lossMin, Math.min(cap, Math.round(coins * CFG.lossPct))));
+    // chance de o inimigo conhecido subir a emboscada (se não tiver ninguém para usar, vira emboscada comum)
+    const c = Math.random() < CFG.ambCharChance ? ambCharDetails(world, stage) : null;
     return {
-        id: newId(), kind: 'ambush', worldId: world.id, n: stage.n, name: 'Emboscada!',
-        enemies: shuffle(arcOf(world, stage.n).mobs),
+        id: newId(), kind: 'ambush', worldId: world.id, n: stage.n,
+        name: c ? `${c.charName} bloqueia o caminho` : 'Emboscada!',
+        enemies: c ? c.enemies : shuffle(arcOf(world, stage.n).mobs),
         aux: stage.n > 10 ? pick(world.auxPool) : null,
-        level: stage.level, loss, flee: Math.min(coins, Math.round(loss * CFG.fleePct)), started: false,
-        bg: stage.bg || null
+        level: c ? c.level : stage.level,
+        loss, flee: Math.min(coins, Math.round(loss * CFG.fleePct)),
+        extra: c ? c.extra : {},
+        ...(c ? { charId: c.charId, charName: c.charName, image: c.image, rarity: c.rarity } : {}),
+        started: false, bg: stage.bg || null
     };
 }
 
@@ -184,22 +218,48 @@ if (typeof window !== 'undefined') {
 const DEF_BTN = 'padding:12px 22px; font-size:1rem; background:#222; color:white; border:2px solid #e67e22; border-radius:10px; cursor:pointer;';
 const box = (color, inner) => `<div style="background:#1f1f2b; border:2px solid ${color}; border-radius:12px; padding:14px 18px; max-width:440px; display:flex; flex-direction:column; gap:8px; align-items:center;">${inner}</div>`;
 
+// chances de captura em minichefe (raro/épico tem chance por raridade; lendário 8%)
 export const captureChance = (p) => {
     const c = CFG, base = c.capture[p.rarity] ?? 0.3;
     const bonus = battleInfo.alive * c.capturePerAlive + (battleInfo.time < c.captureFastMs ? c.captureFast : 0);
     return Math.min(c.captureMax, base + bonus);
 };
 
+// chances de captura numa emboscada com personagem (normal 45%/raro 25%/épico/lendário 10%)
+export const ambCaptureChance = (p) => {
+    const c = CFG, base = c.captureAmb[p.rarity] ?? 0.3;
+    const bonus = battleInfo.alive * c.capturePerAlive + (battleInfo.time < c.captureFastMs ? c.captureFast : 0);
+    return Math.min(c.captureMax, base + bonus);
+};
+
 // Cartão de oferta: aparece no fim da fase e no mapa (se o jogador saiu sem escolher).
 export function eventCardHtml(p, btn = DEF_BTN) {
-    if (p.kind === 'ambush') return box('#e74c3c', `
-        <b style="color:#e74c3c; font-size:1.2rem">⚠️ EMBOSCADA!</b>
-        <span style="color:#ccc">Inimigos surgem no caminho e querem as suas moedas.</span>
-        <span style="color:#f1c40f">Perder: −${p.loss} 🪙 · Fugir: −${p.flee} 🪙 · Vencer: recompensa</span>
-        <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center">
-            <button onclick="eventAccept()" style="${btn}">⚔️ Lutar</button>
-            <button onclick="eventFlee()" style="${btn}">🏃 Fugir (−${p.flee} 🪙)</button>
-        </div>`);
+    if (p.kind === 'ambush') {
+        if (p.charId) {
+            const base = Math.round((CFG.captureAmb[p.rarity] ?? 0.3) * 100);
+            return box('#e74c3c', `
+                <b style="color:#e74c3c; font-size:1.2rem">⚠️ EMBOSCADA!</b>
+                ${p.image ? `<img src="${esc(p.image)}" alt="" style="width:72px; height:72px; image-rendering:pixelated" onerror="this.style.display='none'">` : ''}
+                <p style="margin:0;color:#ffd700;font-size:1rem;font-weight:700">${esc(p.charName)} bloqueia o caminho</p>
+                <span style="color:#ccc">${p.rarity === 'legendary'
+                    ? 'Um <b>lendário</b> aparece na sua frente — é uma luta que poucos vencem.'
+                    : 'Um conhecido da região aparece na sua frente.'}</span>
+                <span style="color:#f1c40f">Perder: −${p.loss} 🪙 · Fugir: −${p.flee} 🪙</span>
+                <span style="color:#55efc4">Chance de capturar ao vencer: ~${base}% (mais se vencer rápido e sem baixas)</span>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center">
+                    <button onclick="eventAccept()" style="${btn}">⚔️ Lutar</button>
+                    <button onclick="eventFlee()" style="${btn}">🏃 Fugir (−${p.flee} 🪙)</button>
+                </div>`);
+        }
+        return box('#e74c3c', `
+            <b style="color:#e74c3c; font-size:1.2rem">⚠️ EMBOSCADA!</b>
+            <span style="color:#ccc">Inimigos surgem no caminho e querem as suas moedas.</span>
+            <span style="color:#f1c40f">Perder: −${p.loss} 🪙 · Fugir: −${p.flee} 🪙 · Vencer: recompensa</span>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center">
+                <button onclick="eventAccept()" style="${btn}">⚔️ Lutar</button>
+                <button onclick="eventFlee()" style="${btn}">🏃 Fugir (−${p.flee} 🪙)</button>
+            </div>`);
+    }
     const base = Math.round((CFG.capture[p.rarity] ?? 0.3) * 100);
     return box('#2ecc71', `
         <b style="color:#2ecc71; font-size:1.2rem">🌟 Você encontrou ${esc(p.charName)}!</b>
@@ -228,10 +288,27 @@ export function eventOver({ win, world, stage, ids, btn = DEF_BTN }) {
             const coins = Math.max(1, Math.round(coinsFor(g, false, false) * CFG.ambushRewardMult));
             const xp = Math.max(1, Math.round(xpFor(g, false, false) * CFG.ambushRewardMult));
             addCoins(coins); addXp(ids, xp);
-            body = `<p style="margin:0;color:#55efc4;font-size:1.1rem">🛡️ Você repeliu a emboscada!</p>
+            if (p.charId) {
+                const chance = ambCaptureChance(p);
+                const reward = `<p style="margin:0;color:#f1c40f">+${coins} 🪙 · +${xp} XP</p>`;
+                if (Math.random() < chance) {
+                    const isNew = grantChar({ id: p.charId, rarity: p.rarity });
+                    body = `<p style="margin:0;color:#55efc4;font-size:1.1rem">🛡️ Você repeliu ${esc(p.charName)} e ganhou a batalha!</p>
+                        <p style="margin:0;color:#ffeaa7;font-size:1rem">🌟 ${esc(p.charName)} se juntou a você!</p>
+                        ${reward}
+                        <p style="margin:0;color:#ccc">${isNew ? 'Adicionado à sua coleção.' : `Você já tinha: +${CFG.miniDupCoins} 🪙`} (chance era ${Math.round(chance * 100)}%)</p>`;
+                } else {
+                    body = `<p style="margin:0;color:#55efc4;font-size:1.1rem">🛡️ Você venceu a emboscada!</p>
+                        <p style="margin:0;color:#ffeaa7;font-size:1.05rem">${esc(p.charName)} escapou por pouco.</p>
+                        ${reward}
+                        <p style="margin:0;color:#ccc">A chance de capturar era ${Math.round(chance * 100)}%. Ele pode aparecer de novo.</p>`;
+                }
+            } else {
+                body = `<p style="margin:0;color:#55efc4;font-size:1.1rem">🛡️ Você repeliu a emboscada!</p>
                     <p style="margin:0;color:#f1c40f">+${coins} 🪙 · +${xp} XP</p>`;
+            }
         } else {
-            body = `<p style="margin:0;color:#ff7675;font-size:1.1rem">💸 Os bandidos levaram ${applyLoss(p.loss)} 🪙.</p>`;
+            body = `<p style="margin:0;color:#ff7675;font-size:1.1rem">💸 ${p.charId ? esc(p.charName) : 'Os bandidos'} levaram ${applyLoss(p.loss)} 🪙.</p>`;
         }
     } else if (win) {
         const chance = captureChance(p);
