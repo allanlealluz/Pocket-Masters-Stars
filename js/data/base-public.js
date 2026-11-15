@@ -11,7 +11,7 @@
 // ao doc de outra pessoa (arrayUnion). Ver docs/firestore-bases.md — precisa ser aplicado manualmente.
 import { collection, getDocs, getDoc, setDoc, doc, arrayUnion, serverTimestamp, query, where, orderBy, limit, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { db, auth } from './firebase.js';
-import { getProfile, setBaseSyncHook, notifyChange } from '../core/save.js';
+import { getProfile, setBaseSyncHook, notifyChange, getAuxLocations, loseAuxFromProfile, saveProfile } from '../core/save.js';
 
 const COL = 'bases';
 const KEY_NAME = 'pocketUsername';
@@ -19,6 +19,7 @@ const KEY_NAME = 'pocketUsername';
 // ---------- sincronização (debounced) ----------
 export function buildMine() {
     const p = getProfile();
+    const loc = getAuxLocations();
     const username = (localStorage.getItem(KEY_NAME) || 'Sem nome').trim() || 'Sem nome';
     const guards = p.base.guards.map(id => {
         const e = p.chars[id];
@@ -30,7 +31,8 @@ export function buildMine() {
         username,
         usernameLower: username.toLowerCase(),
         guards,
-        exposed: [...p.base.exposed],
+        exposed: [...loc.loose],                  // desprotegidos: podem defender e ser roubados
+        defenseAux: loc.defenseAux,               // null = a IA sorteia um desprotegido
         vault: p.base.vault,
         trophies: { ...p.base.raids },
         updatedAt: serverTimestamp()
@@ -109,17 +111,16 @@ export async function settleMyBase() {
     }
     const taken = Math.min(p.base.vault, coins);
     p.base.vault -= taken;
-    // artefatos levados: tira da base exposta e da conta dela
-    for (const id of auxIds) {
-        if (!p.base.exposed.includes(id)) continue;          // já processada antes?
-        p.base.exposed = p.base.exposed.filter(x => x !== id);
-        p.aux = p.aux.filter(x => x !== id);
-    }
     p.base.raidLog = [...log.reverse(), ...(p.base.raidLog || [])].slice(-10);   // mais recente primeiro
-    try { localStorage.setItem('pocketProfile', JSON.stringify(p)); } catch (e) { console.warn('[bases] não consegui salvar o perfil', e); }
-    try { await setDoc(ref, { claims: [] }, { merge: true }); } catch (e) { console.warn('[bases] não consegui limpar as claims', e); }
+    // artefatos levados: saem da mochila/cofre/desprotegidos e entram em auxLost (não voltam por drop antigo)
+    const lost = loseAuxFromProfile(auxIds, p);
+    saveProfile(p);
+    // publica de novo a lista de desprotegidos (senão outro invasor tentaria roubar um item que já foi levado)
+    const loc = getAuxLocations();
+    try { await setDoc(ref, { claims: [], exposed: [...loc.loose], defenseAux: loc.defenseAux }, { merge: true }); }
+    catch (e) { console.warn('[bases] não consegui limpar as claims', e); }
     notifyChange();
-    return { coins: taken, auxIds, settled: claims.length };
+    return { coins: taken, auxIds: lost, settled: claims.length };
 }
 
 // ---------- assinatura em tempo real (a Fortaleza usa para pegar invasões na hora) ----------

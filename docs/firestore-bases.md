@@ -12,7 +12,8 @@ Fortaleza mostra para os outros (nunca o perfil privado):
   username:          'João',
   usernameLower:     'joão',
   guards:            [{ id: 'npc_az_x', lv: 12, spent: { vida: 2, atq: 3, esq: 1, crit: 1 } }],  // máx. 3
-  exposed:           ['reator_turbo'],      // artefatos em exposição
+  exposed:           ['reator_turbo'],      // artefatos DESPROTEGIDOS (podem defender e ser roubados); derivado de quem não está na mochila/cofre
+  defenseAux:        'reator_turbo' | null, // desprotegido escolhido para a defesa; null = a IA sorteia um
   vault:             250,                   // moedas no cofre
   trophies:          { won: 3, lost: 1, coinsLoot: 410 },
   updatedAt:         <serverTimestamp>
@@ -53,8 +54,8 @@ service cloud.firestore {
 2. O atacante abre a Fortaleza, vê “Recentes” ou busca por nome exato e escolhe o alvo.
 2. No seletor, ele monta um time (1 a 3 dos seus).
 3. A luta roda no motor com a **IA Mestre** no comando da defesa (sempre a mais inteligente — táticas chegam depois).
-4. Na vitória, o atacante fica com **30% do cofre** (mínimo 20 se houver ≥ 80) e **um artefato exposto** (aleatório).
-5. O atacante escreve uma `claim` no doc da vítima.
+4. Na vitória, o atacante fica com **30% do cofre** (mínimo 20 se houver ≥ 80) e **um artefato desprotegido** (aleatório).
+5. O atacante escreve uma `claim` no doc da vítima. A defesa usa **1 artefato desprotegido** (o escolhido pelo dono ou um aleatório). Mochila (até 4, usáveis nas lutas) e cofre de artefatos (até 4, seguros e inertes) nunca entram no loot nem na defesa.
 6. A vítima **vê na hora** um toast
    “⚡ Sua base está sendo invadida agora — X 🪙 levados (N fatura(s) processada(s))”
    e o loot é debitado imediatamente (a Fortaleza assina o doc com `onSnapshot` enquanto estiver aberta).

@@ -9,12 +9,12 @@ import { render, showGameOver } from '../ui/ui.js';
 import { getCharacters, getAux, resolveTeam, resolveAux } from '../data/catalog.js';
 import { withNpcs } from '../data/npcs.js';
 import { applyProgress } from '../core/progression.js';
-import { getProfile, ownsAux, isTraining } from '../core/save.js';
+import { getProfile, isTraining, carriedAuxIds } from '../core/save.js';
 import { getStageSetup } from '../modes/story.js';
 import { AI_LEVELS, clampLevel, getAILevel, rarityAllowed } from '../core/ai-levels.js';
 import { isColiseu, buildColiseuMatch } from '../modes/coliseu-run.js';
 import { isBossHunt, buildBossMatch } from '../modes/boss-hunt-run.js';
-import { isRaid, buildRaidEnemy, startRaidRun, getRaidTarget } from '../modes/raid-run.js';
+import { isRaid, buildRaidEnemy, startRaidRun, getRaidTarget, getRaidRun } from '../modes/raid-run.js';
 
 const STEP = 33, SYNC_EVERY = 2;                       // simula a 30/s, manda snapshot a ~15/s
 const $ = (id) => document.getElementById(id);
@@ -130,6 +130,10 @@ async function startPvp(d) {
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+// Nos modos em que você usa o que é seu, só os artefatos COM VOCÊ (mochila) entram na luta.
+// Cofre e desprotegidos ficam na Fortaleza.
+const ownAux = (aux, list) => (aux && carriedAuxIds().includes(aux.id) ? resolveAux(aux, list) : null);
+
 // Fase do Modo História em andamento (ou null). O seletor já apaga a fase salva quando a partida
 // não é da história, então aqui basta perguntar ao story.js.
 const storySetup = (auxCatalog) => getStageSetup(auxCatalog);
@@ -150,7 +154,7 @@ export async function startAIMatch() {
             const m = await buildColiseuMatch({ team: myLocalTeam, catalog: c.list, seed });
             teamA = m.teamA; teamB = m.teamB; arena = m.arena;
             bg = m.bg || 'coliseu';
-            auxA = myLocalAux && ownsAux(myLocalAux.id) ? resolveAux(myLocalAux, a.list) : null;   // só auxiliares que você ganhou
+            auxA = ownAux(myLocalAux, a.list);                               // só artefatos COM VOCÊ (mochila)
             auxB = null;
             lvl = AI_LEVELS[m.aiLevel];
             document.title = m.title;
@@ -162,7 +166,7 @@ export async function startAIMatch() {
             const team = myLocalTeam.map(m => applyProgress(c.list.find(x => x.id === m.id) || m, owned[m.id]));
             const m = await buildBossMatch({ team });
             teamA = m.teamA; teamB = m.teamB;
-            auxA = myLocalAux && ownsAux(myLocalAux.id) ? resolveAux(myLocalAux, a.list) : null;   // só auxiliares que você ganhou
+            auxA = ownAux(myLocalAux, a.list);                               // só artefatos COM VOCÊ (mochila)
             auxB = null;
             lvl = AI_LEVELS[m.aiLevel];
             bg = m.bg;                                                       // mundo do chefe (world-sabath, world-silversword...)
@@ -178,12 +182,19 @@ export async function startAIMatch() {
             if (!enemy.length) throw new Error('Essa base está sem guardiões: não vale atacar.');
             teamA = resolveTeam(myLocalTeam, c.list);
             teamB = enemy;
-            auxA = myLocalAux && ownsAux(myLocalAux.id) ? resolveAux(myLocalAux, a.list) : null;   // só auxiliares que você ganhou
-            auxB = null;
+            auxA = ownAux(myLocalAux, a.list);                               // só artefatos COM VOCÊ (mochila)
+            // A defesa usa 1 artefato desprotegido: o escolhido pelo dono ou um sorteado.
+            // A Fortaleza já fixou isso em startRaidRun ao mandar o jogador para o seletor.
+            let run = getRaidRun();
+            if (!run || run.victimUid !== target.uid || run.at < Date.now() - 3600000) {
+                startRaidRun(target);
+                run = getRaidRun();
+            }
+            const defId = run?.defenseAux || null;
+            auxB = defId ? (a.list.find(x => x.id === defId) || null) : null;
             lvl = AI_LEVELS[4];                                              // Mestre: por enquanto os guardiões sempre jogam no máximo
             bg = null;                                                       // arena pública — sem mundo dedicado ainda
             document.title = `🏰 Fortaleza: ${target.username}`;
-            startRaidRun(target);
         } else if (story) {
             // MODO HISTÓRIA
             // Quem está com o Treinador não pode lutar (o time pode estar desatualizado no sessionStorage).
@@ -192,7 +203,7 @@ export async function startAIMatch() {
             // Seu time: catálogo + nível/pontos salvos no perfil (a evolução entra aqui).
             const owned = getProfile().chars;
             teamA = myLocalTeam.map(m => applyProgress(c.list.find(x => x.id === m.id) || m, owned[m.id]));
-            auxA = myLocalAux && ownsAux(myLocalAux.id) ? resolveAux(myLocalAux, a.list) : null;   // só auxiliares que você ganhou
+            auxA = ownAux(myLocalAux, a.list);                               // só artefatos COM VOCÊ (mochila)
             // Inimigos: catálogo + NPCs, já com os pontos extras da fase.
             teamB = story.enemyTeam(await withNpcs(c.list));
             auxB = story.auxId ? a.list.find(x => x.id === story.auxId) || null : null;

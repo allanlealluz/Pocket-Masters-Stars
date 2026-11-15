@@ -1,8 +1,8 @@
 // js/raid-run.js — Fortaleza: atacar a base de outro jogador.
 // A luta roda com os guardiões da vítima pelo lado 'b' via IA; o atacante joga pela seleção de time (seletor).
-// Na vitória, o atacante leva 30% do cofre dela e um artefato exposto (aleatório).
+// Na vitória, o atacante leva 30% do cofre dela e um artefato desprotegido (aleatório).
 // O engate com a vítima é assimétrico: o atacante assina só o que leva; a vítima debita a própria conta quando abrir a Fortaleza.
-import { getProfile, addCoins, notifyChange } from '../core/save.js';
+import { getProfile, ownedAuxIds, adoptAux, saveProfile } from '../core/save.js';
 import { applyProgress } from '../core/progression.js';
 
 export const NOW = 'pocketRaidTarget';                  // sessionStorage: a luta lê daqui
@@ -21,10 +21,19 @@ export const lootCoins = (vault) => {
     return v >= 80 ? Math.max(20, Math.floor(v * 0.3)) : Math.floor(v * 0.3);
 };
 
-// Artefato exposto aleatório (se houver)
+// Artefato desprotegido aleatório (se houver)
 export const lootAuxId = (exposed, rand = Math.random) => {
     const ids = (exposed || []).filter(Boolean);
     return ids.length ? ids[Math.floor(rand() * ids.length)] : null;
+};
+
+// Artefato que a defesa vai usar: o escolhido pelo dono (se ainda estiver desprotegido)
+// ou um sorteado entre os desprotegidos.
+export const pickDefenseAux = (target, rand = Math.random) => {
+    const ids = (target?.exposed || []).filter(Boolean);
+    if (!ids.length) return null;
+    if (target.defenseAux && ids.includes(target.defenseAux)) return target.defenseAux;
+    return ids[Math.floor(rand() * ids.length)];
 };
 
 // ---------- montar o time rival ----------
@@ -49,7 +58,8 @@ export function startRaidRun(target) {
         victimName: target.username,
         guards: (target.guards || []).map(g => ({ id: g.id, lv: g.lv, spent: g.spent })),
         vault: target.vault,
-        exposed: [...(target.exposed || [])]
+        exposed: [...(target.exposed || [])],
+        defenseAux: pickDefenseAux(target)   // fixado agora: a luta e o resultado usam o mesmo
     });
 }
 
@@ -66,13 +76,16 @@ export async function settleRaid(win) {
 
     if (win) {
         const coins = lootCoins(target.vault);
-        const auxId = lootAuxId(target.exposed);
+        // prefere um artefato que o invasor ainda não tenha (senão o roubo vira só prejuízo para a vítima)
+        const owned = new Set(ownedAuxIds());
+        const fresh = (run.exposed || []).filter(id => !owned.has(id));
+        const auxId = lootAuxId(fresh.length ? fresh : run.exposed);
         out.coins = coins;
         out.auxId = auxId;
-        addCoins(coins);
+        p.coins += coins;                                    // sem addCoins: o perfil inteiro é salvo de uma vez
         p.base.raids.won += 1;
         p.base.raids.coinsLoot += coins;
-        if (auxId && !p.aux.includes(auxId)) p.aux.push(auxId);   // o invasor guarda com ele
+        if (auxId) adoptAux(p, auxId);                       // mochila → cofre → desprotegido
         try {
             const { claimRaidOnVictim } = await import('../data/base-public.js');
             await claimRaidOnVictim(target, { coins, auxId });     // a vítima debita ao abrir
@@ -80,8 +93,7 @@ export async function settleRaid(win) {
     } else {
         p.base.raids.lost += 1;
     }
-    try { localStorage.setItem('pocketProfile', JSON.stringify(p)); } catch (e) { console.warn('[raid] não consegui salvar', e); }
-    notifyChange();
+    saveProfile(p);
 
     run.result = true;
     run.win = win;

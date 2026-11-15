@@ -21,7 +21,7 @@ const opts = (arr) => arr.map(o => Array.isArray(o) ? `<option value="${o[0]}">$
 //   p: parâmetros. t: num | sel | txt | chk. req = obrigatório. nz = não pode ser 0. def = valor inicial ('' = vazio/opcional)
 const N = (key, label, def, o = {}) => ({ key, label, t: 'num', def, ...o });
 const S = (key, label, options, def) => ({ key, label, t: 'sel', options, def });
-const X = (key, label, def) => ({ key, label, t: 'txt', def });
+const X = (key, label, def, o = {}) => ({ key, label, t: 'txt', def, ...o });
 const C = (key, label) => ({ key, label, t: 'chk', def: false });
 const DUR = (def) => N('duration', 'Duração (s)', def, { req: true });
 const TG = S('target', 'Alvo', [['self', 'Em si'], ['enemy', 'No inimigo']], 'self');
@@ -88,7 +88,7 @@ const FX = {
                       hint: 'A forma dura o tempo escolhido e volta ao normal sozinha. Preencha só o que muda; campos vazios não alteram nada.',
                       p: [DUR(10),
                           { key: '__group_basic', label: 'Duração e bônus', group: true },
-                          N('name', 'Nome na forma', '', { placeholder: 'Ex.: Gusttavo Oni (Desperto)' }),
+                          X('name', 'Nome na forma', '', { placeholder: 'Ex.: Gusttavo Oni (Desperto)' }),
                           X('image', 'Imagem na forma', '', { placeholder: 'Ex.: img/gusttavo_oni_desperto.png' }),
                           N('atk', 'Bônus de ATK (somado)', '', { placeholder: 'Ex.: 5' }),
                           N('crit', 'Bônus de Crítico (somado)', '', { placeholder: 'Ex.: 20' }),

@@ -20,6 +20,7 @@
 
     <h2 class="section-title">Artefato</h2>
     <p class="subtitle">Opcional: escolha 1 item de apoio. Ele carrega durante a partida e você ativa quando chegar a 100%.</p>
+    <p class="subtitle" id="aux-note" style="display:none; color:#f1c40f"></p>
 
     <div id="aux-roster"></div>
 
@@ -30,7 +31,7 @@
         import { AI_LEVELS, clampLevel, DEFAULT_AI_LEVEL } from './js/core/ai-levels.js';
         import { getCurrentStage, clearCurrentStage } from './js/modes/story.js';
         import { auxSource } from './js/data/story-data.js';
-        import { getProfile, ownedAuxIds } from './js/core/save.js';
+        import { getProfile, getAuxLocations } from './js/core/save.js';
         import { applyProgress, freePoints } from './js/core/progression.js';
         import { imgSrc } from './js/ui/img.js';
 
@@ -47,8 +48,8 @@
         const RAID_TARGET = RAID ? await import('./js/modes/raid-run.js').then(m => m.getRaidTarget()) : null;
         if (RAID && !RAID_TARGET) location.replace('pages/fortaleza.html');
 
-        // História, Coliseu, Boss Hunt e PvP de Coleção usam a conta: exige login antes de ler o perfil.
-        if (MODO === 'historia' || MODO === 'coliseu' || BOSSHUNT || PVPC) await (await import('./js/data/cloud.js')).requireLogin();
+        // História, Coliseu, Boss Hunt, PvP de Coleção e Fortaleza usam a conta: exige login antes de ler o perfil.
+        if (MODO === 'historia' || MODO === 'coliseu' || BOSSHUNT || PVPC || RAID) await (await import('./js/data/cloud.js')).requireLogin();
 
         // Modo História exige: time base escolhido + uma fase escolhida no mapa. Senão volta ao mapa.
         if (MODO === 'historia' && (!STORY || !getProfile().baseDone)) location.replace('pages/historia.html');
@@ -139,19 +140,39 @@
             const auxDiv = document.getElementById('aux-roster');
             auxDiv.innerHTML = '';
 
-            // História/Coliseu: só os artefatos que você ganhou; os outros aparecem apagados com a dica de onde conseguir
-            const meus = OWNED ? new Set(ownedAuxIds()) : null;
+            // Modos com conta: só os artefatos COM VOCÊ (mochila) podem ser levados.
+            // Cofre e desprotegidos ficam na Fortaleza e aparecem bloqueados aqui.
+            const loc = OWNED ? getAuxLocations() : null;
+            const meus = loc ? new Set(loc.carry) : null;
+            const note = document.getElementById('aux-note');
+            if (note) {
+                if (loc) {
+                    note.style.display = 'block';
+                    note.innerHTML = `🎒 Você só pode levar os artefatos <b>com você</b> (${loc.carry.length}/4). Cofre e desprotegidos ficam na <a href="pages/fortaleza.html" style="color:#00d2d3">Fortaleza</a> — troque lá para usar.`;
+                } else note.style.display = 'none';
+            }
+
             allAux.forEach(aux => {
+                const owned = !loc || loc.owned.includes(aux.id);
+                const noCofre = !!loc && loc.vaultAux.includes(aux.id);
                 const bloqueado = OWNED && !meus.has(aux.id);
-                const src = bloqueado ? auxSource(aux, allAux) : null;
-                const dica = src
-                    ? (src.random ? `Pode ser obtido ao vencer chefes em ${src.world.name}` : `Derrote ${src.boss} (${src.world.name}, fase ${src.stage})`)
-                    : 'Ainda não disponível';
+                const src = !owned ? auxSource(aux, allAux) : null;
+                const dica = !owned
+                    ? (src
+                        ? (src.random ? `Pode ser obtido ao vencer chefes em ${src.world.name}` : `Derrote ${src.boss} (${src.world.name}, fase ${src.stage})`)
+                        : 'Ainda não disponível')
+                    : noCofre
+                        ? 'Está no cofre da Fortaleza: seguro, mas não pode ser usado em lutas. Abra a Fortaleza para trazer com você.'
+                        : 'Está desprotegido na Fortaleza (pode ser roubado e pode defender a base). Abra a Fortaleza para trazer com você.';
                 const card = document.createElement('div');
                 card.className = 'aux-card';
                 card.id = `aux-${aux.id}`;
                 if (bloqueado) card.style.cssText = 'opacity:.45; filter:grayscale(1);';
                 card.onclick = () => bloqueado ? alert(`🔒 ${aux.name}\n${dica}`) : toggleAux(aux.id);
+
+                const aviso = !owned
+                    ? `🔒 ${esc(dica)}`
+                    : noCofre ? '🔐 No cofre — abra a Fortaleza para levar' : '⚠️ Desprotegido — abra a Fortaleza para levar';
 
                 card.innerHTML = `
                     <div class="check-mark">✓</div>
@@ -159,7 +180,7 @@
                     <div class="aux-icon">${esc(aux.icon)}</div>
                     <h3>${esc(aux.name)}</h3>
                     <p>${esc(aux.desc)}</p>
-                    ${bloqueado ? `<p style="color:#f1c40f; margin-top:6px">🔒 ${esc(dica)}</p>` : ''}
+                    ${bloqueado ? `<p style="color:#f1c40f; margin-top:6px">${aviso}</p>` : ''}
                 `;
                 card.querySelector('.card-info').onclick = (e) => { e.stopPropagation(); showAuxInfo(aux); };
                 auxDiv.appendChild(card);
@@ -239,7 +260,8 @@
             document.getElementById('titulo').textContent = `🏰 Fortaleza: atacar ${RAID_TARGET.username}`;
             box.style.cssText = 'display:flex; flex-direction:column; align-items:center; margin-bottom:18px;';
             box.innerHTML = `<span style="color:#ccc;font-weight:bold">${n} guardiã(s) da base, pela IA Mestre · de 1 a 3 lutadores seus</span>
-                <span style="color:#ffd700;font-weight:bold">🎒 Cofre: até <b>${lootCoins(RAID_TARGET.vault)} 🪙</b> + 1 artefato exposto (se houver)</span>
+                <span style="color:#ffd700;font-weight:bold">🎒 Cofre: até <b>${lootCoins(RAID_TARGET.vault)} 🪙</b> + 1 artefato desprotegido (se houver)</span>
+                <span style="color:#8b8b99;font-size:.8rem">🛡️ A defesa usa ${RAID_TARGET.defenseAux ? 'o artefato escolhido pelo dono' : (RAID_TARGET.exposed?.length ? 'um artefato desprotegido aleatório' : 'nenhum artefato')}</span>
                 <a href="pages/fortaleza.html" style="color:#8b8b99;font-size:.85rem">← Voltar à Fortaleza</a>
                 <a href="pages/colecao.html" style="color:#8b8b99;font-size:.85rem">⭐ = tem pontos para distribuir (Coleção)</a>`;
         } else if (BOSSHUNT) {

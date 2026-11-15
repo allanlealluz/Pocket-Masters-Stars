@@ -21,7 +21,10 @@
         .section { width:100%; margin:14px 0 0; padding:16px 18px; border:1px solid rgba(255,255,255,.06); border-radius:14px; background:rgba(255,255,255,.03); }
         .section h2 { font-size:1.05rem; color:#00d2d3; letter-spacing:.5px; margin:0 0 10px; display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; }
         .section h2 small { color:#8b8b99; font-weight:600; }
+        .section h3 { font-size:.9rem; color:#e1e1e6; margin:16px 0 4px; display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+        .section h3 small { color:#8b8b99; font-weight:600; font-size:.75rem; }
         .section p { color:#9a9ab0; font-size:.85rem; margin:0 0 10px; }
+        .section p.hint { margin:0 0 8px; font-size:.78rem; color:#7d7d90; }
         .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
         .btn { padding:9px 14px; border:0; border-radius:9px; font:inherit; font-size:.85rem; font-weight:800; cursor:pointer; background:#00d2d3; color:#00181a; transition:transform .1s, filter .1s; }
         .btn:hover { transform:translateY(-2px); filter:brightness(1.05); }
@@ -41,6 +44,12 @@
         .pick b { font-size:.8rem; line-height:1.25; }
         .pick .tag { font-size:.62rem; background:#2a2a3d; color:#cfcfdd; border-radius:5px; padding:2px 6px; letter-spacing:.5px; }
         .pick .lv { font-size:.68rem; color:#55efc4; font-weight:700; }
+        .aux-item { cursor:default; }
+        .aux-item:hover { transform:none; }
+        .aux-item .aux-ico { font-size:1.7rem; line-height:1; }
+        .aux-actions { display:flex; gap:4px; flex-wrap:wrap; justify-content:center; margin-top:2px; }
+        .aux-actions .btn { padding:4px 7px; font-size:.62rem; border-radius:6px; }
+        #defense-pick .btn { padding:6px 10px; font-size:.75rem; }
         .guards-slots { display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
         .gslot { flex:1; min-width:120px; border:1px dashed #3a3a52; border-radius:12px; padding:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:#6a6a7d; }
         .gslot.filled { border-style:solid; border-color:#1dd1a1; color:#cfcfdd; }
@@ -98,9 +107,24 @@
         </div>
 
         <div class="section" id="sec-aux">
-            <h2><span>🧰 Artefatos em exposição</span><small id="aux-exposure-count"></small></h2>
-            <p>Artefatos em exposição ficam visíveis para quem visita e podem ser roubados numa invasão. Os protegidos ficam escondidos.</p>
-            <div class="grid" id="grid-aux"></div>
+            <h2><span>🧰 Artefatos</span><small id="aux-counts"></small></h2>
+            <p>Leve até <b>4</b> com você (usáveis nas lutas) e guarde até <b>4</b> no cofre (protegidos, mas inertes). O resto fica <b>desprotegido</b>: os guardiões podem usar um deles na defesa, mas invasores podem roubá-los.</p>
+
+            <h3>🎒 Com você <small id="carry-count">0/4</small></h3>
+            <p class="hint">Disponíveis para você no seletor de equipe.</p>
+            <div class="grid" id="grid-carry"></div>
+
+            <h3>🔐 Cofre de artefatos <small id="vault-aux-count">0/4</small></h3>
+            <p class="hint">Guardados e seguros. Não podem ser usados em lutas nem defendem a base.</p>
+            <div class="grid" id="grid-vaultaux"></div>
+
+            <h3>⚠️ Desprotegidos <small id="loose-count">0</small></h3>
+            <p class="hint">Podem ser roubados em invasões. São os únicos que os guardiões podem usar na defesa.</p>
+            <div class="grid" id="grid-loose"></div>
+
+            <h3>🛡️ Artefato da defesa</h3>
+            <p class="hint">Escolha qual desprotegido a IA Mestre ativa quando invadirem você — ou deixe no aleatório.</p>
+            <div class="row" id="defense-pick"></div>
         </div>
 
         <div class="section" id="sec-trofeus">

@@ -25,15 +25,33 @@ let baseSyncHook = null;
 export const setBaseSyncHook = (fn) => { baseSyncHook = fn; };
 
 // ----- base da Fortaleza -----
-// guards = ids das fichas escolhidas para defender (máx. 3, sem as em treino)
-// exposed = ids de auxiliares em exposição (na base); os outros ficam escondidos
-// vault = moedas guardadas no cofre (rendem 3%/dia; podem ser roubadas numa invasão)
-const emptyBase = () => ({ guards: [], vault: 0, lastTick: 0, exposed: [], raidLog: [], raids: { won: 0, lost: 0, coinsLoot: 0 } });
+// guards     = ids das fichas escolhidas para defender (máx. 3, sem as em treino)
+// carry      = artefatos COM VOCÊ (máx. 4): os únicos que podem ser levados para lutas
+// vaultAux   = artefatos no COFRE de artefatos (máx. 4): seguros, mas inertes (não lutam nem defendem)
+// defenseAux = id de um artefato DESPROTEGIDO usado pela defesa; null = a IA sorteia um
+// auxLost    = artefatos perdidos em invasões: não voltam sozinhos (vencer o chefe de novo recupera)
+// exposed    = campo do modelo antigo; hoje é só usado para migrar e fica sempre vazio
+// vault      = moedas guardadas no cofre (rendem 3%/dia; podem ser roubadas numa invasão)
+export const CARRY_MAX = 4;
+export const VAULT_AUX_MAX = 4;
+export const GUARD_MAX = 3;
+
+const strList = (v) => (Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 'string' && x))] : []);
+const emptyBase = () => ({
+    guards: [], vault: 0, lastTick: 0,
+    carry: [], vaultAux: [], defenseAux: null, auxLost: [], exposed: [], auxSeeded: false,
+    raidLog: [], raids: { won: 0, lost: 0, coinsLoot: 0 }
+});
 const normalizeBase = (b) => ({
-    guards: Array.isArray(b?.guards) ? [...new Set(b.guards.filter(x => typeof x === 'string' && x))].slice(0, 3) : [],
-    exposed: Array.isArray(b?.exposed) ? [...new Set(b.exposed.filter(x => typeof x === 'string' && x))] : [],
+    guards: strList(b?.guards).slice(0, GUARD_MAX),
     vault: Math.max(0, Math.floor(Number(b?.vault) || 0)),
     lastTick: Math.max(0, Math.floor(Number(b?.lastTick) || 0)),
+    carry: strList(b?.carry).slice(0, CARRY_MAX),
+    vaultAux: strList(b?.vaultAux).slice(0, VAULT_AUX_MAX),
+    defenseAux: typeof b?.defenseAux === 'string' && b.defenseAux ? b.defenseAux : null,
+    auxLost: strList(b?.auxLost),
+    exposed: strList(b?.exposed),                 // legado: a migração consome e esvazia
+    auxSeeded: !!b?.auxSeeded,
     raidLog: Array.isArray(b?.raidLog) ? b.raidLog.slice(-10) : [],
     raids: {
         won: Math.max(0, Math.floor(Number(b?.raids?.won) || 0)),
@@ -41,7 +59,6 @@ const normalizeBase = (b) => ({
         coinsLoot: Math.max(0, Math.floor(Number(b?.raids?.coinsLoot) || 0))
     }
 });
-export const GUARD_MAX = 3;
 
 // moedas do cofre rendem 3% ao dia (mínimo 10) quando passam os dias fora da Fortaleza
 export const BASE_INTEREST = 0.03;
@@ -50,17 +67,29 @@ const BASE_TICK_MS = 86400000;
 const emptySpent = () => ({ vida: 0, atq: 0, esq: 0, crit: 0 });
 const emptyProfile = () => ({ v: 1, coins: START_COINS, baseDone: false, chars: {}, aux: [], training: [], base: emptyBase() });
 
+// Ajusta o perfil para o modelo atual de artefatos:
+//   1) migra o modelo antigo (exposed/protegido) uma única vez;
+//   2) mantém mochila/cofre coerentes (sem ids repetidos ou que não são seus).
+function prepareProfile(p) {
+    p.base = normalizeBase(p.base);
+    if (!p.base.auxSeeded) seedAuxPlacement(p);
+    cleanAuxPlacement(p);
+    return p;
+}
+
 export function getProfile() {
     try {
         const d = JSON.parse(localStorage.getItem(PROFILE_KEY));
         if (d && d.v === 1 && d.chars) {
             if (!Array.isArray(d.aux)) d.aux = [];                 // perfis antigos não tinham aux
             if (!Array.isArray(d.training)) d.training = [];       // nem training
-            d.base = normalizeBase(d.base);                       // nem Fortaleza
-            return d;
+            return prepareProfile(d);                              // nem Fortaleza
         }
     } catch {}
-    return emptyProfile();
+    return prepareProfile(emptyProfile());
+}
+function persistRaw(p) {
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch {}
 }
 function save(p) {
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); }
@@ -68,6 +97,9 @@ function save(p) {
     notifyChange();
     return p;
 }
+// Salva um perfil já montado (quem mexeu em várias partes de uma vez). Não relê o localStorage.
+export const saveProfile = (p) => save(p);
+
 
 export const owns = (id) => !!getProfile().chars[id];
 
@@ -91,7 +123,7 @@ export function chooseBase(chars) {
     return save(p);
 }
 
-// ----- auxiliares -----
+// ----- artefatos -----
 // Os iniciais (STARTER_AUX) sempre são seus; os outros vêm dos chefes (story-data.js -> drops).
 // Também conta os drops dos chefes que você JÁ venceu (lidos do progresso das fases),
 // então quem zerou fases antes deste sistema existir recebe os auxiliares automaticamente.
@@ -102,15 +134,141 @@ function earnedFromProgress() {
     WORLDS.forEach(w => w.bosses.forEach((b, a) => { if ((prog[w.id] || 0) >= (a + 1) * 5) ids.push(...(b.drops || [])); }));
     return ids;
 }
-export const ownedAuxIds = () => [...new Set([...STARTER_AUX, ...getProfile().aux, ...earnedFromProgress()])];
+
+// A conta é dona de todos os artefatos ganhos, MENOS os que foram roubados (auxLost).
+// Onde cada um está: mochila (carry, usável), cofre de artefatos (vaultAux, seguro e inerte)
+// ou desprotegido (o que sobra: pode defender a base e pode ser roubado).
+function ownedFrom(p) {
+    const lost = new Set(p.base?.auxLost || []);
+    return [...new Set([...STARTER_AUX, ...(p.aux || []), ...earnedFromProgress()])].filter(id => !lost.has(id));
+}
+
+// Migração única do modelo antigo: "protegidos" viram mochila (até 4) e cofre (até 4);
+// o que estava "exposto" continua vulnerável. Daí em diante, o que sobra é desprotegido.
+function seedAuxPlacement(p) {
+    const b = p.base, owned = ownedFrom(p);
+    const legacyExposed = new Set(b.exposed || []);
+    const placed = new Set([...b.carry, ...b.vaultAux]);
+    for (const id of owned) {
+        if (placed.has(id) || legacyExposed.has(id)) continue;
+        if (b.carry.length < CARRY_MAX) { b.carry.push(id); placed.add(id); }
+        else if (b.vaultAux.length < VAULT_AUX_MAX) { b.vaultAux.push(id); placed.add(id); }
+    }
+    b.exposed = [];                      // desprotegido agora é derivado: owned - mochila - cofre
+    b.auxSeeded = true;
+    persistRaw(p);
+}
+
+// Mantém as três listas coerentes sem "encher" a mochila de novo: só tira o que não é seu,
+// o que está repetido e o que passou do limite (o excedente volta a ficar desprotegido).
+function cleanAuxPlacement(p) {
+    const b = p.base, owned = new Set(ownedFrom(p));
+    b.carry = [...new Set(b.carry)].filter(id => owned.has(id)).slice(0, CARRY_MAX);
+    const inCarry = new Set(b.carry);
+    b.vaultAux = [...new Set(b.vaultAux)].filter(id => owned.has(id) && !inCarry.has(id)).slice(0, VAULT_AUX_MAX);
+    const placed = new Set([...b.carry, ...b.vaultAux]);
+    if (b.defenseAux && (!owned.has(b.defenseAux) || placed.has(b.defenseAux))) b.defenseAux = null;
+}
+
+export const ownedAuxIds = () => ownedFrom(getProfile());
+export const carriedAuxIds = () => [...getProfile().base.carry];
 export const ownsAux = (id) => ownedAuxIds().includes(id);
+export const ownsCarriedAux = (id) => carriedAuxIds().includes(id);
+
+// Garante que o artefato esteja na conta e o encaixa no primeiro espaço livre (mochila → cofre).
+// Se os dois estiverem cheios, ele fica desprotegido. Não salva: quem chama decide quando.
+export function adoptAux(p, id) {
+    if (!id) return false;
+    const b = p.base;
+    let changed = false;
+    if (b.auxLost.includes(id)) { b.auxLost = b.auxLost.filter(x => x !== id); changed = true; }
+    const known = STARTER_AUX.includes(id) || earnedFromProgress().includes(id);
+    if (!known && !p.aux.includes(id)) { p.aux.push(id); changed = true; }
+    if (!b.carry.includes(id) && !b.vaultAux.includes(id)) {
+        if (b.carry.length < CARRY_MAX) { b.carry.push(id); changed = true; }
+        else if (b.vaultAux.length < VAULT_AUX_MAX) { b.vaultAux.push(id); changed = true; }
+    }
+    return changed;
+}
+
 // Devolve true se era novo, false se você já tinha
 export function grantAux(id) {
     if (!id || ownsAux(id)) return false;
     const p = getProfile();
-    p.aux.push(id);
+    adoptAux(p, id);
     save(p);
     return true;
+}
+
+// Recebe um artefato roubado numa invasão (sem passar por grantAux, que checa se já é seu).
+export function receiveAux(id) {
+    if (!id) return false;
+    const p = getProfile();
+    const changed = adoptAux(p, id);
+    if (changed) save(p);
+    return changed;
+}
+
+// Onde está cada artefato. `loose` = desprotegidos (defendem e podem ser roubados).
+export function getAuxLocations() {
+    const p = getProfile(), b = p.base, owned = ownedFrom(p), own = new Set(owned);
+    const carry = [...new Set(b.carry)].filter(id => own.has(id));
+    const inCarry = new Set(carry);
+    const vaultAux = [...new Set(b.vaultAux)].filter(id => own.has(id) && !inCarry.has(id));
+    const placed = new Set([...carry, ...vaultAux]);
+    const loose = owned.filter(id => !placed.has(id));
+    const defenseAux = b.defenseAux && loose.includes(b.defenseAux) ? b.defenseAux : null;
+    return { owned, carry, vaultAux, loose, defenseAux };
+}
+
+// Move um artefato entre mochila ('carry'), cofre ('vault') e desprotegido ('loose').
+// Devolve false quando o destino está cheio ou o artefato não é seu.
+export function moveAux(id, where) {
+    const p = getProfile(), b = p.base;
+    if (!id || !ownedFrom(p).includes(id)) return false;
+    if (where === 'carry') {
+        if (b.carry.includes(id)) return true;
+        if (b.carry.length >= CARRY_MAX) return false;
+        b.carry.push(id);
+        b.vaultAux = b.vaultAux.filter(x => x !== id);
+    } else if (where === 'vault') {
+        if (b.vaultAux.includes(id)) return true;
+        if (b.vaultAux.length >= VAULT_AUX_MAX) return false;
+        b.vaultAux.push(id);
+        b.carry = b.carry.filter(x => x !== id);
+    } else if (where === 'loose') {
+        b.carry = b.carry.filter(x => x !== id);
+        b.vaultAux = b.vaultAux.filter(x => x !== id);
+    } else return false;
+    save(p);
+    return true;
+}
+
+// Escolhe (ou volta a sortear, com null) o artefato desprotegido que a defesa vai usar.
+export function setDefenseAux(id) {
+    const p = getProfile(), b = p.base;
+    if (id && !getAuxLocations().loose.includes(id)) return false;
+    b.defenseAux = id || null;
+    save(p);
+    return true;
+}
+
+// Perde artefatos (roubados numa invasão). O `auxLost` impede que drops antigos os tragam de volta.
+// Pode receber um perfil já lido (para salvar tudo junto). Devolve os ids realmente perdidos.
+export function loseAuxFromProfile(ids, p = getProfile()) {
+    const list = [...new Set((Array.isArray(ids) ? ids : [ids]).filter(Boolean))];
+    const b = p.base, owned = new Set(ownedFrom(p)), removed = [];
+    for (const id of list) {
+        if (!owned.has(id)) continue;
+        if (!b.auxLost.includes(id)) b.auxLost.push(id);
+        b.carry = b.carry.filter(x => x !== id);
+        b.vaultAux = b.vaultAux.filter(x => x !== id);
+        if (b.defenseAux === id) b.defenseAux = null;
+        p.aux = p.aux.filter(x => x !== id);
+        removed.push(id);
+    }
+    if (removed.length) save(p);
+    return removed;
 }
 
 // ----- moedas -----
@@ -275,13 +433,6 @@ export function toggleGuard(id) {
 
 export function guardClear() {
     const p = getProfile(); p.base.guards = []; save(p); return p.base.guards;
-}
-
-export function toggleAuxExposed(id) {
-    const p = getProfile(), b = p.base;
-    if (!ownedAuxIds().includes(id)) return b.exposed;
-    b.exposed = b.exposed.includes(id) ? b.exposed.filter(x => x !== id) : [...b.exposed, id];
-    save(p); return b.exposed;
 }
 
 // raidLog: últimos ataques à sua base (máx. 10). Estrutura: { at, who, win, coins, auxId }

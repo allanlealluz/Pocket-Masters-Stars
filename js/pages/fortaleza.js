@@ -2,7 +2,8 @@
 // A página exige login (como as outras áreas da conta): a base pertence à sua conta e
 // precisa existir para outras pessoas te atacarem / você atacá-las.
 import { getProfile, ownedAuxIds, isTraining, STORY_KEY, GUARD_MAX,
-    vaultTick, vaultDeposit, vaultWithdraw, toggleGuard, guardClear, toggleAuxExposed } from '../core/save.js';
+    CARRY_MAX, VAULT_AUX_MAX, getAuxLocations, moveAux, setDefenseAux,
+    vaultTick, vaultDeposit, vaultWithdraw, toggleGuard, guardClear } from '../core/save.js';
 import { getCharacters, getAux, getNpcs } from '../data/catalog.js';
 import { applyProgress, RARITY_LABEL, rarityKey } from '../core/progression.js';
 import { imgSrc } from '../ui/img.js';
@@ -95,28 +96,73 @@ function renderSlots() {
 
 function refreshGuards() { renderGuards(); }
 
-// ---------- artefatos em exposição ----------
+// ---------- artefatos: mochila, cofre e desprotegidos ----------
+// Você leva até 4 (usáveis nas lutas). O cofre guarda até 4 (seguros, mas inertes).
+// O resto fica desprotegido: os guardiões podem usar 1 na defesa e invasores podem roubá-lo.
+function auxCard(id, from) {
+    const a = auxCache.get(id);
+    const name = a?.name || id;
+    const icon = a?.icon || '🧰';
+    const loc = getAuxLocations();
+    const btn = (to, label, disabled) => to === from ? ''
+        : `<button type="button" class="btn ghost" data-aux="${esc(id)}" data-to="${to}" ${disabled ? 'disabled' : ''}>${label}</button>`;
+    return `<div class="pick aux-item">
+        <span class="aux-ico">${esc(icon)}</span>
+        <b>${esc(name)}</b>
+        <span class="tag">${from === 'carry' ? 'com você' : from === 'vault' ? 'no cofre' : 'desprotegido'}</span>
+        <div class="aux-actions">
+            ${btn('carry', '🎒 Levar', loc.carry.length >= CARRY_MAX)}
+            ${btn('vault', '🔐 Cofre', loc.vaultAux.length >= VAULT_AUX_MAX)}
+            ${btn('loose', '⚠️ Soltar', false)}
+        </div>
+    </div>`;
+}
+
 function renderAux() {
-    const ids = ownedAuxIds();
-    const exposed = getProfile().base.exposed;
-    $('aux-exposure-count').textContent = `${exposed.length}/${ids.length} expostos`;
-    if (!ids.length) {
-        $('grid-aux').innerHTML = '<p style="grid-column:1/-1;color:#8b8b99">Você ainda não tem artefatos. Vença chefes da história ou ganhe baús.</p>';
-        return;
-    }
-    $('grid-aux').innerHTML = ids.map(id => {
-        const a = auxCache.get(id);
-        const name = a ? a.name : id;
-        const icon = a?.icon || '🧰';
-        const on = exposed.includes(id);
-        return `<button type="button" class="pick ${on ? 'on' : ''}" data-aux="${esc(id)}" aria-pressed="${on}">
-            <span style="font-size:1.6rem;line-height:1">${esc(icon)}</span>
-            <b>${esc(name)}</b>
-            <span class="tag">${on ? 'Exposta' : 'Protegida'}</span>
-        </button>`;
-    }).join('');
-    $('grid-aux').querySelectorAll('[data-aux]').forEach(btn => {
-        btn.addEventListener('click', () => toggleAuxExposed(btn.dataset.aux) && renderAux());
+    const loc = getAuxLocations();
+    $('aux-counts').textContent = `${loc.owned.length} artefato(s)`;
+    $('carry-count').textContent = `${loc.carry.length}/${CARRY_MAX}`;
+    $('vault-aux-count').textContent = `${loc.vaultAux.length}/${VAULT_AUX_MAX}`;
+    $('loose-count').textContent = `${loc.loose.length}`;
+
+    const empty = (txt) => `<p style="grid-column:1/-1;color:#8b8b99;font-size:.8rem">${txt}</p>`;
+    $('grid-carry').innerHTML = loc.carry.length
+        ? loc.carry.map(id => auxCard(id, 'carry')).join('')
+        : empty('Nenhum artefato com você — leve um do cofre ou dos desprotegidos.');
+    $('grid-vaultaux').innerHTML = loc.vaultAux.length
+        ? loc.vaultAux.map(id => auxCard(id, 'vault')).join('')
+        : empty('Cofre de artefatos vazio.');
+    $('grid-loose').innerHTML = loc.loose.length
+        ? loc.loose.map(id => auxCard(id, 'loose')).join('')
+        : empty('Nenhum artefato desprotegido — todos estão com você ou no cofre.');
+
+    const pick = $('defense-pick');
+    pick.innerHTML = loc.loose.length
+        ? `<button type="button" class="btn ${loc.defenseAux ? 'ghost' : 'deposit'}" data-def="__random">🎲 Aleatório</button>`
+            + loc.loose.map(id => {
+                const a = auxCache.get(id);
+                const on = loc.defenseAux === id;
+                return `<button type="button" class="btn ${on ? 'deposit' : 'ghost'}" data-def="${esc(id)}">${esc(a?.icon || '🧰')} ${esc(a?.name || id)}</button>`;
+            }).join('')
+        : '<p style="color:#8b8b99;font-size:.8rem;margin:0">Sem artefatos desprotegidos: a defesa luta sem artefato. Solte um da mochila/cofre para dar um item aos guardiões.</p>';
+
+    document.querySelectorAll('#sec-aux [data-aux]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const to = btn.dataset.to;
+            if (moveAux(btn.dataset.aux, to)) { renderAux(); return; }
+            toast(to === 'carry'
+                ? `🎒 Sua mochila já tem ${CARRY_MAX} artefatos — solte ou guarde outro primeiro.`
+                : `🔐 O cofre de artefatos já tem ${VAULT_AUX_MAX} — leve ou solte outro primeiro.`);
+        });
+    });
+
+    pick.querySelectorAll('[data-def]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const id = btn.dataset.def === '__random' ? null : btn.dataset.def;
+            if (!setDefenseAux(id)) { toast('Esse artefato não está mais desprotegido.'); return; }
+            renderAux();
+            toast(id ? '🛡️ A defesa vai usar esse artefato desprotegido.' : '🎲 A defesa vai sortear um artefato desprotegido.');
+        });
     });
 }
 
@@ -133,7 +179,7 @@ function renderTrophies() {
         `<div class="trophy"><span class="big">${owned.length}</span><small>fichas no elenco</small></div>`,
         `<div class="trophy"><span class="big">${bestLv}</span><small>nível do herói mais forte</small></div>`,
         `<div class="trophy"><span class="big">${bossesCleared}<small style="font-size:.6em;color:#8b8b99">/${totalBosses}</small></span><small>chefes da história derrotados</small></div>`,
-        `<div class="trophy"><span class="big">${ownedAuxIds().length}<small style="font-size:.6em;color:#8b8b99">/${totalAux}</small></span><small>artefatos na mala</small></div>`
+        `<div class="trophy"><span class="big">${ownedAuxIds().length}<small style="font-size:.6em;color:#8b8b99">/${totalAux}</small></span><small>artefatos na conta</small></div>`
     ].join('');
 }
 
@@ -188,14 +234,15 @@ function renderTargets(list, emptyMsg) {
         const guards = t.guards || [];
         const n = guards.length;
         const avg = n ? Math.round(guards.reduce((s, g) => s + (g.lv || 1), 0) / n) : 0;
-        const exposed = (t.exposed || []).length;
+        const loose = (t.exposed || []).length;
         const canAttack = n >= 1;
         return `<div class="pick${canAttack ? '' : ' disabled'}" data-inspect="${i}" role="button" tabindex="0" aria-label="Ver os guardiões de ${esc(t.username || 'Sem nome')}" title="Toque para ver os guardiões antes de atacar">
             <span style="font-size:1.6rem;line-height:1">🏰</span>
             <b>${esc(t.username || 'Sem nome')}</b>
             <span class="lv">${n ? `${n} guardiã(s) · Nv ≈ ${avg}` : 'Sem guardiões'}</span>
             <span class="tag">Cofre: ${fmt(t.vault || 0)} 🪙</span>
-            <span class="tag">🎒 ${exposed} exposto(s)</span>
+            <span class="tag">⚠️ ${loose} desprotegido(s)</span>
+            ${loose ? `<span class="tag" style="color:#f1c40f">🛡️ ${t.defenseAux ? 'defesa definida' : 'defesa aleatória'}</span>` : ''}
             <span class="tag" style="color:#f1c40f">👁️ ver guardiões</span>
             <button class="btn ${canAttack ? 'deposit' : 'ghost'}" data-idx="${i}" ${canAttack ? '' : 'disabled'}>⚔️ Atacar</button>
         </div>`;
@@ -214,9 +261,13 @@ function renderTargets(list, emptyMsg) {
             return;
         }
         const coins = lootCoins(t.vault);
-        const exposed = (t.exposed || []).length;
-        const loot = [coins > 0 ? `${fmt(coins)} 🪙 do cofre` : '', exposed ? '1 artefato exposto' : ''].filter(Boolean);
-        const banner = `🏰 Base de <b>${esc(t.username || 'Sem nome')}</b> — ${loot.length ? `se vencer, você leva ${loot.join(' + ')}.` : 'sem loot no momento.'}`;
+        const loose = (t.exposed || []).length;
+        const loot = [coins > 0 ? `${fmt(coins)} 🪙 do cofre` : '', loose ? '1 artefato desprotegido' : ''].filter(Boolean);
+        const defName = t.defenseAux ? (auxCache.get(t.defenseAux)?.name || t.defenseAux) : null;
+        const defTxt = loose
+            ? (defName ? ` A defesa usa <b>${esc(defName)}</b>.` : ' A defesa sorteia um artefato desprotegido.')
+            : ' A defesa luta sem artefato.';
+        const banner = `🏰 Base de <b>${esc(t.username || 'Sem nome')}</b> — ${loot.length ? `se vencer, você leva ${loot.join(' + ')}.` : 'sem loot no momento.'}${defTxt}`;
         showCharInfo(views, 0, {
             banner,
             action: { label: '⚔️ Atacar esta base', onClick: () => attackTarget(t) }
@@ -262,8 +313,11 @@ async function doSearch() {
 function renderRaidLog() {
     const log = getProfile().base.raidLog || [];
     $('raid-log').innerHTML = log.length
-        ? log.map(r => `<div><b>${esc(r.who || 'Invasor')}</b> — ${r.win ? 'venceu sua base' : 'foi rebatido'}${r.coins ? ` · <b>${fmt(r.coins)} 🪙</b>` : ''}${r.auxId ? ` · 🎒 ${esc(r.auxId)}` : ''}</div>`).join('')
-        : '<div class="empty">Nenhuma invasão registrada ainda. (Em breve: outras bases poderão ser atacadas de verdade.)</div>';
+        ? log.map(r => {
+            const aux = r.auxId ? (auxCache.get(r.auxId)?.name || r.auxId) : '';
+            return `<div><b>${esc(r.who || 'Invasor')}</b> — ${r.win ? 'venceu sua base' : 'foi rebatido'}${r.coins ? ` · <b>${fmt(r.coins)} 🪙</b>` : ''}${aux ? ` · 🧰 ${esc(aux)}` : ''}</div>`;
+        }).join('')
+        : '<div class="empty">Nenhuma invasão registrada ainda. Publique a sua base e espere alguém tentar a sorte.</div>';
 }
 
 // ---------- arranque ----------
