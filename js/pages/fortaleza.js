@@ -262,7 +262,7 @@ function renderTargets(list, emptyMsg) {
         }
         const coins = lootCoins(t.vault);
         const loose = (t.exposed || []).length;
-        const loot = [coins > 0 ? `${fmt(coins)} 🪙 do cofre` : '', loose ? '1 artefato desprotegido' : ''].filter(Boolean);
+        const loot = [coins > 0 ? `${fmt(coins)} 🪙 do cofre` : '', loose ? '1 artefato desprotegido (duplicata vira 400 🪙)' : ''].filter(Boolean);
         const defName = t.defenseAux ? (auxCache.get(t.defenseAux)?.name || t.defenseAux) : null;
         const defTxt = loose
             ? (defName ? ` A defesa usa <b>${esc(defName)}</b>.` : ' A defesa sorteia um artefato desprotegido.')
@@ -315,7 +315,7 @@ function renderRaidLog() {
     $('raid-log').innerHTML = log.length
         ? log.map(r => {
             const aux = r.auxId ? (auxCache.get(r.auxId)?.name || r.auxId) : '';
-            return `<div><b>${esc(r.who || 'Invasor')}</b> — ${r.win ? 'venceu sua base' : 'foi rebatido'}${r.coins ? ` · <b>${fmt(r.coins)} 🪙</b>` : ''}${aux ? ` · 🧰 ${esc(aux)}` : ''}</div>`;
+            return `<div><b>${esc(r.who || 'Invasor')}</b> — ${r.win ? 'venceu sua base' : 'foi rebatido'}${r.coins ? ` · <b>${fmt(r.coins)} 🪙</b>` : ''}${aux ? ` · 🧰 ${esc(aux)}` : ''}${r.win && r.duplicate ? ' · 🃏 duplicata (virou 400 🪙)' : ''}</div>`;
         }).join('')
         : '<div class="empty">Nenhuma invasão registrada ainda. Publique a sua base e espere alguém tentar a sorte.</div>';
 }
@@ -336,7 +336,10 @@ async function boot() {
             try {
                 const settled = await bp.settleMyBase();
                 if (settled) {
-                    toast(`⚔️ A sua base foi invadida: ${fmt(settled.coins)} 🪙 roubados${settled.auxIds.length ? ` + ${settled.auxIds.length} artefato(s)` : ''}.`);
+                    const bits = [];
+                    if (settled.wins) bits.push(`${fmt(settled.coins)} 🪙${settled.auxIds.length ? ` e ${settled.auxIds.length} artefato(s)` : ''} levado(s) na sua base`);
+                    if (settled.fails) bits.push(`${settled.fails} invasão(ões) rebatida(s)`);
+                    toast(`⚔️ ${bits.join(' · ') || 'Sua base foi invadida'}.`);
                     renderCoins(); renderAux(); renderRaidLog();
                 }
             } catch (e) { console.warn('[fortaleza] não consegui ler a sua base pública', e); }
@@ -361,7 +364,10 @@ async function boot() {
                         try {
                             const settled = await bp.settleMyBase();
                             if (settled) {
-                                toast(`⚡ Sua base está sendo invadida agora — ${fmt(settled.coins)} 🪙 levados (${fmt(settled.settled)} fatura(s) processada(s)).`);
+                                const bits = [];
+                                if (settled.wins) bits.push(`${fmt(settled.coins)} 🪙${settled.auxIds.length ? ` + ${settled.auxIds.length} artefato(s)` : ''} levado(s)`);
+                                if (settled.fails) bits.push(`${settled.fails} rebatida(s)`);
+                                toast(`⚡ Sua base está sendo invadida agora — ${bits.join(' · ') || `${fmt(settled.settled)} fatura(s)`}.`);
                                 renderCoins(); renderAux(); renderRaidLog();
                             }
                         } catch (e) { console.warn('[fortaleza] não consegui debitar a invasão', e); }

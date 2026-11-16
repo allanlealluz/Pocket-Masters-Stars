@@ -1,4 +1,5 @@
 node_modules
 *.txt
 exportar-dados.html
-docs
+docs/
+firebase-bases.md

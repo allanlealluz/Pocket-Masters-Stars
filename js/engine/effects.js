@@ -23,6 +23,14 @@ defineEffect('heal', { target: 'self', apply({ b, dst, ef }) {
     b.heal(dst, f, Math.floor(f.atk * (ef.atkPercent || 0) / 100) + (Number(ef.value) || 0));
 } });
 
+// "heal_max": a cura é uma fração da VIDA MÁXIMA DE QUEM USOU a skill (não do alvo). Usado pelo despertar.
+defineEffect('heal_max', { target: 'self', apply({ b, src, dst, ef }) {
+    const healer = src.fighter;
+    const f = dst.fighter;
+    if (!f.alive) return;
+    b.heal(dst, f, Math.max(1, Math.floor(healer.maxHp * (Number(ef.value) || 25) / 100)), 'desperta');
+} });
+
 defineEffect('heal_team', { target: 'self', apply({ b, dst, ef }) {
     dst.team.forEach(f => { if (f.alive) b.heal(dst, f, Number(ef.value) || 0); });
 } });

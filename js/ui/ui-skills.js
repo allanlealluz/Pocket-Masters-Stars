@@ -6,6 +6,7 @@ import './wild-style.js';
 import './steal-style.js';
 import { stealHasTargets } from './ui-steal.js';
 import { transformChoose } from './ui-transform.js';
+import './awaken-style.js';
 
 export function skillsGrid(p, c, key) {
     const ch = p.status.channel;
@@ -19,7 +20,7 @@ export function skillsGrid(p, c, key) {
         const noTarget = !!steal && !stealHasTargets(key, i);     // nada válido para roubar neste momento
         const ready = c.hp > 0 && !p.status.stunned && !p.status.counter && !ch && e >= s.cost && !noTarget && !locked;
         const stolen = Array.isArray(c.stolen) ? c.stolen.find(x => x.slot === i) : c.stolen;
-        const cls = ['skill', s.channel && 'chan', s.wild && 'wild', steal && (steal.mode === 'copy' ? 'copy' : 'steal'), transformChoice && 'tf', locked && 'locked', stolen && 'stolen', ready && 'ready', casting && 'casting'].filter(Boolean).join(' ');
+        const cls = ['skill', s.channel && 'chan', s.wild && 'wild', steal && (steal.mode === 'copy' ? 'copy' : 'steal'), transformChoice && 'tf', locked && 'locked', stolen && 'stolen', s.awake && 'awake', ready && 'ready', casting && 'casting'].filter(Boolean).join(' ');
         const fill = Math.min(100, (e / Math.max(1, s.cost)) * 100);   // o botão "enche" junto com a energia
         // transformação total com escolha de participante: o clique abre a lista antes de gastar energia
         const chooseTransformActive = transformChoice && ready;
@@ -65,7 +66,7 @@ export function skillsGrid(p, c, key) {
         return `<div class="${cls}" data-type="${s.type || ''}" ${title ? `title="${title}"` : ''} style="--fill:${fill}%;${s.wild ? ph(2200) : ''}"
                      ${evts}>
             <span class="s-num">${i + 1}</span>
-            <div class="s-name">${s.name}</div>
+            <div class="s-name">${s.awake ? '<span class="s-awake-icon">✦</span>' : ''}${s.name}</div>
             <div class="s-cost">${s.cost} E</div>
             ${extra}
         </div>`;

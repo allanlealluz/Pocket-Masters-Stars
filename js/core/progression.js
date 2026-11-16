@@ -2,6 +2,7 @@
 // Todo o balanceamento (XP, moedas, força dos inimigos) está nas constantes abaixo.
 import { RULES, PER_PT, EVA_CAP, CRIT_CAP, easeFighter } from './balance.js'; 
 import { WORLDS, STAGES_PER_WORLD } from '../data/story-data.js';
+import { applyAwake } from './awaken.js';
 
 // ----- raridade -----
 // O catálogo mistura "comum"/"normal" e "raro"/"rare"; aqui tudo vira normal | rare | epic | legendary
@@ -34,13 +35,14 @@ export const freePoints = (e) => Math.max(0, (e?.lv || 1) - 1 - spentTotal(e));
 
 // Atributo final = atributo do catálogo + pontos gastos x valor por ponto (balance.js).
 // Partimos do catálogo (e não da fórmula) porque alguns personagens têm atributos "fora da regra".
+// entry pode trazer `awake` (despertar do Treinador): nesse caso as habilidades ganham o efeito extra.
 export function applyProgress(char, entry) {
     const c = JSON.parse(JSON.stringify(char));
     const sp = entry?.spent || {};
     const hp = (c.maxHp ?? c.hp) + (sp.vida || 0) * PER_PT.vida;
     const eva = c.eva + (sp.esq || 0) * PER_PT.esq;
     const crit = c.crit + (sp.crit || 0) * PER_PT.crit;
-    return {
+    const fighter = {
         ...c,
         level: entry?.lv || 1,
         hp, maxHp: hp,
@@ -49,6 +51,8 @@ export function applyProgress(char, entry) {
         crit: sp.crit ? Math.min(crit, Math.max(CRIT_CAP, c.crit)) : c.crit,
         eva: sp.esq ? Math.min(eva, Math.max(EVA_CAP, c.eva)) : c.eva
     };
+    if (entry?.awake) applyAwake(entry, fighter);
+    return fighter;
 }
 
 // Atributos com teto (em %): esquiva e crítico param em 75. O jogador não consegue passar disso.

@@ -7,6 +7,8 @@ import { worldOfChar } from '../data/story-data.js';
 import { imgSrc } from './img.js';
 import './wild-style.js';
 import './steal-style.js';
+import './awaken-style.js';
+import { AWAKENING } from '../core/awaken.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const RARITY = { normal: 'Comum', comum: 'Comum', rare: 'Raro', epic: 'Épico', legendary: 'Lendário' };
@@ -21,13 +23,16 @@ function charHtml(c, live) {
     const w = worldOfChar(c);                                   // filiação: campo "world" da ficha (ou a lista reserva)
     const tags = [c.role, ...(c.types || [])].filter(Boolean).map(t => `<span class="tag">${esc(typeLabel(t))}</span>`).join('')
         + (w ? `<span class="tag" title="Mundo de origem">${w.icon} ${esc(w.name)}</span>` : '');
-    const skills = (c.skills || []).map((s, i) => `
-        <div class="inf-skill${s.wild ? ' wild' : ''}${s.steal ? (s.steal.mode === 'copy' ? ' copy' : ' steal') : ''}${skillLocked(s) ? ' locked' : ''}" data-type="${esc(s.type)}">
-            <div class="inf-skill-head"><span class="inf-n">${i + 1}</span><b>${esc(s.name)}</b><span class="inf-cost">⚡ ${esc(skillCost(s))}</span></div>
-            <div class="inf-badges">${skillBadges(s).map(b => `<span>${esc(b)}</span>`).join('')}${skillLocked(s) ? '<span>🔒 Bloqueada</span>' : ''}</div>
+    const skills = (c.skills || []).map((s, i) => {
+        const awDef = s.awake ? AWAKENING(s.awake) : null;
+        return `
+        <div class="inf-skill${s.wild ? ' wild' : ''}${s.steal ? (s.steal.mode === 'copy' ? ' copy' : ' steal') : ''}${skillLocked(s) ? ' locked' : ''}${awDef ? ' awake' : ''}" data-type="${esc(s.type)}">
+            <div class="inf-skill-head"><span class="inf-n">${awDef ? '✦' : i + 1}</span><b>${esc(s.name)}</b><span class="inf-cost">⚡ ${esc(skillCost(s))}</span></div>
+            <div class="inf-badges">${awDef ? `<span>✦ Desperta: ${esc(awDef.name)}</span>` : ''}${skillBadges(s).map(b => `<span>${esc(b)}</span>`).join('')}${skillLocked(s) ? '<span>🔒 Bloqueada</span>' : ''}</div>
             ${s.desc ? `<p class="inf-desc">${esc(s.desc)}</p>` : ''}
             <ul>${describeSkill(s, c.atk).map(l => `<li>${esc(l)}</li>`).join('')}</ul>
-        </div>`).join('');
+        </div>`;
+    }).join('');
     const mech = (c.mechanics || []).map(d => `<li>${esc(describeMechanic(d))}</li>`).join('');
     return `
         <div class="inf-top">

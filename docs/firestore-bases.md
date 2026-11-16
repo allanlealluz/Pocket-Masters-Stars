@@ -22,29 +22,6 @@ Fortaleza mostra para os outros (nunca o perfil privado):
 
 O perfil privado continua em `jogadores/{uid}` (sem alteração de estrutura).
 
-## Regras do Firestore (você aplica no console do Firebase)
-
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /bases/{uid} {
-      allow read: if true;                                 // tudo público por design
-      allow create, update, delete: if request.auth != null && request.auth.uid == uid;
-      // outra pessoa pode acrescentar UMA claim (arrayUnion), sem tocar em nada mais
-      allow update: if request.auth != null
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claims'])
-        && request.resource.data.claims.size() == resource.data.claims.size() + 1
-        && request.resource.data.claims[request.resource.data.claims.size() - 1].keys().hasOnly(['at', 'attackerUid', 'attackerName', 'coins', 'auxId'])
-        && request.resource.data.claims[request.resource.data.claims.size() - 1].at is int
-        && request.resource.data.claims[request.resource.data.claims.size() - 1].coins is int;
-      match /jogadores/{uid} {
-        allow read, write: if request.auth != null && request.auth.uid == uid;
-      }
-    }
-  }
-}
-```
 
 (Sem essas regras, a coleta não existe e a Fortaleza não lista ninguém.)
 
@@ -55,12 +32,17 @@ service cloud.firestore {
 2. No seletor, ele monta um time (1 a 3 dos seus).
 3. A luta roda no motor com a **IA Mestre** no comando da defesa (sempre a mais inteligente — táticas chegam depois).
 4. Na vitória, o atacante fica com **30% do cofre** (mínimo 20 se houver ≥ 80) e **um artefato desprotegido** (aleatório).
-5. O atacante escreve uma `claim` no doc da vítima. A defesa usa **1 artefato desprotegido** (o escolhido pelo dono ou um aleatório). Mochila (até 4, usáveis nas lutas) e cofre de artefatos (até 4, seguros e inertes) nunca entram no loot nem na defesa.
-6. A vítima **vê na hora** um toast
-   “⚡ Sua base está sendo invadida agora — X 🪙 levados (N fatura(s) processada(s))”
+   - Se ele ainda não tem aquele artefato, ele o leva normalmente.
+   - **Se todos os artefatos desprotegidos dela já são dele**, o artefato dela some e **vira 400 moedas** para ele (sem duplicar a coleção).
+5. O atacante escreve uma `claim` no doc da vítima — **na vitória ou na derrota**:
+   - vitória: `{ coins: parte do cofre, auxId, win: true, duplicate }` (a vítima debita só o cofre; se `duplicate`, o artefato dela some e o invasor ganhou 400 🪙 em vez dele);
+   - derrota: `{ coins: 0, auxId: null, win: false }` (só deixa o rastro de que alguém tentou, sem loot).
+   A defesa usa **1 artefato desprotegido** (o escolhido pelo dono ou um aleatório). Mochila (até 4, usáveis nas lutas) e cofre de artefatos (até 4, seguros e inertes) nunca entram no loot nem na defesa.
+6. A vítima **vê na hora** um toast com o que aconteceu — as invasões do dia, tanto as vencidas quanto as **rebatidas**:
+   "⚔️ Sua base foi invadida: X 🪙 e N artefato(s) levado(s) · M invasão(ões) rebatida(s)."
    e o loot é debitado imediatamente (a Fortaleza assina o doc com `onSnapshot` enquanto estiver aberta).
    Se ela estiver offline, descobre isso no próximo acesso à Fortaleza.
-7. As claims são debitadas uma única vez (a Fortaleza limpa o array de claims ao processar).
+7. As claims são debitadas uma única vez (a Fortaleza limpa o array de claims ao processar). As invasões são registradas no histórico dela (“Invasões”, com o nome do invasor, se venceu ou foi rebatido, o que levou e se a duplicata virou 400 🪙).
 
 Limites conhecidos (cliente confiável): juros, loot, cooldown e "golpe em si mesmo" não são auditáveis.
 Não é um jogo de torneio competitivo — é diversão de Pocket Masters.

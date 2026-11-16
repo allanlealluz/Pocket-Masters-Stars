@@ -22,6 +22,25 @@
         .sum { line-height: 1.7; }
         .sum b { color: var(--cyan); }
         .warn { color: #ff7675; font-size: .85rem; min-height: 1.2em; margin-top: 6px; }
+        .tabs { display: flex; gap: 6px; margin: 12px 0; }
+        .tab { flex: 1; padding: 10px; border-radius: 10px; border: 2px solid var(--border); background: var(--surface); color: var(--dim); font-weight: 800; cursor: pointer; font-size: .9rem; }
+        .tab.on { border-color: var(--cyan); color: var(--cyan); }
+        .skill-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+        .skill-card { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; padding: 10px; border-radius: 10px; border: 2px solid var(--border); background: var(--surface); color: var(--text); text-align: left; cursor: pointer; }
+        .skill-card b { font-size: .8rem; }
+        .skill-card small { font-size: .68rem; color: var(--dim); }
+        .skill-card.on { border-color: var(--cyan); }
+        .skill-card.awake { border-color: #f5c542; box-shadow: 0 0 10px rgba(245,197,66,.35); }
+        .skill-card .tag { align-self: flex-start; font-size: .6rem; padding: 2px 6px; border-radius: 4px; background: #333; color: #f1c40f; font-weight: 800; }
+        .skill-card.awake .tag { background: #3b2f00; color: #ffd700; }
+        .awake-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .awake-button { display: flex; flex-direction: column; gap: 2px; align-items: center; padding: 10px 6px; border-radius: 10px; border: 2px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; text-align: center; }
+        .awake-button b { font-size: .78rem; }
+        .awake-button small { font-size: .62rem; color: var(--dim); min-height: 2.6em; }
+        .awake-button em { font-size: .68rem; color: var(--gold); font-style: normal; font-weight: 800; }
+        .awake-button:disabled { opacity: .35; cursor: not-allowed; }
+        .awake-button.gold { border-color: #f5c542; box-shadow: 0 0 10px rgba(245,197,66,.35); }
+        .awake-head { font-size: .75rem; color: var(--dim); margin: 4px 0 8px; }
     </style>
 </head>
 <body>
@@ -37,8 +56,9 @@
 
 <script type="module">
     import { getCharacters } from './js/data/catalog.js';
-    import { getProfile, startTraining, collectTraining } from './js/core/save.js';
+    import { getProfile, startTraining, collectTraining, startAwaken, resetAwaken } from './js/core/save.js';
     import { TRAINER, trainingCost, maxLevels, trainingWins } from './js/core/trainer.js';
+    import { AWAKENINGS, AWAKENING, priceForCost, awakeRefundFor, awakePool, isAwakenable, maxLevelFor, AWAKE_MAX } from './js/core/awaken.js';
     import { rarityKey, maxLevel, RARITY_LABEL } from './js/core/progression.js';
     import { topbar, cardHtml, refreshCoins, esc } from './js/ui/meta-ui.js';
     import { imgSrc } from './js/ui/img.js';
@@ -48,11 +68,10 @@
     await requireLogin();   // login + progresso da conta antes de ler o perfil
     if (!getProfile().baseDone) location.replace('pages/historia.html');
     $('top').innerHTML = topbar('treinador');
-    $('sub').textContent = `Pague moedas para o treinador subir um personagem de 1 a ${TRAINER.maxLevels} níveis. Quanto mais níveis e mais rara a carta, mais caro. `
-        + `Enquanto treina, ele fica fora do seu time e só volta depois de ${TRAINER.winsPerLevel} vitória(s) por nível no Modo História. `
-        + `É preciso manter pelo menos ${TRAINER.minTeam} personagens disponíveis.`;
+    $('sub').textContent = `O Treinador agora também DESPERTA as habilidades do personagem: cada uma ganha um efeito extra permanente (uma vez por habilidade) e é instantâneo. `
+        + `Treinar compensa de novo: até ${TRAINER.maxLevels} níveis por treino (mais barato agora). Enquanto treina, o personagem fica fora do seu time por ${TRAINER.winsPerLevel} vitória(s) por nível no Modo História.`;
 
-    let catalog = [], pick = 1, flash = '';
+    let catalog = [], pick = 1, flash = '', awakeSlot = 0, tab = 'train';
     const byId = (id) => catalog.find(c => c.id === id);
     const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
 
@@ -99,15 +118,7 @@
             <h2>${esc(c.name)}</h2>
             <small style="color:var(--dim)"><span class="rar">${RARITY_LABEL[rk]}</span> · Nível ${e.lv} de ${maxLevel(e.r)}</small>`;
 
-        if (max < 1) {
-            box.innerHTML = `${head}<p style="margin-top:12px">Este personagem já está no nível máximo.</p>
-                <div class="actions"><button class="primary" id="close">Fechar</button></div>`;
-            $('close').onclick = closePanel;
-            $('modal').hidden = false;
-            return;
-        }
-
-        pick = Math.min(Math.max(1, pick), max);
+        pick = Math.min(Math.max(1, pick), Math.max(1, max));
         const cost = trainingCost(e, pick), wins = trainingWins(pick);
         const warn = p.training.length >= TRAINER.slots ? 'Seu treinador já está ocupado com outro personagem.'
             : Object.keys(p.chars).length - p.training.length - 1 < TRAINER.minTeam ? `Você precisa de pelo menos ${TRAINER.minTeam} outros personagens disponíveis.`
@@ -116,8 +127,10 @@
         const buttons = Array.from({ length: TRAINER.maxLevels }, (_, i) => i + 1).map(n =>
             `<button data-n="${n}" class="${n === pick ? 'on' : ''}" ${n > max ? 'disabled' : ''}>+${n}<small>${n > max ? '—' : trainingCost(e, n) + ' 🪙'}</small></button>`).join('');
 
-        box.innerHTML = `${head}
-            <div class="lvs">${buttons}</div>
+        const lvsHtml = max < 1
+            ? `<p style="margin-top:12px">Este personagem já está no nível máximo.</p>
+            <div class="actions"><button class="ghost" id="close">Fechar</button></div>`
+            : `<div class="lvs">${buttons}</div>
             <div class="sum">Nível <b>${e.lv} → ${e.lv + pick}</b> (+${plural(pick, 'ponto', 'pontos')} para distribuir)<br>
                 Custo: <b>${cost} 🪙</b> · Fora do time por ${plural(wins, 'vitória', 'vitórias')}</div>
             <div class="warn">${esc(warn)}</div>
@@ -125,17 +138,99 @@
                 <button class="ghost" id="close">Cancelar</button>
                 <button class="primary" id="go" ${warn ? 'disabled' : ''}>Treinar por ${cost} 🪙</button>
             </div>`;
+
+        const KIND_LABEL = { dmg: 'Ataque', heal: 'Cura', buff: 'Buff', debuff: 'Debuff', steal: 'Roubo' };
+        const kindOf = (s) => s?.steal ? 'steal' : String(s?.type || '').toLowerCase();
+        const maxOk = isAwakenable(e);
+        const awake = e.awake || {};
+        const skillsHtml = (c.skills || []).map((s, i) => {
+            const aw = awake[String(i)];
+            const def = aw && AWAKENING(aw);
+            return `<button class="skill-card ${aw ? 'awake' : ''} ${i === awakeSlot ? 'on' : ''}" data-slot="${i}">
+                <span class="tag">${aw && def ? `✦ ${esc(def.name)}` : KIND_LABEL[kindOf(s)] || 'fora do sistema'}</span>
+                <b>${esc(s.name)}</b>
+                <small>${s.cost} E · ${esc(s.type || '')}</small>
+            </button>`;
+        }).join('');
+
+        const slot = Math.min(Math.max(0, awakeSlot), (c.skills || []).length - 1);
+        const skill = (c.skills || [])[slot];
+        const awakePriceNow = priceForCost(skill?.cost ?? 10);
+        const currentSet = awake[String(slot)];
+        const pool = awakePool(skill);                                     // só os despertares do tipo desta habilidade
+        const poolTitle = KIND_LABEL[kindOf(skill)] || 'Habilidade';
+        const blocked = !!currentSet;
+        const awButtons = pool.map(a => {
+            const owned = currentSet === a.id;
+            return `<button class="awake-button ${owned ? 'gold' : ''}" data-awake="${esc(a.id)}" ${blocked || !maxOk ? 'disabled' : ''}>
+                <span style="font-size:1.4rem">${a.icon}</span>
+                <b>${esc(a.name)}</b>
+                <small>${esc(a.desc)}</small>
+                <em>${owned ? '✦ desperto' : `${awakePriceNow} 🪙`}</em>
+            </button>`;
+        }).join('');
+
+        box.innerHTML = `${head}
+            <div class="tabs">
+                <button id="tab-train" class="tab ${tab === 'train' ? 'on' : ''}">🏋️ Treinar</button>
+                <button id="tab-awake" class="tab ${tab === 'awake' ? 'on' : ''}">✦ Despertar</button>
+            </div>
+            <div id="pane-train" ${tab === 'train' ? '' : 'hidden'}>${lvsHtml}</div>
+            <div id="pane-awake" ${tab === 'awake' ? '' : 'hidden'}>
+                <p class="awake-head">Desperta só no <b>nível máximo</b> (${maxLevelFor(e)}). Cada habilidade desperta 1 vez — você escolhe qual (${AWAKE_MAX} por personagem). Resetar devolve a <b>metade</b> e pode despertar de novo.</p>
+                <p class="awake-head" style="margin-top:-4px">📊 <b>Preço pelo custo da habilidade:</b> 800 (≤ 10E) · 890 (≤ 15E) · 975 (≤ 20E) · 1.155 (≤ 30E) · 1.420 (≤ 45E) · 1.685 (≤ 60E) · 1.950 (≤ 75E) · 2.000 (≥ 80E)</p>
+                ${maxOk ? '' : `<p class="warn">Este personagem ainda não chegou ao nível máximo — despertar bloqueado.</p>`}
+                <div class="skill-cards" id="skill-cards">${skillsHtml}</div>
+                <p class="awake-head" style="margin:10px 0 6px"><b>Escolha o despertar de ${esc(poolTitle)}:</b></p>
+                <div class="awake-grid" id="awake-grid">${awButtons}</div>
+                <div class="actions">
+                    ${currentSet ? `<button class="ghost" id="reset-awake">↺ Recuperar metade (${awakeRefundFor(e, slot)} 🪙)</button>` : ''}
+                    <button class="ghost" id="close-awake">Fechar</button>
+                </div>
+            </div>`;
+
         $('modal').hidden = false;
 
-        box.querySelectorAll('.lvs button:not(:disabled)').forEach(b => b.onclick = () => { pick = Number(b.dataset.n); openPanel(id); });
-        $('close').onclick = closePanel;
-        $('go').onclick = () => {
-            const r = startTraining(id, pick);
-            if (!r.ok) { alert('Não foi possível treinar (' + r.reason + ').'); openPanel(id); return; }
-            flash = `${c.name} foi treinar: volta depois de ${plural(trainingWins(pick), 'vitória', 'vitórias')} no Modo História. (−${r.cost} 🪙)`;
+        const switchTab = (t) => { tab = t; openPanel(id); };
+        $('tab-train').onclick = () => switchTab('train');
+        $('tab-awake').onclick = () => switchTab('awake');
+
+        // --- treinar ---
+        $('close') && ($('close').onclick = closePanel);
+        if (max >= 1) {
+            box.querySelectorAll('.lvs button:not(:disabled)').forEach(b => b.onclick = () => { pick = Number(b.dataset.n); openPanel(id); });
+            $('go') && ($('go').onclick = () => {
+                const r = startTraining(id, pick);
+                if (!r.ok) { alert('Não foi possível treinar (' + r.reason + ').'); openPanel(id); return; }
+                flash = `${c.name} foi treinar: volta depois de ${plural(trainingWins(pick), 'vitória', 'vitórias')} no Modo História. (−${r.cost} 🪙)`;
+                closePanel();
+                renderAll();
+            });
+        }
+
+        // --- despertar ---
+        $('close-awake') && ($('close-awake').onclick = closePanel);
+        const resetBtn = $('reset-awake');
+        if (resetBtn) resetBtn.onclick = () => {
+            if (!confirm(`Resetar o despertar de "${skill?.name}"?\n\nVocê recupera ${awakeRefundFor(e, slot)} 🪙 e pode despertar essa habilidade de novo.`)) return;
+            const r = resetAwaken(id, slot);
+            if (!r.ok) { alert('Não foi possível resetar (' + r.reason + ').'); openPanel(id); return; }
+            flash = `↺ ${c.name} recuou o despertar de "${skill?.name}". +${r.refund} 🪙`;
             closePanel();
             renderAll();
         };
+        $('skill-cards').querySelectorAll('.skill-card').forEach(b => b.onclick = () => { awakeSlot = Number(b.dataset.slot); openPanel(id); });
+        $('awake-grid').querySelectorAll('.awake-button:not(:disabled)').forEach(b => b.onclick = () => {
+            const aw = AWAKENINGS.find(a => a.id === b.dataset.awake);
+            if (!skill || !aw) return;
+            const ok = confirm(`Despertar "${skill.name}" com ${aw.icon} ${aw.name} por ${awakePriceNow} 🪙?\n\n${aw.desc}\n\nÉ instantâneo, permanente e só no nível máximo.`);
+            if (!ok) return;
+            const r = startAwaken(id, slot, aw.id, skill.cost ?? 0);
+            if (!r.ok) { alert('Não foi possível despertar (' + r.reason + ').'); openPanel(id); return; }
+            flash = `✦ ${c.name} despertou "${skill.name}": ${aw.name}. (−${r.price} 🪙)`;
+            closePanel();
+            renderAll();
+        });
     }
     function closePanel() { $('modal').hidden = true; }
     $('modal').onclick = (ev) => { if (ev.target === $('modal')) closePanel(); };
@@ -151,3 +246,4 @@
 </script>
 </body>
 </html>
+

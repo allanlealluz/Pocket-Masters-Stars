@@ -9,6 +9,7 @@ import { rarityKey, maxLevel, xpToNext, freePoints, isCommon, STATS, atCap } fro
 import { rollChest } from './chests.js';
 import { STARTER_AUX, WORLDS } from '../data/story-data.js';
 import { TRAINER, trainingCost, maxLevels, trainingWins } from './trainer.js';
+import { AWAKENINGS, AWAKENING, awakePrice, isAwakenable, maxLevelFor } from './awaken.js';
 
 export const PROFILE_KEY = 'pocketProfile';
 export const STORY_KEY = 'pocketStory';   // progresso das fases (usado por story.js)
@@ -399,6 +400,56 @@ export function startTraining(id, levels) {
     save(p);
     return { ok: true, cost };
 }
+
+// ---------- DESPERTAR: o Treinador também acorda uma habilidade (uma vez por slot, para sempre) ----------
+// Devolve { ok:true, price } ou { ok:false, reason: 'owned' | 'max' | 'slot' | 'unknown' | 'busy' | 'coins' | 'cost' }
+// price vem do custo de energia da habilidade (o catálogo é quem sabe disso)
+export function startAwaken(id, slot, awakeningId, skillCost) {
+    const p = getProfile(), e = p.chars[id];
+    if (!e) return { ok: false, reason: 'owned' };
+    if (!isAwakenable(e)) return { ok: false, reason: 'max' };   // só personagens no nível máximo
+    const n = Number(slot);
+    if (!Number.isInteger(n) || n < 0 || n >= 3) return { ok: false, reason: 'slot' };
+    if (!AWAKENING(awakeningId)) return { ok: false, reason: 'unknown' };
+    const cost = Number(skillCost);
+    if (!Number.isFinite(cost) || cost < 0) return { ok: false, reason: 'cost' };
+    const price = awakePrice(cost);
+    if (p.coins < price) return { ok: false, reason: 'coins' };
+    e.awake ??= {};
+    e.awakePrice ??= {};
+    if (e.awake[String(n)]) return { ok: false, reason: 'busy' };
+    p.coins -= price;
+    e.awake[String(n)] = awakeningId;
+    e.awakePrice[String(n)] = price;                            // para o reset saber quanto devolver
+    save(p);
+    return { ok: true, price };
+}
+
+// ---------- RESET do despertar: devolve metade e pode despertar de novo ----------
+// Devolve { ok:true, refund } ou { ok:false, reason: 'owned' | 'slot' | 'empty' }
+export function resetAwaken(id, slot) {
+    const p = getProfile(), e = p.chars[id];
+    if (!e) return { ok: false, reason: 'owned' };
+    const n = Number(slot);
+    if (!Number.isInteger(n) || n < 0 || n >= 3) return { ok: false, reason: 'slot' };
+    e.awake ??= {};
+    e.awakePrice ??= {};
+    if (!e.awake[String(n)]) return { ok: false, reason: 'empty' };
+    const base = Number(e.awakePrice[String(n)]) || 800;         // fallback para perfis antigos
+    const refund = Math.floor(base * 0.5);
+    delete e.awake[String(n)];
+    delete e.awakePrice[String(n)];
+    p.coins += refund;
+    save(p);
+    return { ok: true, refund };
+}
+
+export const awakenOf = (id, slot) => {
+    const awake = getProfile().chars[id]?.awake;
+    return awake ? (awake[String(slot)] || null) : null;
+};
+
+export const awakenedCount = (id) => Object.keys(getProfile().chars[id]?.awake || {}).length;
 
 // Chame a cada vitória no Modo História. Devolve os ids que terminaram o treino agora.
 export function tickTraining() {

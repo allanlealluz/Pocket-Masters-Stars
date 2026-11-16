@@ -48,8 +48,11 @@ export function skillCost(s) {
 }
 
 // Custo da SKILL COPIADA enquanto ela ocupa o slot (só no modo "cópia").
-export function copiedCost(s) {
-    return Math.max(1, Math.round((Number(s?.baseCost ?? s?.cost) || 0) * COPY_COST_MULT));
+// O despertar "Cópia tentadora" torna a cópia mais barata (35% a menos).
+export function copiedCost(s, own) {
+    const baseCost = Number(s?.baseCost ?? s?.cost) || 0;
+    const mult = own?.awake === 'copia_tentadora' ? 0.65 : COPY_COST_MULT;
+    return Math.max(1, Math.round(baseCost * mult));
 }
 
 // Materializa a skill para a luta: guarda o custo base (o criador guarda o custo no campo "cost").
@@ -147,11 +150,18 @@ export function applySteal(b, P, own, slot, pick) {
     const cfg = stealCfg(own);
     const copy = { ...pick.skill, stolen: { from: pick.from } };
     if (pick.skill.effects) copy.effects = [...pick.skill.effects];
+    // Predador: a habilidade roubada/copiada ataca com a tipagem e o papel do dono original
+    const ownerFighter = b.player(pick.side)?.team?.[pick.char];
+    if (own.awake === 'predador' && ownerFighter) {
+        copy.castRole = ownerFighter.role;
+        copy.castTypes = [...(ownerFighter.types || [])];
+    }
+    copy.awake = own.awake || null;              // o clone mantém a borda dourada do despertar
     delete copy.charges;                               // cargas não vêm junto: o clone começa do zero
     // CÓPIA: o desconto é na skill COPIADA (a que ocupa o slot), não no ato de copiar.
     if (cfg.mode === 'copy') {
         copy.baseCost = Number(pick.skill.baseCost ?? pick.skill.cost) || 0;
-        copy.cost = copiedCost(copy);
+        copy.cost = copiedCost(copy, own);
     }
     f.skills[slot] = copy;
 

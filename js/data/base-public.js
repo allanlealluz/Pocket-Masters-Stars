@@ -3,9 +3,11 @@
 // Estratégia (cliente confiável):
 //   • Cada jogador publica o próprio doc aqui (nome, guardiões, itens expostos, cofre, troféus).
 //   • Você ATACA a base de qualquer um — a lista mais recente ou por nome.
-//   • Na vitória, o atacante escreve uma CLAIM no doc da vítima ("o João levou 80 🪙 e 1 artefato").
+//   • Na vitória OU na derrota, o atacante escreve uma CLAIM no doc da vítima:
+//       vitória → { coins: parte do cofre, auxId } (a vítima debita ao abrir a Fortaleza);
+//       derrota → { coins: 0 } (só deixa o rastro de que alguém tentou, sem loot).
 //     O atacante ainda NÃO debita da vítima — o cliente dela, ao abrir a Fortaleza, DEBITA a própria conta
-//     conforme as claims acumuladas (e registra em Invasões).
+//     conforme as claims acumuladas (e registra em Invasões as duas coisas: perdidas e vencidas).
 //
 // As regras do Firestore precisam permitir: ler; criar/editar o próprio doc (com merge); acrescentar UMA claim
 // ao doc de outra pessoa (arrayUnion). Ver docs/firestore-bases.md — precisa ser aplicado manualmente.
@@ -23,7 +25,7 @@ export function buildMine() {
     const username = (localStorage.getItem(KEY_NAME) || 'Sem nome').trim() || 'Sem nome';
     const guards = p.base.guards.map(id => {
         const e = p.chars[id];
-        return e ? { id, lv: e.lv || 1, spent: e.spent || {} } : null;
+        return e ? { id, lv: e.lv || 1, spent: e.spent || {}, awake: e.awake || {} } : null;
     }).filter(Boolean);
     return {
         v: 1,
@@ -77,13 +79,13 @@ export async function searchBases(term, max = 10) {
 }
 
 // ---------- fatura: o cliente DO INVASOR assina a doc da vítima ----------
-export async function claimRaidOnVictim(victim, { coins, auxId }) {
+export async function claimRaidOnVictim(victim, { coins, auxId, win = true, duplicate = false }) {
     if (!victim?.uid) return false;
     const user = auth.currentUser;
     const attackerName = (localStorage.getItem(KEY_NAME) || '').trim() || (user ? 'Invasor' : 'Sem conta');
     try {
         await setDoc(doc(db, COL, victim.uid), {
-            claims: arrayUnion({ at: Date.now(), attackerUid: user?.uid || null, attackerName, coins: Math.floor(coins || 0), auxId: auxId || null })
+            claims: arrayUnion({ at: Date.now(), attackerUid: user?.uid || null, attackerName, coins: Math.floor(coins || 0), auxId: auxId || null, win: !!win, duplicate: !!duplicate })
         }, { merge: true });
         return true;
     } catch (e) { console.warn('[bases] fatura não registrada na base da vítima', e); return false; }
@@ -104,10 +106,19 @@ export async function settleMyBase() {
 
     const p = getProfile();
     let coins = 0; const auxIds = []; const log = [];
+    let wins = 0, fails = 0;
     for (const c of claims) {
-        coins += Math.max(0, Math.floor(Number(c.coins) || 0));
-        if (c.auxId) auxIds.push(c.auxId);
-        log.push({ at: c.at || Date.now(), who: c.attackerName || 'Invasor', win: true, coins: Math.floor(Number(c.coins) || 0), auxId: c.auxId || null });
+        const isWin = c.win !== false;                       // faturas antigas (sem win) valem como vitória
+        const cCoins = isWin ? Math.max(0, Math.floor(Number(c.coins) || 0)) : 0;
+        coins += cCoins;
+        if (isWin) {
+            wins++;
+            if (c.auxId) auxIds.push(c.auxId);
+            log.push({ at: c.at || Date.now(), who: c.attackerName || 'Invasor', win: true, coins: cCoins, auxId: c.auxId || null, duplicate: !!c.duplicate });
+        } else {
+            fails++;
+            log.push({ at: c.at || Date.now(), who: c.attackerName || 'Invasor', win: false, coins: 0, auxId: null });
+        }
     }
     const taken = Math.min(p.base.vault, coins);
     p.base.vault -= taken;
@@ -120,7 +131,7 @@ export async function settleMyBase() {
     try { await setDoc(ref, { claims: [], exposed: [...loc.loose], defenseAux: loc.defenseAux }, { merge: true }); }
     catch (e) { console.warn('[bases] não consegui limpar as claims', e); }
     notifyChange();
-    return { coins: taken, auxIds: lost, settled: claims.length };
+    return { coins: taken, auxIds: lost, settled: claims.length, wins, fails };
 }
 
 // ---------- assinatura em tempo real (a Fortaleza usa para pegar invasões na hora) ----------

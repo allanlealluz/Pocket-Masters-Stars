@@ -12,10 +12,10 @@ function screen(win, btn) {
     if (!r) return '';
     const head = `<p style="margin:0;color:#ccc">🏰 Invasão a ${esc(r.victim || 'uma base rival')}</p>`;
     const body = win
-        ? `<p style="margin:0;font-size:1.5rem;color:#f1c40f">🏆 +${r.coins} 🪙${r.auxId ? ' + 🎒 um artefato!' : ''}</p>
+        ? `<p style="margin:0;font-size:1.5rem;color:#f1c40f">🏆 +${r.coins} 🪙${r.duplicate ? ' (🃏 duplicata → 400 🪙)' : r.auxId ? ' + 🎒 um artefato!' : ''}</p>
            <p style="margin:0;color:#ffeaa7;font-size:.9rem">A vítima só vai perceber quando abrir a Fortaleza dela.</p>`
         : `<p style="margin:0;color:#ff9d9d">A defesa daquela Fortaleza resistiu. Nenhum loot desta vez.</p>
-           <p style="margin:0;color:#9a9ab0;font-size:.85rem">Critique a equipe e tente de novo quando os guardiões dela estiverem trocados.</p>`;
+           <p style="margin:0;color:#9a9ab0;font-size:.85rem">A dona da base vê a sua tentativa no histórico dela — ela sabe que você esteve lá.</p>`;
     return `${head}${body}
         <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
             <button onclick="location.replace('pages/fortaleza.html')" style="${btn}">🏰 Voltar à Fortaleza</button>

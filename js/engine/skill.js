@@ -97,7 +97,9 @@ function strike(b, ctx, target, nTargets) {
     // 2) dano. A chance de crítico também tem teto (CRIT_CAP), contando bônus da skill, buffs e multiplicadores.
     const crit = b.rng.chance(critChance((A.stat('crit') + (skill.critBonus || 0)) * (skill.critMult || 1) * A.mult('crit')));
     const hits = skill.hits || 1;
-    const tm = typeMult(typesOf(A.fighter), typesOf(target));
+    // Predador: a habilidade roubada/copiada calcula a vantagem de tipo com o papel/tipos do dono original.
+    const atkTypes = skill.castRole ? [skill.castRole, ...(skill.castTypes || [])] : typesOf(A.fighter);
+    const tm = typeMult(atkTypes, typesOf(target));
     // base = ATK × mult + (vida que o alvo JÁ perdeu × missingHp) + (vida que VOCÊ perdeu × vengeance).
     // O extra entra antes de tipo/crítico/buffs, então vantagem de tipo e crítico também valem para ele.
     // Em skill de vários golpes, cada golpe vê a vida do momento (juízo: alvo; vingança: você).
