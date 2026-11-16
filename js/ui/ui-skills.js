@@ -60,7 +60,7 @@ export function skillsGrid(p, c, key) {
         const title = transformChoice
             ? 'Transformação total: você escolhe um dos participantes da batalha para virar'
             : steal
-            ? `${steal.mode === 'copy' ? 'Cópia' : 'Roubo'}: ${steal.pick === 'strongest' ? 'pega a mais forte' : steal.pick === 'cheapest' ? 'pega a mais barata' : 'você escolhe'} por ${steal.duration}s${steal.mode === 'copy' ? ' (25% mais barata)' : ''}`
+            ? `${steal.mode === 'copy' ? 'Cópia' : 'Roubo'}: ${steal.pick === 'strongest' ? 'pega a mais forte' : steal.pick === 'cheapest' ? 'pega a mais barata' : 'você escolhe'} por ${steal.duration}s${steal.mode === 'copy' ? ' (a skill copiada custa 25% menos)' : ''}`
             : s.wild ? `Coringa: usa uma skill sorteada de custo até ${wildCap(s)}` : '';
         return `<div class="${cls}" data-type="${s.type || ''}" ${title ? `title="${title}"` : ''} style="--fill:${fill}%;${s.wild ? ph(2200) : ''}"
                      ${evts}>

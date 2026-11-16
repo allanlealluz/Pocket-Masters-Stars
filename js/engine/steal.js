@@ -12,7 +12,7 @@
 //     "steal": { "mode": "steal", "from": "foes", "pick": "choice", "duration": 12 } }
 //
 //   mode         "steal" (padrão: ROUBO, o dono NÃO consegue usar a skill enquanto você a tem)
-//                "copy" (CÓPIA: o dono continua usando; esta skill custa 25% a menos)
+//                "copy" (CÓPIA: o dono continua usando; a skill COPIADA custa 25% a menos enquanto durar)
 //   from         "foes" (padrão: inimigos) | "allies" (aliados) | "all" (qualquer lutador da batalha)
 //   pick         "choice" (padrão: o jogador escolhe na hora) | "strongest" | "cheapest"
 //   duration     segundos que a skill roubada/copiada fica no lugar desta habilidade (padrão 12)
@@ -20,14 +20,15 @@
 //
 // Ficam fora da lista: coringas (wild), outras skills de roubo/cópia, cópias temporários, skills bloqueadas
 // e as skills do próprio usuário (o pool nunca oferece as suas).
-// Skill roxa (channel) e de cargas PODEM ser roubadas: o clone mantém custo, tipo e efeitos originais.
+// Skill roxa (channel) e de cargas PODEM ser roubadas: o clone mantém tipo e efeitos originais
+// (na CÓPIA, o clone custa 25% menos).
 //
 // Este arquivo não conhece DOM nem a IA: é usado pelo battle.js, pelo ai.js, pelo describe.js e pela UI.
 
 import { Modifier } from './modifiers.js';
 
 export const STEAL_DURATION = 12;
-// CÓPIA: custa 25% a menos que o ROUBO com o mesmo custo base.
+// CÓPIA: a SKILL COPIADA custa 25% a menos enquanto ocupa o slot (o ato de copiar custa o normal).
 export const COPY_COST_MULT = 0.75;
 
 export function stealCfg(s) {
@@ -41,20 +42,21 @@ export function stealCfg(s) {
     return { mode, from, pick, duration, maxCostMult: cap > 0 ? cap : 0 };
 }
 
-// Custo EFETIVO em batalha: a cópia aplica o desconto sobre o custo base.
+// Custo efetivo da skill em batalha (o da ficha ou o clone já com o desconto da cópia).
 export function skillCost(s) {
-    const base = Number(s?.baseCost ?? s?.cost) || 0;
-    return stealCfg(s)?.mode === 'copy' ? Math.max(1, Math.round(base * COPY_COST_MULT)) : base;
+    return Number(s?.cost) || 0;
 }
 
-// Materializa a skill para a luta: guarda o custo base e aplica o desconto da cópia.
-// Usado pelo Player e pela transformação (form.js) — o criador guarda o custo base.
+// Custo da SKILL COPIADA enquanto ela ocupa o slot (só no modo "cópia").
+export function copiedCost(s) {
+    return Math.max(1, Math.round((Number(s?.baseCost ?? s?.cost) || 0) * COPY_COST_MULT));
+}
+
+// Materializa a skill para a luta: guarda o custo base (o criador guarda o custo no campo "cost").
+// O desconto da cópia NÃO é aplicado aqui — ele vai na skill alvo, quando a cópia é feita.
 export function materializeSkill(s) {
     const out = { ...s };
-    if (stealCfg(out)) {
-        out.baseCost = Number(out.baseCost ?? out.cost) || 0;
-        out.cost = skillCost(out);
-    }
+    if (stealCfg(out)) out.baseCost = Number(out.baseCost ?? out.cost) || 0;
     return out;
 }
 
@@ -142,12 +144,17 @@ export function applySteal(b, P, own, slot, pick) {
     // Roubos de OUTROS slots continuam ativos — dá para ter roubo e cópia ao mesmo tempo.
     for (const m of P.mods.filter(x => isStealMod(x) && x.data?.slot === slot)) restoreSteal(b, P, m, { silent: true });
 
+    const cfg = stealCfg(own);
     const copy = { ...pick.skill, stolen: { from: pick.from } };
     if (pick.skill.effects) copy.effects = [...pick.skill.effects];
     delete copy.charges;                               // cargas não vêm junto: o clone começa do zero
+    // CÓPIA: o desconto é na skill COPIADA (a que ocupa o slot), não no ato de copiar.
+    if (cfg.mode === 'copy') {
+        copy.baseCost = Number(pick.skill.baseCost ?? pick.skill.cost) || 0;
+        copy.cost = copiedCost(copy);
+    }
     f.skills[slot] = copy;
 
-    const cfg = stealCfg(own);
     let lockToken = null;
     if (cfg.mode === 'steal') lockToken = lockSkill(pick.skill, f.name);   // dono fica sem usar
     const m = new Modifier({

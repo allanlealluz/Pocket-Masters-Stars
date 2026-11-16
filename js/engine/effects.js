@@ -329,7 +329,25 @@ function resolveTransformChoice(b, src, pick) {
     return null;
 }
 
-defineEffect('transform', { target: 'self', apply({ b, src, ef }) {
+// Skills que vêm da própria ficha (formas parciais e transformação total) precisam passar pelo mesmo
+// normalize dos efeitos do Fighter. Ficha antiga pode trazer efeito vazio/inválido (ex.: {}) — é lixo,
+// então sai da lista; os demais são validados normalmente (tipo desconhecido continua estourando).
+const normalizeSkillEntries = (skills) => {
+    if (!skills) return skills;
+    const one = (s) => (s && typeof s === 'object'
+        ? { ...s, effects: (s.effects || []).filter(e => e && typeof e === 'object' && e.type).map(normalize) }
+        : undefined);
+    if (Array.isArray(skills)) return skills.map(one);
+    return Object.fromEntries(Object.entries(skills).map(([slot, s]) => [slot, one(s)]).filter(([, s]) => s));
+};
+
+defineEffect('transform', {
+    target: 'self',
+    prep(ef) {
+        if (ef.form?.skills) ef.form = { ...ef.form, skills: normalizeSkillEntries(ef.form.skills) };
+        if (ef.intoData?.skills) ef.intoData = { ...ef.intoData, skills: normalizeSkillEntries(ef.intoData.skills) };
+    },
+    apply({ b, src, ef }) {
     ef = { ...ef };
     const mode = ef.intoMode || 'fixed';               // criadores sem intoMode (ou com into fixo) ficam no padrão
     if (mode === 'front') {

@@ -15,7 +15,7 @@ import { makeRng } from './rng.js';
 import { typeMult, typesOf } from './types.js';
 import { evaChance, critChance } from '../core/balance.js';
 import { wildPool } from './wild.js';
-import { battleStealPool, skillLocked, stealCfg, stealPower } from './steal.js';
+import { battleStealPool, skillLocked, stealCfg, stealPower, COPY_COST_MULT } from './steal.js';
 
 const BASE_REGEN = 6;   // energia por segundo (igual ao player.js)
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -258,7 +258,9 @@ export class AI {
         const mine = new Set(P.fighter.skills.filter(x => x && !x.steal && !x.stolen).map(x => x.name));
         const out = [];
         for (const x of battleStealPool(this.b, P, s)) {
-            const cost = Math.max(10, Number(x.skill.cost) || 10);
+            // no modo cópia, a skill copiada fica 25% mais barata: a conta usa o custo real dela
+            const rawCost = Number(x.skill.cost) || 0;
+            const cost = Math.max(10, cfg.mode === 'copy' ? Math.round(rawCost * COPY_COST_MULT) : rawCost);
             if (cost > 100) continue;                                     // energia máxima é 100: nunca daria para usar
             let v = this.skillValue(x.skill, S);
             if (v <= 0) continue;

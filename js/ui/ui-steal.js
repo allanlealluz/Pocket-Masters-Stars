@@ -1,7 +1,7 @@
 // js/ui-steal.js — escolha da habilidade roubada. Abre uma lista com as skills válidas do pool
 // (mesma regra de js/engine/steal.js) e manda a escolha no comando da skill.
 import { state } from '../game/state.js';
-import { stealCfg, stealSides, stealPool } from '../engine/steal.js';
+import { stealCfg, stealSides, stealPool, COPY_COST_MULT } from '../engine/steal.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const KEY = { a: 'p1', b: 'p2' };
@@ -58,16 +58,20 @@ export function openStealPicker(key, idx) {
                 ${cfg.mode === 'copy'
                     ? 'O dono original continua com ela e pode usá-la normalmente.'
                     : 'O dono original <b>não consegue usar</b> essa skill enquanto você a tiver.'}</p>
-            <div class="steal-list">${pool.map((x, k) => `
+            <div class="steal-list">${pool.map((x, k) => {
+                // no modo cópia, o desconto aparece no custo da skill copiada
+                const cost = cfg.mode === 'copy' ? Math.max(1, Math.round((Number(x.skill.cost) || 0) * COPY_COST_MULT)) : Number(x.skill.cost) || 0;
+                return `
                 <button class="steal-pick" data-k="${k}" data-type="${esc(x.skill.type || '')}">
                     <span class="sp-ico">${ICON[x.skill.type] || '✨'}</span>
                     <span class="sp-body">
                         <b>${esc(x.skill.name)}</b>
-                        <small>${esc(x.from)} · ${esc(x.skill.cost)} de energia${x.skill.channel ? ' · 🟣 roxa' : ''}${x.skill.chargeRequired ? ` · ⏳ ${x.skill.chargeRequired} cargas` : ''}</small>
+                        <small>${esc(x.from)} · ${cost} de energia${cfg.mode === 'copy' ? ' (−25%)' : ''}${x.skill.channel ? ' · 🟣 roxa' : ''}${x.skill.chargeRequired ? ` · ⏳ ${x.skill.chargeRequired} cargas` : ''}</small>
                     </span>
-                    <span class="sp-cost">${esc(x.skill.cost)} E</span>
-                </button>`).join('')}</div>
-            <p class="steal-tip">A skill ${cfg.mode === 'copy' ? 'copiada' : 'roubada'} usa o seu ATK, crítico e buffs. Ao fim do tempo, ${esc(own.name)} volta ao normal.</p>
+                    <span class="sp-cost">${cost} E</span>
+                </button>`;
+            }).join('')}</div>
+            <p class="steal-tip">A skill ${cfg.mode === 'copy' ? `copiada custa 25% menos e usa` : 'roubada usa'} o seu ATK, crítico e buffs. Ao fim do tempo, ${esc(own.name)} volta ao normal.</p>
         </div>
     </div>`;
     ov.querySelector('.inf-close').onclick = close;

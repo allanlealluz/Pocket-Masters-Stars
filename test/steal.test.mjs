@@ -31,17 +31,28 @@ t('configuração: mode, from, pick, duration e cap', () => {
     assert.deepEqual(battleStealPool(b, b.player('a'), b.player('a').fighter.skills[0]).map(x => x.skill.name), ['Igual', 'X']);
 });
 
-t('cópia: 25% mais barata, dono continua usando', () => {
-    assert.equal(skillCost(copy(40)), 30);
-    assert.equal(materializeSkill(copy(40)).baseCost, 40);
-    assert.equal(materializeSkill(copy(40)).cost, 30);
-    const b = mk([copy(40)], [sk('Dele', 40)]);
-    assert.equal(b.player('a').fighter.skills[0].cost, 30);      // materializado na luta
+t('cópia: a skill COPIADA custa 25% menos; copiar custa o normal', () => {
+    assert.equal(skillCost(copy(40)), 40);                       // o ato de copiar não tem desconto
+    assert.equal(materializeSkill(copy(40)).cost, 40);
+    const b = mk([copy(40)], [sk('Dele', 60)]);
+    assert.equal(b.player('a').fighter.skills[0].cost, 40);      // materializado na luta
     assert.equal(cast(b, { side: 'b', char: 0, slot: 0 }), true);
-    assert.equal(b.player('a').energy, 70);                      // pagou 30, não 40
+    assert.equal(b.player('a').energy, 60);                      // pagou 40 pelo ato
+    assert.equal(b.player('a').fighter.skills[0].name, 'Dele');
+    assert.equal(b.player('a').fighter.skills[0].cost, 45);      // a copiada custa 60 × 75%
+    b.player('a').energy = 50;
+    assert.equal(b.useSkill('a', 0), true);                      // usa a copiada por 45
+    assert.equal(b.player('a').energy, 5);
     assert.equal(b.player('b').fighter.skills[0].lockedBy, undefined);
     b.player('b').energy = 100;
-    assert.equal(b.useSkill('b', 0), true);                      // o dono usa a skill dele
+    assert.equal(b.useSkill('b', 0), true);                      // o dono usa a dele pelo custo cheio
+    assert.equal(b.player('b').energy, 40);
+});
+
+t('roubo: a skill roubada mantém o custo original', () => {
+    const b = mk([steal(30)], [sk('Alvo', 60)]);
+    assert.equal(cast(b, { side: 'b', char: 0, slot: 0 }), true);
+    assert.equal(b.player('a').fighter.skills[0].cost, 60);
 });
 
 t('roubo bloqueia o dono enquanto durar', () => {
@@ -204,7 +215,8 @@ t('descrição e selo', () => {
     assert.ok(skillBadges(copy(40))[0].includes('Cópia'));
     const txtC = describeSkill(copy(40), 10).join(' ');
     assert.ok(txtC.includes('CÓPIA'));
-    assert.ok(txtC.includes('30 de energia'));
+    assert.ok(txtC.includes('40 de energia'));
+    assert.ok(txtC.includes('75% do custo original'));
     assert.ok(txtC.includes('continua com a skill'));
 });
 

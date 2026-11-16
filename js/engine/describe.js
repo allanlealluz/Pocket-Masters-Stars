@@ -114,9 +114,9 @@ export function describeSkill(s, atk) {
         const from = steal.from === 'allies' ? 'dos seus aliados' : steal.from === 'all' ? 'de qualquer lutador da batalha' : 'dos inimigos';
         const pick = steal.pick === 'strongest' ? 'a mais forte' : steal.pick === 'cheapest' ? 'a mais barata' : 'a que você escolher';
         const cost = skillCost(s);
-        lines.push(`${copy ? '📋 CÓPIA' : '🌀 ROUBO'} DE HABILIDADE: gasta ${cost} de energia${copy ? ` (custo base ${Number(s.baseCost ?? s.cost) || 0}, −${Math.round((1 - COPY_COST_MULT) * 100)}% da cópia)` : ''}, pega ${pick} skill ${from} e coloca no lugar desta habilidade por ${steal.duration}s`);
+        lines.push(`${copy ? '📋 CÓPIA' : '🌀 ROUBO'} DE HABILIDADE: gasta ${cost} de energia, pega ${pick} skill ${from} e coloca no lugar desta habilidade por ${steal.duration}s`);
         lines.push(copy
-            ? 'O dono original continua com a skill e pode usá-la. A cópia usa o SEU ATK, crítico e buffs. Quando o tempo acaba, esta habilidade volta'
+            ? `O dono original continua com a skill e pode usá-la. A skill COPIADA custa ${Math.round(COPY_COST_MULT * 100)}% do custo original enquanto estiver no lugar desta e usa o SEU ATK, crítico e buffs. Quando o tempo acaba, esta habilidade volta`
             : 'O dono original NÃO consegue usar essa skill enquanto você a tiver. A cópia usa o SEU ATK, crítico e buffs. Quando o tempo acaba, esta habilidade volta');
         if (steal.maxCostMult > 0) lines.push(`Só pode ${copy ? 'copiar' : 'roubar'} skills de custo até ${Math.floor((Number(s.baseCost ?? s.cost) || 0) * steal.maxCostMult)}`);
     }

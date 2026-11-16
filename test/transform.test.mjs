@@ -26,6 +26,7 @@ store.set('pocketProfile', JSON.stringify({
 const SPLIT = [S('Forma', 0, 'buff', 0, 0, [fx('transform', { duration: 10, intoMode: 'choice' })])];
 const FRONT = [S('Forma', 0, 'buff', 0, 0, [fx('transform', { duration: 10, intoMode: 'front' })])];
 const FIXED = [S('Forma', 0, 'buff', 0, 0, [fx('transform', { duration: 10, into: 'cBig' })])];
+const FIXED_ALIAS = [S('Forma', 0, 'buff', 0, 0, [fx('transform', { duration: 10, into: 'cAlias' })])];
 
 const A = applyProgress(F('cA', 'Amado', 'Lutador', 'Neutro', 30, 10, 0, 0, FIXED), { lv: 10, spent: { atq: 2 } });
 const B = applyProgress(F('cB', 'Fantasma', 'Mágico', 'Neutro', 40, 20, 0, 0, []), { lv: 3, spent: {} });
@@ -88,6 +89,44 @@ const t = (name, fn) => { fn(); console.log('ok -', name); };
     b.useSkill('a', 0);
     const f = b.player('a').fighter;
     assert.equal(f.hp, Math.round(f.maxHp * 0.4));
+}
+
+// --- 5) skills da forma passam pelo normalize (ficha do banco usa apelidos antigos) ---
+{
+    // skill com "status_set" + "val" (como o banco salva) e um efeito vazio de ficha antiga
+    const ALIAS = S('Raio', 0, 'buff', 0, 0, [
+        { type: 'status_set', status: 'haste', target: 'self', val: true, duration: 6 }
+    ]);
+    const cAlias = F('cAlias', 'Alias', 'Mágico', 'Neutro', 30, 10, 0, 0, [ALIAS]);
+    const me = applyProgress(F('me', 'Amado', 'Lutador', 'Neutro', 30, 10, 0, 0, FIXED_ALIAS), { lv: 5, spent: {} });
+    const [resolvedMe, resolvedAlias] = attachForms([me, cAlias], [me, cAlias, B]);
+    const b = new Battle([resolvedMe], [resolvedAlias]);
+    fill(b, 'a');
+    b.useSkill('a', 0);
+    const f = b.player('a').fighter;
+    assert.equal(f.name, 'Alias');
+    assert.equal(f.skills[0].effects[0].type, 'haste');    // apelido resolvido pelo normalize
+    assert.equal(f.skills[0].effects.length, 1);
+    fill(b, 'a');
+    b.useSkill('a', 0);                                     // efeito normalizado roda sem estourar
+    assert.equal(b.player('a').has('haste'), true);
+    console.log('ok - skills da transformação total são normalizadas');
+}
+
+// --- 6) forma parcial: efeito vazio de ficha antiga não derruba a luta ---
+{
+    const PARTIAL = [S('Armadura', 0, 'buff', 0, 0, [fx('transform', {
+        duration: 10,
+        form: { name: 'Sem armadura', skills: { 0: S('Golpe', 0, 'buff', 0, 0, [{ type: 'drain', value: 0.5 }, {}]) } }
+    })])];
+    const me = F('me2', 'Amado', 'Lutador', 'Neutro', 30, 10, 0, 0, PARTIAL);
+    const b = new Battle([me], [B]);
+    fill(b, 'a');
+    b.useSkill('a', 0);
+    const f = b.player('a').fighter;
+    assert.equal(f.name, 'Sem armadura');
+    assert.deepEqual(f.skills[0].effects.map(e => e.type), ['drain']);   // o {} sai, o resto é normalizado
+    console.log('ok - forma parcial descarta efeito vazio e normaliza o resto');
 }
 
 console.log('\nTransformação total: tudo ok');

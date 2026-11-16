@@ -388,11 +388,10 @@ SK_TITLES.forEach((_, i) => {
         if (!on) return;
         const c = wildCost(i), dur = Math.min(60, Math.max(1, parseInt($(`s${i}_stdur`).value) || STEAL_DURATION));
         const copy = $(`s${i}_stmode`).value === 'copy';
-        const eff = copy ? Math.max(1, Math.round(c * COPY_COST_MULT)) : c;
         const de = { foes: 'dos inimigos', allies: 'dos seus aliados', all: 'de qualquer lutador' }[$(`s${i}_stfrom`).value] || 'dos inimigos';
         const quem = { choice: 'a skill que você escolher', strongest: 'a skill mais forte', cheapest: 'a skill mais barata' }[$(`s${i}_stpick`).value] || 'a skill que você escolher';
-        el.textContent = `${copy ? '📋' : '🌀'} Gasta ${eff} de energia${copy ? ` (base ${c}, −${Math.round((1 - COPY_COST_MULT) * 100)}% da cópia)` : ''}, pega ${quem} ${de} e coloca no lugar desta habilidade por ${dur}s. `
-            + (copy ? 'O dono continua usando a skill dele. ' : 'O dono fica sem usar essa skill enquanto você a tiver. ')
+        el.textContent = `${copy ? '📋' : '🌀'} Gasta ${c} de energia, pega ${quem} ${de} e coloca no lugar desta habilidade por ${dur}s. `
+            + (copy ? `O dono continua usando a skill dele; a skill copiada custa ${Math.round(COPY_COST_MULT * 100)}% do custo original. ` : 'O dono fica sem usar essa skill enquanto você a tiver. ')
             + 'A skill alvo usa o seu ATK/buffs; ao fim, esta habilidade volta.';
         el.style.color = '';
     };
@@ -606,9 +605,9 @@ function fichaTexto(c) {
     const sk = c.skills.map(s => {
         const wild = s.wild ? `\n🎲 Coringa: usa uma skill sorteada (${de[s.wild.from] || 'qualquer lutador'}, custo até ${Math.floor(s.cost * WILD_MULT)}${s.wild.order === 'cycle' ? ', em sequência fixa' : ''})` : '';
         const copy = s.steal?.mode === 'copy';
-        const steal = s.steal ? `\n${copy ? '📋 Cópia' : '🌀 Roubo'}: pega ${s.steal.pick === 'choice' ? 'a skill que você escolher' : s.steal.pick === 'strongest' ? 'a mais forte' : 'a mais barata'} ${de[s.steal.from] || 'dos inimigos'} e coloca no lugar desta habilidade por ${s.steal.duration || STEAL_DURATION}s${copy ? ' (o dono continua usando a dele)' : ' (o dono fica sem usar a dele)'}` : '';
+        const steal = s.steal ? `\n${copy ? '📋 Cópia' : '🌀 Roubo'}: pega ${s.steal.pick === 'choice' ? 'a skill que você escolher' : s.steal.pick === 'strongest' ? 'a mais forte' : 'a mais barata'} ${de[s.steal.from] || 'dos inimigos'} e coloca no lugar desta habilidade por ${s.steal.duration || STEAL_DURATION}s${copy ? ` (o dono continua usando a dele; a skill copiada custa ${Math.round(COPY_COST_MULT * 100)}% do custo)` : ' (o dono fica sem usar a dele)'}` : '';
         const inev = s.unavoidable ? '\n🎯 Inesquivável: o golpe sempre acerta' : '';
-        return `\n${s.name}:\nEfeito/dano: ${s.desc}${wild}${steal}${inev}${s.effects.length ? '\n' + s.effects.map(e => '• ' + describeEffect(e)).join('\n') : ''}\nGasta: ${skillCost(s)} de barra${copy ? ` (base ${s.cost}, −${Math.round((1 - COPY_COST_MULT) * 100)}%)` : ''}`;
+        return `\n${s.name}:\nEfeito/dano: ${s.desc}${wild}${steal}${inev}${s.effects.length ? '\n' + s.effects.map(e => '• ' + describeEffect(e)).join('\n') : ''}\nGasta: ${skillCost(s)} de barra${copy ? ` (a skill copiada custa ${Math.round(COPY_COST_MULT * 100)}% do custo original)` : ''}`;
     }).join('\n');
     return `Raridade: ${$('raridade').value}
 Nível: ${c.level}
