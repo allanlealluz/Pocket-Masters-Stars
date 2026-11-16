@@ -142,8 +142,8 @@ export const AWAKENINGS = [
       apply(skill) { scaleDuration(skill, 1.20); } },
     { id: 'quebra_aco', kind: 'debuff', name: 'Quebra-aço', icon: '🔨', desc: 'Ao usar, dissipa todos os buffs do oponente.',
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'dispel', target: 'enemy' }]; } },
-    { id: 'marca_toxica', kind: 'debuff', name: 'Marca tóxica', icon: '🧪', desc: 'Ao usar, envenena o alvo por alguns segundos (2 de dano por segundo)..',
-      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'toxic', target: 'enemy', value: 2, duration: dur(skill) }]; } },
+    { id: 'debilidade', kind: 'debuff', name: 'Debilidade', icon: '💀', desc: 'Ao acertar, o alvo perde 4 de ATK por alguns segundos.',
+      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: -4, target: 'enemy', duration: dur(skill) }]; } },
     { id: 'selo_ferro', kind: 'debuff', name: 'Selo de ferro', icon: '⛓️', desc: 'Ao usar, o oponente não recebe buffs.',
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'nobuffs', target: 'enemy', duration: dur(skill) }]; } },
     { id: 'maldicao_anatema', kind: 'debuff', name: 'Maldição do Anatema', icon: '🌀', desc: 'Ao acertar, o alvo perde 10 de energia.',
@@ -389,8 +389,9 @@ export const AWAKENINGS = [
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'energy', target: 'self', value: 25 }]; } },
 
     // ===== ELEMENTO — PLANTA MAIS =====
-    { id: 'planta_cancer', kind: 'element', element: 'planta', name: 'Podridão Negra', icon: '☠️', desc: 'Ao acertar, envenena com 4 de dano por segundo por alguns segundos.',
-      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'toxic', target: 'enemy', value: 4, duration: dur(skill) }]; } },
+    { id: 'planta_folhas', kind: 'element', element: 'planta', name: 'Folhas Fatais', icon: '🍂', desc: 'Ao usar, ganha Intangível por 3s (não pode ser danificado nem interrompido).',
+      minCost: 40,
+      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'intangible', target: 'self', duration: 3 }]; } },
     { id: 'planta_ocorrendo', kind: 'element', element: 'planta', name: 'Ocerrecrutamento', icon: '🌺', desc: 'Ao usar, ganha +3 de ATK por 60s (efetivamente permanente na luta).',
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: 3, target: 'self', duration: 60 }]; } },
     { id: 'planta_absorto', kind: 'element', element: 'planta', name: 'Folha de Lótus', icon: '🍃', desc: 'Ao usar, a habilidade drena: cura 40% do dano causado.',

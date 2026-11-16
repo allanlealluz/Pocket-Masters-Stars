@@ -36,7 +36,7 @@ export function resolveSkill(b, side, skill) {
     const attackerFront = A.fighter, front = D.fighter;
     const targets = skill.aoe ? D.team.filter(f => f.alive) : [front];
     const lifesteal = effects.find(e => e.type === 'lifesteal');
-    const toxic = effects.find(e => e.type === 'toxic');
+    const toxics = effects.filter(e => e.type === 'toxic');               // todos os venenos entram; os despertares somam o dano por segundo
 
     for (const t of targets) {
         const hits = [];
@@ -52,11 +52,13 @@ export function resolveSkill(b, side, skill) {
             }
         }
         const total = hits.reduce((a, h) => a + h.dealt, 0);
-        if (toxic && total > 0 && !hits.some(h => h.countered)) {
-            // por padrão 20% do dano causado no alvo; "value" numérico força um valor fixo
-            const dot = typeof toxic.value === 'number' ? Math.max(1, toxic.value) : Math.max(1, Math.floor(total * 0.2));
-            b.interrupt(D, 'efeito inimigo');
-            b.infect(D, t, dot, toxic.duration || 5);
+        if (toxics.length && total > 0 && !hits.some(h => h.countered)) {
+            // por padrão 20% do dano causado no alvo; "value" numérico força um valor fixo. Todos os venenos são aplicados (somam).
+            for (const ef of toxics) {
+                const dot = typeof ef.value === 'number' ? Math.max(1, ef.value) : Math.max(1, Math.floor(total * 0.2));
+                b.interrupt(D, 'efeito inimigo');
+                b.infect(D, t, dot, ef.duration || 5);
+            }
         }
     }
 

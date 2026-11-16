@@ -228,16 +228,17 @@ export class Battle {
         return total;
     }
 
-    // ---------- VENENO (fica no lutador) ----------
+    // ---------- VENENO (fica no lutador; os despertares de veneno SOMAM, a duração fica a maior) ----------
     infect(P, f, dmg, ticks) {
         if (!f.alive) return;
         if (f.toxic) {
-            f.toxic.dmg = Math.max(f.toxic.dmg, dmg);
-            f.toxic.ticks = ticks;
-            this.emit('toxic', { side: P.side, name: f.name, dmg: f.toxic.dmg, renewed: true });
+            const add = Math.max(1, Math.floor(dmg) || 1);
+            f.toxic.dmg = (Number(f.toxic.dmg) || 0) + add;       // somam
+            f.toxic.ticks = Math.max(f.toxic.ticks, ticks);         // duração passa a ser a maior
+            this.emit('toxic', { side: P.side, name: f.name, dmg: f.toxic.dmg, renewed: true, accumulated: true });
         } else {
-            f.toxic = { dmg, ticks, acc: 0 };
-            this.emit('toxic', { side: P.side, name: f.name, dmg });
+            f.toxic = { dmg: Math.max(1, Math.floor(dmg) || 1), ticks, acc: 0 };
+            this.emit('toxic', { side: P.side, name: f.name, dmg: f.toxic.dmg });
         }
     }
 
