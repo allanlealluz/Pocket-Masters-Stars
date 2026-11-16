@@ -20,8 +20,8 @@ let n = 0;
 const test = (name, fn) => { try { fn(); n++; console.log('  ✓', name); } catch (e) { console.error('  ✗', name, '\n', e); process.exitCode = 1; } };
 
 // ---------- catálogo ----------
-test('json/bosses.json: 4 chefes válidos, mundos e fases', () => {
-    assert.equal(BOSSES.length, 4);
+test('json/bosses.json: 6 chefes válidos, mundos e fases', () => {
+    assert.equal(BOSSES.length, 6);
     for (const b of BOSSES) {
         assert.ok(isValidBoss(b), `${b.id}: ficha incompleta`);
         assert.ok(b.boss && b.world && b.bg, `${b.id}: boss/world/bg`);
@@ -32,7 +32,24 @@ test('json/bosses.json: 4 chefes válidos, mundos e fases', () => {
         assert.ok(b.mechanics?.length, `${b.id}: mecânicas`);
         assert.ok(b.skills?.length >= 2, `${b.id}: skills`);
     }
-    assert.deepEqual(BOSSES.map(b => b.world).sort(), ['azaroth', 'midgard', 'sabath', 'silversword']);
+    assert.deepEqual(BOSSES.map(b => b.world).sort(), ['azaroth', 'condor', 'midgard', 'sabath', 'silversword', 'tellus']);
+    const mandra = BOSSES.find(b => b.id === 'boss_mandragora');
+    const aleph = BOSSES.find(b => b.id === 'boss_aleph');
+    assert.deepEqual(mandra.types, ['Agua']);
+    assert.equal(mandra.role, 'Selvagem');
+    assert.equal(aleph.role, 'Mecanico');
+    assert.deepEqual(aleph.types, ['Neutro']);
+    assert.ok(mandra.mechanics.some(m => m.type === 'engulf'), 'mandragora tem Engolida');
+    assert.ok(aleph.mechanics.some(m => m.type === 'weakness'), 'aleph tem fraqueza elétrica');
+    assert.ok(aleph.mechanics.some(m => m.type === 'dampen'), 'aleph tem freio contra Fofos');
+    assert.ok(aleph.mechanics.some(m => m.type === 'pulse' && (m.effects || []).some(e => e.mode === 'volley')), 'aleph invoca drones');
+    assert.ok(aleph.mechanics.some(m => m.type === 'pulse' && (m.effects || []).some(e => e.mode === 'shared')), 'aleph ergue escudo de plasma');
+    assert.ok(aleph.mechanics.some(m => m.type === 'pulse' && (m.effects || []).some(e => e.mode === 'buff')), 'aleph invoca gerador tático');
+    // drone para abaixo de 50% de vida; o núcleo não
+    const drone = aleph.mechanics.find(m => m.type === 'pulse' && (m.effects || []).some(e => e.mode === 'volley'));
+    assert.equal(drone.stopBelow, 0.5);
+    const shield = aleph.mechanics.find(m => m.type === 'pulse' && (m.effects || []).some(e => e.mode === 'shared'));
+    assert.equal(shield.stopBelow, undefined);
 });
 
 test('todas as mecânicas e efeitos dos chefes são conhecidos', () => {
@@ -195,6 +212,129 @@ test('trava expira e a barra volta a regenerar', () => {
     assert.equal(b.player('a').regenPerSec(), 0);
     run(b, 1200);
     assert.ok(b.player('a').regenPerSec() > 0);
+});
+
+// ---------- summon: novos modos (bonecos com novas funções) ----------
+test('boneco de disparo fere o inimigo a cada intervalo', () => {
+    const b = new Battle(
+        [F('Herói', 200, 10, [S('Golpe', 10, 'dmg', 1, 1)])],
+        [boss([{ type: 'pulse', every: 1, first: 1, effects: [
+            { type: 'summon', target: 'self', mode: 'volley', name: 'Drone', icon: '🛸', atkPercent: 50, duration: 5, every: 1, attacks: 3 }
+        ] }])]
+    );
+    const before = b.player('a').fighter.hp;
+    run(b, 2500);
+    assert.ok(b.player('a').fighter.hp < before, 'o drone disparou');
+    const sm = b.player('b').mods.find(m => m.tag === 'summon');
+    assert.ok(sm && sm.data.attacksLeft >= 0, 'o drone conta disparos');
+});
+
+test('boneco de HP compartilhado absorve e devolve dano (e quebra)', () => {
+    const A = F('Carapaça', 100, 5, [S('Carapaça', 10, 'buff', 0, 0, [
+        { type: 'summon', target: 'self', mode: 'shared', name: 'Escudo', icon: '🛡️', hp: 12, redirect: 0.5, share: 0.5, duration: 10 }
+    ])]);
+    const B = F('Punho', 200, 24, [S('Golpe', 10, 'dmg', 1, 1)]);
+    const b = new Battle([A], [B]);
+    fill(b, 'a'); b.useSkill('a', 0);                    // 12 de absorção, mas a mecânica é opcional no JSON
+    fill(b, 'b'); b.useSkill('b', 0);                    // 24 de dano: 12absorvidos + 12 restante + 6 devolvidos
+    assert.equal(b.player('a').fighter.hp, 82, 'absordeu 12 e devolveu 6 (24-12-6)');
+    assert.equal(b.player('a').mods.some(m => m.tag === 'summon'), false, 'o escudo quebrou');
+});
+
+test('boneco de buff aumenta o atributo enquanto vive e some no fim', () => {
+    const A = F('Gerador', 100, 5, [S('Pollo', 10, 'buff', 0, 0, [
+        { type: 'summon', target: 'self', mode: 'buff', name: 'Gerador', icon: '🔧', duration: 2, buff: { stats: { atk: 3 } } }
+    ])]);
+    const b = new Battle([A], [F('Herói', 100, 1, [S('Golpe', 10, 'dmg', 1, 1)])]);
+    const base = b.player('a').stat('atk');
+    fill(b, 'a'); b.useSkill('a', 0);
+    assert.equal(b.player('a').stat('atk'), base + 3, 'buff ativo enquanto o boneco vive');
+    run(b, 2300);
+    assert.equal(b.player('a').stat('atk'), base, 'buff some quando o boneco expira');
+});
+
+test('vários bonecos convivem ao mesmo tempo', () => {
+    const A = F('Quarto do Condor', 100, 5, [S('Arsenal', 10, 'buff', 0, 0, [
+        { type: 'summon', target: 'self', mode: 'volley', name: 'Drone', icon: '🛸', atkPercent: 10, duration: 5, every: 2, attacks: 2 },
+        { type: 'summon', target: 'self', mode: 'shared', name: 'Escudo', icon: '🛡️', hp: 20, redirect: 1, share: 0, duration: 5 },
+        { type: 'summon', target: 'self', mode: 'buff', name: 'Gerador', icon: '🔧', duration: 5, buff: { stats: { atk: 2 } } }
+    ])]);
+    const b = new Battle([A], [F('Herói', 100, 1, [S('Golpe', 10, 'dmg', 1, 1)])]);
+    fill(b, 'a'); b.useSkill('a', 0);
+    assert.equal(b.player('a').mods.filter(m => m.tag === 'summon').length, 3);
+    assert.equal(b.player('a').stat('atk'), 5 + 2);
+});
+
+// ---------- mecânica: engolida (Mandragora) ----------
+test('engolida: arena vermelha, todo mundo sangra, o chefe recebe o dobro de dano', () => {
+    const b = new Battle(
+        [F('Herói', 200, 20, [S('Golpe', 10, 'dmg', 1, 1)])],
+        [boss([{ type: 'engulf', every: 60, first: 1, duration: 3, dps: 4, takenMult: 2 }])]
+    );
+    const hero = b.player('a').fighter, foe = b.player('b').fighter;
+    const heroHp = hero.hp, bossHp = foe.hp;
+    run(b, 1100);                                        // abre em 1s
+    assert.equal(b.snapshot().fx.engulf, true, 'arena vermelha ligada');
+    assert.equal(b.player('b').mult('taken'), 2, 'o chefe recebe o dobro de dano');
+    run(b, 2200);                                        // 2s de veneno global
+    assert.ok(hero.hp < heroHp, 'o time jogador sangrou');
+    assert.ok(foe.hp < bossHp, 'o chefe sangrou');
+    const before = foe.hp;
+    fill(b, 'a'); b.useSkill('a', 0);                    // 20 de ATK, mult 1, type sem vantagem, taken x2 = 40
+    assert.equal(before - foe.hp, 40, 'o chefe recebeu o dobro (40) durante a engolida');
+    run(b, 4000);                                       // termina
+    assert.equal(b.snapshot().fx.engulf, false, 'arena voltou ao normal');
+    assert.equal(b.player('b').mult('taken'), 1);
+});
+
+// ---------- mecânica: fraqueza e freio (Aleph Goldstein) ----------
+test('fraqueza elétrica: Elétrico frita o chassi (+50% de dano)', () => {
+    const b = new Battle(
+        [F('Eletricista', 200, 20, [S('Golpe', 10, 'dmg', 1, 1)], { role: 'Lutador', types: ['Eletrico'] })],
+        [boss([{ type: 'weakness', types: ['Eletrico'], mult: 1.5 }])]
+    );
+    const bossHp = b.player('b').fighter.hp;
+    fill(b, 'a'); b.useSkill('a', 0);
+    assert.equal(bossHp - b.player('b').fighter.hp, 30, '20 de ATK × 1,5 de fraqueza');
+});
+
+test('freio anti-sofeio: 70% menos dano a personagens Fofos', () => {
+    const b = new Battle(
+        [F('Porquinho', 200, 1, [S('Golpe', 10, 'dmg', 1, 1)], { role: 'Fofo', types: ['Terra'] })],
+        [F('Chefe', 1000, 10, [S('Canhão', 20, 'dmg', 1, 1)], { rarity: 'legendary', mechanics: [{ type: 'dampen', role: 'Fofo', mult: 0.3 }] })]
+    );
+    fill(b, 'b'); b.useSkill('b', 0);
+    assert.equal(b.player('a').fighter.hp, 200 - 3, '10 de ATK × 0,3 (freio) = 3 de dano');
+});
+
+test('os dois novos chefes montam com mundo e bg certos', () => {
+    const trio = team(1, 1, 1);
+    const a = bossMatch({ boss: BOSSES.find(x => x.id === 'boss_mandragora'), team: trio });
+    assert.equal(a.bg, 'world-tellus');
+    const b = bossMatch({ boss: BOSSES.find(x => x.id === 'boss_aleph'), team: trio });
+    assert.equal(b.bg, 'world-condor');
+});
+
+// ---------- ward por golpes (o Ganesha agora quebra por hits, não por dano) ----------
+test('barras por golpes: 5 hits quebram, bônus enquanto de pé, vulnerável ao quebrar todas', () => {
+    const b = new Battle(
+        [F('Herói', 200, 20, [S('Soco', 10, 'dmg', 0.1, 1)])],
+        [boss([{ type: 'ward', every: 2, first: 1, count: 2, hits: 5, window: 30, atkPerAliveBar: 2, regenMult: 1.3, atkPerBar: 2, breakVulnerable: 5 }])]
+    );
+    const baseRegen = b.player('b').regenPerSec();
+    const baseAtk = b.player('b').stat('atk');
+    run(b, 1100);                                     // abre em 1s
+    assert.equal(b.player('b').stat('atk'), baseAtk + 4, '+2 ATK por barra viva (2 barras)');
+    assert.ok(b.player('b').regenPerSec() > baseRegen, 'energia 30% mais rapida enquanto as barras estao de pe');
+    const bossHp = b.player('b').fighter.hp;
+    fill(b, 'a');
+    for (let k = 0; k < 5; k++) b.useSkill('a', 0);   // 5 golpes derrubam a primeira barra
+    assert.equal(b.player('b').stat('atk'), baseAtk + 2, 'quebrou uma: +2 ATK');
+    for (let k = 0; k < 5; k++) b.useSkill('a', 0);   // mais 5 derrubam a segunda
+    assert.equal(b.player('b').stat('atk'), baseAtk, 'quebrou tudo: sem ATK extra');
+    assert.ok(b.player('b').has('vulnerable'), 'todas quebradas -> chefe vulneravel');
+    assert.equal(b.player('b').regenPerSec(), baseRegen, 'bonus de energia acabou');
+    assert.ok(b.player('b').fighter.hp < bossHp, 'as barras por golpes nao absorvem dano');
 });
 
 console.log(`\n${n} testes ok`);

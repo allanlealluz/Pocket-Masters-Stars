@@ -28,6 +28,20 @@ const STAT = { atk: 'ATK', crit: 'Crítico', eva: 'Esquiva' };
 const dur = (e, fb) => (e.duration || fb ? ` por ${e.duration || fb}s` : '');
 const frac = (v, fb) => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : fb; };
 
+// Buff que um boneco concede enquanto vive ("buff": { stats, mult, flags }).
+const describeBuff = (b) => {
+    if (!b || typeof b !== 'object') return 'buff';
+    const bits = [];
+    if (b.stats?.atk) bits.push(`${b.stats.atk > 0 ? '+' : ''}${b.stats.atk} ATK`);
+    if (b.stats?.crit) bits.push(`${b.stats.crit > 0 ? '+' : ''}${b.stats.crit} CRIT`);
+    if (b.stats?.eva) bits.push(`${b.stats.eva > 0 ? '+' : ''}${b.stats.eva} ESQ`);
+    if (b.mult?.dealt !== undefined) bits.push(`dano ×${b.mult.dealt}`);
+    if (b.mult?.regen !== undefined) bits.push(`energia ×${b.mult.regen}`);
+    if (b.mult?.taken !== undefined) bits.push(`recebe ×${b.mult.taken}`);
+    if (Array.isArray(b.flags) && b.flags.length) bits.push(b.flags.join(', '));
+    return bits.join(', ') || 'buff';
+};
+
 export function describeEffect(raw) {
     let e;
     try { e = normalize(raw); } catch { return `Efeito: ${raw.type}`; }
@@ -80,7 +94,16 @@ export function describeEffect(raw) {
     ? `💢 Você sofre ${e.atkPercent ? `${e.atkPercent}% do SEU ATK` : ''}${e.atkPercent && e.value ? ' + ' : ''}${e.value ? e.value : ''}${!e.atkPercent && !e.value ? '1' : ''} de dano${e.aoe ? ' (em toda a sua equipe)' : ''}${e.nonlethal ? ', mas nunca morre por isso' : ''}`
     : `Dano direto: ${e.atkPercent || 0}% do ATK${e.value ? ` + ${e.value}` : ''}${e.aoe ? ' em toda a equipe' : ''}${e.pierce ? ' (ignora escudo)' : ''}`;
         case 'drain':        return `🩸 Dreno${e.aoe ? ' em área' : ''}: ${e.atkPercent || 0}% do ATK${e.aoe ? ' em TODA a equipe inimiga' : ''} e cura ${e.percent ?? 50}% do dano${e.aoe ? ' total' : ''} causado`;
-        case 'summon':       return `🪆 Invoca ${e.name || 'um boneco'}: ${e.mode === 'retaliate' ? 'revida quando sua equipe é atacada' : 'ataca junto com a equipe'} (${e.atkPercent ?? 50}% do ATK) por ${e.duration || 15}s${e.attacks ? `, até ${e.attacks} ataques` : ''}`;
+        case 'summon': {
+            const mode = e.mode === 'retaliate' ? 'revida quando sua equipe é atacada'
+                : e.mode === 'volley' ? `dispara sozinho a cada ${e.every || 3}s`
+                : e.mode === 'buff' ? `concede buff à equipe enquanto vive (${describeBuff(e.buff)})`
+                : e.mode === 'shared' ? `tem ${e.hp || 0} de HP e compartilha dano com você (absorve ${Math.round((e.redirect ?? 0.5) * 100)}%, devolve ${Math.round((e.share ?? 0.5) * 100)}%)`
+                : 'ataca junto com a equipe';
+            const per = `${e.atkPercent ?? 50}% do ATK${e.value ? ` + ${e.value}` : ''}`;
+            const hp = e.hp ? ` · ${e.hp} HP` : '';
+            return `🪆 Invoca ${e.name || 'um boneco'}: ${mode} (${per}) por ${e.duration || 15}s${hp}${e.attacks ? `, até ${e.attacks} disparos` : ''}`;
+        }
         case 'box':          return `🎁 Faz surgir ${e.count || 1} Caixa(s) Surpresa`;
         case 'transform': {
             const secs = e.duration ? ` por ${e.duration}s` : '';

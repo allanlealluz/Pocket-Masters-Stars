@@ -375,29 +375,91 @@ defineEffect('revert', { target: 'self', apply({ b, src }) {
     leaveForm(b, src, src.fighter);
 } });
 
-// Boneco: ataca junto com a equipe ("assist") ou revida quando a equipe é atacada ("retaliate").
+// Boneco: assist (ataca junto), retaliate (revida), volley (drones que disparam sozinhos),
+// buff (concede buff à equipe enquanto vive) e shared (tem HP e comparte dano nos dois sentidos).
+// Cada invocação ganha uma chave própria: vários bonecos convivem ao mesmo tempo.
+let summonSeq = 0;
 defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
+    const mode = ['assist', 'retaliate', 'volley', 'buff', 'shared'].includes(ef.mode) ? ef.mode
+        : (ef.mode === 'retaliate' ? 'retaliate' : 'assist');
     const d = {
-        name: ef.name || 'Boneco', icon: ef.icon || '🪆', mode: ef.mode === 'retaliate' ? 'retaliate' : 'assist',
+        name: ef.name || 'Boneco', icon: ef.icon || '🪆', mode,
         atkPercent: ef.atkPercent ?? (ef.value === undefined ? 50 : 0), value: ef.value ?? 0,
-        attacksLeft: Number(ef.attacks) > 0 ? Number(ef.attacks) : null
+        attacksLeft: Number(ef.attacks) > 0 ? Number(ef.attacks) : null,
+        hp: Math.max(0, Math.floor(Number(ef.hp) || 0)), maxHp: Math.max(0, Math.floor(Number(ef.hp) || 0)),
+        redirect: frac(ef.redirect ?? 0.5, 0.5), share: frac(ef.share ?? 0.5, 0.5),
+        every: Math.max(1, Number(ef.every) || 3) * 1000
     };
-    const strike = (P, foe, m, battle, why) => {
+    const dur = (Number(ef.duration) > 0 ? Number(ef.duration) : 15) * 1000;
+    const buffSpec = ef.buff && typeof ef.buff === 'object' ? ef.buff : null;
+    let m = null, buffMod = null, acc = 0;
+    const seq = ++summonSeq;
+
+    const drop = (P) => {
+        if (buffMod) { P.removeMods(x => x === buffMod); buffMod = null; }
+        if (m) { P.removeMods(x => x === m); m = null; }
+    };
+    const grantBuff = (P) => {
+        if (!buffSpec) return;
+        buffMod = P.addMod(new Modifier({
+            ...buffSpec, key: `summonBuff:${seq}`, tag: 'buff', replace: true, durationMs: dur,
+            data: { summon: d.name }
+        }));
+    };
+    const breakPuppet = (P, battle) => {
+        battle.emit('summonEnd', { side: P.side, name: d.name, icon: d.icon, broken: true });
+        drop(P);
+    };
+
+    const strike = (P, foe, battle, why) => {
         if (battle.winner || !P.fighter.alive || !foe.fighter.alive) return;
         const raw = Math.max(1, Math.floor(P.stat('atk') * d.atkPercent / 100) + d.value);
         battle.direct(P, foe, raw, { source: `${d.icon} ${d.name} ${why}`, dealt: false });
-        if (d.attacksLeft !== null && --d.attacksLeft <= 0) {
-            P.removeMods(x => x === m);
-            battle.emit('summonEnd', { side: P.side, name: d.name, icon: d.icon });
-        }
     };
-    give(src, { key: 'summon', durationMs: (Number(ef.duration) > 0 ? Number(ef.duration) : 15) * 1000,
-        tag: 'summon', persist: true, replace: true, data: d,
-        afterSkill(ctx, m, P, battle) {
-            if (d.mode === 'assist' && ctx.attacker === P) strike(P, ctx.defender, m, battle, 'ataca junto');
-            else if (d.mode === 'retaliate' && ctx.defender === P && ctx.dealt > 0) strike(P, ctx.attacker, m, battle, 'revida');
-        } });
-    b.emit('summon', { side: src.side, name: d.name, icon: d.icon, mode: d.mode });
+
+    m = give(src, {
+        key: `summon:${seq}`, durationMs: dur, tag: 'summon', persist: true, replace: true,
+        flags: ['summon'], data: d,
+        onTick(dt, mod, owner, battle) {
+            if (battle.winner || !owner.fighter.alive) return;
+            if (buffSpec) grantBuff(owner);                      // enquanto o boneco vive, o buff fica
+            if (mode !== 'volley') return;
+            acc += dt;
+            while (acc >= d.every && !battle.winner) {
+                acc -= d.every;
+                const foe = battle.foe(owner.side);
+                if (!owner.fighter.alive || !foe.fighter.alive) break;
+                strike(owner, foe, battle, 'dispara');
+                if (d.attacksLeft !== null && --d.attacksLeft <= 0) { breakPuppet(owner, battle); break; }
+            }
+        },
+        // HP compartilhado: o boneco absorve uma parte do golpe e o dano volta para quem ele protege.
+        onTeamIncoming(hit, mod, owner, battle) {
+            if (mode !== 'shared' || hit.amount <= 0 || d.hp <= 0) return;
+            const absorbed = Math.min(d.hp, Math.floor(hit.amount * d.redirect));
+            if (absorbed <= 0) return;
+            hit.amount -= absorbed;
+            d.hp -= absorbed;
+            const echo = Math.floor(absorbed * d.share);
+            if (echo > 0 && hit.target?.alive) {
+                battle.damageFighter(hit.defender, hit.target, echo, { source: `${d.icon} ${d.name} compartilha o dano` });
+            }
+            if (d.hp <= 0) breakPuppet(owner, battle);
+        },
+        afterSkill(ctx, mod, P, battle) {
+            const triggered = mode === 'assist' ? ctx.attacker === P
+                : mode === 'retaliate' ? (ctx.defender === P && ctx.dealt > 0) : false;
+            if (!triggered) return;
+            strike(P, mode === 'assist' ? ctx.defender : ctx.attacker, battle, mode === 'assist' ? 'ataca junto' : 'revida');
+            if (d.attacksLeft !== null && --d.attacksLeft <= 0) {
+                battle.emit('summonEnd', { side: P.side, name: d.name, icon: d.icon });
+                drop(P);
+            }
+        },
+        onExpire(mod, owner) { if (buffMod) { owner.removeMods(x => x === buffMod); buffMod = null; } }
+    });
+    if (buffSpec) grantBuff(src);
+    b.emit('summon', { side: src.side, name: d.name, icon: d.icon, mode: d.mode, hp: d.hp });
 } });
 
 // ================= NORMALIZAÇÃO (roda UMA vez, ao carregar o personagem) =================

@@ -16,6 +16,8 @@ export function renderArena() {
     const stage = document.getElementById('stage');
     if (!stage) return;
     applyBg(stage, state.bg);
+    // Engolida (chefes): a arena fica vermelha enquanto a mecânica está ativa
+    stage.classList.toggle('fx-engulf', !!state.arenaFx?.engulf);
     const a = state.arena, boss = state.boss;
     let el = document.getElementById('arena-chip');
     if (!a?.rule && !a?.champion && !boss) { el?.remove(); return; }

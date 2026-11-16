@@ -90,9 +90,17 @@ export function auxPanel(p, key, mine) {
     </div>`;
 }
 
+const SUMMON_MODE = {
+    assist: 'ataca junto', retaliate: 'revide ao ser atacado', volley: 'dispara sozinho',
+    buff: 'concede buff enquanto vive', shared: 'HP compartilhado'
+};
+
 export function summonPanel(p) {
-    const sm = p.summon;
-    if (!sm) return '';
-    const mode = sm.mode === 'assist' ? 'ataca junto' : 'revida ao ser atacado';
-    return `<div class="summon">${sm.icon} <b>${sm.name}</b> — ${mode} · ${Math.ceil(sm.timeLeft / 1000)}s${sm.attacksLeft != null ? ` · ${sm.attacksLeft} atq` : ''}</div>`;
+    const list = p.summons?.length ? p.summons : (p.summon ? [p.summon] : []);
+    if (!list.length) return '';
+    return list.map(sm => {
+        const mode = SUMMON_MODE[sm.mode] || sm.mode;
+        const hp = sm.maxHp ? ` · ${Math.ceil(sm.hp)}/${sm.maxHp} HP` : '';
+        return `<div class="summon">${sm.icon} <b>${sm.name}</b> — ${mode} · ${Math.ceil(sm.timeLeft / 1000)}s${hp}${sm.attacksLeft != null ? ` · ${sm.attacksLeft} disparos` : ''}</div>`;
+    }).join('');
 }

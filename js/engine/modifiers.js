@@ -10,14 +10,18 @@
 //   onIncoming (hit, modifier, player, battle) defesa do ALVO do golpe (escudo, guarda, contra-ataque...)
 //   onTeamIncoming (hit, modifier, player, battle) mexe no golpe antes de aplicar, mesmo quando o alvo é um aliado
 //                  (protetor divide o dano; protetor inverso desvia para o oponente). Pode empurrar em hit.redirects.
+//   onOutgoing (hit, modifier, player, battle)  mexe no golpe antes de aplicar, do lado de quem ATACA
+//                  (ex.: chefe que causa menos dano em certa afinidade).
+//   onAttack   (ctx, modifier, player, battle)  depois de um golpe seu causar dano (roubo de vida, Coliseu "Sangue Quente")
+//   onAttacked (ctx, modifier, player, battle)  quando um golpe atinge você (reflexo/contra-ataque/eventos de auxiliar)
 //
 // NOTA: não ponha maxHp em stats/mult. A vida máxima é guardada no Fighter (a transformação TOTAL cuida dela).
 export class Modifier {
-    constructor({ key, tag = '', replace = false, durationMs = Infinity, stats = {}, mult = {}, flags = [], data = {}, onExpire = null, onTick = null, onIncoming = null, onTeamIncoming = null, afterSkill = null, persist = false, order = 0, team = false } = {}) {
+    constructor({ key, tag = '', replace = false, durationMs = Infinity, stats = {}, mult = {}, flags = [], data = {}, onExpire = null, onTick = null, onIncoming = null, onTeamIncoming = null, onOutgoing = null, onAttack = null, onAttacked = null, afterSkill = null, persist = false, order = 0, team = false } = {}) {
         this.key = key || null;
         // team: fica com owner == null (vale para todos). Simplesmente funciona em onFighterDown (persist) e activeMods.
         this.team = !!team;
-        Object.assign(this, { tag, replace, stats, mult, flags, data, onExpire, onTick, onIncoming, onTeamIncoming, afterSkill, persist, order });
+        Object.assign(this, { tag, replace, stats, mult, flags, data, onExpire, onTick, onIncoming, onTeamIncoming, onOutgoing, onAttack, onAttacked, afterSkill, persist, order });
         this.total = durationMs;
         this.remaining = durationMs;
         this.owner = null;               // índice do lutador na equipe (preenchido pelo Player.addMod)

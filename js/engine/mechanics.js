@@ -11,7 +11,8 @@
 // Flags úteis: stunned, shocked, energyLock, noSwitch, noBuffs.
 import { Modifier } from './modifiers.js';
 import { normalize, runEffects } from './effects.js';
-import { describeEffect } from './describe.js';
+import { describeEffect, typeLabel } from './describe.js';
+import { typesOf } from './types.js';
 
 export const MECHANICS = {};
 export const defineMechanic = (type, def) => { MECHANICS[type] = def; };
@@ -55,6 +56,10 @@ defineMechanic('pulse', { build(d, i, f) {
             acc -= every;
             if (b.winner || !f.alive || owner.fighter !== f) return;
             if (owner.has('warmup')) return;           // chefe contido: pulsos também não disparam
+            // stopBelow/stopAbove: a mecânica para de disparar em certa faixa de vida (ex.: chefe que
+            // abandona os drones ao entrar na transformação final).
+            if (d.stopBelow != null && f.hp / f.maxHp <= Number(d.stopBelow)) return;
+            if (d.stopAbove != null && f.hp / f.maxHp >= Number(d.stopAbove)) return;
             if (d.banner) announce(b, owner, d, '');
             runEffects(b, owner, b.foe(owner.side), effects);
         } });
@@ -85,19 +90,38 @@ defineMechanic('enrage', { build(d, i, f) {
     return { self };
 } });
 
-// ---------- BARRAS: N camadas de vida que precisam ser quebradas dentro da janela ----------
-// Cada barra absorve dano (e some ao chegar a 0). Se a janela fechar com barras de pé, cada uma
-// dá +atkPerBar de ATK PERMANENTE ao chefe. Quebrar todas deixa o chefe vulnerável por alguns segundos.
-// É a mecânica do Ganesha: "bater nele para ele parar de usar", senão o dano escala.
+// ---------- BARRAS: N barras que absorvem dano (ou só hits) dentro da janela ----------
+// Modo HP (padrão): cada barra absorve dano e some ao chegar a 0.
+// Modo GOLPES (hits > 0): dano não as quebra; cada golpe que CONECTA tira 1 ponto de 5 (ou o que for).
+// Enquanto uma barra estiver de pé, o chefe ganha bônus: +regenMult na energia (1,3 = +30%) e +atkPerAliveBar ATK por barra viva.
+// Se a janela fechar com barras de pé, cada uma dá +atkPerBar de ATK PERMANENTE. Quebrar todas deixa o chefe vulnerável.
 defineMechanic('ward', { build(d, i, f, P) {
     const every = sec(d.every, 20);
     const count = Math.max(1, Number(d.count) || 2);
-    const hp = Math.max(1, Number(d.hp) || 40);
+    const hitsMode = Number(d.hits) > 0;
+    const hp = hitsMode ? Math.max(1, Math.floor(Number(d.hits))) : Math.max(1, Number(d.hp) || 40);
     const windowMs = sec(d.window, 10);
     const atkPer = Math.max(0, Number(d.atkPerBar ?? 3));
+    const aUp = Math.max(0, Number(d.atkPerAliveBar ?? 0));
+    const regenUp = Number(d.regenMult) > 1 ? Number(d.regenMult) : 1;
     const vuln = sec(d.breakVulnerable, 4);
-    const data = { mech: 'ward', bars: [], max: hp, count, left: 0 };
+    const data = { mech: 'ward', bars: [], max: hp, count, left: 0, hitsMode };
     let acc = d.first > 0 ? every - d.first * 1000 : 0;
+    let upMod = null;
+    const dropUp = (owner) => {
+        if (upMod) { owner.removeMods(x => x === upMod); upMod = null; }
+    };
+    const syncUp = (owner) => {                     // mantém o bônus "enquanto de pé" casado com as barras vivas
+        if (!aUp && regenUp === 1) return;
+        if (!data.bars.length) return dropUp(owner);
+        if (!upMod) {
+            upMod = owner.addMod(new Modifier({ key: `mech:${i}:up`, tag: 'mech', replace: true, durationMs: windowMs,
+                stats: { atk: aUp * data.bars.length }, mult: regenUp !== 1 ? { regen: regenUp } : {},
+                data: { mech: 'wardUp' } })) || null;
+        } else {
+            upMod.stats.atk = aUp * data.bars.length;
+        }
+    };
     const self = new Modifier({ key: `mech:${i}`, tag: 'mech', stats: { atk: 0 }, data,
         onTick(dt, m, owner, b) {
             if (b.winner || owner.fighter !== f || !f.alive) return;
@@ -107,8 +131,9 @@ defineMechanic('ward', { build(d, i, f, P) {
                 acc = 0;
                 data.bars = Array.from({ length: count }, () => hp);
                 data.left = windowMs;
-                b.emit('mech', { side: P.side, name: f.name, title: d.banner || '🔆 BARRAS DE LUZ',
-                    sub: `${count} barra(s) — quebre todas em ${Math.round(windowMs / 1000)}s`, tone: 'buff' });
+                syncUp(owner);
+                b.emit('mech', { side: P.side, name: f.name, title: d.banner || '🛡️ BARRAS DE ENERGIA',
+                    sub: hitsMode ? `${count} barra(s) — cada uma precisa de ${Math.floor(Number(d.hits))} golpes em ${Math.round(windowMs / 1000)}s` : `${count} barra(s) — quebre todas em ${Math.round(windowMs / 1000)}s`, tone: 'buff' });
                 b.emit('ward', { side: P.side, name: f.name, bars: [...data.bars], max: hp, left: windowMs });
                 return;
             }
@@ -117,23 +142,37 @@ defineMechanic('ward', { build(d, i, f, P) {
             if (data.left > 0) return;
             const left = data.bars.length;
             data.bars = []; data.left = 0; acc = 0;
+            dropUp(owner);
             if (atkPer && left) m.stats.atk += atkPer * left;
             b.emit('ward', { side: P.side, name: f.name, bars: [], max: hp, left: 0, failed: left, atk: atkPer * left });
-            b.emit('mech', { side: P.side, name: f.name, title: d.failBanner || '🔆 LUZ ENDURECIDA',
+            b.emit('mech', { side: P.side, name: f.name, title: d.failBanner || '⚡ ENERGIA ENDURECIDA',
                 sub: `${left} barra(s) sobreviveram: +${atkPer * left} ATK permanente`, tone: 'dmg' });
         },
         onIncoming(hit, m, owner, b) {
             if (hit.target !== f || !data.bars.length || hit.amount <= 0) return;
-            let rest = hit.amount, broken = 0;
-            while (rest > 0 && data.bars.length) {
-                const take = Math.min(data.bars[0], rest);
-                data.bars[0] -= take; rest -= take;
-                if (data.bars[0] <= 0) { data.bars.shift(); broken++; }
+            if (hit.blocked) return;                                          // golpe parado no escudo não conta como golpe na barra
+            if (hitsMode) {
+                // UM golpe = 1 ponto de barra, não importa o dano
+                let rest = 1, broken = 0;
+                while (rest > 0 && data.bars.length) {
+                    data.bars[0] -= 1; rest -= 1;
+                    if (data.bars[0] <= 0) { data.bars.shift(); broken++; }
+                }
+                if (broken) b.emit('wardBreak', { side: P.side, name: f.name, left: data.bars.length, total: count });
+            } else {
+                let rest = hit.amount, broken = 0;
+                while (rest > 0 && data.bars.length) {
+                    const take = Math.min(data.bars[0], rest);
+                    data.bars[0] -= take; rest -= take;
+                    if (data.bars[0] <= 0) { data.bars.shift(); broken++; }
+                }
+                hit.amount = rest;
+                if (broken) b.emit('wardBreak', { side: P.side, name: f.name, left: data.bars.length, total: count });
             }
-            hit.amount = rest;
-            if (broken) b.emit('wardBreak', { side: P.side, name: f.name, left: data.bars.length, total: count });
+            syncUp(owner);
             if (!data.bars.length) {
                 data.left = 0; acc = 0;
+                dropUp(owner);
                 owner.addMod(new Modifier({ key: 'vulnerable', tag: 'debuff', durationMs: vuln,
                     mult: { taken: d.breakMult ?? 1.5 } }));
                 b.emit('mech', { side: P.side, name: f.name, title: d.breakBanner || '💥 BARRAS QUEBRADAS',
@@ -172,6 +211,76 @@ defineMechanic('warmup', { build(d, i, f, P) {
             b.emit('mech', { side: owner.side, name: f.name, title: banner, sub, tone: 'dmg' });
         } });
     return { self };
+} });
+
+// ---------- ENGOLHIDA: a arena fica vermelha, todo mundo sangra e ele recebe o dobro de dano ----------
+defineMechanic('engulf', { build(d, i, f, P) {
+    const every = sec(d.every, 28);
+    const dur = sec(d.duration, 8);
+    const dps = Math.max(1, Number(d.dps) || 2);
+    const taken = Number(d.takenMult) || 2;
+    let acc = d.first > 0 ? every - d.first * 1000 : 0;
+    let active = null;
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data: { mech: 'engulf' },
+        onTick(dt, m, owner, b) {
+            if (b.winner || !f.alive || owner.fighter !== f) return;
+            if (owner.has('warmup')) return;
+            if (active) {
+                active.left -= dt; active.acc += dt;
+                while (active.acc >= 1000 && !b.winner) {
+                    active.acc -= 1000;
+                    for (const s of ['a', 'b']) {
+                        const Q = b.player(s);
+                        for (const t of Q.team) if (t.alive) b.damageFighter(Q, t, dps, { source: '🟥 Engolhida' });
+                        b.checkDeaths(Q);
+                    }
+                }
+                if (active.left > 0) return;
+                active = null;
+                m.data.active = false;
+                owner.removeMods(x => x.data?.mech === 'engulf' && x !== m);
+                b.emit('mech', { side: owner.side, name: f.name, title: d.endBanner || '🟥 A ARENA RESPIRA', sub: '', tone: 'good' });
+                return;
+            }
+            acc += dt;
+            if (acc < every) return;
+            acc = 0;
+            active = { left: dur, acc: 0 };
+            m.data.active = true;
+            owner.addMod(new Modifier({ key: `mech:${i}:on`, tag: 'mech', replace: true, durationMs: dur,
+                mult: { taken }, data: { mech: 'engulf' } }));
+            announce(b, owner, d, '🟥 ENGOLHIDA');
+            b.emit('arenaFx', { engulf: true });
+        } });
+    return { self };
+} });
+
+// ---------- FRAQUEZA: leva mais dano de um tipo (ex.: Elétrico) ----------
+defineMechanic('weakness', { build(d, i, f) {
+    const types = (d.types || []).map(x => String(x).toLowerCase()).filter(Boolean);
+    const mult = Number(d.mult) || 1.5;
+    if (!types.length) return {};
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data: { mech: 'weakness' },
+        onIncoming(hit) {
+            const at = hit.attacker?.fighter ? typesOf(hit.attacker.fighter) : [];
+            if (!at.some(t => types.includes(String(t).toLowerCase()))) return;
+            hit.amount = Math.max(1, Math.floor(hit.amount * mult));
+        } });
+    return { self, announceOnInstall: false };
+} });
+
+// ---------- FREIO: causa menos dano a uma afinidade (ex.: Fofo) ----------
+defineMechanic('dampen', { build(d, i, f) {
+    const role = String(d.role || '').toLowerCase();
+    const mult = Number(d.mult);
+    if (!role || !(mult > 0)) return {};
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data: { mech: 'dampen' },
+        onOutgoing(hit) {
+            const r = hit.defender?.fighter?.role;
+            if (r == null || String(r).toLowerCase() !== role) return;
+            hit.amount = Math.max(1, Math.floor(hit.amount * mult));
+        } });
+    return { self, announceOnInstall: false };
 } });
 
 // ---------- instalação ----------
@@ -223,11 +332,30 @@ export function describeMechanic(d) {
         }
         case 'enrage':
             return `${d.banner || '🔥 Fúria'}: depois de ${d.afterS || 60}s de luta, ganha +${d.atk ?? 1} ATK a cada ${d.everyS || 10}s (até ${d.max ?? 8}x)`;
-        case 'ward':
-            return `${d.banner || '🔆 Barras de luz'}: a cada ${d.every || 20}s ergue ${d.count || 2} barra(s) de ${d.hp || 40} HP por ${d.window || 10}s. Barra que sobrar dá +${d.atkPerBar ?? 3} ATK permanente; quebrar todas deixa o chefe vulnerável.`;
+        case 'ward': {
+            const barText = d.hits
+                ? `${d.count || 2} barra(s) de ${d.hits} golpes cada (dano não conta — só golpe conectado; golpe parado no escudo não conta)`
+                : `${d.count || 2} barra(s) de ${d.hp || 40} HP`;
+            const upBits = [];
+            if (Number(d.regenMult) > 1) upBits.push(`energia ${Math.round((Number(d.regenMult) - 1) * 100)}% mais rápida`);
+            if (Number(d.atkPerAliveBar) > 0) upBits.push(`+${d.atkPerAliveBar} ATK por barra de pé`);
+            return `${d.banner || '🛡️ Barras de energia'}: a cada ${d.every || 20}s ergue ${barText} por ${d.window || 10}s.${upBits.length ? ` Enquanto de pé, ${upBits.join(' e ')}.` : ''} ${d.hits ? 'Dano não quebra as barras.' : `Barra que sobrar dá +${d.atkPerBar ?? 3} ATK permanente.`} Quebrar todas deixa o chefe vulnerável.`;
+        }
         case 'starve': {
             const pct = Math.round((d.mult ?? 0.35) * 100);
             return `${d.banner || '🔋 Fome de Energia'}: o núcleo dele regenera energia ${pct}% mais devagar (alma única, time dividido).`;
+        }
+        case 'engulf': {
+            const secs = Math.round(sec(d.duration, 8) / 1000);
+            return `${d.banner || '🟥 Engolhida'}: a cada ${d.every || 28}s engole a equipe por ${secs}s — a arena fica vermelha, todo mundo leva ${d.dps || 2} de dano por segundo e ele recebe ${d.takenMult || 2}x de dano.`;
+        }
+        case 'weakness': {
+            const types = (d.types || []).map(typeLabel).join(', ');
+            return `${d.banner || '⚡ Fraqueza'}: leva ${d.mult || 1.5}x de dano de ${types || 'um tipo'}.`;
+        }
+        case 'dampen': {
+            const less = Math.round((1 - (Number(d.mult) || 0.3)) * 100);
+            return `${d.banner || '🧸 Freio'}: causa ${less}% menos dano a personagens ${typeLabel(d.role)}.`;
         }
         default: return `Mecânica: ${d.type}`;
     }

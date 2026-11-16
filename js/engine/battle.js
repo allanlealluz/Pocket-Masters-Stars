@@ -151,6 +151,15 @@ export class Battle {
             }
         }
 
+        // Quem ATACA também pode mexer no golpe antes de ele ser aplicado (ex.: chefe que causa
+        // menos dano em personagens de uma certa afinidade).
+        if (hit.amount > 0 && hit.attacker) {
+            for (const m of [...hit.attacker.mods].sort((x, y) => x.order - y.order)) {
+                m.onOutgoing?.(hit, m, hit.attacker, this);
+                if (hit.amount <= 0) break;
+            }
+        }
+
         if (hit.amount > 0) hit.dealt = this.damageFighter(D, hit.target, hit.amount, hit);
         else hit.dealt = 0;
         if (hit.after) for (const fn of hit.after) fn(hit, this); 
@@ -312,6 +321,7 @@ export class Battle {
         return {
             time: this.time, winner: this.winner, a: snap(this.players.a), b: snap(this.players.b),
             bg: this.bg,
+            fx: { engulf: ['a', 'b'].some(s => this.players[s].mods.some(m => m.data?.mech === 'engulf' && m.data.active)) },
             drops: this.drops.map(d => ({ id: d.id, owner: d.owner, kind: d.kind, x: d.x, y: d.y, left: d.left })),
             logs: this.logs, cues: this.cues, arena: this.arena ? this.arena.snapshot() : null
         };

@@ -15,7 +15,12 @@ function side(S, statics) {
         return { ...d, ...dyn, hp: f.hp, maxHp: f.maxHp, isToxic: f.toxic, charges: f.charges || [] };
     });
     const cast = S.cast;
-    const sm = find('summon');
+    const summons = S.mods.filter(m => m.tag === 'summon').map(m => ({
+        name: m.data?.name || 'Boneco', icon: m.data?.icon || '🪆', mode: m.data?.mode || 'assist',
+        timeLeft: m.left, attacksLeft: m.data?.attacksLeft ?? null,
+        hp: m.data?.hp || 0, maxHp: m.data?.maxHp || 0
+    }));
+    const sm = summons[0] || null;
     const lock = find('energyLock');
     const bw = find('bulwark');
     const prot = find('protector');
@@ -56,7 +61,8 @@ function side(S, statics) {
             channel: cast ? { idx: cast.idx, name: castName, from: cast.from ?? 0, target: Math.min(100, (cast.from ?? 0) + cast.need), prog: Math.min(100, cast.prog / cast.need * 100) } : null
         },
         aux: S.aux,
-        summon: sm ? { name: sm.data.name, icon: sm.data.icon, mode: sm.data.mode, timeLeft: sm.left, attacksLeft: sm.data.attacksLeft } : null
+        summon: sm,
+        summons
     };
 }
 
@@ -64,6 +70,7 @@ export function toLegacyState(snap, statics) {
     return {
         running: !snap.winner,
         arena: snap.arena || null,
+        arenaFx: snap.fx || null,                // efeitos de arena (ex.: chefe que deixa tudo vermelho)
         bg: snap.bg || null,                      // fundo da arena (id em js/arena-bg.js)
         time: snap.time,
         cues: (snap.cues || []).map(c => ({ ...c, key: KEY[c.side] })),

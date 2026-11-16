@@ -30,18 +30,18 @@
         "immune": ["stunned"], "desc": "Abaixo de 66% de vida: +2 ATK, energia 20% mais rápida e imune a atordoamento." },
       { "type": "phase", "hpBelow": 0.33, "banner": "🕳️ FIM DOS TEMPOS", "atkBonus": 4, "critBonus": 8, "regenMult": 1.3, "heal": 25, "mult": { "dealt": 1.15 },
         "desc": "Abaixo de 33% de vida: +4 ATK, +8 crítico, cura 25 e o dano dele aumenta 15%." },
-      { "type": "pulse", "every": 18, "first": 8, "banner": "⏳ DILATAÇÃO TEMPORAL",
+      { "type": "pulse", "every": 26, "first": 12, "banner": "⏳ DILATAÇÃO TEMPORAL",
         "effects": [
           { "type": "steal_energy", "target": "enemy", "value": 20 },
           { "type": "energylock", "target": "enemy", "duration": 2 }
         ],
-        "desc": "A cada 18s rouba 20 de energia e trava a sua barra por 2s." },
-      { "type": "pulse", "every": 26, "first": 14, "banner": "🌀 DESTRUIÇÃO TEMPORAL",
+        "desc": "A cada 26s rouba 20 de energia e trava a sua barra por 2s." },
+      { "type": "pulse", "every": 34, "first": 18, "banner": "🌀 DESTRUIÇÃO TEMPORAL",
         "effects": [
           { "type": "curse", "target": "enemy", "duration": 6 },
           { "type": "vulnerable", "target": "enemy", "duration": 4 }
         ],
-        "desc": "A cada 26s amaldiçoa a regeneração e deixa você vulnerável por 4s." }
+        "desc": "A cada 34s amaldiçoa a regeneração e deixa você vulnerável por 4s." }
     ],
     "skills": [
       { "name": "Toque do Vazio", "cost": 20, "type": "dmg", "mult": 0.7, "hits": 1, "critBonus": 0, "critMult": 1,
@@ -77,7 +77,7 @@
     "types": ["Luz"],
     "image": "img/bosses/boss_ganesha.svg",
     "icon": "🐘",
-    "desc": "Guardião da luz de Silver Sword. Ergue barras de luz que precisam ser quebradas depressa — as que sobrarem endurecem o corpo dele para sempre.",
+    "desc": "Guardião da luz de Silver Sword. Ergue barras de energia que precisam ser quebradas a golpes — enquanto uma estiver de pé, ele carrega energia mais rápido e bate mais forte.",
     "lore": "Onde ele passa, a luz não ilumina: ela julga. Cada barra que fica de pé é uma sentença contra você.",
     "phases": [0.5],
     "hp": 115, "maxHp": 115, "atk": 6, "crit": 5, "eva": 10,
@@ -89,9 +89,9 @@
       { "type": "warmup", "until": 0.65, "dealt": 0.35, "atk": 3, "banner": "👹 O GUARDIÃO ACORDA",
         "sub": "a luz deixa de te poupar",
         "desc": "Enquanto está acima de 65% de vida, o chefe não usa skills e causa menos dano — ele acorda na primeira fase." },
-      { "type": "ward", "every": 24, "first": 8, "count": 2, "hp": 10, "window": 12, "atkPerBar": 2, "breakVulnerable": 5,
-        "banner": "🔆 BARRAS DE LUZ", "failBanner": "🌟 LUZ ENDURECIDA", "breakBanner": "💥 BARRAS QUEBRADAS",
-        "desc": "A cada 24s ergue 2 barra(s) de 10 HP por 12s: barra que sobrar dá +2 ATK permanente; quebrar todas deixa o chefe vulnerável." },
+      { "type": "ward", "every": 24, "first": 8, "count": 2, "hits": 5, "window": 12, "atkPerBar": 2, "regenMult": 1.3, "atkPerAliveBar": 2, "breakVulnerable": 5,
+        "banner": "⚡ BARRAS DE ENERGIA", "failBanner": "⚡ ENERGIA ENDURECIDA", "breakBanner": "💥 BARRAS QUEBRADAS",
+        "desc": "A cada 24s ergue 2 barra(s) de 5 golpes por 12s: dano não as quebra, só golpe conectado. Enquanto estiverem de pé, ela carrega energia 30% mais rápido e ganha +2 ATK por barra viva. Quebrar todas deixa o chefe vulnerável." },
       { "type": "phase", "hpBelow": 0.5, "banner": "🌟 AVATAR DO SOL", "atkBonus": 3, "critBonus": 8, "regenMult": 1.3, "heal": 10,
         "immune": ["stunned"], "desc": "Abaixo de 50% de vida: +3 ATK, +8 crítico, cura 10 e imune a atordoamento." },
       { "type": "pulse", "every": 22, "first": 10, "banner": "✨ PRECE DE GANESHA",
@@ -233,6 +233,127 @@
         "effects": [
           { "type": "vulnerable", "target": "enemy", "duration": 5 },
           { "type": "weak", "target": "enemy", "value": 5, "duration": 6 }
+        ] }
+    ]
+  },
+  {
+    "id": "boss_mandragora",
+    "name": "Mandragora",
+    "npc": true,
+    "boss": true,
+    "tier": "boss",
+    "order": 5,
+    "world": "tellus",
+    "bg": "world-tellus",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Selvagem",
+    "types": ["Agua"],
+    "image": "img/bosses/boss_mandragora.svg",
+    "icon": "🐍",
+    "desc": "A serpente-raiz de Tellus. Um cascalho vivo de escamas e veneno ácido. De vez em quando ela abre a goela e engole a equipe: tudo fica vermelho, todo mundo sangra — mas ela recebe o dobro de dano enquanto a goela está aberta.",
+    "lore": "Nasceu do fundo do pântano quando o mundo ainda era um ovo. As raízes sussurram mandamentos antigos; quem pisa nelas nunca mais sai.",
+    "phases": [0.66, 0.33],
+    "hp": 175, "maxHp": 175, "atk": 7, "crit": 5, "eva": 6,
+    "mechanics": [
+      { "type": "starve", "mult": 0.45, "banner": "🔋 FOME DE ENERGIA",
+        "desc": "Cascalho singular: enquanto você concentra um time inteiro na batalha, o chefe regenera 55% mais devagar." },
+      { "type": "aura", "banner": "⚔️ JOGO EM GRUPO", "foeMult": { "regen": 1.35 },
+        "desc": "Três contra um: enquanto ela estiver em campo, a sua equipe regenera energia 35% mais rápido." },
+      { "type": "warmup", "until": 0.8, "dealt": 0.3, "atk": 3, "banner": "👹 A RAIZ ACORDA",
+        "sub": "a terra em volta dela se contorce",
+        "desc": "Enquanto está acima de 80% de vida, o chefe não usa skills e causa menos dano — ela desperta quando sente o seu sangue." },
+      { "type": "engulf", "every": 28, "first": 12, "duration": 8, "dps": 3, "takenMult": 2,
+        "banner": "🟥 GOELA ABAIXO", "endBanner": "🟥 A TERRA ENGOLE DE VOLTA",
+        "desc": "A cada 28s engole a equipe por 8s: a arena fica vermelha, todo mundo leva 3 de dano por segundo e ela recebe 2x de dano enquanto durar." },
+      { "type": "phase", "hpBelow": 0.66, "banner": "🐍 VEIAS DA TERRA", "atkBonus": 2, "regenMult": 1.15, "mult": { "dealt": 1.05 },
+        "desc": "Abaixo de 66% de vida: +2 ATK e o dano assume o ritmo das raízes reptilianas." },
+      { "type": "phase", "hpBelow": 0.33, "banner": "🐍 FORMA MAIOR", "atkBonus": 5, "critBonus": 6, "heal": 25, "mult": { "dealt": 1.15, "taken": 0.85 },
+        "desc": "Abaixo de 33% de vida: +5 ATK, +6 crítico, cura 25, recebe 15% menos dano e causa 15% mais." },
+      { "type": "enrage", "afterS": 75, "everyS": 14, "atk": 1, "max": 5, "banner": "🐍 FÚRIA DA COBRA",
+        "desc": "Depois de 75s de luta, ganha +1 ATK a cada 14s (até 5x)." }
+    ],
+    "skills": [
+      { "name": "Cuspe de Ácido", "cost": 18, "type": "dmg", "mult": 0.5, "hits": 1, "critBonus": 0, "critMult": 1,
+        "effects": [
+          { "type": "toxic", "target": "enemy", "value": 3, "duration": 5 }
+        ] },
+      { "name": "Cabeçadas da Raiz-Mãe", "cost": 30, "type": "dmg", "mult": 0.7, "hits": 2, "critBonus": 0, "critMult": 1,
+        "effects": [
+          { "type": "weak", "target": "enemy", "value": 2, "duration": 4 }
+        ] },
+      { "name": "Carapaça de Cascalho", "cost": 40, "type": "buff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
+        "effects": [
+          { "type": "guard", "target": "self", "duration": 6 },
+          { "type": "shield", "target": "self", "duration": 4 }
+        ] },
+      { "name": "Dentes da Goela", "cost": 65, "type": "dmg", "mult": 1.15, "hits": 1, "critBonus": 5, "critMult": 1,
+        "effects": [
+          { "type": "vulnerable", "target": "enemy", "duration": 4 }
+        ] }
+    ]
+  },
+  {
+    "id": "boss_aleph",
+    "name": "Aleph Goldstein",
+    "npc": true,
+    "boss": true,
+    "tier": "boss",
+    "order": 6,
+    "world": "condor",
+    "bg": "world-condor",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Mecanico",
+    "types": ["Neutro"],
+    "image": "img/bosses/boss_aleph.svg",
+    "icon": "🤖",
+    "desc": "O construtor-chefe da Sombra do Condor. Uma fortaleza de metal e protocolo. Invoca drones que atiram sozinhos, ergue escudos de plasma e alimenta um gerador tático. Elétrico o queima por dentro; Fofos só arranham a blindagem. Abaixo da metade da vida, ele se abre e libera o núcleo.",
+    "lore": "Ninguém na cidade sabe o que ele fabrica nos prédios sem janelas. Os drones sabem. Os drones sempre souberam.",
+    "phases": [0.5],
+    "hp": 165, "maxHp": 165, "atk": 6, "crit": 6, "eva": 5,
+    "mechanics": [
+      { "type": "starve", "mult": 0.45, "banner": "🔋 FOME DE ENERGIA",
+        "desc": "Núcleo singular: enquanto você concentra um time inteiro na batalha, o chefe regenera 55% mais devagar." },
+      { "type": "aura", "banner": "⚔️ JOGO EM GRUPO", "foeMult": { "regen": 1.35 },
+        "desc": "Três contra um: enquanto ele estiver em campo, a sua equipe regenera energia 35% mais rápido." },
+      { "type": "warmup", "until": 0.7, "dealt": 0.3, "atk": 3, "banner": "👹 O PROTOCOLO ACORDA",
+        "sub": "silêncio absoluto no andar de cima",
+        "desc": "Enquanto está acima de 70% de vida, o chefe não usa skills e causa menos dano — ele acorda na primeira fase." },
+      { "type": "weakness", "types": ["Eletrico"], "mult": 1.5, "banner": "⚡ CURTO-CIRCUITO",
+        "desc": "Blindagem refinada: leva 50% a mais de dano de personagens Elétricos." },
+      { "type": "dampen", "role": "Fofo", "mult": 0.3, "banner": "🧸 BLINDAGEM ANTISOFEIO",
+        "desc": "Causa 70% menos dano a personagens Fofos — a blindagem não cede a golpes delicados." },
+      { "type": "pulse", "every": 9, "first": 3, "stopBelow": 0.5, "banner": "🛸 DRONES DE COMBATE",
+        "effects": [
+          { "type": "summon", "target": "self", "mode": "volley", "name": "Drone de Combate", "icon": "🛸", "atkPercent": 40, "duration": 15, "every": 3, "attacks": 5 }
+        ],
+        "desc": "A cada 9s invoca um drone que dispara sozinho a cada 3s, até 5 tiros. Para de invocar drones abaixo de 50% de vida." },
+      { "type": "pulse", "every": 16, "first": 6, "banner": "🛡️ ESCUDO DE PLASMA",
+        "effects": [
+          { "type": "summon", "target": "self", "mode": "shared", "name": "Escudo de Plasma", "icon": "🛡️", "hp": 14, "redirect": 1, "share": 0, "duration": 14 }
+        ],
+        "desc": "A cada 16s ergue um escudo de plasma com 14 de HP que absorve todo o dano até estourar." },
+      { "type": "pulse", "every": 22, "first": 10, "banner": "🔧 GERADOR TÁTICO",
+        "effects": [
+          { "type": "summon", "target": "self", "mode": "buff", "name": "Gerador Tático", "icon": "🔧", "duration": 18,
+            "buff": { "stats": { "atk": 2 }, "mult": { "regen": 1.25 } } }
+        ],
+        "desc": "A cada 22s ativa um gerador tático: enquanto ele vive, a equipe dele ganha +2 ATK e energia 25% mais rápido." },
+      { "type": "phase", "hpBelow": 0.5, "banner": "⚙️ NÚCLEO LIBERADO", "atkBonus": 4, "critBonus": 8, "regenMult": 1.8, "mult": { "dealt": 1.2 },
+        "immune": ["stunned"],
+        "desc": "Abaixo de 50% de vida: transforma-se em máquina de guerra — +4 ATK, +8 crítico, energia 80% mais rápida, causa 20% mais dano, é imune a atordoamento e abandona os drones." },
+      { "type": "enrage", "afterS": 70, "everyS": 14, "atk": 1, "max": 5, "banner": "⚙️ FURIA QUÂNTICA",
+        "desc": "Depois de 70s de luta, ganha +1 ATK a cada 14s (até 5x)." }
+    ],
+    "skills": [
+      { "name": "Disparo Focal", "cost": 18, "type": "dmg", "mult": 0.6, "hits": 1, "critBonus": 0, "critMult": 1,
+        "effects": [] },
+      { "name": "Flak", "cost": 40, "type": "dmg", "mult": 0.35, "hits": 4, "critBonus": 5, "critMult": 1,
+        "effects": [] },
+      { "name": "Sobrecarga", "cost": 65, "type": "dmg", "mult": 1.5, "hits": 1, "critBonus": 10, "critMult": 1,
+        "effects": [
+          { "type": "vulnerable", "target": "enemy", "duration": 4 }
         ] }
     ]
   }

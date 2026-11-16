@@ -29,6 +29,14 @@ body { height: 100dvh; }
     background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55));
 }
 @keyframes sweep { from { transform: translateX(-35%); } to { transform: translateX(35%); } }
+
+/* ENGOLIDA (chefe): a arena fica vermelha enquanto a mecânica está ativa */
+#stage.fx-engulf { box-shadow: inset 0 0 140px 55px rgba(255, 18, 18, .72); animation: engulfPulse 1.1s ease-in-out infinite alternate; }
+#stage.fx-engulf::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+    background: linear-gradient(180deg, rgba(255,0,0,.32) 0%, rgba(140,0,0,.38) 55%, rgba(60,0,0,.55) 100%);
+    mix-blend-mode: multiply; animation: engulfTint 1.1s ease-in-out infinite alternate; }
+@keyframes engulfPulse { from { box-shadow: inset 0 0 120px 40px rgba(255, 18, 18, .6); } to { box-shadow: inset 0 0 180px 70px rgba(255, 45, 45, .85); } }
+@keyframes engulfTint { from { opacity: .55; } to { opacity: 1; } }
 .stage-vs { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 1;
     font-size: 2.4rem; font-weight: 900; letter-spacing: 6px; color: rgba(255,255,255,.1); }
 

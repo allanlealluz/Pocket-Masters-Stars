@@ -322,6 +322,14 @@ export class AI {
         return clamp((full - m.left) / full, 0, 1);
     }
 
+    // Igual a fresh(), mas por tag: bonecos têm chave única (vários ao mesmo tempo).
+    freshTag(Q, tag, durSec) {
+        const m = Q.mods.find(x => x.tag === tag);
+        if (!m || !Number.isFinite(m.left)) return 1;
+        const full = Math.max(1000, durSec * 1000);
+        return clamp((full - m.left) / full, 0, 1);
+    }
+
     // Contramedida: o alvo é imune a este efeito (ex.: chefe com "immune:stunned") ou está intangível.
     blocked(ef, Q) {
         if (ef.target !== 'self' && Q.has('intangible') && ef.type !== 'dispel') return true;
@@ -444,8 +452,19 @@ export class AI {
             case 'summon': {                                                       // boneco: dano de cada ataque dele × quantos vai dar
                 const per = Math.max(1, Math.floor(P.stat('atk') * (ef.atkPercent ?? 50) / 100) + (Number(ef.value) || 0));
                 const cap = Number(ef.attacks) > 0 ? Number(ef.attacks) : Infinity;
+                const alive = this.freshTag(P, 'summon', d);
+                if (ef.mode === 'volley') {                                     // drone: dispara sozinho
+                    const shots = Math.min(cap, Math.max(1, Math.floor(d / (Number(ef.every) || 3))));
+                    return per * shots * alive;
+                }
+                if (ef.mode === 'buff') {                                       // buff enquanto vive
+                    const atk = Number(ef.buff?.stats?.atk) || 0;
+                    const regen = Number(ef.buff?.mult?.regen) || 1;
+                    return (atk * 2 + (regen - 1) * 4 + 4) * alive;
+                }
+                if (ef.mode === 'shared') return (Number(ef.hp) || 10) * (ef.redirect ?? 0.5) * alive;
                 const strikes = ef.mode === 'retaliate' ? this.foeAttacksIn(d, S) : (S.myRate * d) / Math.max(10, S.avgCost);
-                return per * Math.min(cap, Math.max(0.5, strikes)) * fresh(P, 'summon');
+                return per * Math.min(cap, Math.max(0.5, strikes)) * alive;
             }
             case 'drain': case 'lifesteal': return (c.hp < c.maxHp ? 0.35 : 0.1) * S.avgDmg;
             case 'damage': {
@@ -471,7 +490,12 @@ export class AI {
         if (ef.type === 'curse' && F.has('stunned')) return true;
         if (ef.type === 'noswitch') return !F.team.some(x => x.alive && x !== F.fighter);
         if (BUFF_FX.has(ef.type) && self && P.has('noBuffs')) return true;
-        if (KEYED.has(ef.type)) return this.fresh(self ? P : F, ef.type, Number(ef.duration) || DEF_DUR[ef.type] || 5) < 0.3;
+        if (KEYED.has(ef.type)) {
+            const q = self ? P : F, key = ef.type === 'summon' ? 'summon' : ef.type;
+            const fresh = ef.type === 'summon' ? this.freshTag(q, 'summon', Number(ef.duration) || DEF_DUR[ef.type] || 5)
+                : this.fresh(q, key, Number(ef.duration) || DEF_DUR[ef.type] || 5);
+            return fresh < 0.3;
+        }
         switch (ef.type) {
             case 'heal': return c.hp >= c.maxHp;
             case 'heal_team': return P.team.every(x => !x.alive || x.hp >= x.maxHp);
