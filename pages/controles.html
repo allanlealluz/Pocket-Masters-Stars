@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <base href="../">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controles - Pocket Masters</title>
+    <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
+    <link rel="stylesheet" href="CSS/meta.css">
+    <style>
+        .kb-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        .kb-table td, .kb-table th { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+        .kb-table th { color: var(--dim); text-transform: uppercase; font-size: .75rem; letter-spacing: 1px; }
+        .kb-table tr:last-child td { border-bottom: 0; }
+        .key { width: 88px; text-align: center; font-family: ui-monospace, monospace; font-weight: 800; font-size: 1.1rem;
+            background: var(--surface); border: 2px solid var(--border); border-radius: 8px; color: var(--cyan); padding: 6px 10px; cursor: pointer; user-select: none; }
+        .key.capturing { outline: 2px solid #f1c40f; outline-offset: 2px; border-color: #f1c40f; }
+        .key.conflict { color: #ff7675; border-color: #ff7675; }
+        .actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+        .warn { color: #ff7675; font-size: .88rem; min-height: 1.3em; margin-top: 8px; }
+        .hint { color: var(--dim); font-size: .85rem; margin-top: 6px; }
+        .back { display: inline-block; margin-top: 18px; color: var(--cyan); text-decoration: none; }
+        .back:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+<main>
+    <nav class="topbar" id="top"></nav>
+    <h1>⌨️ Controles</h1>
+    <p class="sub">Como jogar pelo teclado durante uma batalha. Você pode trocar as teclas aqui — clicar no botão e apertar a nova tecla — ou voltar ao padrão.</p>
+
+    <table class="kb-table" id="table">
+        <thead><tr><th>Ação</th><th>Tecla</th></tr></thead>
+        <tbody></tbody>
+    </table>
+
+    <div class="warn" id="warn"></div>
+    <p class="hint">As mudanças valem a partir da próxima batalha. Teclas de uma letra (ex.: <code>J</code>) podem ser minúsculas ou maiúsculas; número é número.</p>
+
+    <div class="actions">
+        <button id="btnReset" class="ghost">↺ Restaurar padrão</button>
+        <a class="ghost" href="index.html" style="text-decoration:none;color:inherit">Pronto, voltar</a>
+    </div>
+
+    <a class="back" id="backBtn" href="pages/seletor.html">← Voltar para a seleção</a>
+</main>
+
+<script type="module" src="js/pages/controles.js"></script>
+</body>
+</html>

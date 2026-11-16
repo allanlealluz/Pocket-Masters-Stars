@@ -79,13 +79,16 @@ export async function searchBases(term, max = 10) {
 }
 
 // ---------- fatura: o cliente DO INVASOR assina a doc da vítima ----------
-export async function claimRaidOnVictim(victim, { coins, auxId, win = true, duplicate = false }) {
+// A claim pode ser 1) vitória (com loot) ou 2) tentativa/perda (0 moedas, "rebatida").
+// A flag "attempted: true" marca que a claim foi escrita na hora do clique em Atacar
+// (antes do combate) — a vítima colapsa {attempt, win} do mesmo ataque numa única entrada.
+export async function claimRaidOnVictim(victim, { coins, auxId, win = true, duplicate = false, attempted = false }) {
     if (!victim?.uid) return false;
     const user = auth.currentUser;
     const attackerName = (localStorage.getItem(KEY_NAME) || '').trim() || (user ? 'Invasor' : 'Sem conta');
     try {
         await setDoc(doc(db, COL, victim.uid), {
-            claims: arrayUnion({ at: Date.now(), attackerUid: user?.uid || null, attackerName, coins: Math.floor(coins || 0), auxId: auxId || null, win: !!win, duplicate: !!duplicate })
+            claims: arrayUnion({ at: Date.now(), attackerUid: user?.uid || null, attackerName, coins: Math.floor(coins || 0), auxId: auxId || null, win: !!win, duplicate: !!duplicate, attempted: !!attempted })
         }, { merge: true });
         return true;
     } catch (e) { console.warn('[bases] fatura não registrada na base da vítima', e); return false; }
@@ -107,17 +110,33 @@ export async function settleMyBase() {
     const p = getProfile();
     let coins = 0; const auxIds = []; const log = [];
     let wins = 0, fails = 0;
-    for (const c of claims) {
-        const isWin = c.win !== false;                       // faturas antigas (sem win) valem como vitória
-        const cCoins = isWin ? Math.max(0, Math.floor(Number(c.coins) || 0)) : 0;
-        coins += cCoins;
-        if (isWin) {
+
+    // Ordena pela hora e COLAPSA "tentativa + vitória" do mesmo ataque em uma entrada só
+    // (a claim fake de "cliquei em Atacar" some quando a pessoa ganha). Tentativas isoladas
+    // (ou lutas perdidas/travadas) ficam como "rebatida".
+    const ordered = [...claims].sort((a, b) => (a.at || 0) - (b.at || 0));
+    const groups = [];
+    for (const c of ordered) {
+        const last = groups[groups.length - 1];
+        if (last && last.attackerUid === (c.attackerUid || '') && (c.at || 0) - (last.at || 0) < 5 * 60 * 1000) {
+            last.items.push(c);                     // mesmo ataque, mesmo invasor (claim de clique + claim de resultado)
+            last.at = c.at || Date.now();           // desliza a janela para agrupar clique → fim da luta numa sessão só
+        } else {
+            groups.push({ attackerUid: c.attackerUid || '', at: c.at || Date.now(), who: c.attackerName || 'Invasor', items: [c] });
+        }
+    }
+    for (const g of groups) {
+        // dentro do grupo, se existir UMA claim de vitória, ela é a verdade
+        const win = g.items.find(x => x.win !== false);
+        if (win) {
             wins++;
-            if (c.auxId) auxIds.push(c.auxId);
-            log.push({ at: c.at || Date.now(), who: c.attackerName || 'Invasor', win: true, coins: cCoins, auxId: c.auxId || null, duplicate: !!c.duplicate });
+            const cCoins = Math.max(0, Math.floor(Number(win.coins) || 0));
+            coins += cCoins;
+            if (win.auxId) auxIds.push(win.auxId);
+            log.push({ at: win.at || Date.now(), who: win.attackerName || 'Invasor', win: true, coins: cCoins, auxId: win.auxId || null, duplicate: !!win.duplicate });
         } else {
             fails++;
-            log.push({ at: c.at || Date.now(), who: c.attackerName || 'Invasor', win: false, coins: 0, auxId: null });
+            log.push({ at: g.at, who: g.who, win: false, coins: 0, auxId: null });
         }
     }
     const taken = Math.min(p.base.vault, coins);

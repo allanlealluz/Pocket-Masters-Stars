@@ -22,6 +22,44 @@ Fortaleza mostra para os outros (nunca o perfil privado):
 
 O perfil privado continua em `jogadores/{uid}` (sem alteração de estrutura).
 
+## Regras do Firestore (você aplica no console do Firebase)
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /bases/{uid} {
+      allow read: if true;                                 // tudo público por design
+      allow create, update, delete: if request.auth != null && request.auth.uid == uid;
+      // outra pessoa pode acrescentar UMA claim (arrayUnion), sem tocar em nada mais
+      allow update: if request.auth != null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claims'])
+        && request.resource.data.claims.size() >= 1
+        && (
+          !('claims' in resource.data)
+          || request.resource.data.claims.size() == resource.data.claims.size() + 1
+        )
+        && request.resource.data.claims[request.resource.data.claims.size() - 1].keys().hasOnly(['at','attackerUid','attackerName','coins','auxId','win','duplicate','attempted'])
+        && request.resource.data.claims[request.resource.data.claims.size() - 1].win is bool
+        && request.resource.data.claims[request.resource.data.claims.size() - 1].duplicate is bool
+        && request.resource.data.claims[request.resource.data.claims.size() - 1].attempted is bool
+        && (request.resource.data.claims[request.resource.data.claims.size() - 1].attempted == false
+             || request.resource.data.claims[request.resource.data.claims.size() - 1].coins == 0)
+        && request.resource.data.claims[request.resource.data.claims.size() - 1].coins is int
+        && request.resource.data.claims[request.resource.data.claims.size() - 1].coins >= 0
+        && request.resource.data.claims[request.resource.data.claims.size() - 1].coins <= 5000
+        && (request.resource.data.claims[request.resource.data.claims.size() - 1].win == true
+             || request.resource.data.claims[request.resource.data.claims.size() - 1].coins == 0)
+        && request.resource.data.claims[request.resource.data.claims.size() - 1].attackerName is string
+        && request.resource.data.claims[request.resource.data.claims.size() - 1].attackerName.size() <= 20
+        && request.resource.data.claims[request.resource.data.claims.size() - 1].at is int;
+    }
+    match /jogadores/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```
 
 (Sem essas regras, a coleta não existe e a Fortaleza não lista ninguém.)
 
@@ -34,15 +72,16 @@ O perfil privado continua em `jogadores/{uid}` (sem alteração de estrutura).
 4. Na vitória, o atacante fica com **30% do cofre** (mínimo 20 se houver ≥ 80) e **um artefato desprotegido** (aleatório).
    - Se ele ainda não tem aquele artefato, ele o leva normalmente.
    - **Se todos os artefatos desprotegidos dela já são dele**, o artefato dela some e **vira 400 moedas** para ele (sem duplicar a coleção).
-5. O atacante escreve uma `claim` no doc da vítima — **na vitória ou na derrota**:
-   - vitória: `{ coins: parte do cofre, auxId, win: true, duplicate }` (a vítima debita só o cofre; se `duplicate`, o artefato dela some e o invasor ganhou 400 🪙 em vez dele);
-   - derrota: `{ coins: 0, auxId: null, win: false }` (só deixa o rastro de que alguém tentou, sem loot).
+5. O atacante **escreve uma `claim` IMEDIATAMENTE ao clicar em Atacar** (antes da luta começar) — é a marcação de tentativa. Se a pessoa ganhar, escreve no fim outra claim de vitória; a vítima colapsa as duas em uma única entrada “venceu…”. Se não ganhar (perdeu, travou, desistiu), só fica o rastro da tentativa = “rebatido”.
+   - clique em Atacar: `{ coins: 0, auxId: null, win: false, attempted: true }`
+   - vitória: `{ coins: parte do cofre, auxId, win: true, duplicate: false|true }`
+   - consolidação numa entrada só por ataque.
    A defesa usa **1 artefato desprotegido** (o escolhido pelo dono ou um aleatório). Mochila (até 4, usáveis nas lutas) e cofre de artefatos (até 4, seguros e inertes) nunca entram no loot nem na defesa.
 6. A vítima **vê na hora** um toast com o que aconteceu — as invasões do dia, tanto as vencidas quanto as **rebatidas**:
    "⚔️ Sua base foi invadida: X 🪙 e N artefato(s) levado(s) · M invasão(ões) rebatida(s)."
    e o loot é debitado imediatamente (a Fortaleza assina o doc com `onSnapshot` enquanto estiver aberta).
    Se ela estiver offline, descobre isso no próximo acesso à Fortaleza.
-7. As claims são debitadas uma única vez (a Fortaleza limpa o array de claims ao processar). As invasões são registradas no histórico dela (“Invasões”, com o nome do invasor, se venceu ou foi rebatido, o que levou e se a duplicata virou 400 🪙).
+7. As claims são debitadas **uma única vez** e consolidadas (a Fortaleza limpa o array de claims ao processar). As invasões são registradas no histórico dela (“Invasões”, com o nome do invasor, se venceu ou foi rebatido, o que levou e se a duplicata virou 400 🪙).
 
 Limites conhecidos (cliente confiável): juros, loot, cooldown e "golpe em si mesmo" não são auditáveis.
 Não é um jogo de torneio competitivo — é diversão de Pocket Masters.
