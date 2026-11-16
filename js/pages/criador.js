@@ -82,7 +82,8 @@ const FX = {
                         N('atkPercent', '+ % do ATK por pulso', '', { placeholder: 'Ex.: 15' }),
                         N('every', 'A cada (s)', 1, { placeholder: 'Ex.: 1' }),
                         DUR(5)] },
-    drain:        { g: 'Dano em cadeia', icon: '🩸', label: 'Roubo de vida (só skill de Dano)', target: 'self', dmgOnly: true, p: [N('percent', '% do dano causado', 50, { req: true })] },
+    drain:        { g: 'Dano em cadeia', icon: '🩸', label: 'Drenar (só skill de Dano)', target: 'self', dmgOnly: true, p: [N('percent', '% do dano causado', 50, { req: true })] },
+    lifesteal:    { g: 'Dano em cadeia', icon: '🩸', label: 'Roubo de vida', target: 'self', dmgOnly: true, p: [N('percent', '% do dano causado', 50, { req: true }), C('floor1', 'Garantir pelo menos 1 de cura')] },
     damage:       { g: 'Dano em cadeia', icon: '💢', label: 'Dano direto / dano em si mesmo', target: 'enemy', any: ['atkPercent', 'value'],
                     p: [S('target', 'Alvo', [['self', 'Em si (custo)'], ['enemy', 'No inimigo']], 'self'),
                         N('atkPercent', '% do ATK', ''), N('value', '+ dano fixo', 4), N('min', 'Dano mínimo (padrão 1)', ''),
@@ -584,11 +585,13 @@ function buildChar() {
     if (!nome) throw new Error('Digite o nome do personagem.');
     if (restantes() < 0) throw new Error('Você gastou mais pontos do que tem.');
     const id = slug(nome);
-    if (!id) throw new Error('O nome precisa ter letras ou números.');
+    const idManual = ($('idManual').value || '').trim();
+    const finalId = idManual ? slug(idManual) : id;
+    if (!finalId) throw new Error('O nome precisa ter letras ou números.');
     const dupla = $('tipoEspec').value === 'Dupla';
     const s = statsFinal();
     return {
-        id, name: nome, rarity: RULES[$('raridade').value].db, level: num('nivel') || 1,
+        id: finalId, name: nome, rarity: RULES[$('raridade').value].db, level: num('nivel') || 1,
         role: $('funcao1').value, types: [dupla ? $('selectFuncao2').value : $('selectElemento').value],
         image: $('imagem').value.trim(),
         hp: s.vida, maxHp: s.vida, atk: s.atq, crit: s.crit, eva: s.esq,
@@ -749,6 +752,9 @@ $('btnGerar').onclick = async () => {
         }
         await saveCharacter(c);
         st.textContent = `✅ ${c.name} salvo no banco (id: ${c.id}) e ficha copiada!${imgMsg ? ' ' + imgMsg : ''}`;
+        // atualiza a lista e seleciona o que acabou de ser salvo
+        await carregarLista();
+        $('existente').value = c.id;
     } catch (e) {
         console.error(e);
         st.textContent = '❌ Ficha gerada, mas não foi possível salvar: confira a config e as regras do Firebase em js/db.js.';
@@ -758,3 +764,185 @@ $('btnGerar').onclick = async () => {
 };
 
 atualizarRegras();
+
+// ================= EDITAR UM EXISTENTE =================
+// Lista personagens do banco (fallback json local) e preenche a tela com os detalhes daquele escolhido.
+let existentes = [];
+const FUNCOES_SET = new Set(FUNCOES.map(([v]) => v));
+const ELEMENTOS_SET = new Set(ELEMENTOS);
+
+async function carregarLista() {
+    try {
+        const d = await import('../data/db.js');
+        existentes = await d.loadCharacters();
+        const sel = $('existente');
+        sel.innerHTML = '<option value="">— novo personagem —</option>'
+            + existentes.map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.rarity || '')})</option>`).join('');
+    } catch (err) { console.warn('[criador] não consegui listar personagens', err); }
+}
+$('btnCarregar').onclick = carregarLista;
+
+// Efeito "normalizado" (do motor) → carta da interface { type, vals }. Se a skill saiu de uma
+// transformação parcial, sua composição não casa com o cartão — devolve null.
+// Converte um efeito normalizado do motor no "cartão" da interface { type, vals }.
+// Retorna null quando um efeito não tem cartão dedicado (aparece como aviso e some).
+function fxFromEffectRaw(raw) {
+    const n = normalize(raw);
+
+    // --- TRANSFORMAÇÃO PARCIAL (`form`, `tickEveryMs`, `tickEffects`) → cartão transform_form ---
+    if (n.type === 'transform' && (n.form || n.tickEveryMs)) {
+        const f = n.form || {};
+        const vals = { duration: n.duration ?? 10 };
+        // básicos
+        if (f.name) vals.name = f.name;
+        if (f.image) vals.image = f.image;
+        if (f.role) vals.role = f.role;
+        if (f.types) vals.types = f.types.join(', ');
+        if (f.stats) {
+            if (f.stats.atk != null) vals.atk = f.stats.atk;
+            if (f.stats.crit != null) vals.crit = f.stats.crit;
+            if (f.stats.eva != null) vals.eva = f.stats.eva;
+        }
+        if (f.mult) {
+            if (f.mult.dealt != null) vals.mult_dealt = f.mult.dealt;
+            if (f.mult.taken != null) vals.mult_taken = f.mult.taken;
+            if (f.mult.regen != null) vals.mult_regen = f.mult.regen;
+        }
+        if (f.flags) vals.flags = f.flags.join(', ');
+        if (n.tickEveryMs) vals.tick_every = n.tickEveryMs / 1000;
+        if (n.tickEffects) vals.tick_effects = n.tickEffects.map(fxFromEffectRaw).filter(Boolean);
+        // troca de habilidade: se tem 1 slot trocado, preenche o bloco de troca; se tem vários, usa o JSON avançado
+        const slots = f.skills ? Object.keys(f.skills) : [];
+        if (slots.length === 1) {
+            const s = f.skills[slots[0]];
+            if (s) {
+                vals.swap_slot = slots[0];
+                vals.swap_name = s.name || '';
+                vals.swap_cost = s.cost ?? '';
+                vals.swap_type = s.type || 'dmg';
+                vals.swap_mult = s.mult ?? '';
+                vals.swap_hits = s.hits ?? '';
+                vals.swap_critBonus = s.critBonus ?? 0;
+                vals.swap_aoe = !!s.aoe;
+                vals.swap_desc = s.desc || '';
+                vals.swap_effects = (s.effects || []).map(fxFromEffectRaw).filter(Boolean);
+            }
+        } else if (slots.length > 1) {
+            vals.swap_slot = '';
+            vals.skillsJson = JSON.stringify(f.skills, null, 2);
+        }
+        return { type: 'transform_form', vals };
+    }
+
+    // --- demais efeitos: pelo cartão dedicado ---
+    if (!FX[n.type]) return null;                                           // sem cartão
+    const d = FX[n.type];
+    const vals = {};
+    for (const p of d.p) {
+        if (p.group) continue;                                              // grupos de layout não têm dado
+        if (p.t === 'chk') vals[p.key] = !!n[p.key];
+        else if (n[p.key] !== undefined) vals[p.key] = n[p.key];
+        else vals[p.key] = p.def ?? '';
+    }
+    // transformação total fixa tudo no catálogo (into)
+    if (n.type === 'transform') {
+        vals.intoMode = n.intoMode || 'fixed';
+        vals.into = n.into || '';
+        vals.duration = n.duration ?? 10;
+    }
+    return { type: n.type, vals };
+}
+function fillSkill(i, s) {
+    const set = (f, v) => { $('s' + i + '_' + f).value = v ?? ''; };
+    const c = $('s' + i + '_wild'), st = $('s' + i + '_steal');
+    if (!s || !s.name) {
+        set('nome', ''); set('custo', ''); set('tipo', 'dmg');
+        c.checked = false; st.checked = false;
+        fx[i].length = 0; drawFx(i);
+        $('s' + i + '_tipo').dispatchEvent(new Event('change'));
+        return;
+    }
+    set('nome', s.name); set('custo', s.cost ?? 20); set('tipo', s.type ?? 'dmg');
+    c.checked = !!s.wild; st.checked = !!s.steal;
+    if (s.wild) { set('wfrom', s.wild?.from ?? 'all'); set('word', s.wild?.order ?? 'random'); }
+    if (s.steal) { set('stmode', s.steal?.mode ?? 'steal'); set('stfrom', s.steal?.from ?? 'foes'); set('stpick', s.steal?.pick ?? 'choice'); set('stdur', s.steal?.duration ?? STEAL_DURATION); }
+    if (s.type === 'dmg') {
+        set('mult', s.mult ?? 0.5); set('hits', s.hits ?? 1); set('cb', s.critBonus ?? 0);
+        $('s' + i + '_aoe').checked = !!s.aoe;
+        set('carga', s.chargeRequired ?? ''); set('drain', s.drainEnergy ?? '');
+        set('missing', s.missingHp != null ? Math.round(s.missingHp * 100) : '');
+        set('vengeance', s.vengeance != null ? Math.round(s.vengeance * 100) : '');
+        $('s' + i + '_roxa').checked = !!s.channel; set('cmult', s.channelMult ?? '');
+        set('recoil', s.recoil ?? '');
+        $('s' + i + '_inev').checked = !!s.unavoidable;
+    }
+    set('desc', s.desc ?? '');
+    // efeitos: tentativa; transformação parcial é descartada com aviso
+    fx[i].length = 0;
+    const pulados = [];
+    for (const raw of s.effects || []) {
+        const r = fxFromEffectRaw(raw);
+        if (r) fx[i].push(r); else pulados.push(raw.type || '?');
+    }
+    drawFx(i);
+    if (pulados.length) {
+        const p = document.createElement('div');
+        p.className = 'w';
+        p.style.cssText = 'color:#ffb347;font-size:.82rem;margin-top:6px';
+        p.textContent = `⚠️ ${pulados.length} efeito(s) não aparecem na tela (salvar remove): ${pulados.join(', ')}`;
+        $('s' + i + '_fxlist').closest('.fx-box').appendChild(p);
+    }
+    c.dispatchEvent(new Event('change'));
+    st.dispatchEvent(new Event('change'));
+    $('s' + i + '_tipo').dispatchEvent(new Event('change'));
+    $('s' + i + '_custo').dispatchEvent(new Event('input'));
+    $('s' + i + '_stmode').dispatchEvent(new Event('change'));
+    $('s' + i + '_stfrom').dispatchEvent(new Event('change'));
+    $('s' + i + '_stpick').dispatchEvent(new Event('change'));
+}
+
+async function preencherPersonagem(c) {
+    if (!c) return;
+    // base
+    $('nome').value = c.name || '';
+    const rk = Object.entries(RULES).find(([, r]) => (r.db || 'normal') === (c.rarity || 'normal'))?.[0];
+    $('raridade').value = rk || 'Normal';
+    $('nivel').value = c.level ?? 1;
+    atualizarRegras();
+    $('mundo').value = c.world || '';
+    $('imagem').value = c.image || '';
+    // função / elemento
+    const tipos = Array.isArray(c.types) ? c.types : [c.types].filter(Boolean);
+    const dupla = tipos.length >= 2 && FUNCOES_SET.has(tipos[0]) && FUNCOES_SET.has(tipos[1]);
+    if (dupla) {
+        $('tipoEspec').value = 'Dupla'; toggleEspec();
+        $('funcao1').value = tipos[0]; $('selectFuncao2').value = tipos[1];
+    } else {
+        $('tipoEspec').value = 'Elemento'; toggleEspec();
+        if (ELEMENTOS_SET.has(tipos[0])) $('selectElemento').value = tipos[0];
+        $('funcao1').value = FUNCOES_SET.has(c.role) ? c.role : FUNCOES[0][0];
+    }
+    // stats: pontos e overrides
+    const p = c.pontos || {};
+    STATS.forEach(([k]) => $('p_' + k).value = p[k] ?? 0);
+    const F = { vida: 'hp', atq: 'atk', esq: 'eva', crit: 'crit' };
+    STATS.forEach(([k, , cls]) => {
+        const expected = BASE[k] + (p[k] ?? 0) * PER_PT[k];
+        const saved = Number(c[F[k]]);
+        $('o_' + k).value = Number.isFinite(saved) && saved !== expected ? saved : '';
+    });
+    calcular(); toggleEspec(); atualizarRegras();
+    // skills
+    for (let i = 0; i < 3; i++) fillSkill(i, c.skills?.[i]);
+    // id (usado para sobrescrever ao salvar)
+    $('idManual').value = c.id || '';
+    // imagem
+    $('imgPrev').src = c.image || '';
+    $('imgPrev').style.display = c.image ? 'block' : 'none';
+}
+
+$('existente').onchange = () => {
+    const c = existentes.find(x => x.id === $('existente').value);
+    if (c) preencherPersonagem(c);
+};
+carregarLista();

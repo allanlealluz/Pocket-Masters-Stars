@@ -12,6 +12,16 @@
 <div class="container">
     <h1>Criador de Personagem</h1>
 
+    <div class="row" style="margin-bottom:8px">
+        <div class="col" style="flex:2"><label>Carregar um existente (para editar)</label>
+            <select id="existente"><option value="">— novo personagem —</option></select></div>
+        <div class="col" style="flex:0 0 auto;align-self:flex-end"><button class="ghost" id="btnCarregar" style="width:auto;padding:10px 16px;font-size:.9em;margin-top:0">Atualizar lista</button></div>
+
+    </div>
+    <div class="row2" style="margin-bottom:8px">
+        <div class="col"><label>Id <small>(vazio = gerar do nome; ao carregar um existente, fixa o id dele)</small></label><input id="idManual" placeholder="ex: cyko_lumine" autocomplete="off"></div>
+    </div>
+
     <div class="row">
         <div class="col"><label>Nome</label><input id="nome" placeholder="Ex: Cyko Lumine"></div>
         <div class="col"><label>Raridade</label><select id="raridade"></select></div>
