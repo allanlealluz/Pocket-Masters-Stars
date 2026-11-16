@@ -18,7 +18,7 @@ export function skillsGrid(p, c, key) {
         const locked = !!s.lockedBy?.length;                      // dono está sem usar (roubo ativo)
         const noTarget = !!steal && !stealHasTargets(key, i);     // nada válido para roubar neste momento
         const ready = c.hp > 0 && !p.status.stunned && !p.status.counter && !ch && e >= s.cost && !noTarget && !locked;
-        const stolen = c.stolen && c.stolen.slot === i;
+        const stolen = Array.isArray(c.stolen) ? c.stolen.find(x => x.slot === i) : c.stolen;
         const cls = ['skill', s.channel && 'chan', s.wild && 'wild', steal && (steal.mode === 'copy' ? 'copy' : 'steal'), transformChoice && 'tf', locked && 'locked', stolen && 'stolen', ready && 'ready', casting && 'casting'].filter(Boolean).join(' ');
         const fill = Math.min(100, (e / Math.max(1, s.cost)) * 100);   // o botão "enche" junto com a energia
         // transformação total com escolha de participante: o clique abre a lista antes de gastar energia
@@ -43,8 +43,8 @@ export function skillsGrid(p, c, key) {
             const prog = Math.max(0, Math.min(100, ch.prog || 0));      // o motor já manda o progresso pronto
             extra += `<div class="s-prog"><i style="width:${prog}%"></i></div><div class="s-note">CARREGANDO...</div>`;
         } else if (stolen) {
-            const secs = Math.max(0, Math.ceil((c.stolen.left || 0) / 1000));
-            extra += `<div class="s-note">${c.stolen.mode === 'copy' ? '📋 COPIADA' : '🌀 ROUBADA'} · ${secs}s</div>`;
+            const secs = Math.max(0, Math.ceil((stolen.left || 0) / 1000));
+            extra += `<div class="s-note">${stolen.mode === 'copy' ? '📋 COPIADA' : '🌀 ROUBADA'} · ${secs}s</div>`;
         } else if (locked) {
             extra += `<div class="s-note">🔒 ROUBADA</div>`;
         } else if (transformChoice) {

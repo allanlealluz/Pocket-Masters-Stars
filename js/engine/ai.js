@@ -15,7 +15,7 @@ import { makeRng } from './rng.js';
 import { typeMult, typesOf } from './types.js';
 import { evaChance, critChance } from '../core/balance.js';
 import { wildPool } from './wild.js';
-import { battleStealPool, skillLocked, stealCfg } from './steal.js';
+import { battleStealPool, skillLocked, stealCfg, stealPower } from './steal.js';
 
 const BASE_REGEN = 6;   // energia por segundo (igual ao player.js)
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -38,6 +38,11 @@ const BUFF_FX = new Set(['haste', 'shield', 'guard', 'counter', 'regen', 'bulwar
 const IDLE = 0.5;            // abaixo disto (em HP equivalente) a melhor jogada não compensa: espera
 const REPEAT_KEEP = 0.4;     // cada repetição seguida da mesma skill de efeito multiplica a nota por isto
 const REPEAT_WINDOW = 12000; // ms
+// roubo/cópia: ajustes de valor dos alvos (multiplicadores sobre o valor da skill)
+const STEAL_ALLY = 0.15;     // roubar do próprio time enfraquece o aliado
+const STEAL_DENIAL = 1.35;   // roubar do inimigo também nega a skill para ele
+const STEAL_HAVE = 0.35;     // skill que a IA já tem repete o arsenal dela
+const STEAL_PRICEY = 0.25;   // skill cara demais para usar dentro da duração
 
 export class AI {
     // level: uma entrada de AI_LEVELS (js/ai-levels.js). Sem ela, usa os números do nível Difícil.
@@ -65,9 +70,18 @@ export class AI {
     cast(i, c) {
         const s = c.skills[i], name = s?.name;
         if (skillLocked(s)) return false;                 // roubada por alguém: não pode usar
-        // ROUBO/CÓPIA: a IA não espera clique: escolhe na hora a skill de maior valor do pool.
-        const opts = s?.steal ? { steal: this.bestSteal(s) } : undefined;
-        if (opts && !opts.steal) return false;
+        // ROUBO/CÓPIA: respeita a configuração da skill.
+        //   "choice"               -> a IA escolhe na hora o melhor alvo (valor por energia)
+        //   "strongest"/"cheapest" -> o motor aplica a regra; aqui só conferimos se há alvo
+        let opts;
+        if (s?.steal) {
+            const cfg = stealCfg(s);
+            if (cfg.pick === 'choice') {
+                const pick = this.bestSteal(s);
+                if (!pick) return false;
+                opts = { steal: pick };
+            } else if (!battleStealPool(this.b, this.b.player(this.side), s).length) return false;
+        }
         if (!this.b.useSkill(this.side, i, opts)) return false;
         this.hist.push({ key: `${c.name}:${name}`, t: this.b.time });
         if (this.hist.length > 6) this.hist.shift();
@@ -230,25 +244,63 @@ export class AI {
         return s.wild.order === 'cycle' ? vals[(s.wildIdx || 0) % vals.length] : vals.reduce((a, x) => a + x, 0) / vals.length;
     }
 
-    // Roubo/cópia: vale a MELHOR skill disponível (o jogador/IA escolhe), com desconto
-    // porque o slot fica ocupado. O roubo vale mais que a cópia porque o dono também fica sem a skill.
-    stealValue(s, S) {
-        const pool = battleStealPool(this.b, S.P, s);
-        let v = 0;
-        for (const x of pool) v = Math.max(v, this.skillValue(x.skill, S));
-        return stealCfg(s)?.mode === 'steal' ? v : v * 0.8;
+    // ---- roubo/cópia: candidatos avaliados pela IA ----
+    // O valor de cada alvo considera:
+    //   • quanto a skill renderia se usada por mim agora (skillValue);
+    //   • roubar do PRÓPRIO time é ruim (o aliado fica sem a skill enquanto eu a seguro);
+    //     roubar do inimigo também nega a skill para ele (por isso o roubo vale mais que a cópia);
+    //   • uma skill que eu já tenho repete o meu arsenal (vale menos);
+    //   • skill cara demais para pagar dentro da duração ficaria ocupando o slot sem uso.
+    stealCandidates(s, S) {
+        const P = S.P, cfg = stealCfg(s);
+        if (!cfg) return [];
+        const budget = Math.min(100, Math.max(0, P.energy - s.cost) + P.regenPerSec() * cfg.duration);
+        const mine = new Set(P.fighter.skills.filter(x => x && !x.steal && !x.stolen).map(x => x.name));
+        const out = [];
+        for (const x of battleStealPool(this.b, P, s)) {
+            const cost = Math.max(10, Number(x.skill.cost) || 10);
+            if (cost > 100) continue;                                     // energia máxima é 100: nunca daria para usar
+            let v = this.skillValue(x.skill, S);
+            if (v <= 0) continue;
+            if (cfg.mode === 'steal') {
+                if (x.side === P.side) v *= STEAL_ALLY;                   // roubar do aliado enfraquece o time
+                else v *= STEAL_DENIAL;                                   // negar a skill do inimigo também vale
+            }
+            if (mine.has(x.skill.name)) v *= STEAL_HAVE;                  // já tenho essa skill
+            if (cost > budget) v *= STEAL_PRICEY;                         // não consigo pagar dentro da janela
+            out.push({ ...x, v, cost });
+        }
+        return out;
     }
 
-    // Escolha da IA: melhor "valor por energia" entre as skills que ela pode roubar.
+    // Qual alvo a IA escolhe. Em "strongest"/"cheapest" segue a mesma regra do motor.
+    pickCandidate(s, S) {
+        const cfg = stealCfg(s);
+        if (!cfg) return null;
+        const list = this.stealCandidates(s, S);
+        if (!list.length) return null;
+        if (cfg.pick === 'cheapest') return list.reduce((a, x) => (x.cost < a.cost ? x : a));
+        if (cfg.pick === 'strongest') return list.reduce((a, x) => (stealPower(x.skill) > stealPower(a.skill) ? x : a));
+        return list.reduce((a, x) => (x.v / x.cost > a.v / a.cost ? x : a));   // "choice": melhor valor por energia
+    }
+
+    // Roubo/cópia: vale a skill que a IA realmente vai pegar. A cópia vale um pouco menos
+    // porque o dono continua usando a dele (só o roubo tira a skill do adversário).
+    stealValue(s, S) {
+        const cfg = stealCfg(s);
+        if (!cfg) return 0;
+        const pick = this.pickCandidate(s, S);
+        if (!pick) return 0;
+        return cfg.mode === 'copy' ? pick.v * 0.8 : pick.v;
+    }
+
+    // Alvo da escolha da IA. Só para "choice"; nos outros o motor decide pela configuração
+    // (devolver undefined faz o cast deixar o motor aplicar a regra).
     bestSteal(s) {
+        if (stealCfg(s)?.pick !== 'choice') return undefined;
         const P = this.b.player(this.side), F = this.b.foe(this.side);
-        const S = this.read(P, F, P.fighter);
-        let best = null, bestV = -Infinity;
-        for (const x of battleStealPool(this.b, P, s)) {
-            const v = this.skillValue(x.skill, S) / Math.max(10, Number(x.skill.cost) || 10);
-            if (v > bestV) { bestV = v; best = x; }
-        }
-        return best ? { side: best.side, char: best.char, slot: best.slot } : null;
+        const pick = this.pickCandidate(s, this.read(P, F, P.fighter));
+        return pick ? { side: pick.side, char: pick.char, slot: pick.slot } : null;
     }
 
     // Quantos ataques meus cabem numa janela de `d` segundos, depois de pagar a skill `s`.

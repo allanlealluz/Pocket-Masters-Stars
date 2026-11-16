@@ -19,6 +19,7 @@ function rosterHtml(p, key, mine) {
 
 function statusTags(p, c) {
     const st = p.status;
+    const steals = Array.isArray(c.stolen) ? c.stolen : c.stolen ? [c.stolen] : [];
     let h = '';
     [['atk', '⚔️', '#f6b93b'], ['crit', '🎯', '#f1c40f'], ['eva', '💨', '#a55eea']].forEach(([k, ico, col]) => {
         const v = p.buffs[k] || 0;   // já inclui buffs, debuffs e passivos de auxiliar
@@ -32,7 +33,7 @@ function statusTags(p, c) {
         [st.flames, '#ff6b35', '🔥CHAMAS'],
         [st.protector, '#0984e3', '🛡️PROTETOR'], [st.protectorInverse, '#8e44ad', '🔁INVERSO'],
         [st.intangible, '#74b9ff', '👻INTANGÍVEL'],
-        [c.stolen, '#1dd1a1', c.stolen ? `${c.stolen.mode === 'copy' ? '📋CÓPIA' : '🌀ROUBO'} ${Math.max(0, Math.ceil((c.stolen.left || 0) / 1000))}s` : ''],
+        [steals.length > 0, '#1dd1a1', steals.map(s => `${s.mode === 'copy' ? '📋CÓPIA' : '🌀ROUBO'} ${Math.max(0, Math.ceil((s.left || 0) / 1000))}s`).join(' · ')],
         [st.channel, '#c58cff', '🟣CANALIZANDO'], [st.buffBlock, '#ff7675', '🚫SEM BUFFS'], [st.switchBlock, '#ff7675', '⛓️SEM TROCA']
     ].forEach(([on, col, txt]) => { if (on) h += tagSpan(col, txt); });
     return h;

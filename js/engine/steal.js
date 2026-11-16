@@ -4,6 +4,8 @@
 // A skill alvo passa a ocupar o PRÓPRIO slot desta habilidade por alguns segundos; quando o
 // tempo acaba, a habilidade original volta. O dono não perde a skill: na CÓPIA ele continua
 // usando; no ROUBO fica sem usá-la enquanto você a segura (ver `mode` abaixo).
+// Um lutador pode ter VÁRIAS skills de roubo/cópia: cada slot guarda a sua skill roubada ao
+// mesmo tempo (ex.: uma skill de ROUBO e outra de CÓPIA no mesmo personagem).
 //
 // Na ficha do lutador:
 //   { "name": "Roubo de Habilidade", "cost": 30, "type": "buff", "mult": 0, "hits": 0, "effects": [],
@@ -93,7 +95,7 @@ export function battleStealPool(b, P, own) {
     return stealPool(own, stealSides(cfg, P.side).map(side => ({ side, team: b.player(side).team })), { side: P.side, char: P.active });
 }
 
-const power = (s) => (Number(s.cost) || 0) + (Number(s.mult) || 0) * 100 * (Number(s.hits) || 1) + (s.effects?.length || 0) * 5;
+export const stealPower = (s) => (Number(s.cost) || 0) + (Number(s.mult) || 0) * 100 * (Number(s.hits) || 1) + (s.effects?.length || 0) * 5;
 
 // Decide qual skill será roubada.
 // `ref` = { side, char, slot } veio da escolha do jogador (ou da IA); sem ref, usa a regra de `pick`.
@@ -102,7 +104,7 @@ export function resolveSteal(b, P, own, ref) {
     if (!pool.length) return null;
     if (ref) return pool.find(x => x.side === ref.side && x.char === ref.char && x.slot === ref.slot) || null;
     const cfg = stealCfg(own);
-    if (cfg.pick === 'strongest') return pool.reduce((a, x) => (power(x.skill) > power(a.skill) ? x : a));
+    if (cfg.pick === 'strongest') return pool.reduce((a, x) => (stealPower(x.skill) > stealPower(a.skill) ? x : a));
     if (cfg.pick === 'cheapest') return pool.reduce((a, x) => ((Number(x.skill.cost) || 0) < (Number(a.skill.cost) || 0) ? x : a));
     return null;                                        // "choice": a UI precisa mandar a escolha
 }
@@ -112,6 +114,11 @@ export function resolveSteal(b, P, own, ref) {
 // `lockedBy` é uma lista de tokens (dois ladrões podem roubar a mesma skill).
 let lockSeq = 0;
 export const skillLocked = (s) => !!(s && Array.isArray(s.lockedBy) && s.lockedBy.length);
+
+// Identificador do modificador de roubo. É único POR SLOT: assim os roubos de slots
+// diferentes convivem (o Player.addMod não substitui um pelo outro) e cada um expira sozinho.
+export const stealKey = (slot) => `steal:${slot}`;
+export const isStealMod = (m) => m?.tag === 'steal' || m?.key === 'steal' || (typeof m?.key === 'string' && m.key.startsWith('steal:'));
 
 function lockSkill(skill, name) {
     if (!skill) return null;
@@ -131,8 +138,9 @@ function unlockSkill(skill, token) {
 export function applySteal(b, P, own, slot, pick) {
     const f = P.fighter;
     if (!f || f.skills[slot] !== own) return false;
-    // um roubo por vez: o anterior volta antes de começar o novo
-    for (const m of P.mods.filter(x => x.key === 'steal')) restoreSteal(b, P, m, { silent: true });
+    // um roubo por SLOT: se este mesmo slot já tinha um (caso raro), ele volta antes.
+    // Roubos de OUTROS slots continuam ativos — dá para ter roubo e cópia ao mesmo tempo.
+    for (const m of P.mods.filter(x => isStealMod(x) && x.data?.slot === slot)) restoreSteal(b, P, m, { silent: true });
 
     const copy = { ...pick.skill, stolen: { from: pick.from } };
     if (pick.skill.effects) copy.effects = [...pick.skill.effects];
@@ -143,7 +151,7 @@ export function applySteal(b, P, own, slot, pick) {
     let lockToken = null;
     if (cfg.mode === 'steal') lockToken = lockSkill(pick.skill, f.name);   // dono fica sem usar
     const m = new Modifier({
-        key: 'steal', tag: 'steal', replace: true, durationMs: cfg.duration * 1000,
+        key: stealKey(slot), tag: 'steal', replace: true, durationMs: cfg.duration * 1000,
         data: { slot, owner: P.active, from: pick.from, skill: pick.skill.name, back: own.name, mode: cfg.mode },
         onExpire: (mod, owner, battle) => restoreSteal(battle, owner, mod)
     });
@@ -178,5 +186,5 @@ export function restoreSteal(b, P, m, { silent = false } = {}) {
 // Restaura todos os roubos do jogador (usado quando o lutador cai e a transformação começa,
 // porque nesses casos o Player descarta os modificadores sem chamar onExpire).
 export function restoreAllSteals(b, P, { silent = true } = {}) {
-    for (const m of P.mods.filter(x => x.key === 'steal')) restoreSteal(b, P, m, { silent });
+    for (const m of P.mods.filter(x => isStealMod(x))) restoreSteal(b, P, m, { silent });
 }
