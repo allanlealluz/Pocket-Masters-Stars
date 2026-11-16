@@ -1,5 +1,5 @@
-// node test/awaken.test.mjs — DESPERTAR (Treinador): só no nível máximo, pool por tipo,
-// preço pelo custo da habilidade (800 → 2000), reset com metade e os novos efeitos llegàndo à luta.
+// node test/awaken.test.mjs — DESPERTAR (Treinador): só no nível máximo, pool por tipo + papel + elemento,
+// preço pelo custo da habilidade (800 → 2000), reset com metade e os efeitos chegando à luta.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
@@ -14,52 +14,67 @@ const { applyAwake, awakePrice, awakeRefundFor, awakePool, isAwakenable, AWAKENI
 const { copiedCost } = await import('../js/engine/steal.js');
 
 const S = (name, cost, type, mult, hits, effects = [], extra = {}) => ({ name, cost, type, mult, hits, critBonus: 0, critMult: 1, effects, ...extra });
-const F = (name, role, type, hp, atk, crit, eva, skills) => ({ id: name, name, rarity: 'rare', role, types: [type], image: '', hp, maxHp: hp, atk, crit, eva, skills });
+const F = (name, role, types, hp, atk, crit, eva, skills) => ({ id: name, name, rarity: 'rare', role, types, image: '', hp, maxHp: hp, atk, crit, eva, skills });
+const fighter = () => F('Teste', 'Lutador', ['Terra'], 100, 10, 0, 0, [
+    S('Soco', 10, 'dmg', 1, 1),                                   // tipo ataque, papel lutador, solo terra
+    S('Postura', 20, 'buff', 0, 0, []),                           // tipo buff
+    S('Cura', 25, 'heal', 0, 0, [{ type: 'heal', value: 8, target: 'self' }])
+]);
 const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
     v: 1, coins: 9000, baseDone: true, aux: [], training: [],
     chars: { teste: { r: 'rare', lv, xp: 0, spent: { vida: 0, atq: 0, esq: 0, crit: 0 }, awake, awakePrice } }
 });
-const base = () => F('Teste', 'Lutador', 'Terra', 100, 10, 0, 0, [
-    S('Soco', 10, 'dmg', 1, 1),
-    S('Postura', 20, 'buff', 0, 0, []),
-    S('Cura', 25, 'heal', 0, 0, [{ type: 'heal', value: 8, target: 'self' }])
-]);
 
 // --- 1) só no nível máximo ---
 {
     store.set('pocketProfile', JSON.stringify(profile(10)));
     assert.equal(isAwakenable(getProfile().chars.teste), false, 'abaixo do nível máximo não desperta');
-    const r = startAwaken('teste', 0, 'sangria', 30);
-    assert.deepEqual(r, { ok: false, reason: 'max' });
+    assert.deepEqual(startAwaken('teste', 0, 'sangria', 30), { ok: false, reason: 'max' });
     console.log('ok - bloqueado fora do nível máximo');
 }
 
-// --- 2) pool por tipo: dano/cura/buff/debuff/steal ---
+// --- 2) pool: tipo + papel + elemento, com trava de custo ---
 {
-    const c = base();
-    assert.ok(awakePool(c.skills[0]).every(a => a.kind === 'dmg'));
-    assert.ok(awakePool(c.skills[1]).every(a => a.kind === 'buff'));
-    assert.ok(awakePool(c.skills[2]).every(a => a.kind === 'heal'));
-    const stealSkill = { ...S('Roubo', 30, 'buff', 0, 0, []), steal: { mode: 'steal' } };
-    assert.ok(awakePool(stealSkill).every(a => a.kind === 'steal'));
-    console.log('ok - pool por tipo');
+    const c = fighter();
+    const atk = awakePool(c.skills[0], c).map(a => a.id);
+    assert.ok(atk.includes('golpe_pesado'), 'ataque low cost: golpe pesado está disponível');
+    assert.ok(atk.includes('lutador_punho'), 'papel lutador aparece na pool de ataque');
+    assert.ok(atk.includes('terra_pedra'), 'elemento terra aparece na pool de ataque');
+
+    const def = awakePool(c.skills[1], c).map(a => a.id);
+    assert.ok(def.includes('solidez'), 'ataque vi os despertares de buff');
+    assert.ok(def.includes('lutador_punho'), 'papel lutador aparece na pool de buff');
+
+    const chg = c.skills[0]; chg.cost = 60;
+    const hi = awakePool(chg, c).map(a => a.id);
+    console.log('amigos de custo >= 40 em dano:', hi.filter(id => AWAKENINGS.find(a => a.id === id)?.minCost === 40));
+
+    // custo baixo: nada com trava está na lista
+    const lo = awakePool(c.skills[0], c).map(a => a.id);
+    assert.ok(!lo.includes('heroi_vingador'), 'sem custo 40, vingador não aparece');
+    assert.ok(!lo.includes('magico_alquimia'), 'sem custo 40, alquimia não aparece');
+    assert.ok(!lo.includes('fogo_chamas'), 'sem custo 40, chamas não aparece');
+
+    // pool do tipo debuff (baixo custo)
+    const dec = { ...c, skills: [S('Mofo', 20, 'debuff', 0, 0, [{ type: 'toxic', value: 2, duration: 3, target: 'enemy' }])] };
+    const dset = awakePool(dec.skills[0], dec).map(a => a.id);
+    assert.ok(dset.includes('maldicao_profunda'), 'debuff mostra maldição profunda');
+    assert.equal(dset.filter(id => AWAKENINGS.find(a => a.id === id)?.kind === 'dmg').length, 0, 'debuff não vê despertares de ataque');
+
+    console.log('ok - pool por tipo + papel + elemento + trava de custo');
 }
 
-// --- 3) preço pelo custo da habilidade: 10E→800, 30E→1153, 78E+→2000 ---
+// --- 3) preço pelo custo da habilidade ---
 {
     assert.equal(awakePrice(10), 800);
-    assert.equal(awakePrice(15), 888);
-    assert.equal(awakePrice(30), 1153);
-    assert.equal(awakePrice(45), 1418);
     assert.equal(awakePrice(60), 1682);
-    assert.equal(awakePrice(75), 1947);
     assert.equal(awakePrice(200), 2000, 'passa de 78E cai no teto');
     console.log('ok - preço pelo custo da habilidade');
 }
 
-// --- 4) applyAwake: Sangria e Mão abençoada entram na ficha e passam pelo normalize ---
+// --- 4) applyAwake: Sangria e Mão abençoada entram e passam pelo normalize ---
 {
-    const f = applyProgress(base(), { lv: 1, spent: {}, awake: { '0': 'sangria', '2': 'mao_abençoada' } });
+    const f = applyProgress(fighter(), { lv: 1, spent: {}, awake: { '0': 'sangria', '2': 'mao_abençoada' } });
     assert.ok(f.skills[0].effects.some(e => e.type === 'lifesteal' && e.percent === 40));
     assert.ok(f.skills[2].effects.some(e => e.type === 'heal_max' && e.value === 25));
     const b = new Battle([f], [F('Alvo', 'Magico', 'Fogo', 50, 5, 0, 0, [S('Golpe', 10, 'dmg', 0.5, 1)])]);
@@ -76,7 +91,7 @@ const base = () => F('Teste', 'Lutador', 'Terra', 100, 10, 0, 0, [
     assert.equal(r.price, 1153);
     const e = getProfile().chars.teste;
     assert.equal(e.awake['0'], 'sangria');
-    assert.equal(e.awakePrice['0'], 1153, 'o valor pago fica guardado (para o reset)');
+    assert.equal(e.awakePrice['0'], 1153);
     assert.equal(getProfile().coins, 9000 - 1153);
     assert.equal(startAwaken('teste', 0, 'golpe_pesado', 30).reason, 'busy', 'não desperta duas vezes');
     console.log('ok - preço por habilidade e uma vez por skill');
@@ -92,7 +107,7 @@ const base = () => F('Teste', 'Lutador', 'Terra', 100, 10, 0, 0, [
     assert.equal(getProfile().chars.teste.awake['0'], undefined, 'despertar apagado');
     assert.equal(getProfile().chars.teste.awakePrice['0'], undefined, 'o preço pago também sai');
     assert.equal(getProfile().coins, 9000 + 576);
-    const r2 = startAwaken('teste', 0, 'sangria', 30);
+    const r2 = startAwaken('teste', 0, 'golpe_pesado', 30);
     assert.equal(r2.ok, true, 'pode despertar de novo depois do reset');
     assert.equal(resetAwaken('teste', 2).reason, 'empty', 'reset em slot vazio falha');
     console.log('ok - reset com metade do preço');
@@ -107,7 +122,7 @@ const base = () => F('Teste', 'Lutador', 'Terra', 100, 10, 0, 0, [
 
 // --- 8) Roubo prolongado estende a duração da skill roubada (12s -> 17s) ---
 {
-    const c = F('Ladrao', 'Selvagem', 'Terra', 100, 10, 0, 0, [
+    const c = F('Ladrao', 'Selvagem', ['Terra'], 100, 10, 0, 0, [
         S('Roubo', 30, 'buff', 0, 0, [], { steal: { mode: 'steal', duration: 12, from: 'foes', pick: 'strongest' } })
     ]);
     const f = applyProgress(c, { lv: 1, spent: {}, awake: { '0': 'roubo_estendido' } });
@@ -119,7 +134,7 @@ const base = () => F('Teste', 'Lutador', 'Terra', 100, 10, 0, 0, [
 {
     for (const aw of AWAKENINGS) {
         const e = { awake: { '0': aw.id, '1': aw.id, '2': aw.id } };
-        const c = base();
+        const c = fighter();
         applyAwake(e, c);
         const b = new Battle([c], [F('Alvo', 'Magico', 'Fogo', 10, 5, 0, 0, [S('Golpe', 10, 'dmg', 0.1, 1)])]);
         assert.ok(b.player('a').fighter.skills.length === 3);

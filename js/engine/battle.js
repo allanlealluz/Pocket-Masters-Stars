@@ -74,7 +74,12 @@ export class Battle {
             const pick = resolveSteal(this, P, own, opts.steal);
             if (!pick) return false;
             P.energy -= own.cost;
-            return applySteal(this, P, own, idx, pick);
+            const ok = applySteal(this, P, own, idx, pick);
+            // Roubo/cópia não castam "habilidades" de verdade: o slot é trocado na hora e os efeitos da ficha
+            // nunca passam pelo resolveSkill. Rodamos os efeitos aqui para que o Despertar (e futuros
+            // efeitos colados em skills de roubo) realmente funcionem.
+            if (ok) resolveSkill(this, side, own);
+            return ok;
         }
         // Skill CORINGA: paga o custo dela e usa uma skill sorteada (engine/wild.js). Sem nada para sortear = não gasta nada.
         let skill = own, via = {};

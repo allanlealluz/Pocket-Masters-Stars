@@ -157,18 +157,29 @@
         const skill = (c.skills || [])[slot];
         const awakePriceNow = priceForCost(skill?.cost ?? 10);
         const currentSet = awake[String(slot)];
-        const pool = awakePool(skill);                                     // só os despertares do tipo desta habilidade
-        const poolTitle = KIND_LABEL[kindOf(skill)] || 'Habilidade';
-        const blocked = !!currentSet;
-        const awButtons = pool.map(a => {
-            const owned = currentSet === a.id;
-            return `<button class="awake-button ${owned ? 'gold' : ''}" data-awake="${esc(a.id)}" ${blocked || !maxOk ? 'disabled' : ''}>
-                <span style="font-size:1.4rem">${a.icon}</span>
-                <b>${esc(a.name)}</b>
-                <small>${esc(a.desc)}</small>
-                <em>${owned ? '✦ desperto' : `${awakePriceNow} 🪙`}</em>
-            </button>`;
-        }).join('');
+        // tipo + papel + elementos do personagem; a trava de custo remove os que não são elegíveis
+        const pool = awakePool(skill, c);
+        const roleLabel = ({ heroi: 'Herói', magico: 'Mágico', selvagem: 'Selvagem', fofo: 'Fofo', lutador: 'Lutador', mecanico: 'Mecânico' })[String(c?.role || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')] || c?.role || '?';
+        const elementLabel = (t) => ({ agua: '💧 Água', fogo: '🔥 Fogo', eletrico: '⚡ Elétrico', planta: '🌱 Planta', vento: '🌬️ Vento', terra: '🪨 Terra', trevas: '🌘 Trevas', luz: '✨ Luz', neutro: '🌫️ Neutro' })[String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')] || t;
+
+        const typePool = pool.filter(a => a.kind === kindOf(skill));
+        const rolePool = pool.filter(a => a.kind === 'role');
+        const elementPool = pool.filter(a => a.kind === 'element');
+
+        const renderButtons = (list) => list.map(a => `<button class="awake-button ${currentSet === a.id ? 'gold' : ''}" data-awake="${esc(a.id)}" ${currentSet || !maxOk ? 'disabled' : ''}>
+            <span style="font-size:1.4rem">${a.icon}</span>
+            <b>${esc(a.name)}</b>
+            <small>${esc(a.desc)}</small>
+            <em>${currentSet === a.id ? '✦ desperto' : `${awakePriceNow} 🪙`}</em>
+        </button>`).join('');
+
+        const section = (title, list) => list.length ? `<div style="margin:10px 0 4px;color:var(--dim);font-size:.78rem;font-weight:800;text-transform:uppercase;letter-spacing:1px">${title}</div><div class="awake-grid">${renderButtons(list)}</div>` : '';
+
+        const awButtons = [
+            section(`⚔️ Despertares de ${KIND_LABEL[kindOf(skill)] || 'Tipo'}`, typePool),
+            section(`🛡️ Despertares de papel: ${roleLabel}`, rolePool),
+            section(`🔥 Despertares de elemento`, elementPool)
+        ].join('');
 
         box.innerHTML = `${head}
             <div class="tabs">
@@ -179,10 +190,11 @@
             <div id="pane-awake" ${tab === 'awake' ? '' : 'hidden'}>
                 <p class="awake-head">Desperta só no <b>nível máximo</b> (${maxLevelFor(e)}). Cada habilidade desperta 1 vez — você escolhe qual (${AWAKE_MAX} por personagem). Resetar devolve a <b>metade</b> e pode despertar de novo.</p>
                 <p class="awake-head" style="margin-top:-4px">📊 <b>Preço pelo custo da habilidade:</b> 800 (≤ 10E) · 890 (≤ 15E) · 975 (≤ 20E) · 1.155 (≤ 30E) · 1.420 (≤ 45E) · 1.685 (≤ 60E) · 1.950 (≤ 75E) · 2.000 (≥ 80E)</p>
+                <p class="awake-head" style="margin-top:-4px">⏱ <b>Duração:</b> acompanha o custo da habilidade — 1s a cada 10E (mín. 3s): 10E→3s · 30E→3s · 45E→5s · 60E→6s · 80E→8s.</p>
                 ${maxOk ? '' : `<p class="warn">Este personagem ainda não chegou ao nível máximo — despertar bloqueado.</p>`}
                 <div class="skill-cards" id="skill-cards">${skillsHtml}</div>
-                <p class="awake-head" style="margin:10px 0 6px"><b>Escolha o despertar de ${esc(poolTitle)}:</b></p>
-                <div class="awake-grid" id="awake-grid">${awButtons}</div>
+                <p class="awake-head" style="margin:10px 0 6px"><b>Escolha o despertar:</b></p>
+                <div>${awButtons}</div>
                 <div class="actions">
                     ${currentSet ? `<button class="ghost" id="reset-awake">↺ Recuperar metade (${awakeRefundFor(e, slot)} 🪙)</button>` : ''}
                     <button class="ghost" id="close-awake">Fechar</button>
@@ -220,7 +232,7 @@
             renderAll();
         };
         $('skill-cards').querySelectorAll('.skill-card').forEach(b => b.onclick = () => { awakeSlot = Number(b.dataset.slot); openPanel(id); });
-        $('awake-grid').querySelectorAll('.awake-button:not(:disabled)').forEach(b => b.onclick = () => {
+        $('pane-awake').querySelectorAll('.awake-button:not(:disabled)').forEach(b => b.onclick = () => {
             const aw = AWAKENINGS.find(a => a.id === b.dataset.awake);
             if (!skill || !aw) return;
             const ok = confirm(`Despertar "${skill.name}" com ${aw.icon} ${aw.name} por ${awakePriceNow} 🪙?\n\n${aw.desc}\n\nÉ instantâneo, permanente e só no nível máximo.`);
