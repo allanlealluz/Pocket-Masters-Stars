@@ -70,6 +70,60 @@ defineEffect('steal_energy', { target: 'enemy', apply({ b, src, dst, ef }) {
     b.emit('steal', { side: dst.side, name: dst.fighter.name, amount: got, to: src?.fighter?.name });
 } });
 
+// CONTROLE MENTAL: o alvo passa a servir o seu próprio time ao contrário — toda a ofensiva dele é aplicada na equipe
+// DELE (golpes, área e efeitos hostis), e só pode lançar habilidades de custo ≤ ao custo da skill que aplicou o charme.
+// Buffs/curas/escudos dele funcionam normalmente. Chefes são imunes. (Skill de Controle exige custo ≥ 40E no criador.)
+//
+// Regras do contrato:
+//  1) JANELA DE 2s: logo após a aplicação o charme fica ARMADO por ~2s — o inimigo pode agir/limpar normalmente;
+//     passado esse tempo o controle tranca pelo resto da duração.
+//  2) O CONTROLEADOR (quem aplicou) paga: a barra dele regenera metade e ele NÃO USA HABILIDADES enquanto durar
+//     (calculado dinamicamente a partir deste mod — não precisa de cópia; se o charme cair, o controle some junto).
+//  3) Se o controlador trocar de lutador, este controle é rasgado (libera o inimigo).
+//  4) É debuff — cleanse/artefatos de limpeza removem o controle à vontade.
+defineEffect('controle', { target: 'enemy', minCost: 40, apply({ b, src, dst, ef, skill, aux }) {
+    const f = dst.fighter;
+    if (!f?.alive) return;
+    if (f.boss === true || f.tier === 'boss') return;      // chefes imunes
+    const maxCost = Math.max(40, Number(ef.maxCost) || Number(skill?.cost) || 40);
+    const duration = aux ? Number(aux.def?.durationMs) || 10_000 : ms(ef, 10);   // artefato: o controle dura o artefato
+    const pendingMs = Math.max(0, Number(ef.pending) || 2) * 1000;
+    const paid = !aux;                                      // o artefato não paga o contrato caro do controle de skill
+    const m = give(dst, { key: 'controle', durationMs: duration, tag: 'debuff', flags: ['charmed', 'controlePending'], replace: true, team: true,
+        data: { maxCost, controller: src.side, pending: pendingMs > 0, pendingMs, elapsed: 0, paid, auxId: aux?.id || null },
+        onTick(dt2, mod) {
+            if (!mod.data.pending) return;
+            mod.data.elapsed = (mod.data.elapsed || 0) + dt2;
+            if (mod.data.elapsed >= mod.data.pendingMs) {
+                mod.data.pending = false;
+                if (mod.flags instanceof Set) mod.flags.delete('controlePending');
+                else if (Array.isArray(mod.flags)) mod.flags = mod.flags.filter(x => x !== 'controlePending');
+                b.emit('controleLock', { side: dst.side, name: f.name });
+            }
+        } });
+    aux?.track?.(m);
+    b.emit('controle', { side: dst.side, name: f.name, maxCost, duration: duration / 1000, pending: pendingMs / 1000, paid });
+} });
+
+// Empurrão: força o inimigo da frente a sair de campo; o PRÓXIMO VIVO da equipe dele assume.
+// A vítima fica com a TROCA TRAVADA por `swapLock` segundos (padrão 4s) — não vai e volta no ato.
+// Não funciona em chefes (não têm reserva para entrar) nem em times sem ninguém vivo para render.
+defineEffect('repel', { target: 'enemy', apply({ b, src, dst, ef }) {
+    const f = dst.fighter;
+    if (!f?.alive) return;
+    if (f.boss === true || f.tier === 'boss') return;             // chefe: sem reserva — o efeito simplesmente não faz nada
+    const P = b.player(dst.side);
+    if (!P) return;
+    const next = (() => { for (let i = 1; i < P.team.length; i++) { const j = (P.active + i) % P.team.length; if (P.team[j].alive) return j; } return -1; })();
+    if (next === -1) return;                                       // só tem ele vivo: ninguém para entrar no lugar
+    P.active = next;
+    b.syncMechanics?.(P);                                        // o que saiu leva as mecânicas embora; o que entrou instala as dele
+    b.emit('switch', { side: P.side, name: P.fighter.name, forced: true });
+    const lock = Math.max(1, Number(ef.swapLock) || 4);
+    give(P, { key: 'noswitch', durationMs: lock * 1000, tag: 'debuff', flags: ['noSwitch'], replace: true });
+    b.emit('repel', { side: dst.side, name: f.name, by: src?.fighter?.name || null, swapLock: lock });
+} });
+
 // Trava de energia: a barra NÃO regenera durante a duração (o que já está nela continua lá).
 // É a "barra travada" do Cthulhu: nem skill, nem regeneração — só esperar o tempo passar.
 defineEffect('energylock', { target: 'enemy', apply({ dst, ef }) {
@@ -124,7 +178,7 @@ defineEffect('counter', { target: 'self', apply({ b, dst, ef }) {
 
 // Postura de muralha: cada golpe que o lutador (o que usou a skill) recebe acumula 1 carga (até maxStacks).
 // Cada carga dá -reducePerHit% de dano recebido (teto maxReduce) e, se dmgPerHit > 0, +dmgPerHit% de dano causado.
-// O golpe que gera a carga JÁ recebe a redução; healPerHit cura depois do dano. Se ele sair de campo, a postura acaba.
+// O golpe que gera a carga JÁ recebe a redução; healPerHit cura depois do dano. Vale NA RESERVA: sair de campo não desativa.
 // decayEvery > 0: perde 1 carga a cada X segundos sem levar golpe. refreshOnHit: renovar a duração a cada golpe.
 defineEffect('bulwark', { target: 'self', apply({ b, dst, ef }) {
     const f = dst.fighter;
@@ -143,7 +197,7 @@ defineEffect('bulwark', { target: 'self', apply({ b, dst, ef }) {
     };
     grant(b, dst, { key: 'bulwark', durationMs: ms(ef, 8), tag: 'buff', replace: true, data,
         onTick(dt, m, owner, battle) {
-            if (owner.fighter !== f) { m.left = 0; return; }
+            // (sem trava de frente: estando na reserva a muralha continua)
             if (decayMs <= 0 || data.stacks <= 0) return;
             data.idle += dt;
             const before = data.stacks;
@@ -168,14 +222,13 @@ defineEffect('bulwark', { target: 'self', apply({ b, dst, ef }) {
 } });
 
 // Protetor: enquanto durar, uma fração (share) do dano que QUALQUER aliado levar é desviada para quem usou a skill.
-// O protetor também recebe `reduce` menos dano (inclusive no pedaço desviado). Se ele sair de campo, o efeito acaba.
+// O protetor também recebe `reduce` menos dano (inclusive no pedaço desviado). Vale NA RESERVA: sair de campo não desativa — ele ainda absorve pelo time.
 defineEffect('protector', { target: 'self', apply({ b, dst, ef }) {
     const f = dst.fighter;
     const share = frac(ef.share, 0.5);
     const reduce = frac(ef.reduce, 0.3);
     const data = { share, reduce };
     grant(b, dst, { key: 'protector', durationMs: ms(ef, 6), tag: 'buff', replace: true, flags: ['protector'], data,
-        onTick(dt, m, owner) { if (owner.fighter !== f) m.left = 0; },
         onIncoming(hit) {
             if (hit.target !== f || !f.alive || reduce <= 0) return;
             hit.amount = Math.max(1, Math.floor(hit.amount * (1 - reduce)));
@@ -520,10 +573,11 @@ export function normalize(raw) {
 // skipDamageMods: numa skill de dano, veneno/roubo de vida já foram tratados por golpe.
 // skipFoe: o alvo caiu durante a skill, então o que era "contra o inimigo" não vale para quem entrou no lugar.
 // Efeitos que a UI anuncia ("POSE DE CONTRA-ATAQUE", "ATORDOADO"...). Buff barrado por noBuffs não é anunciado.
-const ANNOUNCE = new Set(['stun', 'curse', 'vulnerable', 'nobuffs', 'noswitch', 'weak', 'haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'energylock', 'flames']);
+// skill: a habilidade que invocou estes efeitos (o Controle lê o custo dela para o teto de energia do charme).
+const ANNOUNCE = new Set(['stun', 'curse', 'vulnerable', 'nobuffs', 'noswitch', 'weak', 'haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'energylock', 'flames', 'controle']);
 const BUFF_TYPES = new Set(['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse']);
 
-export function runEffects(b, src, foe, effects = [], { skipDamageMods = false, skipFoe = false } = {}) {
+export function runEffects(b, src, foe, effects = [], { skipDamageMods = false, skipFoe = false, skill, aux } = {}) {
     for (const ef of effects) {
         if (b.winner) return;
         const def = EFFECTS[ef.type];
@@ -536,7 +590,7 @@ export function runEffects(b, src, foe, effects = [], { skipDamageMods = false, 
             continue;
         }
         if (dst !== src) b.interrupt(dst, 'efeito inimigo');   // qualquer efeito hostil cancela a skill roxa
-        def.apply({ b, src, dst, ef });
+        def.apply({ b, src, dst, ef, skill, aux });
         if (ANNOUNCE.has(ef.type) && !(BUFF_TYPES.has(ef.type) && dst.has('noBuffs')))
             b.emit('status', { side: dst.side, name: dst.fighter.name, kind: ef.type, duration: ef.duration });
     }

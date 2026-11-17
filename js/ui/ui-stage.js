@@ -13,6 +13,7 @@ const BADGES = [
     ['intangible', '👻 INTANGÍVEL', 'good'], ['bulwark', '🧱 MURALHA', 'good'], ['protector', '🛡️ PROTETOR', 'good'], ['protectorInverse', '🔁 INVERSO', 'good'],
     ['stunned', '⛔ ATORDOADO', 'bad'], ['cursed', '☠️ MALDIÇÃO', 'bad'], ['vulnerable', '💔 VULNERÁVEL', 'bad'], ['weak', '📉 FRAQUEZA', 'bad'],
     ['revive', '🔥 RENASCIMENTO', 'good'],
+    ['controle', '😵 CONTROLE MENTAL', 'bad'],
     ['shock', '🔌 CHOQUE', 'bad'], ['buffBlock', '🚫 SEM BUFFS', 'bad'], ['switchBlock', '⛓️ SEM TROCA', 'bad'], ['flames', '🔥 CHAMAS', 'bad']
 ];
 
@@ -142,6 +143,7 @@ function updateFighter(stage, role, key, otherKey) {
         }
         if (k === 'protector') return `<span class="${tone}">🛡️ PROTETOR ${Math.round((st.protector?.share ?? 0) * 100)}%</span>`;
         if (k === 'protectorInverse') return `<span class="${tone}">🔁 PROTETOR INVERSO</span>`;
+        if (k === 'controle') { const txt = st.controle === 'pending' ? '😵 CONTROLE (2s)' : '😵 CONTROLE MENTAL'; return `<span class="${tone}">${txt}</span>`; }
         return `<span class="${tone}">${t}</span>`;
     });
     if (c.isToxic) chips.push('<span class="bad">🦠 VENENO</span>');

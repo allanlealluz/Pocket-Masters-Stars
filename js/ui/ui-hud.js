@@ -9,11 +9,12 @@ function rosterHtml(p, key, mine) {
     return p.team.map((c, i) => {
         const canSwitch = mine && i !== p.activeIdx && c.hp > 0;
         const cooling = canSwitch && p.switchCooldown > 0;
+        const hpPct = Math.max(0, Math.min(100, c.maxHp > 0 ? (c.hp / c.maxHp) * 100 : 0));
         const cl = `team-icon ${i === p.activeIdx ? 'active' : ''} ${c.hp <= 0 ? 'dead' : ''}`;
         const click = canSwitch ? `onmousedown="switchChar('${key}', ${i})" ontouchstart="switchChar('${key}', ${i})" oncontextmenu="showInfo('${key}', ${i}); return false;"`
             : !mine ? `onclick="showInfo('${key}', ${i})"` : '';   // reserva do inimigo: toque para ver quem é
         const style = cooling ? 'filter:brightness(.4); cursor:wait;' : canSwitch ? 'cursor:pointer;' : '';
-        return `<img src="${imgSrc(c)}" class="${cl}" style="${style}" ${click} title="${c.name}">`;
+        return `<span class="team-slot"><img src="${imgSrc(c)}" class="${cl}" style="${style}" ${click} title="${c.name} · ${Math.ceil(c.hp)}/${c.maxHp} HP"><i class="hp-mini"><b style="width:${hpPct}%"></b></i></span>`;
     }).join('');
 }
 

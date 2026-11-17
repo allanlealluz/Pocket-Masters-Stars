@@ -74,6 +74,9 @@ const FX = {
     cleanse:      { g: 'Atributos e buffs', icon: '✨', label: 'Purificar (tira seus debuffs e veneno)', target: 'self', p: [] },
 
     stun:         { g: 'Debuffs e controle', icon: '⛔', label: 'Atordoar', target: 'enemy', p: [DUR(2)] },
+    controle:     { g: 'Debuffs e controle', icon: '😵', label: 'Controle mental (o inimigo ataca o próprio time; dura enquanto o artefato durar)', target: 'enemy',
+                     hint: 'Na ativação, o inimigo fica charmeado: a ofensiva dele (dano, área, efeitos hostis) cai na PRÓPRIA equipe, só lança habilidades de custo ≤ 40E e buffs/curas dele funcionam normais. Dura enquanto o artefato estiver ativo (some quando expirar). Você continua jogando normalmente (sem o preço do controle de skill). Chefes imunes. É debuff — limpa com Purificar/artefato.',
+                     p: [] },
     curse:        { g: 'Debuffs e controle', icon: '☠️', label: 'Maldição (energia pela metade)', target: 'enemy', p: [DUR(5)] },
     vulnerable:   { g: 'Debuffs e controle', icon: '💔', label: 'Vulnerável (+50% de dano)', target: 'enemy', p: [DUR(5)] },
     weak:         { g: 'Debuffs e controle', icon: '📉', label: 'Fraqueza (dano dele cai)', target: 'enemy', p: [N('value', 'Dano reduzido', 10, { req: true }), DUR(5)] },

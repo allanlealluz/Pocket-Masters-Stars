@@ -1,0 +1,171 @@
+/* CSS/battle-ux.css — maquiagem da página de batalha (por cima de luta.css/arena.css):
+   fundo estilo o index, molduras dos painéis, reservas com HP e rodapé de log arredondado.
+   Não mexe em lógica: só visual. */
+
+/* ============ FUNDO GLOBAL (mesmo espírito do index) ============ */
+body {
+    background: #07080c;
+}
+body::before {
+    content: "";
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 130vw; height: 130vh;
+    background-image: url('../img/logo_pocket_masters_sem_fundo.png');
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+    opacity: 0.04;
+    filter: blur(10px);
+    z-index: -2;
+    pointer-events: none;
+}
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 40%, transparent 30%, rgba(7, 8, 12, .85) 100%);
+    z-index: -1;
+    pointer-events: none;
+}
+#kb-link {
+    border-radius: 999px !important;
+    border: 1px solid rgba(255, 255, 255, .16) !important;
+    background: rgba(13, 14, 20, .75) !important;
+    padding: 6px 14px !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .5), inset 0 0 12px rgba(0, 210, 211, .08);
+    backdrop-filter: blur(6px);
+}
+
+/* ============ MOLDURA DA ARENA ============ */
+#screen-arena {
+    background: transparent;
+    padding: 12px;
+    gap: 12px;
+}
+.hud {
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, .07);
+    background: linear-gradient(180deg, rgba(23, 25, 35, .88), rgba(13, 14, 20, .88));
+    backdrop-filter: blur(6px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.hud.foe {
+    border-top: 1px solid rgba(255, 94, 87, .45);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .55), inset 0 2px 12px rgba(255, 94, 87, .08), inset 0 1px 0 rgba(255, 255, 255, .05);
+    padding: 8px 12px 10px;
+}
+.hud.me {
+    border-bottom: 1px solid rgba(0, 210, 211, .4);
+    box-shadow: 0 -10px 34px rgba(0, 0, 0, .6), inset 0 -2px 14px rgba(0, 210, 211, .09), inset 0 1px 0 rgba(255, 255, 255, .05);
+    padding: 10px 12px 12px;
+}
+
+/* palco com moldura */
+#stage {
+    border: 1px solid rgba(255, 255, 255, .09);
+    border-radius: 16px;
+    box-shadow: inset 0 0 80px rgba(0, 0, 0, .75), 0 0 28px rgba(0, 210, 211, .05), 0 14px 40px rgba(0, 0, 0, .5);
+}
+
+/* ============ RESERVAS COM HP (novo slot) ============ */
+.team-slot { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; }
+.hp-mini {
+    display: block; width: 100%; height: 4px; border-radius: 2px;
+    background: rgba(255, 255, 255, .12); overflow: hidden;
+}
+.hp-mini b { display: block; height: 100%; background: linear-gradient(90deg, #ff5e57, #ffa502); transition: width .2s; }
+.team-slot .team-icon.active + .hp-mini b { background: linear-gradient(90deg, #00d2d3, #7ffcfc); }
+.team-icon { transition: transform .18s, box-shadow .18s; }
+.team-icon.active { border-color: #00d2d3 !important; box-shadow: 0 0 12px rgba(0, 210, 211, .65), 0 0 2px #00d2d3; }
+.team-icon.dead { opacity: .35; filter: grayscale(100%); }
+
+/* ============ CHIPS E ESTATÍSTICAS ============ */
+.hud-stats {
+    gap: 6px;
+}
+.hud-stats span {
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid rgba(255, 255, 255, .08);
+    padding: 3px 8px; border-radius: 999px; font-size: .72rem;
+}
+.hud-name b { letter-spacing: .3px; }
+
+/* HP track com mais presença */
+.hp-track { height: 16px !important; border-radius: 8px !important; border: 1px solid rgba(255, 255, 255, .12) !important; box-shadow: inset 0 2px 4px rgba(0, 0, 0, .6); }
+.hp-track span { font-size: .68rem !important; letter-spacing: 1px; }
+.hud.foe .hp-track { border-color: rgba(255, 94, 87, .35) !important; }
+.hud.me  .hp-track { border-color: rgba(0, 210, 211, .35) !important; }
+
+/* energia */
+.e-track { border-radius: 12px !important; }
+
+/* ============ SKILLS / AUX ============ */
+.skill { border-radius: 12px !important; min-height: 62px !important; }
+.skill.ready { box-shadow: 0 0 16px rgba(0, 210, 211, .4), inset 0 0 14px rgba(0, 210, 211, .12) !important; }
+.aux { border-radius: 12px !important; }
+.s-num { opacity: .75 !important; }
+
+/* ============ LOG ARREDONDADO ============ */
+#log-area {
+    height: 84px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, .07);
+    background: rgba(8, 9, 13, .92);
+    box-shadow: inset 0 1px 6px rgba(0, 0, 0, .7);
+    padding: 8px 12px !important;
+}
+#log-area::-webkit-scrollbar { width: 8px; }
+#log-area::-webkit-scrollbar-track { background: transparent; }
+#log-area::-webkit-scrollbar-thumb { background: rgba(0, 210, 211, .35); border-radius: 4px; }
+
+/* ============ COMPACTAÇÃO (tudo precisa caber em 100dvh) ============ */
+.hud.foe { padding: 6px 10px 8px !important; }
+.hud.foe .hud-top { gap: 6px; }
+.hud.foe .team-roster { gap: 6px; }
+.hud.foe .team-icon { width: 30px; height: 30px; }
+.hud.foe .hud-name { margin: 4px 0 3px !important; font-size: .88rem; }
+.hud-name { margin: 4px 0 3px !important; }
+.hud .hp-track { height: 13px !important; margin-bottom: 4px !important; }
+.hud-top { margin-bottom: 4px !important; }
+.energy { margin-top: 5px !important; }
+.e-track { height: 24px !important; }
+.e-marks { height: 15px !important; margin-top: 2px !important; }
+.e-mark { font-size: .58rem !important; padding: 0 5px !important; line-height: 1.3; }
+.hud.foe .e-val { font-size: .82rem !important; padding-left: 8px !important; }
+.aux { margin-top: 5px !important; padding: 4px 8px !important; }
+.aux-bar { height: 6px !important; }
+.hud.foe .aux { display: flex; }
+.hud.me .skills { margin-top: 5px !important; gap: 5px !important; }
+#log-area { height: 74px !important; }
+#stage { min-height: 148px !important; }
+.skills { margin-top: 5px !important; }
+
+/* telas baixas (celulares deitados/notebooks curtos): aperta mais ainda */
+@media (max-height: 640px) {
+    #stage { min-height: 120px !important; }
+    #log-area { height: 58px !important; font-size: .65rem !important; }
+    .skill { min-height: 52px !important; padding: 4px 2px !important; }
+    .e-track { height: 20px !important; }
+    .team-icon { width: 40px !important; height: 40px !important; }
+    .hud.foe .team-icon { width: 26px !important; height: 26px !important; }
+    .hud { padding-top: 5px !important; padding-bottom: 6px !important; }
+}
+@media (max-width: 620px) {
+    #screen-arena { padding: 8px !important; gap: 8px !important; }
+    .hud { border-radius: 12px !important; }
+    #kb-link { top: 4px !important; right: 6px !important; }
+}
+
+/* ============ TELA DE CONEXÃO ============ */
+#screen-connect h2 { font-size: 2rem; letter-spacing: .5px; }
+#screen-connect input { border-radius: 999px !important; background: rgba(20, 22, 31, .85) !important; backdrop-filter: blur(6px); }
+#screen-connect button { border-radius: 999px !important; box-shadow: 0 6px 20px rgba(0, 0, 0, .45); transition: transform .12s; }
+#screen-connect button:hover { transform: translateY(-2px); filter: brightness(1.1); }
+#screen-connect #team-preview img { box-shadow: 0 4px 10px rgba(0, 0, 0, .6); border: 2px solid rgba(0, 210, 211, .35) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+    #kb-link, #screen-connect button { transition: none; }
+}

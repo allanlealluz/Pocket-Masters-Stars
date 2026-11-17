@@ -6,13 +6,13 @@ const STATUS_TXT = {
     nobuffs: '🚫 não pode receber buffs', noswitch: '⛓️ não pode trocar de lutador',
     intangible: '👻 ficou INTANGÍVEL', bulwark: '🧱 assumiu a POSTURA DE MURALHA',
     protector: '🛡️ virou o PROTETOR da equipe', protector_inverse: '🔁 ativou o PROTETOR INVERSO',
-    energylock: '⏳ teve a BARRA DE ENERGIA travada', flames: '🔥 está PEGANDO FOGO',
+    energylock: '⏳ teve a BARRA DE ENERGIA travada', flames: '🔥 está PEGANDO FOGO', controle: '😵 está com CONTROLE MENTAL!',
     healBlocked: '🚫 NÃO conseguiu se curar (chamas)'
 };
 const TAG_TXT = {
     counter: '⚔️ POSE DE CONTRA-ATAQUE', shield: '🔰 ESCUDO', guard: '🛡️ GUARDA', haste: '⚡ PRESSA', stun: '⛔ ATORDOADO', curse: '☠️ MALDIÇÃO',
     vulnerable: '💔 VULNERÁVEL', weak: '📉 FRAQUEZA', nobuffs: '🚫 SEM BUFFS', noswitch: '⛓️ SEM TROCA', intangible: '👻 INTANGÍVEL',
-    bulwark: '🧱 MURALHA', protector: '🛡️ PROTETOR', protector_inverse: '🔁 INVERSO', energylock: '⏳ BARRA TRAVADA', flames: '🔥 CHAMAS', healBlocked: '🚫 SEM CURA'
+    bulwark: '🧱 MURALHA', protector: '🛡️ PROTETOR', protector_inverse: '🔁 INVERSO', energylock: '⏳ BARRA TRAVADA', flames: '🔥 CHAMAS', healBlocked: '🚫 SEM CURA', controle: '😵 CONTROLE MENTAL'
 };
 const team = (s) => (s === 'a' ? 'AZUL' : 'VERMELHA');
 
@@ -34,6 +34,12 @@ const T = {
     damage:      (e) => [`${e.crit ? '💥 CRÍTICO! ' : ''}${e.source ? e.source + ': ' : ''}${e.name} sofreu ${e.amount} de dano!${e.eff > 1 ? ' (Efetivo 🔥)' : e.eff < 1 ? ' (Pouco Efetivo 🛡️)' : ''}`, e.eff > 1 ? C.buff : C.dmg],
     heal:        (e) => e.amount > 0 ? [`${e.name} recuperou ${e.amount} HP!`, C.heal] : null,
     down:        (e) => [`☠️ ${e.name} foi derrotado!`, C.dmg],
+    repel:       (e) => [`💨 ${e.by || 'O oponente'} EMPURROU ${e.name} para fora de campo! (${e.swapLock}s sem poder trocar)`, C.buff],
+    controle:    (e) => [`😵 ${e.name} está sob CONTROLE MENTAL! ${e.pending ? `Armando por ${e.pending}s...` : 'Fulga os seus golpes!'} Só habilidades de custo ≤ ${e.maxCost}E.`, C.dmg],
+    controleLock: (e) => [`😵 ${e.name} TRAVOU no controle — o ataque dele agora volta contra o time dele!`, C.dmg],
+    controleLocked: (e) => [`😵 ${e.name} não conseguiu conjurar — o controle tomou a mente dele!`, C.dim],
+    controleEnd: (e) => [`↩️ ${e.name} se livrou do CONTROLE MENTAL!`, C.dim],
+    controleBlocked: (e) => [`😵 CONTROLE: ${e.name} não conseguiu conjurar "${e.skill}" (custo ${e.cost}E > limite de ${e.max}E)!`, C.dim],
     revive:      (e) => [`🔥 ${e.name} RENASCEU com ${e.percent}% da vida máxima!`, C.heal],
     reviveMark:  (e) => [`🔥 ${e.name} carrega a MARCA DO RENASCIMENTO (volta com ${e.percent}% da vida ao cair)!`, C.buff],
     switch:      (e) => [e.forced ? `🔄 ${e.name} entrou no lugar do aliado caído!` : `${e.name} assumiu a linha de frente!`, C.buff],
@@ -99,7 +105,13 @@ export function cueOf(e) {
         case 'wardBreak':   return [tag(e.side, `💥 BARRA QUEBRADA (${e.left})`, 'good')];
         case 'revive':     return [tag(e.side, '🔥 RENASCEU!', 'good')];
         case 'reviveMark': return [tag(e.side, '🔥 MARCA DO RENASCIMENTO', 'good')];
+        case 'repel':      return [tag(e.side === 'a' ? 'b' : 'a', '💨 EMPURROU!', 'good'), tag(e.side, '💨 EMPURRADO!', 'bad')];
         case 'toxic':       return e.renewed ? [] : [tag(e.side, '🦠 INFECTADO', 'bad')];
+        case 'controle':    return [tag(e.side, e.pending ? '😵 CONTROLE (2s)' : '😵 CONTROLE MENTAL', 'bad')];
+        case 'controleLock': return [tag(e.side, '😵 TRAVOU NO CONTROLE', 'bad')];
+        case 'controleEnd': return [tag(e.side, '↩️ CONTROLE ACABOU', 'info')];
+        case 'controleLocked': return [tag(e.side, '😵 CONTROLE BLOQUEADO', 'bad')];
+        case 'controleBlocked': return [tag(e.side, '😵 BLOQUEADO PELO CONTROLE', 'bad')];
         case 'shockStart':  return [tag(e.side, '🔌 CHOQUE', 'bad')];
         case 'dispel':      return e.count ? [tag(e.side, '🧹 BUFFS REMOVIDOS', 'bad')] : [];
         case 'cleanse':     return e.count ? [tag(e.side, '✨ PURIFICADO', 'good')] : [];

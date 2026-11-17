@@ -62,6 +62,8 @@ export function describeEffect(raw) {
         case 'vulnerable':   return `💔 Vulnerável${d || ' por 5s'}: inimigo recebe +50% de dano`;
         case 'nobuffs':      return `🚫 Inimigo não consegue receber buffs${d}`;
         case 'noswitch':     return `⛓️ Inimigo não consegue trocar de lutador${d}`;
+        case 'controle':    return `😵 CONTROLE MENTAL${dur(e, 10)}: 2s após o lançamento, o alvo vira contra a própria equipe (ofensiva dele cai nela) e só lança habilidades de custo ≤ ao da skill de controle. Você paga: não usa habilidades enquanto o controle durar, sua barra regenera pela metade e controle acaba na hora se você trocar de lutador. Buffs/curas dele funcionam normalmente. Chefes são imunes — e cleanse remove à vontade`;
+        case 'repel':        return `💨 EMPURRÃO: o inimigo da frente é obrigado a sair de campo (o próximo vivo dele assume) e fica sem poder trocar por ${e.swapLock || 4}s. Não funciona em chefes nem em times sem ninguém vivo para render`;
         case 'haste':        return `⚡ Pressa${d || ' por 5s'}: a energia do seu TIME regenera 2x mais rápido (vale mesmo trocando o lutador da frente)`;
         case 'shield':       return `🔰 Escudo${d || ' por 5s'}: bloqueia TODO o dano do próximo golpe`;
         case 'guard':        return `🛡️ Guarda${d || ' por 5s'}: dano recebido ${e.value > 0 && e.value < 1 ? `x${e.value}` : 'pela metade'}`;
@@ -73,7 +75,7 @@ export function describeEffect(raw) {
         }
         case 'protector': {
             const share = Math.round(frac(e.share, 0.5) * 100), red = Math.round(frac(e.reduce, 0.3) * 100);
-            return `🛡️ PROTETOR${dur(e, 6)}: ${share}% do dano que a equipe receberia é desviado para você, que ainda recebe ${red}% menos dano. Se você sair de campo, acaba`;
+            return `🛡️ PROTETOR${dur(e, 6)}: ${share}% do dano que a equipe receberia é desviado para você, que ainda recebe ${red}% menos dano. Vale na reserva: sair de campo NÃO desativa`;
         }
         case 'protector_inverse': {
             const share = Math.round(frac(e.share, 1) * 100);
@@ -171,7 +173,7 @@ export function describeSkill(s, atk) {
         const hits = s.hits || 1;
         const per = atk ? ` (≈ ${Math.max(1, Math.floor(atk * s.mult))} por golpe, sem crítico/tipo)` : '';
         lines.push(`Dano: ${hits > 1 ? `${hits} golpes de ` : ''}${Math.round(s.mult * 100)}% do ATK${per}`);
-        if (s.missingHp > 0) lines.push(`⚖️ JUÍZO: cada golpe causa +${Math.round(s.missingHp * 100)}% da vida que o alvo já perdeu como dano extra (contra chefes, NÃO FUNCIONA)`);
+        if (s.missingHp > 0) lines.push(`⚖️ JUÍZO: cada golpe causa +${Math.round(s.missingHp * 100)}% da vida que o alvo já perdeu como dano extra (contra chefes, 30% de eficiência)`);
         if (s.vengeance > 0) lines.push(`🔥 VINGANÇA: cada golpe causa +${Math.round(s.vengeance * 100)}% da vida que VOCÊ já perdeu como dano extra (quanto mais ferido, mais forte)`);
         if (s.aoe) lines.push('🌪️ EM ÁREA: atinge TODA a equipe inimiga (com mais de um alvo, cada um leva metade do dano)');
         if (s.unavoidable) lines.push('🎯 INESQUIVÁVEL: o golpe sempre acerta, mesmo contra quem tem muita esquiva');

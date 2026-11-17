@@ -23,6 +23,9 @@ export class Battle {
         this.rng = makeRng(seed);
         this.players = { a: new Player(teamA, 'a', auxA), b: new Player(teamB, 'b', auxB) };
         this.bg = bg;                                          // fundo da arena (id em js/arena-bg.js); null = padrão
+        // efeitos (effects.js) precisam trocar de lutador (ex.: repel) e reinstalar as mecânicas do que entrou —
+        // exposto aqui para evitar import circular com mechanics.js.
+        this.syncMechanics = (P) => syncMechanics(this, P);
         this.listeners = [];
         this.time = 0;
         this.winner = null;
@@ -64,6 +67,18 @@ export class Battle {
     useSkill(side, idx, opts = {}) {
         const P = this.player(side), f = P.fighter, own = f.skills[idx];
         if (this.winner || !own || !f.alive || P.has('stunned') || P.has('counterStance') || P.cast || skillLocked(own) || P.energy < own.cost) return false;
+        // CONTROLE MENTAL: quem controla paga — enquanto houver um controle ATIVO (pagou o contrato) cujo controlador é este lado, ele NÃO USA HABILIDADES. (Artefato não cobra.)
+        const payerCharm = this.foe(side).mods.some(m => m.key === 'controle' && m.data?.controller === side && m.data?.paid !== false);
+        if (payerCharm) {
+            this.emit('controleLocked', { side, name: f.name, skill: own.name });
+            return false;
+        }
+        // CONTROLE MENTAL (inimigo): só conjura habilidades de custo ≤ ao do charme que tomou — e só DEPOIS da janela de 2s.
+        const charm = P.mods.find(m => m.key === 'controle' && !m.data?.pending);
+        if (charm && own.cost > Number(charm.data?.maxCost ?? 40)) {
+            this.emit('controleBlocked', { side, name: f.name, cost: own.cost, max: Number(charm.data?.maxCost ?? 40), skill: own.name });
+            return false;
+        }
         this.pendingInto = opts.into != null ? opts : null;   // escolha da transformação total com opção de escolher participante
         // Transformação com "escolha": sem o participante escolhido, não gasta energia nem inicia a skill.
         const needsChoice = (own.effects || []).some(e => e && e.type === 'transform' && e.intoMode === 'choice');
@@ -105,6 +120,7 @@ export class Battle {
     switchTo(side, idx) {
         const P = this.player(side), target = P.team[idx], from = P.fighter;
         if (this.winner || !target?.alive || idx === P.active || P.switchCd > 0 || P.has('stunned') || P.has('noSwitch')) return false;
+        this.endControle(P);                                   // o controlador rasgou o contrato ao trocar
         this.interrupt(P, 'troca de lutador');
         if (from.toxic && !target.toxic) this.infect(P, target, from.toxic.dmg, from.toxic.ticks);   // contágio
         if (from.form) leaveForm(this, P, from, { silent: true, sync: false });
@@ -267,7 +283,7 @@ export class Battle {
         for (const side of ['a', 'b']) {
             const P = this.players[side];
             P.switchCd = Math.max(0, P.switchCd - dt);
-            const rate = P.regenPerSec();
+            const rate = P.regenPerSec(this);
             if (P.cast) {
                 // conjurando: a energia NÃO regenera; a barra roxa só mostra o progresso da skill (a energia já foi gasta e não volta)
                 P.cast.prog += rate * P.cast.speed * dt / 1000;
@@ -294,6 +310,16 @@ export class Battle {
     }
 
     // ---------- MORTE / VITÓRIA ----------
+    // CONTROLE: o controlador rasga o contrato — trocar de lutador (voluntário ou forçado por morte) encerra o controle.
+    endControle(P) {
+        for (const s of ['a', 'b']) {
+            const Q = this.player(s);
+            const before = Q.mods.length;
+            Q.mods = Q.mods.filter(m => !(m.key === 'controle' && m.data?.controller === P.side));
+            if (Q.mods.length !== before && s !== P.side) this.emit('controleEnd', { side: s, name: Q.fighter.name, by: P.side });
+        }
+    }
+
     // Marca de RENASCIMENTO: quem a carrega volta ao cair (inclusive a retaguarda e golpes que zerem o time).
     // skip = índice de equipe ignorado nesta passada (a frente é tratada depois da limpeza de queda).
     checkRevives(P, skip = -1) {
@@ -326,6 +352,7 @@ export class Battle {
             this.emit('winner', { side: this.winner });
         } else {
             P.active = next;
+            this.endControle(P);                                  // a queda do controlador também rasga o contrato
             syncMechanics(this, P);                                  // chefe que caiu leva a aura embora; o que entra instala as dele
             this.emit('switch', { side: P.side, name: P.fighter.name, forced: true });
         }

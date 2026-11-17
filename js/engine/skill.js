@@ -14,7 +14,7 @@ export function resolveSkill(b, side, skill) {
     // ---- cura e skills sem dano (buff/debuff/boneco): só efeitos ----
     if (skill.type === 'heal' || !(skill.mult > 0)) {
         if (skill.type === 'heal' && skill.mult > 0) b.heal(A, A.fighter, Math.floor(A.fighter.atk * skill.mult) * (skill.hits || 1));
-        runEffects(b, A, D, effects);
+        runEffects(b, A, D, effects, { skill });
         return;
     }
 
@@ -31,10 +31,14 @@ export function resolveSkill(b, side, skill) {
     }
 
     // ---- dano ----
-    const ctx = { skill, attacker: A, defender: D, dealt: 0, firstDealt: 0, crit: false, recoil: 0, backlashList: [],
+    // CONTROLE MENTAL: o charme vira a ofensiva contra o próprio time — golpe único acerta o próprio charmeado;
+    // área acerta a equipe dele inteira (como se fossem inimigos). Só vale quando o controle TRAVOU (após a janela de 2s).
+    const charmed = A.mods.some(m => m.key === 'controle' && !m.data?.pending);
+    const hostile = charmed ? A : D;                     // o "lado alvo" dos golpes e efeitos hostis
+    const ctx = { skill, attacker: A, defender: hostile, dealt: 0, firstDealt: 0, crit: false, recoil: 0, backlashList: [],
         backlash(amount, source) { if (amount > 0) this.backlashList.push({ amount, source }); } };
-    const attackerFront = A.fighter, front = D.fighter;
-    const targets = skill.aoe ? D.team.filter(f => f.alive) : [front];
+    const attackerFront = A.fighter, front = hostile.fighter;
+    const targets = charmed ? (skill.aoe ? A.team.filter(f => f.alive) : [A.fighter]) : (skill.aoe ? D.team.filter(f => f.alive) : [front]);
     const lifesteal = effects.find(e => e.type === 'lifesteal');
     const toxics = effects.filter(e => e.type === 'toxic');               // todos os venenos entram; os despertares somam o dano por segundo
 
@@ -56,12 +60,13 @@ export function resolveSkill(b, side, skill) {
             // por padrão 20% do dano causado no alvo; "value" numérico força um valor fixo. Todos os venenos são aplicados (somam).
             for (const ef of toxics) {
                 const dot = typeof ef.value === 'number' ? Math.max(1, ef.value) : Math.max(1, Math.floor(total * 0.2));
-                b.interrupt(D, 'efeito inimigo');
-                b.infect(D, t, dot, ef.duration || 5);
+                b.interrupt(hostile, 'efeito inimigo');
+                b.infect(hostile, t, dot, ef.duration || 5);
             }
         }
     }
 
+    if (charmed) b.checkDeaths(A);                                     // o charmeado pode derrubar o próprio time — a vitória é decidida aqui
     if (!attackerFront.alive) { b.checkDeaths(A); return; }              // protetor inverso derrubou quem atacou
     if (ctx.dealt > 0) {
         for (const m of [...A.mods]) m.onAttack?.(ctx, m, A, b);      // roubo de vida do auxiliar
@@ -82,9 +87,10 @@ export function resolveSkill(b, side, skill) {
         if (b.winner) return;
     }
 
-    runEffects(b, A, D, effects, { skipDamageMods: true, skipFoe: D.fighter !== front });
+    runEffects(b, A, hostile, effects, { skipDamageMods: true, skipFoe: charmed ? false : D.fighter !== front, skill });
     if (b.winner) return;
 
+    if (charmed) b.checkDeaths(A);                                     // efeitos hostis do charme derrubaram o próprio time?
     for (const m of [...A.mods]) m.afterSkill?.(ctx, m, A, b);        // bonecos
     for (const m of [...D.mods]) m.afterSkill?.(ctx, m, D, b);
 }
@@ -105,10 +111,10 @@ function strike(b, ctx, target, nTargets) {
     // base = ATK × mult + (vida que o alvo JÁ perdeu × missingHp) + (vida que VOCÊ perdeu × vengeance).
     // O extra entra antes de tipo/crítico/buffs, então vantagem de tipo e crítico também valem para ele.
     // Em skill de vários golpes, cada golpe vê a vida do momento (juízo: alvo; vingança: você).
-    // JUÍZO CONTRA CHEFE: NÃO FUNCIONA — a barra gigante de um chefe tornaria o finalizador destrutivo
-    // demais no modo PvE. O bônus de vida perdida é anulado em chefes (Vingança não muda: depende da SUA vida).
+    // JUÍZO CONTRA CHEFE: 30% de eficiência — a barra gigante de um chefe tornaria o finalizador destrutivo demais no modo PvE.
+    // (Vingança não muda: depende da SUA vida, não escala com o chefe).
     const bossTarget = target.boss === true || target.tier === 'boss';
-    const missingHpFactor = bossTarget ? 0 : 1;
+    const missingHpFactor = bossTarget ? 0.3 : 1;
     const base = A.fighter.atk * skill.mult
         + (skill.missingHp > 0 ? Math.max(0, target.maxHp - target.hp) * skill.missingHp * missingHpFactor : 0)
         + (skill.vengeance > 0 ? Math.max(0, A.fighter.maxHp - A.fighter.hp) * skill.vengeance : 0);

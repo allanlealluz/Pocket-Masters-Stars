@@ -29,6 +29,7 @@ export class Aux {
         this.def = normalizeAux(d);
         this.charge = 0; this.active = false; this.elapsed = 0; this.ticksDone = 0;
         this.mods = [];
+        this.tracked = [];
     }
 
     snapshot() { return { id: this.id, name: this.name, icon: this.icon, desc: this.desc, charge: this.charge, active: this.active }; }
@@ -76,10 +77,20 @@ export class Aux {
         }
     }
 
+    // efeitos aplicados em OUTROS jogadores pelo artefato (ex.: Controle): rastreados para sumirem quando ele expirar
+    track(m) { if (m) this.tracked.push(m); }
+
     uninstall(b, P) {
         const mine = new Set(this.mods);
+        // limpa também os mods que foram marcados ao outro lado (restore if any)
+        const tracked = new Set(this.tracked);
+        if (tracked.size) {
+            P.removeMods(m => tracked.has(m));
+            if (b && b.foe) b.foe(P.side).removeMods(m => tracked.has(m));
+        }
         P.removeMods(m => mine.has(m));
         b.foe(P.side).removeMods(m => mine.has(m));
+        this.tracked = [];
         this.mods = [];
     }
 
@@ -94,7 +105,7 @@ export class Aux {
             this.charge = 0;
             b.emit('auxUse', { side: P.side, name: this.name, icon: this.icon });
         }
-        runEffects(b, P, foe, this.def.onUse);
+        runEffects(b, P, foe, this.def.onUse, { aux: this });
         return true;
     }
 
@@ -111,7 +122,7 @@ export class Aux {
             const foe = b.foe(P.side);
             while (this.ticksDone < due && !b.winner) {
                 this.ticksDone++;
-                runEffects(b, P, foe, def.tick.effects.filter(ef => !ef.nth || this.ticksDone % ef.nth === 0));   // "nth": a cada N pulsos
+                runEffects(b, P, foe, def.tick.effects.filter(ef => !ef.nth || this.ticksDone % ef.nth === 0), { aux: this });   // "nth": a cada N pulsos
             }
         }
         if (this.elapsed >= def.durationMs) {

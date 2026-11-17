@@ -54,7 +54,7 @@ function side(S, statics) {
             protector: prot ? { share: prot.data?.share ?? 0.5, reduce: prot.data?.reduce ?? 0.3 } : null,
             protectorInverse: inv ? { share: inv.data?.share ?? 1 } : null,
             buffBlock: has('nobuffs'), switchBlock: has('noswitch'), healBlock: 0,
-            revive: has('revive'),
+            revive: has('revive'), controle: find('controle') ? (find('controle').data?.pending ? 'pending' : 'locked') : null,
             flames: has('flames') ? 1 : 0, noHeal: flag('noHeal') ? 1 : 0,
             shock: has('shock') ? {} : null, shockLock: lock ? lock.left : 0,
             charges: S.charges,

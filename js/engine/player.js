@@ -76,7 +76,12 @@ export class Player {
 
     // ---- energia ----
     // Maldição, pressa, contra-ataque e auxiliar são só modificadores com mult.regen: sem if especial.
-    regenPerSec() { return this.has('stunned') || this.has('energyLock') ? 0 : BASE_REGEN * this.mult('regen'); }
+    regenPerSec(battle) {
+        const foe = battle?.players?.[this.side === 'a' ? 'b' : 'a'];
+        const slowed = !!foe && foe.mods.some(m => m.key === 'controle' && m.data?.controller === this.side && m.data?.paid !== false);
+        const mult = this.mult('regen') * (slowed ? 0.5 : 1);
+        return this.has('stunned') || this.has('energyLock') ? 0 : BASE_REGEN * mult;
+    }
     gain(v) { this.energy = clamp(this.energy + v, 0, 100); }
 
     // Lutador da frente caiu: zera o que era "da equipe". Auxiliar e boneco (persist) continuam, assim como os de escopo equipe.
