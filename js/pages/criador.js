@@ -70,7 +70,7 @@ const FX = {
     nobuffs:      { g: 'Debuffs e controle', icon: '🚫', label: 'Bloquear buffs', target: 'enemy', p: [DUR(5)] },
     noswitch:     { g: 'Debuffs e controle', icon: '⛓️', label: 'Bloquear troca', target: 'enemy', p: [DUR(5)] },
     dispel:       { g: 'Debuffs e controle', icon: '🧹', label: 'Remover buffs do inimigo', target: 'enemy', p: [] },
-    freeze_half:  { g: 'Debuffs e controle', icon: '❄️', label: 'Congelar (−50 de energia)', target: 'enemy', p: [] },
+    freeze_half:  { g: 'Debuffs e controle', icon: '❄️', label: 'Congelar (−50 de energia) — exige habilidade de custo ≥ 50E', target: 'enemy', p: [], minCost: 50 },
     freeze_total: { g: 'Debuffs e controle', icon: '🧊', label: 'Congelamento total (energia a 0)', target: 'enemy', p: [] },
     shock:        { g: 'Debuffs e controle', icon: '🔌', label: 'Choque (trava a energia)', target: 'enemy',
                     p: [DUR(5), N('every', 'A cada (s)', 2), N('lock', 'Trava (s)', 1), N('damage', 'Dano por choque', 1)] },
@@ -454,7 +454,14 @@ $('skills').addEventListener('click', (ev) => {
     if (!b) return;
     if (b.dataset.add !== undefined) {
         const i = +b.dataset.add;
-        fx[i].push(newFx($(`s${i}_fxsel`).value));
+        const type = $(`s${i}_fxsel`).value;
+        const minCost = FX[type]?.minCost;
+        // respeita o custo mínimo: Congelar só cabe em skills de 50+E
+        if (minCost && (+$(`s${i}_custo`).value || 0) < minCost) {
+            alert(`Efeito "${FX[type].label}" exige habilidade de custo ≥ ${minCost}E. Ajuste o custo da habilidade para 50+ primeiro.`);
+            return;
+        }
+        fx[i].push(newFx(type));
         drawFx(i);
     } else if (b.dataset.del !== undefined) {
         const [i, j] = b.dataset.del.split(':').map(Number);
@@ -546,6 +553,12 @@ function buildSkill(i) {
     }
 
     const type = n('tipo'), dmg = type === 'dmg';
+    const cost = Math.min(100, Math.max(1, parseInt(n('custo')) || 20));
+    // respeita o custo mínimo do efeito (ex.: Congelar só em skills de 50+E)
+    for (const x of fx[i]) {
+        const fxdef = FX[x.type], need = fxdef?.minCost;
+        if (need && cost < need) throw new Error(`Habilidade ${i + 1} (${fxdef.label}): exige custo de ao menos ${need}E (ficou ${cost}E).`);
+    }
 
     let effects = fx[i].map((x) => {
         const d = FX[x.type];
@@ -562,7 +575,7 @@ function buildSkill(i) {
     if (!dmg && !effects.length) throw new Error(`Habilidade ${i + 1}: ${type} precisa de pelo menos um efeito.`);
 
     const s = {
-        name, cost: Math.min(100, Math.max(1, parseInt(n('custo')) || 20)), type,
+        name, cost, type,
         mult: dmg ? (parseFloat(n('mult')) || 0.3) : 0,
         hits: dmg ? Math.max(1, parseInt(n('hits')) || 1) : 0,
         critBonus: dmg ? (parseInt(n('cb')) || 0) : 0, critMult: 1, effects, desc: n('desc').trim()
