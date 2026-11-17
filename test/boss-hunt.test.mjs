@@ -107,8 +107,37 @@ test('bossMatch propaga a ascensão (título e ficha)', () => {
     const m = bossMatch({ boss: b, team: trio, ascension: 2 });
     assert.equal(m.ascension, 2);
     assert.match(m.title, /Ascensão 2/);
+    assert.equal(m.aiLevel, BOSS.aiLevel, 'abaixo do teto continua na IA Difícil');
+    assert.equal(m.ascensionMax, false);
     const m0 = bossMatch({ boss: b, team: trio });
     assert.equal(m0.ascension, 0);
+});
+
+test('ascensão no teto (10/10): PROTOCOLO FINAL — IA Mestre e mecânicas pulsadas mais frequentes', () => {
+    const b = BOSSES.find(x => (x.mechanics || []).some(m => m.type === 'pulse'));
+    assert.ok(b, 'nenhum chefe de teste tem mecânica pulse');
+    const trio = team(3, 3, 3);
+    const m10 = bossMatch({ boss: b, team: trio, ascension: 10 });
+    assert.equal(m10.aiLevel, BOSS.ascension.masterAi, 'no teto joga na IA Mestre');
+    assert.equal(m10.ascensionMax, true);
+    assert.match(m10.title, /PROTOCOLO FINAL/);
+    const m9 = bossMatch({ boss: b, team: trio, ascension: 9 });
+    assert.equal(m9.aiLevel, BOSS.aiLevel, '9/10 ainda é Difícil');
+    assert.equal(m9.ascensionMax, false);
+    // as mecânicas pulsadas do chefe final ficam ~15% mais frequentes
+    const pulses = (mechs) => mechs.filter(m => m.type === 'pulse');
+    const before = pulses(b.mechanics);
+    const after = pulses(m10.teamB[0].mechanics);
+    assert.equal(after.length, before.length, 'nenhuma mecânica sumiu');
+    for (let i = 0; i < before.length; i++) {
+        assert.ok(after[i].every <= before[i].every, `pulse ${i} não acelerou`);
+        assert.equal(after[i].every, Math.max(1, Math.ceil(before[i].every * BOSS.ascension.pulseMult)));
+        if (Number(before[i].first) > 0) assert.equal(after[i].first, Math.max(1, Math.ceil(before[i].first * BOSS.ascension.pulseMult)));
+    }
+    // abaixo do teto, as mecânicas passam intactas
+    const m9mechs = pulses(m9.teamB[0].mechanics);
+    for (let i = 0; i < before.length; i++) assert.equal(m9mechs[i].every, before[i].every, 'sem teto, pulsos intactos');
+    console.log('ok - PROTOCOLO FINAL:', b.name, '| pulsos:', before.map(p => p.every).join(','), '->', after.map(p => p.every).join(','));
 });
 
 test('recompensa cresce com a ascensão', () => {

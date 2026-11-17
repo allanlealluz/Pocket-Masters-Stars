@@ -171,7 +171,7 @@ export function describeSkill(s, atk) {
         const hits = s.hits || 1;
         const per = atk ? ` (≈ ${Math.max(1, Math.floor(atk * s.mult))} por golpe, sem crítico/tipo)` : '';
         lines.push(`Dano: ${hits > 1 ? `${hits} golpes de ` : ''}${Math.round(s.mult * 100)}% do ATK${per}`);
-        if (s.missingHp > 0) lines.push(`⚖️ JUÍZO: cada golpe causa +${Math.round(s.missingHp * 100)}% da vida que o alvo já perdeu como dano extra`);
+        if (s.missingHp > 0) lines.push(`⚖️ JUÍZO: cada golpe causa +${Math.round(s.missingHp * 100)}% da vida que o alvo já perdeu como dano extra (contra chefes, vale METADE)`);
         if (s.vengeance > 0) lines.push(`🔥 VINGANÇA: cada golpe causa +${Math.round(s.vengeance * 100)}% da vida que VOCÊ já perdeu como dano extra (quanto mais ferido, mais forte)`);
         if (s.aoe) lines.push('🌪️ EM ÁREA: atinge TODA a equipe inimiga (com mais de um alvo, cada um leva metade do dano)');
         if (s.unavoidable) lines.push('🎯 INESQUIVÁVEL: o golpe sempre acerta, mesmo contra quem tem muita esquiva');

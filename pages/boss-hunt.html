@@ -78,7 +78,7 @@
             </div>
             <div class="boss-mechs">${mechs}</div>
             <div class="boss-foot">
-                <div class="record">${clears ? `🏅 ${clears} vitória(s)${best ? ` · ⏱️ melhor: <b>${fmt(best)}</b>` : ''}<br><span style="color:#ffd700;font-size:.8rem">Ascensão ${ascensionMult(clears).level}/${BOSS.ascension.maxLevel}</span>` : `💰 ~${r.coins} 🪙 · ~${r.xp} XP<br><span style="color:#8b8b99">+${REWARD.firstCoins} 🪙 na 1ª vitória</span>`}</div>
+                <div class="record">${clears ? `🏅 ${clears} vitória(s)${best ? ` · ⏱️ melhor: <b>${fmt(best)}</b>` : ''}<br><span style="color:#ffd700;font-size:.8rem">Ascensão ${ascensionMult(clears).level}/${BOSS.ascension.maxLevel}</span>${clears >= BOSS.ascension.maxLevel ? '<br><span style="color:#ff8787;font-size:.8rem">☠️ PROTOCOLO FINAL: IA MESTRE · mecânicas 15% mais rápidas</span>' : ''}` : `💰 ~${r.coins} 🪙 · ~${r.xp} XP<br><span style="color:#8b8b99">+${REWARD.firstCoins} 🪙 na 1ª vitória</span>`}</div>
                 <button class="primary" data-go="${esc(b.id)}">Caçar</button>
             </div>
         </div>`;

@@ -105,8 +105,12 @@ function strike(b, ctx, target, nTargets) {
     // base = ATK × mult + (vida que o alvo JÁ perdeu × missingHp) + (vida que VOCÊ perdeu × vengeance).
     // O extra entra antes de tipo/crítico/buffs, então vantagem de tipo e crítico também valem para ele.
     // Em skill de vários golpes, cada golpe vê a vida do momento (juízo: alvo; vingança: você).
+    // JUÍZO CONTRA CHEFE: metade do bônus — a barra gigante de um chefe tornaria o finalizador destrutivo
+    // demais no modo PvE (Vingança não muda: depende da SUA vida, não escala com o chefe).
+    const bossTarget = target.boss === true || target.tier === 'boss';
+    const missingHpFactor = bossTarget ? 0.5 : 1;
     const base = A.fighter.atk * skill.mult
-        + (skill.missingHp > 0 ? Math.max(0, target.maxHp - target.hp) * skill.missingHp : 0)
+        + (skill.missingHp > 0 ? Math.max(0, target.maxHp - target.hp) * skill.missingHp * missingHpFactor : 0)
         + (skill.vengeance > 0 ? Math.max(0, A.fighter.maxHp - A.fighter.hp) * skill.vengeance : 0);
     const raw = base * A.mult('dealt') * tm * D.mult('taken')
         * (nTargets > 1 ? 0.5 : 1) * (crit ? (b.arena?.critMult ?? CRIT_MULT) : 1)
