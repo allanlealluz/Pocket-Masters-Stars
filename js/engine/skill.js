@@ -10,11 +10,15 @@ const CRIT_MULT = 1.5;   // o balance.js tem CRIT_DMG = 2.0, mas o combate antig
 export function resolveSkill(b, side, skill) {
     const A = b.player(side), D = b.foe(side);
     const effects = skill.effects || [];
+    // CONTROLE MENTAL: o charme vira a ofensiva contra o próprio time — golpe único acerta o próprio charmeado;
+    // área acerta a equipe dele inteira (como se fossem inimigos). Só vale quando o controle TRAVOU (após a janela de 2s).
+    const charmed = A.mods.some(m => m.key === 'controle' && !m.data?.pending);
+    const hostile = charmed ? A : D;                     // o "lado alvo" dos golpes e efeitos hostis
 
     // ---- cura e skills sem dano (buff/debuff/boneco): só efeitos ----
     if (skill.type === 'heal' || !(skill.mult > 0)) {
         if (skill.type === 'heal' && skill.mult > 0) b.heal(A, A.fighter, Math.floor(A.fighter.atk * skill.mult) * (skill.hits || 1));
-        runEffects(b, A, D, effects, { skill });
+        runEffects(b, A, hostile, effects, { skill });
         return;
     }
 
@@ -31,10 +35,6 @@ export function resolveSkill(b, side, skill) {
     }
 
     // ---- dano ----
-    // CONTROLE MENTAL: o charme vira a ofensiva contra o próprio time — golpe único acerta o próprio charmeado;
-    // área acerta a equipe dele inteira (como se fossem inimigos). Só vale quando o controle TRAVOU (após a janela de 2s).
-    const charmed = A.mods.some(m => m.key === 'controle' && !m.data?.pending);
-    const hostile = charmed ? A : D;                     // o "lado alvo" dos golpes e efeitos hostis
     const ctx = { skill, attacker: A, defender: hostile, dealt: 0, firstDealt: 0, crit: false, recoil: 0, backlashList: [],
         backlash(amount, source) { if (amount > 0) this.backlashList.push({ amount, source }); } };
     const attackerFront = A.fighter, front = hostile.fighter;

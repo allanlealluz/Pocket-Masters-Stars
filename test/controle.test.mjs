@@ -186,6 +186,22 @@ const eventsOf = (b) => { const list = []; b.on(e => list.push(e)); return list;
     console.log('ok - controle acaba quando o controlador troca de lutador');
 }
 
+// --- 12) charmeado usando skill de SUPORTE (não-dano) com efeito hostil (ex.: dreno): o dreno cai na PRÓPRIA equipe ---
+{
+    const ctrl = CTRL(50, 10);
+    const drainSupport = S('Dreno de sangue', 30, 'buff', 0, 0, [{ type: 'drain', target: 'enemy', atkPercent: 100, percent: 50 }]);
+    const a = F('a', 'Charmer', 100, 10, [ctrl]);
+    const e = F('e', 'Brigao', 80, 20, [drainSupport]);
+    const b = new Battle([a], [e]);
+    fill(b, 'a'); fill(b, 'b');
+    b.useSkill('a', 0);
+    b.tick(2100);                    // charme trava
+    b.useSkill('b', 0);              // charmeado lança skill de dreno
+    assert.equal(b.player('a').fighter.hp, 100, 'o charmeiador não levou dano de dreno');
+    assert.ok(b.player('b').fighter.hp < 80, 'o charmeado se drenou sozinho');
+    console.log('ok - charmeado: dreno de skill de suporte cai na própria equipe');
+}
+
 // --- 6) Chefes são imunes ---
 {
     const ctrl = CTRL(50, 10);
