@@ -108,9 +108,9 @@ export function describeEffect(raw) {
                 : e.mode === 'buff' ? `concede buff à equipe enquanto vive (${describeBuff(e.buff)})`
                 : e.mode === 'shared' ? `tem ${e.hp || 0} de HP e compartilha dano com você (absorve ${Math.round((e.redirect ?? 0.5) * 100)}%, devolve ${Math.round((e.share ?? 0.5) * 100)}%)`
                 : 'ataca junto com a equipe';
-            const per = `${e.atkPercent ?? 50}% do ATK${e.value ? ` + ${e.value}` : ''}`;
-            const hp = e.hp ? ` · ${e.hp} HP` : '';
-            return `🪆 Invoca ${e.name || 'um boneco'}: ${mode} (${per}) por ${e.duration || 15}s${hp}${e.attacks ? `, até ${e.attacks} disparos` : ''}`;
+            const attacks = e.mode === 'buff' || e.mode === 'shared' ? ''
+                : ` (${e.atkPercent ?? 50}% do ATK${e.value ? ` + ${e.value}` : ''})${e.attacks ? `, até ${e.attacks} disparos` : ''}`;
+            return `🪆 Invoca ${e.name || 'um boneco'}: ${mode}${attacks} por ${e.duration || 15}s`;
         }
         case 'box':          return `🎁 Faz surgir ${e.count || 1} Caixa(s) Surpresa`;
         case 'transform': {

@@ -128,8 +128,18 @@ const FX = {
     revert:         { g: 'Transforma??o', icon: '??', label: 'Reverter transforma??o (manual, opcional)', target: 'self', hint: 'A forma j? termina sozinha quando a dura??o acaba. Use isto s? se quiser uma habilidade para encerrar a forma antes do tempo.', p: [] },
 
      summon:       { g: 'Especiais', icon: '🪆', label: 'Invocar boneco', target: 'self',
-                    p: [S('mode', 'Modo', [['assist', 'Ataca junto'], ['retaliate', 'Revida']], 'assist'), X('name', 'Nome', 'Boneco'), X('icon', 'Ícone', '🪆'),
-                        N('atkPercent', '% do ATK por ataque', 50), DUR(15), N('attacks', 'Máx. ataques (vazio = sem limite)', '')] },
+                    hint: 'Existem 5 tipos: Ataca junto (ataca quando você ataca), Revida (revida quando a equipe é atacada), Dispara sozinho (ataque periódico), Concede buff (dá buff à equipe enquanto vive) e Compartilha dano (tem HP e absorve parte do dano da equipe). Vida, intervalo, absorção e buff só valem nos modos correspondentes.',
+                    p: [S('mode', 'Modo', [['assist', 'Ataca junto'], ['retaliate', 'Revida'], ['volley', 'Dispara sozinho'], ['buff', 'Concede buff à equipe'], ['shared', 'Compartilha dano da equipe']], 'assist'),
+                        X('name', 'Nome', 'Boneco'), X('icon', 'Ícone', '🪆'),
+                        N('atkPercent', '% do ATK por ataque (assist/retaliate/volley)', 50, { req: true }), N('value', '+ dano extra fixo', 0), DUR(15), N('attacks', 'Máx. ataques (vazio = sem limite)', ''),
+                        N('hp', 'Vida do boneco (compartilha dano)', '', { placeholder: 'Ex.: 20' }), N('every', 'Dispara a cada X s (volley)', 3, { placeholder: 'Ex.: 3' }),
+                        N('redirect', 'Fração do golpe absorvido pelo boneco (0 a 1)', 0.5, { placeholder: 'Ex.: 0.5' }), N('share', 'Fração do dano absorvido devolvido ao atacante (0 a 1)', 0.5, { placeholder: 'Ex.: 0.5' }),
+                        { key: '__group_buff', label: 'Buff da equipe (só no modo Concede buff)', group: true },
+                        S('buff_stat', 'Atributo do buff', [['', '(nenhum)'], ['atk', 'Ataque'], ['crit', 'Crítico'], ['eva', 'Esquiva']], ''),
+                        N('buff_value', 'Valor do atributo (negativo = nerf)', '', { nz: true }),
+                        N('buff_dealt', 'Multiplicador de dano causado (ex.: 1.1)', '', { placeholder: 'Ex.: 1.1' }),
+                        N('buff_taken', 'Multiplicador de dano recebido (ex.: 0.9)', '', { placeholder: 'Ex.: 0.9' }),
+                        N('buff_regen', 'Multiplicador de regeneração de energia (ex.: 1.25)', '', { placeholder: 'Ex.: 1.25' })] },
     revive:       { g: 'Especiais', icon: '🔥', label: 'Renascimento (volta ao cair)', target: 'self',
                      hint: 'Marca pessoal: quando você cair, volta com a vida (uma vez por batalha). Vale para a retaguarda e para golpes que zerem o time. É um buff — o Dispel inimigo remove a marca antes da morte. Você volta com a barra zerada e sem a forma.',
                      p: [N('value', 'Vida ao voltar (% da vida máxima)', 30, { req: true, nz: true })] },
@@ -241,7 +251,45 @@ function toEffect(type, vals) {
         if (Object.keys(skills).length) form.skills = skills;
         if (!Object.keys(form).length && !e.tickEveryMs) throw new Error('preencha ao menos um campo da transformação parcial (bônus, aparência, troca de habilidade ou efeito periódico).');
         return e;
-    }    if (type === 'revert') return { type: 'revert', target: 'self' };
+    }
+    if (type === 'revert') return { type: 'revert', target: 'self' };
+
+    if (type === 'summon') {
+        const num = (key) => { const v = vals[key]; return (v === '' || v == null) ? undefined : Number(v); };
+        const needNum = (v, label) => { if (!Number.isFinite(v)) throw new Error(`"${label}" precisa ser um número.`); return v; };
+        const fracv = (v, label) => { if (v === undefined) return undefined; if (!Number.isFinite(v) || v < 0 || v > 1) throw new Error(`"${label}" precisa ser entre 0 e 1.`); return v; };
+        const mode = String(vals.mode || 'assist');
+        const e = { type: 'summon', target: 'self', mode,
+            name: String(vals.name || 'Boneco').trim() || 'Boneco', icon: String(vals.icon || '🪆') || '🪆' };
+        const atk = num('atkPercent'); if (atk !== undefined) needNum(atk, '% do ATK'); e.atkPercent = atk ?? 50;
+        const val = num('value'); if (val !== undefined) e.value = needNum(val, 'dano extra fixo');
+        e.duration = Number.isFinite(Number(vals.duration)) && Number(vals.duration) > 0 ? Number(vals.duration) : 15;
+        const atks = num('attacks'); if (atks !== undefined && Number.isFinite(atks) && atks > 0) e.attacks = Math.floor(atks);
+        const hp = num('hp'); if (hp !== undefined) { needNum(hp, 'Vida do boneco'); e.hp = Math.max(0, Math.floor(hp)); }
+        const every = num('every'); if (every !== undefined) { needNum(every, 'Dispara a cada X s'); e.every = Math.max(1, every); }
+        const red = fracv(num('redirect'), 'Fração do golpe absorvido'); if (red !== undefined) e.redirect = red;
+        const shr = fracv(num('share'), 'Fração devolvida ao atacante'); if (shr !== undefined) e.share = shr;
+        if (mode === 'shared' && !(e.hp > 0)) throw new Error('modo "Compartilha dano" precisa de Vida do boneco maior que 0.');
+        // buff da equipe (só usado no modo Concede buff)
+        const buff = {};
+        const bstat = String(vals.buff_stat || '');
+        const bval = num('buff_value');
+        if (bstat) {
+            if (!['atk', 'crit', 'eva'].includes(bstat)) throw new Error('Atributo do buff inválido.');
+            if (bval === undefined || !Number.isFinite(bval) || bval === 0) throw new Error('preencha o Valor do atributo (diferente de 0) para o buff.');
+            buff.stats = { [bstat]: bval };
+        }
+        const bd = num('buff_dealt'), bt = num('buff_taken'), br = num('buff_regen');
+        const mult = {};
+        if (bd !== undefined) mult.dealt = needNum(bd, 'Multiplicador de dano causado');
+        if (bt !== undefined) mult.taken = needNum(bt, 'Multiplicador de dano recebido');
+        if (br !== undefined) mult.regen = needNum(br, 'Multiplicador de regeneração');
+        for (const [k, v] of Object.entries(mult)) if (!(v > 0)) throw new Error(`multiplicador "${k}" precisa ser maior que 0.`);
+        if (Object.keys(mult).length) buff.mult = mult;
+        if (mode === 'buff' && !Object.keys(buff).length) throw new Error('modo "Concede buff": preencha ao menos um campo do buff (atributo ou multiplicador).');
+        if (Object.keys(buff).length) e.buff = buff;
+        return e;
+    }
 
     const e = { type, target: d.target };
     for (const p of d.p) {
