@@ -141,7 +141,7 @@ export async function settleMyBase() {
     }
     const taken = Math.min(p.base.vault, coins);
     p.base.vault -= taken;
-    p.base.raidLog = [...log.reverse(), ...(p.base.raidLog || [])].slice(-10);   // mais recente primeiro
+    p.base.raidLog = [...log.reverse(), ...(p.base.raidLog || [])].slice(0, 10);   // mais recente primeiro (manter as 10 novas)
     // artefatos levados: saem da mochila/cofre/desprotegidos e entram em auxLost (não voltam por drop antigo)
     const lost = loseAuxFromProfile(auxIds, p);
     saveProfile(p);

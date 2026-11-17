@@ -53,7 +53,7 @@ const normalizeBase = (b) => ({
     auxLost: strList(b?.auxLost),
     exposed: strList(b?.exposed),                 // legado: a migração consome e esvazia
     auxSeeded: !!b?.auxSeeded,
-    raidLog: Array.isArray(b?.raidLog) ? b.raidLog.slice(-10) : [],
+    raidLog: Array.isArray(b?.raidLog) ? b.raidLog.slice(0, 10) : [],
     raids: {
         won: Math.max(0, Math.floor(Number(b?.raids?.won) || 0)),
         lost: Math.max(0, Math.floor(Number(b?.raids?.lost) || 0)),
