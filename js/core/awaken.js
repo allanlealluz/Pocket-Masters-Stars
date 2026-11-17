@@ -307,8 +307,8 @@ export const AWAKENINGS = [
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'eva', value: -20, target: 'enemy', duration: dur(skill) }]; } },
     { id: 'maldicao_bloqueio', kind: 'debuff', name: 'Maldição do Bloqueio', icon: '⛓️', desc: 'Ao acertar, o alvo não pode trocar de lutador por 6s.',
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'noswitch', target: 'enemy', duration: 6 }]; } },
-    { id: 'maldicao_hibernacao', kind: 'debuff', name: 'Maldição da Hibernação', icon: '❄️', desc: 'Ao acertar, a energia do oponente vai a zero.',
-      minCost: 40,
+    { id: 'maldicao_hibernacao', kind: 'debuff', name: 'Maldição da Hibernação', icon: '❄️', desc: 'Ao acertar, a energia do oponente vai a zero (exige custo ≥ 50E).',
+      minCost: 50,
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'freeze_total', target: 'enemy' }]; } },
 
     // ===== ROUBO MAIS =====
@@ -331,7 +331,8 @@ export const AWAKENINGS = [
     // ===== PAPEL — MÁGICO MAIS =====
     { id: 'magico_pular', kind: 'role', role: 'magico', name: 'Pulso Arcano', icon: '🌟', desc: 'Ao usar, dissipa todos os buffs do oponente e ganha +4 de ATK por alguns segundos.',
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'dispel', target: 'enemy' }, { type: 'stat', stat: 'atk', value: 4, target: 'self', duration: dur(skill) }]; } },
-    { id: 'magico_congelar', kind: 'role', role: 'magico', name: 'Congelamento', icon: '❄️', desc: 'Ao acertar, o alvo perde metade da energia.',
+    { id: 'magico_congelar', kind: 'role', role: 'magico', name: 'Congelamento', icon: '❄️', desc: 'Ao acertar, o alvo perde metade da energia (exige custo ≥ 50E).',
+      minCost: 50,
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'freeze_half', target: 'enemy' }]; } },
     { id: 'magico_impecapa', kind: 'role', role: 'magico', name: 'Mestre do Arco', icon: '🏹', desc: 'Ao usar, ganha +20% de chance Crítica por alguns segundos.',
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'crit', value: 20, target: 'self', duration: dur(skill) }]; } },
@@ -364,7 +365,8 @@ export const AWAKENINGS = [
     // ===== PAPEL — MECÂNICO MAIS =====
     { id: 'mecanico_pulso', kind: 'role', role: 'mecanico', name: 'Pulso de Sobrecarga', icon: '🔋', desc: 'Ao usar, ganha +5 de ATK por alguns segundos.',
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: 5, target: 'self', duration: dur(skill) }]; } },
-    { id: 'mecanico_relê', kind: 'role', role: 'mecanico', name: 'Relê', icon: '⚡', desc: 'Ao usar, o alvo perde metade da energia.',
+    { id: 'mecanico_relê', kind: 'role', role: 'mecanico', name: 'Relê', icon: '⚡', desc: 'Ao usar, o alvo perde metade da energia (exige custo ≥ 50E).',
+      minCost: 50,
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'freeze_half', target: 'enemy' }]; } },
     { id: 'mecanico_clareza', kind: 'role', role: 'mecanico', name: 'Clareza', icon: '📿', desc: 'Ao usar, ganha +15% de chance Crítica por alguns segundos.',
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'crit', value: 15, target: 'self', duration: dur(skill) }]; } },
@@ -373,7 +375,8 @@ export const AWAKENINGS = [
     { id: 'agua_tufao', kind: 'element', element: 'agua', name: 'Tufão de Gelo', icon: '🌊', desc: 'Ao acertar, atordoa o alvo por 2s.',
       minCost: 40,
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stun', target: 'enemy', duration: 2 }]; } },
-    { id: 'agua_bruto', kind: 'element', element: 'agua', name: 'Maré de Gelo', icon: '🧊', desc: 'Ao acertar, o alvo perde metade da energia.',
+    { id: 'agua_bruto', kind: 'element', element: 'agua', name: 'Maré de Gelo', icon: '🧊', desc: 'Ao acertar, o alvo perde metade da energia (exige custo ≥ 50E).',
+      minCost: 50,
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'freeze_half', target: 'enemy' }]; } },
     { id: 'agua_sublime', kind: 'element', element: 'agua', name: 'Veia Sublime', icon: '💦', desc: 'Ao usar, ganha +4 de ATK por alguns segundos.',
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: 4, target: 'self', duration: dur(skill) }]; } },
@@ -389,8 +392,8 @@ export const AWAKENINGS = [
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'haste', target: 'self', duration: dur(skill) }]; } },
 
     // ===== ELEMENTO — ELÉTRICO MAIS =====
-    { id: 'eletrico_colapso', kind: 'element', element: 'eletrico', name: 'Colapso Elétrico', icon: '🌑', desc: 'Ao acertar, a energia do oponente vai a zero.',
-      minCost: 40,
+    { id: 'eletrico_colapso', kind: 'element', element: 'eletrico', name: 'Colapso Elétrico', icon: '🌑', desc: 'Ao acertar, a energia do oponente vai a zero (exige custo ≥ 50E).',
+      minCost: 50,
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'freeze_total', target: 'enemy' }]; } },
     { id: 'eletrico_limpador', kind: 'element', element: 'eletrico', name: 'Campo Agro', icon: '🌩️', desc: 'Ao acertar, atordoa o alvo por 2s.',
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stun', target: 'enemy', duration: 2 }]; } },
@@ -420,11 +423,13 @@ export const AWAKENINGS = [
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stun', target: 'enemy', duration: 2 }]; } },
     { id: 'terra_pedregosa', kind: 'element', element: 'terra', name: 'Pedra Seca', icon: '🗿', desc: 'Ao acertar, reduz a esquiva do alvo em 20 pontos por alguns segundos.',
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'eva', value: -20, target: 'enemy', duration: dur(skill) }]; } },
-    { id: 'terra_convergente', kind: 'element', element: 'terra', name: 'Terremoto', icon: '⛰️', desc: 'Ao acertar, o alvo perde metade da energia.',
+    { id: 'terra_convergente', kind: 'element', element: 'terra', name: 'Terremoto', icon: '⛰️', desc: 'Ao acertar, o alvo perde metade da energia (exige custo ≥ 50E).',
+      minCost: 50,
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'freeze_half', target: 'enemy' }]; } },
 
     // ===== ELEMENTO — TREVAS MAIS =====
-    { id: 'trevas_fractal', kind: 'element', element: 'trevas', name: 'Fractal Sombrio', icon: '🕸️', desc: 'Ao acertar, o alvo perde metade da energia.',
+    { id: 'trevas_fractal', kind: 'element', element: 'trevas', name: 'Fractal Sombrio', icon: '🕸️', desc: 'Ao acertar, o alvo perde metade da energia (exige custo ≥ 50E).',
+      minCost: 50,
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'freeze_half', target: 'enemy' }]; } },
     { id: 'trevas_silencioso', kind: 'element', element: 'trevas', name: 'Silêncio Negra', icon: '🚫', desc: 'Ao acertar, o alvo não pode trocar de lutador por 6s.',
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'noswitch', target: 'enemy', duration: 6 }]; } },
