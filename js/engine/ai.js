@@ -98,6 +98,12 @@ export class AI {
         return Math.pow(REPEAT_KEEP, n);
     }
 
+    // limite de custo imposto pelo Controle Mental (o charm está DESTE lado — P é o charmeado)
+    costCeil(P, F) {
+        const ctrl = P.mods.find(m => m.key === 'controle' && !m.data?.pending);
+        return ctrl ? Number(ctrl.data?.maxCost ?? 40) : Infinity;
+    }
+
     // ================= DECISÃO =================
     think() {
         const b = this.b, side = this.side, P = b.player(side), F = b.foe(side), c = P.fighter;
@@ -122,13 +128,15 @@ export class AI {
             this.randChar = c.name;
         }
         const i = this.randIdx, s = c.skills[i];
-        if (!s || skillLocked(s)) { this.randIdx = null; return; }     // virou inútil enquanto esperava: sorteia de novo
+        const cap = this.costCeil(P, F);
+        if (!s || skillLocked(s) || s.cost > cap) { this.randIdx = null; return; }     // virou inútil enquanto esperava: sorteia de novo
         if (this.futile(s, P, F, c)) { this.randIdx = null; return; }     // virou inútil enquanto esperava: sorteia de novo
         if (P.energy >= s.cost) { this.randIdx = null; this.cast(i, c); }
     }
 
     pickDumb(P, F, c) {
-        const all = c.skills.map((_, i) => i).filter(i => !skillLocked(c.skills[i]));
+        const cap = this.costCeil(P, F);
+        const all = c.skills.map((_, i) => i).filter(i => !skillLocked(c.skills[i]) && c.skills[i].cost <= cap);
         const ok = all.filter(i => !this.futile(c.skills[i], P, F, c));
         const list = ok.length ? ok : all;
         return list.length ? list[Math.floor(this.rng.next() * list.length)] : -1;
@@ -137,9 +145,11 @@ export class AI {
     // Jogada pensada: nota de cada skill, escolhe a melhor.
     smart(P, F, c) {
         const S = this.read(P, F, c);
+        const cap = this.costCeil(P, F);
         let best = -1, bestScore = -Infinity, bestRaw = -Infinity;
         c.skills.forEach((s, i) => {
             if (skillLocked(s)) return;                                  // bloqueada por roubo: não tenta
+            if (s.cost > cap) return;                                      // acima do teto do controle: nem tenta conjurar
             const raw = this.skillValue(s, S);
             let score = raw / Math.max(s.cost, 10);                                      // HP "ganho" por energia gasta
             const waitSec = Math.max(0, s.cost - P.energy) / Math.max(1, S.myRate);
