@@ -52,6 +52,7 @@ export function describeEffect(raw) {
         case 'heal':         return `Cura ${e.value || 0} HP${e.atkPercent ? ` + ${e.atkPercent}% do ATK` : ''}`;
         case 'heal_max':     return `Cura ${e.value || 25}% da vida máxima de quem usou a habilidade`;
         case 'heal_team':    return `Cura ${e.value} HP de cada aliado vivo`;
+        case 'revive':      return `🔥 RENASCIMENTO: uma vez por batalha, se você cair você volta com ${e.value || 30}% da vida máxima (barra zerada, sem a forma). É um buff — o Dispel inimigo pode REMOVER a marca antes de você cair`;
         case 'regen':        return `🌿 Regeneração${dur(e, 10)}: cura ${e.value || 0} HP de cada aliado vivo a cada ${e.every || 2}s (continua mesmo se o lutador da frente cair)`;
         case 'energy':       return `${e.value >= 0 ? 'Ganha' : 'Perde'} ${Math.abs(e.value)} de energia ${who === 'em si' ? '' : 'do inimigo'}`.trim();
         case 'stat':         return `${e.value > 0 ? '+' : ''}${e.value} de ${STAT[e.stat]} ${who}${d || ' por 5s'}`;

@@ -34,6 +34,8 @@ const T = {
     damage:      (e) => [`${e.crit ? '💥 CRÍTICO! ' : ''}${e.source ? e.source + ': ' : ''}${e.name} sofreu ${e.amount} de dano!${e.eff > 1 ? ' (Efetivo 🔥)' : e.eff < 1 ? ' (Pouco Efetivo 🛡️)' : ''}`, e.eff > 1 ? C.buff : C.dmg],
     heal:        (e) => e.amount > 0 ? [`${e.name} recuperou ${e.amount} HP!`, C.heal] : null,
     down:        (e) => [`☠️ ${e.name} foi derrotado!`, C.dmg],
+    revive:      (e) => [`🔥 ${e.name} RENASCEU com ${e.percent}% da vida máxima!`, C.heal],
+    reviveMark:  (e) => [`🔥 ${e.name} carrega a MARCA DO RENASCIMENTO (volta com ${e.percent}% da vida ao cair)!`, C.buff],
     switch:      (e) => [e.forced ? `🔄 ${e.name} entrou no lugar do aliado caído!` : `${e.name} assumiu a linha de frente!`, C.buff],
     transform:   (e) => [e.total ? `✨ ${e.from} se transformou em ${e.name}!${e.duration ? ` (${e.duration}s)` : ''}` : `✨ ${e.from} mudou de forma: ${e.name}!${e.duration ? ` (${e.duration}s)` : ''}`, C.buff],
     formEnd:     (e) => [`↩️ ${e.form || e.name} voltou ao normal (${e.name}).`, C.dim],
@@ -95,6 +97,8 @@ export function cueOf(e) {
         case 'steal':       return [tag(e.side, `🌀 ENERGIA ROUBADA -${e.amount}`, 'bad')];
         case 'ward':        return e.failed ? [tag(e.side, '🔆 LUZ ENDURECIDA', 'bad')] : [{ side: e.side, kind: 'banner', text: '🔆 BARRAS DE LUZ', sub: `${(e.bars || []).length} barra(s) — quebre todas!`, tone: 'buff' }];
         case 'wardBreak':   return [tag(e.side, `💥 BARRA QUEBRADA (${e.left})`, 'good')];
+        case 'revive':     return [tag(e.side, '🔥 RENASCEU!', 'good')];
+        case 'reviveMark': return [tag(e.side, '🔥 MARCA DO RENASCIMENTO', 'good')];
         case 'toxic':       return e.renewed ? [] : [tag(e.side, '🦠 INFECTADO', 'bad')];
         case 'shockStart':  return [tag(e.side, '🔌 CHOQUE', 'bad')];
         case 'dispel':      return e.count ? [tag(e.side, '🧹 BUFFS REMOVIDOS', 'bad')] : [];

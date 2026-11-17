@@ -12,6 +12,7 @@ const BADGES = [
     ['counter', '⚔️ CONTRA-ATAQUE', 'good'], ['shield', '🔰 ESCUDO', 'good'], ['guard', '🛡️ GUARDA', 'good'], ['haste', '⚡ PRESSA', 'good'],
     ['intangible', '👻 INTANGÍVEL', 'good'], ['bulwark', '🧱 MURALHA', 'good'], ['protector', '🛡️ PROTETOR', 'good'], ['protectorInverse', '🔁 INVERSO', 'good'],
     ['stunned', '⛔ ATORDOADO', 'bad'], ['cursed', '☠️ MALDIÇÃO', 'bad'], ['vulnerable', '💔 VULNERÁVEL', 'bad'], ['weak', '📉 FRAQUEZA', 'bad'],
+    ['revive', '🔥 RENASCIMENTO', 'good'],
     ['shock', '🔌 CHOQUE', 'bad'], ['buffBlock', '🚫 SEM BUFFS', 'bad'], ['switchBlock', '⛓️ SEM TROCA', 'bad'], ['flames', '🔥 CHAMAS', 'bad']
 ];
 

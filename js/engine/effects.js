@@ -470,6 +470,16 @@ defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
     b.emit('summon', { side: src.side, name: d.name, icon: d.icon, mode: d.mode, hp: d.hp });
 } });
 
+// Renascimento (marca pessoal): quando o lutador marcado cai — front ou reserva, mesmo num golpe que
+// zere o time — ele volta com `value`% da vida máxima. Uma vez por batalha (a marca é consumida).
+// É um buff comum: o nerf é que o Dispel inimigo REMOVE a marca antes da morte. Fica só com quem usou.
+defineEffect('revive', { target: 'self', apply({ b, dst, ef }) {
+    const percent = Math.max(1, Math.min(100, Number(ef.value) || 30));
+    grant(b, dst, { key: 'revive', durationMs: Infinity, tag: 'buff', persist: true, replace: true,
+        data: { percent } });
+    b.emit('reviveMark', { side: dst.side, name: dst.fighter.name, percent });
+} });
+
 // ================= NORMALIZAÇÃO (roda UMA vez, ao carregar o personagem) =================
 // Resolve apelidos, unidade de duração (sempre segundos) e alvo padrão. Efeito inválido estoura AQUI,
 // com mensagem clara (o criador.html pode chamar normalize() pra validar antes de salvar).

@@ -130,6 +130,9 @@ const FX = {
      summon:       { g: 'Especiais', icon: '🪆', label: 'Invocar boneco', target: 'self',
                     p: [S('mode', 'Modo', [['assist', 'Ataca junto'], ['retaliate', 'Revida']], 'assist'), X('name', 'Nome', 'Boneco'), X('icon', 'Ícone', '🪆'),
                         N('atkPercent', '% do ATK por ataque', 50), DUR(15), N('attacks', 'Máx. ataques (vazio = sem limite)', '')] },
+    revive:       { g: 'Especiais', icon: '🔥', label: 'Renascimento (volta ao cair)', target: 'self',
+                     hint: 'Marca pessoal: quando você cair, volta com a vida (uma vez por batalha). Vale para a retaguarda e para golpes que zerem o time. É um buff — o Dispel inimigo remove a marca antes da morte. Você volta com a barra zerada e sem a forma.',
+                     p: [N('value', 'Vida ao voltar (% da vida máxima)', 30, { req: true, nz: true })] },
     box:          { g: 'Especiais', icon: '🎁', label: 'Caixa surpresa', target: 'self', p: [N('count', 'Quantidade', 1)] }
 };
 const GROUPS = [...new Set(Object.values(FX).map(d => d.g))];

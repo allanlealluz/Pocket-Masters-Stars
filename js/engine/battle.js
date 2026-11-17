@@ -294,11 +294,32 @@ export class Battle {
     }
 
     // ---------- MORTE / VITÓRIA ----------
+    // Marca de RENASCIMENTO: quem a carrega volta ao cair (inclusive a retaguarda e golpes que zerem o time).
+    // skip = índice de equipe ignorado nesta passada (a frente é tratada depois da limpeza de queda).
+    checkRevives(P, skip = -1) {
+        if (this.winner) return;
+        for (const [i, f] of P.team.entries()) {
+            if (i === skip || f.alive) continue;
+            const idx = P.mods.findIndex(m => m.key === 'revive' && m.owner === i);
+            if (idx === -1) continue;
+            const marca = P.mods[idx];
+            const percent = Math.max(1, Math.min(100, Number(marca.data?.percent) || 30));
+            P.mods.splice(idx, 1);
+            f.hp = Math.max(1, Math.floor(f.maxHp * percent / 100));
+            f.toxic = null;
+            this.emit('revive', { side: P.side, name: f.name, percent, amount: f.hp });
+        }
+    }
+
     checkDeaths(P) {
-        if (this.winner || P.fighter.alive) return;
+        if (this.winner) return;
+        this.checkRevives(P, P.active);                           // retaguarda marcada renasce antes de qualquer decisão
+        if (P.fighter.alive) return;
         if (P.fighter.form) leaveForm(this, P, P.fighter, { silent: true, sync: false, dead: true });
         restoreAllSteals(this, P);                                // o slot roubado volta antes de o Player limpar os mods
-        P.onFighterDown();
+        P.onFighterDown();                                        // zera energia e mods não persistentes; a marca (persist) fica
+        this.checkRevives(P);                                     // a frente também renasce (com a barra zerada e sem a forma)
+        if (P.fighter.alive) return;                              // reviveu: a luta continua a partir daqui
         const next = P.team.findIndex(f => f.alive);
         if (next === -1) {
             this.winner = this.foe(P.side).side;
