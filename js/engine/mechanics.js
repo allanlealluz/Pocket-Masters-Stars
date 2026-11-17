@@ -283,6 +283,38 @@ defineMechanic('dampen', { build(d, i, f) {
     return { self, announceOnInstall: false };
 } });
 
+// ---------- CUSPIDO DE CHAMA NA RETAGUARDA: ácido vai nos de trás, não no da frente ----------
+// A cada N segundos, cospe ácido em todo lutador VIVO que não está na frente. Não bate no da frente.
+defineMechanic('acidSpit', { build(d, i, f) {
+    const every = sec(d.every, 15);
+    const first = Number(d.first) > 0 ? every - Number(d.first) * 1000 : 0;
+    const dmgPct = Math.max(1, Number(d.damage ?? 60));
+    const toxicDmg = Math.max(1, Number(d.toxicDmg ?? 2));
+    const toxicDur = Math.max(3, Number(d.toxicDuration ?? 5));
+    let acc = first;
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data: { mech: 'acidSpit' },
+        onTick(dt, m, owner, b) {
+            if (b.winner || !f.alive || owner.fighter !== f) return;
+            if (owner.has('warmup')) return;
+            acc += dt;
+            if (acc < every) return;
+            acc -= every;
+            const Q = b.foe(owner.side);
+            const front = Q.fighter;
+            const backline = Q.team.filter(x => x.alive && x !== front);
+            if (!backline.length) return;             // ninguém atrás: nada acontece
+            for (const t of backline) {
+                const dmg = Math.max(1, Math.floor(owner.stat('atk') * dmgPct / 100));
+                b.damageFighter(Q, t, dmg, { source: '🧪 Ácido da retaguarda' });
+                b.infect(Q, t, toxicDmg, toxicDur);
+            }
+            b.checkDeaths(Q);
+            b.emit('mech', { side: owner.side, name: f.name, title: d.banner || '🧪 CUSPIPE DE ÁCIDO',
+                sub: 'retaguarda queimando!', tone: 'dmg' });
+        } });
+    return { self };
+} });
+
 // ---------- instalação ----------
 // Chame sempre que o lutador da frente de P mudar (início, troca, queda).
 export function syncMechanics(b, P) {
@@ -332,6 +364,10 @@ export function describeMechanic(d) {
         }
         case 'enrage':
             return `${d.banner || '🔥 Fúria'}: depois de ${d.afterS || 60}s de luta, ganha +${d.atk ?? 1} ATK a cada ${d.everyS || 10}s (até ${d.max ?? 8}x)`;
+        case 'acidSpit': {
+            const dps = Math.max(1, Number(d.toxicDmg ?? 2));
+            return `${d.banner || '🧪 Cuspe de Ácido'}: a cada ${d.every || 15}s cospe ácido na retaguarda — ${d.damage ?? 60}% do ATK + ${dps} de veneno por segundo por ${d.toxicDuration ?? 5}s. O da frente não é atingido.`;
+        }
         case 'ward': {
             const barText = d.hits
                 ? `${d.count || 2} barra(s) de ${d.hits} golpes cada (dano não conta — só golpe conectado; golpe parado no escudo não conta)`

@@ -43,6 +43,7 @@ const describeBuff = (b) => {
 };
 
 export function describeEffect(raw) {
+    if (!raw || !raw.type) return null;             // efeito vazio do banco (lixo) — não explicar
     let e;
     try { e = normalize(raw); } catch { return `Efeito: ${raw.type}`; }
     const who = e.target === 'self' ? 'em si' : 'no inimigo';
@@ -94,7 +95,12 @@ export function describeEffect(raw) {
        case 'damage': return e.target === 'self'
     ? `💢 Você sofre ${e.atkPercent ? `${e.atkPercent}% do SEU ATK` : ''}${e.atkPercent && e.value ? ' + ' : ''}${e.value ? e.value : ''}${!e.atkPercent && !e.value ? '1' : ''} de dano${e.aoe ? ' (em toda a sua equipe)' : ''}${e.nonlethal ? ', mas nunca morre por isso' : ''}`
     : `Dano direto: ${e.atkPercent || 0}% do ATK${e.value ? ` + ${e.value}` : ''}${e.aoe ? ' em toda a equipe' : ''}${e.pierce ? ' (ignora escudo)' : ''}`;
-        case 'drain':        return `🩸 Dreno${e.aoe ? ' em área' : ''}: ${e.atkPercent || 0}% do ATK${e.aoe ? ' em TODA a equipe inimiga' : ''} e cura ${e.percent ?? 50}% do dano${e.aoe ? ' total' : ''} causado`;
+        case 'drain': {
+            const healPct = e.percent ?? 50;
+            return e.atkPercent
+                ? `🩸 Dreno${e.aoe ? ' em área' : ''}: ${e.atkPercent}% do ATK${e.aoe ? ' em TODA a equipe inimiga' : ''} e cura ${healPct}% do dano total causado`
+                : `🩸 Dreno: cura ${healPct}% do dano causado${e.aoe ? ' em área' : ''}`;
+        }
         case 'summon': {
             const mode = e.mode === 'retaliate' ? 'revida quando sua equipe é atacada'
                 : e.mode === 'volley' ? `dispara sozinho a cada ${e.every || 3}s`
@@ -108,20 +114,31 @@ export function describeEffect(raw) {
         case 'box':          return `🎁 Faz surgir ${e.count || 1} Caixa(s) Surpresa`;
         case 'transform': {
             const secs = e.duration ? ` por ${e.duration}s` : '';
-            if (e.into) return `✨ TRANSFORMAÇÃO${secs}: assume a forma de "${e.into}" (atributos e habilidades mudam) e volta ao normal ao fim`;
+            if (e.into) return `✨ TRANSFORMAÇÃO TOTAL${secs}: assume a forma de "${e.into}" (atributos e habilidades mudam) e volta ao normal ao fim`;
             const form = e.form || {};
             const bits = [];
             if (form.name) bits.push(`nome "${form.name}"`);
-            if (form.skills) bits.push('habilidades alteradas');
-            if (form.stats) bits.push('atributos alterados');
-            if (form.types || form.role) bits.push('tipo/afinidade alterada');
-            if (form.mult) {
-                if (form.mult.taken !== undefined) bits.push(`recebe ${Math.round(form.mult.taken * 100)}% do dano`);
-                if (form.mult.dealt !== undefined) bits.push(`causa ${Math.round(form.mult.dealt * 100)}% de dano`);
-                if (form.mult.regen !== undefined) bits.push('regeneração multiplicada');
+            if (form.stats) {
+                if (form.stats.atk) bits.push(`+${form.stats.atk} ATK`);
+                if (form.stats.crit) bits.push(`+${form.stats.crit} CRIT`);
+                if (form.stats.eva) bits.push(`+${form.stats.eva} ESQ`);
             }
-            if (e.tickEveryMs) bits.push(`efeitos a cada ${e.tickEveryMs / 1000}s`);
-            return `✨ TRANSFORMAÇÃO${secs}: muda de forma${bits.length ? ` (${bits.join(', ')})` : ''} e volta ao normal ao fim`;
+            if (form.types?.length) bits.push(`tipos: ${form.types.join('/')}`);
+            if (form.role) bits.push(`papel: ${form.role}`);
+            if (form.mult) {
+                if (form.mult.taken !== undefined) bits.push(`recebe ×${form.mult.taken} do dano`);
+                if (form.mult.dealt !== undefined) bits.push(`causa ×${form.mult.dealt} de dano`);
+                if (form.mult.regen !== undefined) bits.push(`energia ×${form.mult.regen}`);
+            }
+            if (form.flags?.length) bits.push(`flags: ${form.flags.join(', ')}`);
+            if (e.tickEveryMs) bits.push(`efeitos a cada ${Math.round(e.tickEveryMs / 1000)}s`);
+            if (form.skills) {
+                const slotList = Object.entries(form.skills)
+                    .map(([slot, sk]) => `#${Number(slot) + 1} vira "${sk.name || 'sem nome'}"`)
+                    .join(', ');
+                bits.push(`habilidade(s): ${slotList}`);
+            }
+            return `✨ TRANSFORMAÇÃO PARCIAL${secs}: ${bits.length ? bits.join(' · ') : 'ajustes de forma'}. Volta ao normal ao fim.`;
         }
         case 'revert':       return '↩️ Encerra a transformação e volta à forma original';
         
@@ -163,6 +180,19 @@ export function describeSkill(s, atk) {
     if (s.channel) lines.push('🟣 SKILL ROXA: gasta a energia na hora e conjura sozinha; a energia NÃO é devolvida nem ao terminar nem se for interrompida. Enquanto carrega, você não regenera energia');
     if (s.chargeRequired) lines.push(`⏳ Precisa ser usada ${s.chargeRequired} vezes para disparar (as primeiras só carregam)`);
     for (const ef of s.effects || []) { const t = describeEffect(ef); if (t) lines.push(t); }
+
+    // detalha as habilidades que entram no lugar durante uma TRANSFORMAÇÃO PARCIAL
+    const tf = (s.effects || []).find(e => e?.type === 'transform' && e?.form?.skills);
+    if (tf) {
+        const form = tf.form || {};
+        for (const [slot, sk] of Object.entries(form.skills || {})) {
+            lines.push(`   ↳ slot ${Number(slot) + 1} "${sk.name}":`);
+            describeSkill(
+                { ...sk, effects: sk.effects || [] },
+                atk
+            ).forEach(l => lines.push(`      • ${l}`));
+        }
+    }
     return lines;
 }
 

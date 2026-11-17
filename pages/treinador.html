@@ -165,6 +165,7 @@
         const typePool = pool.filter(a => a.kind === kindOf(skill));
         const rolePool = pool.filter(a => a.kind === 'role');
         const elementPool = pool.filter(a => a.kind === 'element');
+        const transformPool = pool.filter(a => a.kind === 'transform');
 
         const renderButtons = (list) => list.map(a => `<button class="awake-button ${currentSet === a.id ? 'gold' : ''}" data-awake="${esc(a.id)}" ${currentSet || !maxOk ? 'disabled' : ''}>
             <span style="font-size:1.4rem">${a.icon}</span>
@@ -178,7 +179,8 @@
         const awButtons = [
             section(`⚔️ Despertares de ${KIND_LABEL[kindOf(skill)] || 'Tipo'}`, typePool),
             section(`🛡️ Despertares de papel: ${roleLabel}`, rolePool),
-            section(`🔥 Despertares de elemento`, elementPool)
+            section(`🔥 Despertares de elemento`, elementPool),
+            section(`✨ Despertares de transformação`, transformPool)
         ].join('');
 
         box.innerHTML = `${head}

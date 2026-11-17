@@ -315,6 +315,36 @@ test('os dois novos chefes montam com mundo e bg certos', () => {
     assert.equal(b.bg, 'world-condor');
 });
 
+// ---------- mecânica: cuspe de ácido (Mandragora) ----------
+test('acidSpit atinge a retaguarda e poupa quem está na frente; solo não tem alvo', () => {
+    const trio = [
+        F('Primeiro', 200, 5, [S('Soco', 10, 'dmg', 1, 1)]),
+        F('Segundo', 200, 1, [S('Soco', 10, 'dmg', 1, 1)]),
+        F('Terceiro', 200, 1, [S('Soco', 10, 'dmg', 1, 1)])
+    ];
+    const b = new Battle(
+        trio,
+        [boss([{ type: 'acidSpit', every: 2, first: 1, damage: 50, toxicDmg: 2, toxicDuration: 5 }])]
+    );
+    const frontHp = b.player('a').fighter.hp;
+    const secondHp = b.player('a').team[1].hp;
+    const thirdHp = b.player('a').team[2].hp;
+    run(b, 1200);                                // o ácido abre em 1s
+    assert.equal(b.player('a').fighter.hp, frontHp, 'o da frente NÃO foi atingido');
+    assert.ok(b.player('a').team[1].hp < secondHp, 'o segundo foi atingido');
+    assert.ok(b.player('a').team[2].hp < thirdHp, 'o terceiro foi atingido');
+    assert.ok(b.player('a').team[1]?.toxic, 'o segundo ficou envenenado');
+
+    // Solo: só o da frente — a mecânica não acha alvo e fica quietíssima
+    const solo = new Battle(
+        [F('Solo', 200, 10, [S('Soco', 10, 'dmg', 1, 1)])],
+        [boss([{ type: 'acidSpit', every: 1, first: 1, damage: 50, toxicDmg: 2, toxicDuration: 5 }])]
+    );
+    const h = solo.player('a').fighter.hp;
+    run(solo, 4000);
+    assert.equal(solo.player('a').fighter.hp, h, 'solo não tem retaguarda => nada acontece');
+});
+
 // ---------- ward por golpes (o Ganesha agora quebra por hits, não por dano) ----------
 test('barras por golpes: 5 hits quebram, bônus enquanto de pé, vulnerável ao quebrar todas', () => {
     const b = new Battle(

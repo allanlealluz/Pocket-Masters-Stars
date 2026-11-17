@@ -85,6 +85,9 @@ export const awakeCandidates = (skill, char) => {
         const el = elementOf(t);
         out.push(...AWAKENINGS.filter(a => a.kind === 'element' && a.element === el));
     }
+    // transformação parcial: a habilidade que contém a forma ganha despertares próprios
+    const hasForm = (skill?.effects || []).some(e => e && e.type === 'transform' && e.form);
+    if (hasForm) out.push(...AWAKENINGS.filter(a => a.kind === 'transform'));
     const seen = new Set();
     return out.filter(a => (seen.has(a.id) ? false : (seen.add(a.id), true)));
 };
@@ -118,8 +121,8 @@ export const AWAKENINGS = [
     // cura adicional
     { id: 'cura_perseveranca', kind: 'heal', name: 'Cura Persistente', icon: '💧', desc: 'Ao curar, ganha +12 HP adicionais.',
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'heal', target: 'self', value: 12 }]; } },
-    { id: 'cura_guerreiro', kind: 'heal', name: 'Cura de Batalha', icon: '⚔️', desc: 'Ao usar, ganha +3 de ATK por 60s (efetivamente permanente na luta).',
-      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: 3, target: 'self', duration: 60 }]; } },
+    { id: 'cura_guerreiro', kind: 'heal', name: 'Cura de Batalha', icon: '⚔️', desc: 'Ao usar, ganha +3 de ATK por alguns segundos (acompanhando o custo da habilidade).',
+      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: 3, target: 'self', duration: dur(skill) }]; } },
 
     // ===== BUFF =====
     { id: 'aura_estendida', kind: 'buff', name: 'Aura prolongada', icon: '✨', desc: 'Todos os efeitos da habilidade duram 50% mais.',
@@ -134,8 +137,14 @@ export const AWAKENINGS = [
     // buff adicional
     { id: 'aura_vital', kind: 'buff', name: 'Aura Vital', icon: '🔋', desc: 'Ao usar, ganha +10 de energia.',
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'energy', target: 'self', value: 10 }]; } },
-    { id: 'aura_persa', kind: 'buff', name: 'Aura Persa', icon: '🗡️', desc: 'Ao usar, ganha +2 de ATK por 60s (efetivamente permanente na luta).',
-      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: 2, target: 'self', duration: 60 }]; } },
+    { id: 'aura_persa', kind: 'buff', name: 'Aura Persa', icon: '🗡️', desc: 'Ao usar, ganha +2 de ATK por alguns segundos (acompanhando o custo da habilidade).',
+      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: 2, target: 'self', duration: dur(skill) }]; } },
+    { id: 'muralha_viva', kind: 'buff', name: 'Muralha Viva', icon: '🧱', desc: 'Ao usar, ganha Muralha (cada golpe recebido reduz o dano sofrido).',
+      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'bulwark', target: 'self', duration: dur(skill), reducePerHit: 10, maxStacks: 5, maxReduce: 50, dmgPerHit: 5, healPerHit: 2 }]; } },
+    { id: 'purificacao', kind: 'buff', name: 'Purificação', icon: '✨', desc: 'Ao usar, remove todos os seus debuffs (incluindo veneno).',
+      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'cleanse', target: 'self' }]; } },
+    { id: 'ruptura', kind: 'buff', name: 'Ruptura', icon: '🧹', desc: 'Ao usar, dissipa todos os buffs do oponente.',
+      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'dispel', target: 'enemy' }]; } },
 
     // ===== DEBUFF =====
     { id: 'maldicao_profunda', kind: 'debuff', name: 'Maldição profunda', icon: '⏳', desc: 'Todos os efeitos da habilidade duram 20% mais.',
@@ -273,8 +282,8 @@ export const AWAKENINGS = [
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'shock', target: 'enemy', duration: dur(skill), every: 2, lock: 1, damage: 1 }]; } },
 
     // ===== CURA MAIS =====
-    { id: 'cura_sombra', kind: 'heal', name: 'Bênção da Sombra', icon: '🌑', desc: 'Ao usar, ganha +3 de ATK por 60s (efetivamente permanente na luta).',
-      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: 3, target: 'self', duration: 60 }]; } },
+    { id: 'cura_sombra', kind: 'heal', name: 'Bênção da Sombra', icon: '🌑', desc: 'Ao usar, ganha +3 de ATK por alguns segundos (acompanhando o custo da habilidade).',
+      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: 3, target: 'self', duration: dur(skill) }]; } },
     { id: 'cura_zelo', kind: 'heal', name: 'Cura de Zelo', icon: '✨', desc: 'Ao usar, ganha +10% de chance Crítica por alguns segundos.',
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'crit', value: 10, target: 'self', duration: dur(skill) }]; } },
     { id: 'cura_dispersao', kind: 'heal', name: 'Cura de Dispersão', icon: '💧', desc: 'Ao usar, dissipa todos os buffs do oponente.',
@@ -307,12 +316,12 @@ export const AWAKENINGS = [
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'haste', target: 'self', duration: dur(skill) }]; } },
     { id: 'steal_abssurdo', kind: 'steal', name: 'Roubo Absurdo', icon: '🥵', desc: 'Ao roubar/copiar, atordoa o oponente por 2s.',
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stun', target: 'enemy', duration: 2 }]; } },
-    { id: 'steal_desperto', kind: 'steal', name: 'Roubo Desperto', icon: '🔮', desc: 'Ao roubar/copiar, ganha +3 de ATK permanente (efetivamente na luta).',
-      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: 3, target: 'self', duration: 60 }]; } },
+    { id: 'steal_desperto', kind: 'steal', name: 'Roubo Desperto', icon: '🔮', desc: 'Ao roubar/copiar, ganha +3 de ATK por alguns segundos (acompanhando o custo da habilidade).',
+      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: 3, target: 'self', duration: dur(skill) }]; } },
 
     // ===== PAPEL — HERÓI MAIS =====
-    { id: 'heroi_nova', kind: 'role', role: 'heroi', name: 'Nova Sagrada', icon: '☀️', desc: 'Ao usar, cura 8 HP e ganha +3 de ATK permanente (efetivamente na luta).',
-      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'heal', target: 'self', value: 8 }, { type: 'stat', stat: 'atk', value: 3, target: 'self', duration: 60 }]; } },
+    { id: 'heroi_nova', kind: 'role', role: 'heroi', name: 'Nova Sagrada', icon: '☀️', desc: 'Ao usar, cura 8 HP e ganha +3 de ATK por alguns segundos (acompanhando o custo da habilidade).',
+      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'heal', target: 'self', value: 8 }, { type: 'stat', stat: 'atk', value: 3, target: 'self', duration: dur(skill) }]; } },
     { id: 'heroi_fantasma', kind: 'role', role: 'heroi', name: 'Heroi Fantasma', icon: '👻', desc: 'Ao usar, ganha Intangível por 3s (não pode ser danificado nem interrompido).',
       minCost: 40,
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'intangible', target: 'self', duration: 3 }]; } },
@@ -392,8 +401,8 @@ export const AWAKENINGS = [
     { id: 'planta_folhas', kind: 'element', element: 'planta', name: 'Folhas Fatais', icon: '🍂', desc: 'Ao usar, ganha Intangível por 3s (não pode ser danificado nem interrompido).',
       minCost: 40,
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'intangible', target: 'self', duration: 3 }]; } },
-    { id: 'planta_ocorrendo', kind: 'element', element: 'planta', name: 'Ocerrecrutamento', icon: '🌺', desc: 'Ao usar, ganha +3 de ATK por 60s (efetivamente permanente na luta).',
-      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: 3, target: 'self', duration: 60 }]; } },
+    { id: 'planta_ocorrendo', kind: 'element', element: 'planta', name: 'Ocerrecrutamento', icon: '🌺', desc: 'Ao usar, ganha +3 de ATK por alguns segundos (acompanhando o custo da habilidade).',
+      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: 3, target: 'self', duration: dur(skill) }]; } },
     { id: 'planta_absorto', kind: 'element', element: 'planta', name: 'Folha de Lótus', icon: '🍃', desc: 'Ao usar, a habilidade drena: cura 40% do dano causado.',
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'lifesteal', percent: 40, floor1: true }]; } },
 
@@ -434,8 +443,8 @@ export const AWAKENINGS = [
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'intangible', target: 'self', duration: 3 }]; } },
 
     // ===== ELEMENTO — NEUTRO MAIS =====
-    { id: 'neutro_absorto', kind: 'element', element: 'neutro', name: 'Absorto', icon: '🌫️', desc: 'Ao usar, ganha +3 de ATK por 60s (efetivamente permanente na luta).',
-      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: 3, target: 'self', duration: 60 }]; } },
+    { id: 'neutro_absorto', kind: 'element', element: 'neutro', name: 'Absorto', icon: '🌫️', desc: 'Ao usar, ganha +3 de ATK por alguns segundos (acompanhando o custo da habilidade).',
+      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: 3, target: 'self', duration: dur(skill) }]; } },
     { id: 'neutro_rastro', kind: 'element', element: 'neutro', name: 'Rastro de Vento', icon: '🍃', desc: 'Ao acertar, atordoa o alvo por 2s.',
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stun', target: 'enemy', duration: 2 }]; } },
     { id: 'neutro_fluxo', kind: 'element', element: 'neutro', name: 'Fluxo Vital', icon: '🌊', desc: 'Ao usar, regenera 3 HP por segundo por alguns segundos.',
@@ -445,7 +454,23 @@ export const AWAKENINGS = [
     { id: 'neutro_pressao', kind: 'element', element: 'neutro', name: 'Peso', icon: '🌫️', desc: 'Ao acertar, o alvo fica Vulnerável por alguns segundos (recebe mais dano).',
       apply(skill) { skill.effects = [...(skill.effects || []), { type: 'vulnerable', target: 'enemy', duration: dur(skill) }]; } },
     { id: 'neutro_muralha', kind: 'element', element: 'neutro', name: 'Muralha', icon: '🧱', desc: 'Ao usar, o dano recebido é dividido pela metade por alguns segundos.',
-      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'guard', target: 'self', duration: dur(skill) }]; } }
+      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'guard', target: 'self', duration: dur(skill) }]; } },
+
+    // ===== TRANSFORMAÇÃO (skill que contém transformação parcial) =====
+    { id: 'desperta_vigor', kind: 'transform', name: 'Vigor', icon: '💫', desc: 'A forma dura +50% de tempo.',
+      apply(skill) { for (const e of skill.effects || []) if (e?.type === 'transform') e.duration = Math.round((Number(e.duration) || 10) * 1.5); } },
+    { id: 'desperta_cascalho', kind: 'transform', name: 'Pele de Cascalho', icon: '🧱', desc: 'Na forma, você recebe -15% de dano (multiplica o quanto você recebe).',
+      apply(skill) { for (const e of skill.effects || []) if (e?.type === 'transform' && e.form) { e.form.mult = { ...(e.form.mult || {}), taken: Math.round(((Number(e.form.mult?.taken) || 1) * 0.85) * 100) / 100 }; } } },
+    { id: 'desperta_sangue', kind: 'transform', name: 'Sangue de Pedra', icon: '🪨', desc: 'Na forma, você ganha +5 de ATK.',
+      apply(skill) { for (const e of skill.effects || []) if (e?.type === 'transform' && e.form) { e.form.stats = { ...(e.form.stats || {}), atk: ((Number(e.form.stats?.atk) || 0) + 5) }; } } },
+    { id: 'desperta_evasivo', kind: 'transform', name: 'Forma Evasiva', icon: '💨', desc: 'Na forma, você ganha +15% de esquiva.',
+      apply(skill) { for (const e of skill.effects || []) if (e?.type === 'transform' && e.form) { e.form.stats = { ...(e.form.stats || {}), eva: ((Number(e.form.stats?.eva) || 0) + 15) }; } } },
+    { id: 'desperta_raiva', kind: 'transform', name: 'Fúria de Entrar', icon: '💥', desc: 'Ao entrar na forma, ganha +25 de energia.',
+      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'energy', target: 'self', value: 25 }]; } },
+    { id: 'desperta_aura', kind: 'transform', name: 'Presença Arcana', icon: '✨', desc: 'Ao entrar na forma, purifica todos os seus debuffs (incluindo veneno).',
+      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'cleanse', target: 'self' }]; } },
+    { id: 'desperta_veia', kind: 'transform', name: 'Veia Voraz', icon: '🩸', desc: 'Habilidades trazidas pela forma também drenam 40% do dano causado.',
+      apply(skill) { for (const e of skill.effects || []) if (e?.type === 'transform' && e.form?.skills) { for (const k of Object.keys(e.form.skills)) { const sk = e.form.skills[k]; sk.effects = [...(sk?.effects || []), { type: 'lifesteal', percent: 40, floor1: true }]; } } } }
 ];
 
 // ---------- aplica o despertar numa ficha pronta para a luta (muta os dados) ----------
