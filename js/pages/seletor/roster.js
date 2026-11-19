@@ -1,0 +1,151 @@
+// js/pages/seletor/roster.js — desenha as fichas de personagem e os artefatos.
+
+import { state, remapTeamByIds } from './state.js';
+import { esc, rarityClass } from './util.js';
+import { maxBuild } from '../../core/maxbuild.js';
+import { awakePicksFor } from './custom-awake.js';
+import { effectiveList } from '../../ui/skin.js';
+import { getProfile, getAuxLocations } from '../../core/save.js';
+import { applyProgress, freePoints } from '../../core/progression.js';
+import { showCharInfo, showAuxInfo } from '../../ui/ui-info.js';
+import { auxSource } from '../../data/story-data.js';
+import { imgSrc } from '../../ui/img.js';
+import { applyFilterSort } from './filters.js';
+import { renderTeamBar, toggleSelect, toggleAux, clearAux } from './team.js';
+
+const artifactEnabled = () => state.cfg.build !== 'custom' || state.cfg.artifact !== false;
+
+// Modos com conta: só os personagens que o jogador TEM e que não estão presos
+// no Treinador ou guardando a Fortaleza.
+function ownedCharacters(list) {
+    const profile = getProfile();
+    const locked = [...(profile.training || []).map(t => t.id), ...(profile.base?.guards || [])];
+    return list
+        .filter(c => profile.chars[c.id] && !locked.includes(c.id))
+        .map(c => applyProgress(c, profile.chars[c.id]));
+}
+
+export function scopedCatalog() {
+    return state.flags.owned ? ownedCharacters(state.catalogChars) : state.catalogChars;
+}
+
+// Recalcula o catálogo visível (perfil ou fichas personalizadas) sem recarregar a página.
+export function refreshCharacters({ keepTeam = true } = {}) {
+    const scoped = scopedCatalog();
+    const cfg = state.cfg;
+    const prepared = cfg.build === 'custom'
+        ? scoped.map(c => maxBuild(c, { level: cfg.level, awake: cfg.awake, picks: awakePicksFor(c.id) }))
+        : scoped;
+
+    state.allCharacters = effectiveList(prepared);
+    if (keepTeam) remapTeamByIds();
+    else state.team = [];
+
+    renderCharacters();
+    renderTeamBar();
+}
+
+export function renderCharacters() {
+    const roster = document.getElementById('character-roster');
+    if (!roster) return;
+    roster.innerHTML = '';
+
+    if (state.flags.owned && !state.allCharacters.length) {
+        roster.innerHTML = "<p style='color:#f1c40f; text-align:center;'>Nenhum personagem disponível no momento. Personagens no Treinador ou guardando a Fortaleza não podem ser usados. <a href='pages/fortaleza.html' style='color:#00d2d3; text-decoration:underline;'>Abrir Fortaleza</a></p>";
+        return;
+    }
+
+    const profile = getProfile();
+    for (const char of state.allCharacters) {
+        const card = document.createElement('div');
+        card.className = `char-card rarity-${rarityClass(char.rarity)}`;
+        card.id = `card-${char.id}`;
+        card.onclick = () => toggleSelect(char.id);
+
+        card.innerHTML = `
+            <div class="check-mark">✓</div>
+            <button class="card-info" title="Ver detalhes">ℹ️</button>
+            <img src="${imgSrc(char)}" alt="${esc(char.name)}">
+            <h3>${esc(char.name)}</h3>
+            <div class="role">${esc(char.role)}</div>
+            <div class="types">${esc((char.types || []).join(' / '))}</div>
+            ${state.flags.owned ? `<div class="role" style="color:#00d2d3;font-weight:bold">Nv ${char.level}${freePoints(profile.chars[char.id]) > 0 ? ' · ⭐' : ''}</div>` : ''}
+        `;
+        card.querySelector('.card-info').onclick = (event) => {
+            event.stopPropagation();
+            showCharInfo(state.allCharacters, state.allCharacters.indexOf(char));
+        };
+        roster.appendChild(card);
+    }
+
+    applyFilterSort();
+}
+
+export function renderAux() {
+    const roster = document.getElementById('aux-roster');
+    if (!roster) return;
+    roster.innerHTML = '';
+
+    if (!artifactEnabled()) {
+        clearAux();
+        roster.innerHTML = '<p style="color:#f1c40f;text-align:center">Esta partida está configurada sem artefato — ative "Com artefato" nos ajustes para levar um.</p>';
+        const note = document.getElementById('aux-note');
+        if (note) note.style.display = 'none';
+        return;
+    }
+
+    // Modos com conta: só os artefatos COM VOCÊ (mochila) podem ser levados.
+    const locations = state.flags.owned ? getAuxLocations() : null;
+    const carried = locations ? new Set(locations.carry) : null;
+    const note = document.getElementById('aux-note');
+    if (note) {
+        if (locations) {
+            note.style.display = 'block';
+            note.innerHTML = `🎒 Você só pode levar os artefatos <b>com você</b> (${locations.carry.length}/4). Cofre e desprotegidos ficam na <a href="pages/fortaleza.html" style="color:#00d2d3">Fortaleza</a> — troque lá para usar.`;
+        } else {
+            note.style.display = 'none';
+        }
+    }
+
+    for (const aux of state.allAux) {
+        const owned = !locations || locations.owned.includes(aux.id);
+        const inVault = !!locations && locations.vaultAux.includes(aux.id);
+        const blocked = state.flags.owned && !carried.has(aux.id);
+        const source = !owned ? auxSource(aux, state.allAux) : null;
+        const hint = !owned
+            ? (source
+                ? (source.random ? `Pode ser obtido ao vencer chefes em ${source.world.name}` : `Derrote ${source.boss} (${source.world.name}, fase ${source.stage})`)
+                : 'Ainda não disponível')
+            : inVault
+                ? 'Está no cofre da Fortaleza: seguro, mas não pode ser usado em lutas. Abra a Fortaleza para trazer com você.'
+                : 'Está desprotegido na Fortaleza (pode ser roubado e pode defender a base). Abra a Fortaleza para trazer com você.';
+
+        const card = document.createElement('div');
+        card.className = 'aux-card';
+        card.id = `aux-${aux.id}`;
+        if (blocked) card.style.cssText = 'opacity:.45; filter:grayscale(1);';
+        card.onclick = () => blocked ? alert(`🔒 ${aux.name}\n${hint}`) : toggleAux(aux.id);
+
+        const warning = !owned
+            ? `🔒 ${esc(hint)}`
+            : inVault ? '🔐 No cofre — abra a Fortaleza para levar' : '⚠️ Desprotegido — abra a Fortaleza para levar';
+
+        card.innerHTML = `
+            <div class="check-mark">✓</div>
+            <button class="card-info" title="Ver detalhes">ℹ️</button>
+            <div class="aux-icon">${esc(aux.icon)}</div>
+            <h3>${esc(aux.name)}</h3>
+            <p>${esc(aux.desc)}</p>
+            ${blocked ? `<p style="color:#f1c40f; margin-top:6px">${warning}</p>` : ''}
+        `;
+        card.querySelector('.card-info').onclick = (event) => {
+            event.stopPropagation();
+            showAuxInfo(aux);
+        };
+        roster.appendChild(card);
+    }
+
+    // Se o artefato escolhido não existe mais no catálogo, limpa a seleção.
+    if (state.aux && !state.allAux.some(a => a.id === state.aux.id)) clearAux();
+    renderTeamBar();
+}

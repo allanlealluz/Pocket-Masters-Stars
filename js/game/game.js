@@ -9,6 +9,7 @@ import { render, showGameOver } from '../ui/ui.js';
 import { getCharacters, getAux, resolveTeam, resolveAux } from '../data/catalog.js';
 import { withNpcs } from '../data/npcs.js';
 import { applyProgress } from '../core/progression.js';
+import { maxBuild } from '../core/maxbuild.js';
 import { getProfile, isTraining, carriedAuxIds } from '../core/save.js';
 import { getStageSetup } from '../modes/story.js';
 import { AI_LEVELS, clampLevel, getAILevel, rarityAllowed } from '../core/ai-levels.js';
@@ -109,18 +110,28 @@ async function catalog() {
 
 async function startPvp(d) {
     const cat = await catalog();
-    const collect = sessionStorage.getItem('pocketMode') === 'pvpcolecao';
+    const collect = sessionStorage.getItem('pocketMode') === 'pvpcolecao' || isMaxMode();
     let teamA = (collect || !cat) ? myLocalTeam : resolveTeam(myLocalTeam, cat.chars);
     let teamB = (collect || !cat) ? d.team : resolveTeam(d.team, cat.chars);
     const auxA = cat ? resolveAux(myLocalAux, cat.auxes) : myLocalAux;
     const auxB = cat ? resolveAux(d.aux, cat.auxes) : d.aux;
+    // modo Tudo no Máximo: artefatos entram com a carga cheia (quando o jogador escolhe "com artefato")
+    let auxA2 = auxA, auxB2 = auxB;
+    if (isMaxMode()) {
+        const cfg = maxConfig();
+        if (cfg.artifact === false) { auxA2 = null; auxB2 = null; }
+        else {
+            if (auxA2) auxA2 = { ...auxA2, charge: 100 };
+            if (auxB2) auxB2 = { ...auxB2, charge: 100 };
+        }
+    }
     const all = cat ? await withNpcs(cat.chars) : [...teamA, ...teamB];
     try {
         teamA = attachForms(teamA, all);
         teamB = attachForms(teamB, all);
     } catch (e) { console.error(e); return alert('Ficha inválida: ' + e.message); }
     statics = { a: { team: teamA }, b: { team: teamB } };
-    try { battle = new Battle(teamA, teamB, { seed: Date.now(), auxA, auxB, bg: 'pvp' }); sessionStorage.setItem('pocketBattle', '1'); }
+    try { battle = new Battle(teamA, teamB, { seed: Date.now(), auxA: auxA2, auxB: auxB2, bg: 'pvp' }); sessionStorage.setItem('pocketBattle', '1'); }
     catch (e) { console.error(e); return alert('Ficha inválida: ' + e.message); }
     ctx.conn.send({ type: 'START', statics });
     startHost();
@@ -137,6 +148,15 @@ const ownAux = (aux, list) => (aux && carriedAuxIds().includes(aux.id) ? resolve
 // Fase do Modo História em andamento (ou null). O seletor já apaga a fase salva quando a partida
 // não é da história, então aqui basta perguntar ao story.js.
 const storySetup = (auxCatalog) => getStageSetup(auxCatalog);
+
+// Fichas personalizadas: a seleção grava `pocketCustomBuild` (antigo "Tudo no Máximo").
+// Os modos legados `tudomaximo_*` continuam aceitos para links antigos.
+function isMaxMode() {
+    const mode = sessionStorage.getItem('pocketMode') || '';
+    if (sessionStorage.getItem('pocketCustomBuild') === '1' && (mode === 'ia' || mode === 'pvp')) return true;
+    return mode === 'tudomaximo_ia' || mode === 'tudomaximo_pvp' || mode === 'tudomaximo';
+}
+function maxConfig() { try { return JSON.parse(sessionStorage.getItem('pocketMaxConfig') || '{}'); } catch { return {}; } }
 
 export async function startAIMatch() {
     ctx.myRole = 'host';
@@ -212,14 +232,31 @@ export async function startAIMatch() {
             bg = story.bg;                                                   // fundo do mundo/área (js/arena-bg.js)
             document.title = story.title;
         } else {
-            // CONTRA A IA (aleatório)
+            // CONTRA A IA (aleatório) — no modo Tudo no Máximo, time inimigo vem maximizado e o seu já vem transformado da seleção
+            const isMax = isMaxMode();
             lvl = getAILevel();                                                  // nível escolhido no seletor
             bg = 'ia';
             const allowed = c.list.filter(x => rarityAllowed(lvl, x.rarity));    // raridades que o nível permite
-            teamB = shuffle(allowed.length >= 3 ? allowed : c.list).slice(0, 3);
+            let foeTeam = shuffle(allowed.length >= 3 ? allowed : c.list).slice(0, 3);
+            if (isMax) {
+                const cfg = maxConfig();
+                const level = cfg.level === '1' ? '1' : 'max';
+                foeTeam = foeTeam.map(m => maxBuild(m, { level, awake: cfg.awake !== false }));
+            }
+            teamB = foeTeam;
             auxB = a.list.length ? pick(a.list) : null;
-            teamA = resolveTeam(myLocalTeam, c.list);
-            auxA = resolveAux(myLocalAux, a.list);
+            teamA = isMax ? myLocalTeam : resolveTeam(myLocalTeam, c.list);   // no máximo: já transformado na seleção
+            auxA = isMax ? myLocalAux : resolveAux(myLocalAux, a.list);
+        }
+
+        // Tudo no Máximo: artefatos (se ativos) entram com a carga cheia; se "Sem Artefato", nenhum dos dois lados leva
+        if (isMaxMode()) {
+            const cfg = maxConfig();
+            if (cfg.artifact === false) { auxA = null; auxB = null; }
+            else {
+                if (auxA) auxA = { ...auxA, charge: 100 };
+                if (auxB) auxB = { ...auxB, charge: 100 };
+            }
         }
 
         const all = story ? await withNpcs(c.list) : c.list;

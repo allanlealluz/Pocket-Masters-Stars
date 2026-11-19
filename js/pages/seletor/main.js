@@ -1,0 +1,114 @@
+// js/pages/seletor/main.js — bootstrap da tela de seleção de equipe.
+// O HTML só tem marcação: modo, catálogo, filtros, time e ajustes vivem aqui.
+
+import { getCharacters, getAux } from '../../data/catalog.js';
+import { preloadSkins } from '../../ui/skin.js';
+import { getProfile } from '../../core/save.js';
+import { getCurrentStage, clearCurrentStage } from '../../modes/story.js';
+import { readMode, applyModeOverrides, flagsFor, pocketModeFor, consumeModeParams } from './mode.js';
+import { readMatchConfig, writeMatchConfig } from './match-config.js';
+import { state } from './state.js';
+import { renderFilters } from './filters.js';
+import { refreshCharacters, renderAux } from './roster.js';
+import { initTeamBar, canStart, renderTeamBar } from './team.js';
+import { initMatchPanel, refreshMatchPanel } from './match-panel.js';
+import { initAwakePicker } from './awake-picker.js';
+import { renderIntro } from './intro.js';
+import { initTabelas } from './tabelas.js';
+
+const $ = (id) => document.getElementById(id);
+
+function showSource() {
+    const badge = $('data-badge');
+    if (!badge) return;
+    const usedJson = Object.values(state.sources).includes('json');
+    badge.className = `data-badge ${usedJson ? 'json' : 'database'}`;
+    badge.textContent = usedJson
+        ? '⚠️ Não consegui falar com o banco de dados: estou usando os dados locais (JSON). Os atributos podem estar diferentes do banco.'
+        : '';
+}
+
+async function loadCharacters() {
+    try {
+        const result = await getCharacters();
+        state.catalogChars = result.list;
+        state.sources.chars = result.source;
+        refreshCharacters({ keepTeam: false });
+        showSource();
+    } catch (error) {
+        console.error('Erro ao carregar personagens:', error);
+        $('character-roster').innerHTML = "<p style='color:red; text-align:center;'>Erro ao carregar personagens.<br>Nem o banco de dados nem o JSON local responderam.</p>";
+    }
+}
+
+async function loadAux() {
+    try {
+        const result = await getAux();
+        state.allAux = result.list;
+        state.sources.aux = result.source;
+        renderAux();
+        showSource();
+    } catch (error) {
+        console.error('Erro ao carregar auxiliares:', error);
+        $('aux-roster').innerHTML = "<p style='color:#f1c40f; text-align:center;'>Não foi possível carregar os artefatos. Você ainda pode jogar sem um.</p>";
+    }
+}
+
+function sendTeam() {
+    if (!canStart()) return;
+
+    sessionStorage.setItem('myPocketTeam', JSON.stringify(state.team));
+    if (state.aux) sessionStorage.setItem('myPocketAux', JSON.stringify(state.aux));
+    else sessionStorage.removeItem('myPocketAux');
+
+    writeMatchConfig(state.cfg);
+    sessionStorage.setItem('pocketMode', pocketModeFor({ kind: state.flags.kind, cfg: state.cfg }));
+
+    if (state.story) sessionStorage.setItem('pocketAILevel', String(state.story.stage.level));
+    else clearCurrentStage();
+
+    window.location.href = 'pages/luta.html';
+}
+
+async function boot() {
+    const mode = readMode();
+    if (mode.boss) sessionStorage.setItem('pocketBoss', mode.boss);
+
+    state.story = mode.kind === 'historia' ? getCurrentStage() : null;
+
+    // Modos com conta exigem login antes de ler o perfil.
+    const needsLogin = mode.kind === 'historia' || mode.kind === 'coliseu' || mode.kind === 'bosshunt' || mode.kind === 'pvpcolecao' || mode.kind === 'raid';
+    if (needsLogin) await (await import('../../data/cloud.js')).requireLogin();
+
+    if (mode.kind === 'historia' && (!state.story || !getProfile().baseDone)) return location.replace('pages/historia.html');
+    if (needsLogin && mode.kind !== 'historia' && !getProfile().baseDone) return location.replace('pages/historia.html');
+    if (mode.kind === 'bosshunt' && !mode.boss) return location.replace('pages/boss-hunt.html');
+
+    if (mode.kind === 'raid') {
+        state.raidTarget = await import('../../modes/raid-run.js').then(m => m.getRaidTarget());
+        if (!state.raidTarget) return location.replace('pages/fortaleza.html');
+    }
+
+    state.flags = flagsFor(mode.kind);
+    state.cfg = applyModeOverrides(mode, readMatchConfig());
+    writeMatchConfig(state.cfg);
+    consumeModeParams();
+
+    renderFilters();
+    initMatchPanel();
+    initAwakePicker();
+    initTeamBar(sendTeam);
+    renderTeamBar();
+    initTabelas();
+
+    await preloadSkins();       // skin ativa aparece nos cards e na barra do time
+
+    await loadCharacters();
+    await loadAux();
+
+    refreshMatchPanel();
+    await renderIntro(mode);
+}
+
+window.enviarEquipe = sendTeam;     // compatibilidade com links/atalhos antigos
+boot();

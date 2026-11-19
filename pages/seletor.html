@@ -11,11 +11,106 @@
 </head>
 <body>
 
-    <h1 id="titulo">Monte sua Equipe</h1>
-    <p class="subtitle">Escolha até 3 lutadores (<span id="select-count">0</span>/3) · toque em ℹ️ para ver o que cada um faz</p>
-    <div id="data-badge" class="data-badge"></div>
-    <button id="btn-tabelas" type="button" class="tabelas-btn" aria-haspopup="dialog">📊 Tabelas de vantagem</button>
-    <div id="ai-level" style="display:none; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:18px;"></div>
+    <header id="sel-header">
+        <div id="sel-top-row">
+            <div class="sel-title-wrap">
+                <h1 id="titulo">Monte sua Equipe</h1>
+                <p id="sel-hint">Escolha até 3 · toque no card · ℹ️ detalhes</p>
+            </div>
+            <div id="sel-buttons">
+                <button id="btn-tabelas" type="button" class="tabelas-btn" aria-haspopup="dialog">📊 Tabelas de vantagem</button>
+            </div>
+        </div>
+        <p class="subtitle" style="display:none">Escolha até 3 lutadores (<span id="select-count">0</span>/3) · toque em ℹ️ para ver o que cada um faz</p>
+        <div id="data-badge" class="data-badge"></div>
+        <div id="filter-bar">
+            <div class="group"><span class="group-label">Papel</span><div class="chips" id="chip-role"></div></div>
+            <div class="group"><span class="group-label">Elemento</span><div class="chips" id="chip-element"></div></div>
+            <div class="group"><span class="group-label">Raridade</span><div class="chips" id="chip-rarity"></div></div>
+            <div class="group"><span class="group-label">Ordenar</span>
+                <select id="sort-by">
+                    <option value="level">Nível</option>
+                    <option value="hp">Vida</option>
+                    <option value="atk">Ataque</option>
+                    <option value="eva">Esquiva</option>
+                    <option value="crit">Crítico</option>
+                    <option value="name">Nome (A-Z)</option>
+                </select>
+                <button class="reset" id="sort-asc" type="button">↓ maior</button>
+                <button class="reset" id="reset-filters" type="button">↺ Limpar</button>
+                <span id="filter-stats">70 fichas</span>
+            </div>
+        </div>
+    </header>
+
+    <div id="ai-level" style="display:none; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:10px;"></div>
+    <section id="match-panel" class="match-panel" aria-label="Ajustes da partida" hidden>
+        <button type="button" class="match-toggle" id="match-toggle" aria-expanded="false" aria-controls="match-body" title="Abrir/fechar os ajustes da partida">
+            <span class="match-icon" id="match-icon">🎛️</span>
+            <span class="match-summary" id="match-summary">Ajustes da partida</span>
+            <span id="match-badge" class="match-badge" hidden>Personalizado</span>
+            <span class="match-chevron" aria-hidden="true">▾</span>
+        </button>
+
+        <div class="match-body" id="match-body" hidden>
+            <div class="match-rows">
+                <div class="match-row">
+                    <span class="match-label">Fichas</span>
+                    <div class="match-seg" id="build-seg">
+                        <button type="button" data-build="profile">👤 Padrão</button>
+                        <button type="button" data-build="custom">🔥 Personalizar</button>
+                    </div>
+                    <span class="match-note" id="build-note"></span>
+                </div>
+
+                <div class="match-custom" id="custom-rows" hidden>
+                    <div class="match-row">
+                        <span class="match-label">🎚️ Nível</span>
+                        <div class="match-seg" id="level-seg">
+                            <button type="button" data-lv="1">Nível 1</button>
+                            <button type="button" data-lv="max">Máximo</button>
+                        </div>
+                        <span class="match-note">Máximo = todos os pontos da raridade distribuídos.</span>
+                    </div>
+                    <div class="match-row">
+                        <span class="match-label">✨ Despertar</span>
+                        <div class="match-seg" id="awake-seg">
+                            <button type="button" data-aw="0">Sem</button>
+                            <button type="button" data-aw="1">✨ Auto (o que encaixa)</button>
+                        </div>
+                    </div>
+                    <div class="match-row" id="awake-pick-row">
+                        <span class="match-label">🎯 Individual</span>
+                        <button type="button" class="awake-pick-btn" id="awake-pick-btn">Escolher por habilidade</button>
+                        <span class="match-note" id="awake-pick-note"></span>
+                    </div>
+                    <div class="match-row">
+                        <span class="match-label">🎒 Artefato</span>
+                        <div class="match-seg" id="artifact-seg">
+                            <button type="button" data-art="0">Sem</button>
+                            <button type="button" data-art="1">Com</button>
+                        </div>
+                        <span class="match-note">Com artefato, ele entra na luta já carregado.</span>
+                    </div>
+                </div>
+
+                <div class="match-row" id="opponent-row" hidden>
+                    <span class="match-label">Oponente</span>
+                    <div class="match-seg" id="opponent-seg">
+                        <button type="button" data-op="ia">🤖 vs IA</button>
+                        <button type="button" data-op="pvp">⚔️ PvP</button>
+                    </div>
+                </div>
+
+                <div class="match-row" id="difficulty-row" hidden>
+                    <span class="match-label">Dificuldade</span>
+                    <div class="match-seg ai-seg" id="match-ai-level"></div>
+                </div>
+            </div>
+
+            <p class="match-hint" id="match-hint"></p>
+        </div>
+    </section>
 
     <div id="character-roster"></div>
 
@@ -25,8 +120,27 @@
 
     <div id="aux-roster"></div>
 
-    <button id="btn-enviar" onclick="enviarEquipe()">Enviar Equipe</button>
-    <p style="margin-top:10px;text-align:center"><a href="pages/controles.html?back=pages/seletor.html" style="color:var(--cyan);text-decoration:none;font-size:.9rem">⌨️ Trocar as teclas do teclado</a></p>
+    <p style="margin-top:10px;text-align:center; margin-bottom: 80px;"><a href="pages/controles.html?back=pages/seletor.html" style="color:var(--cyan);text-decoration:none;font-size:.9rem">⌨️ Trocar as teclas do teclado</a></p>
+
+    <footer id="sel-team-bar">
+        <div id="sel-team-slots"></div>
+        <span id="sel-count">0/3</span>
+        <button id="btn-enviar">Enviar Equipe</button>
+    </footer>
+
+    <div id="awake-modal" class="tab-overlay" role="dialog" aria-modal="true" aria-label="Despertares do seu time" hidden>
+        <div class="tab-box awake-box">
+            <button type="button" class="tab-close" id="awake-close" aria-label="Fechar">✕</button>
+            <div class="awake-head">
+                <h2>🎯 Despertares do seu time</h2>
+                <p>Escolha o despertar de cada habilidade. “✨ Auto (o que encaixa)” usa o mesmo que a IA: o despertar que melhor completa o kit do personagem.</p>
+            </div>
+            <div class="awake-body" id="awake-body"></div>
+            <div class="awake-foot">
+                <button type="button" class="awake-clear" id="awake-clear">↺ Limpar escolhas manuais</button>
+            </div>
+        </div>
+    </div>
 
     <div id="tabelas-modal" class="tab-overlay" role="dialog" aria-modal="true" aria-label="Tabelas de vantagem e desvantagem" hidden>
         <div class="tab-box">
@@ -45,316 +159,6 @@
         </div>
     </div>
 
-    <script type="module">
-        import { getCharacters, getAux } from './js/data/catalog.js';
-        import { showCharInfo, showAuxInfo } from './js/ui/ui-info.js';
-        import { preloadSkins, effectiveList } from './js/ui/skin.js';
-        import { AI_LEVELS, clampLevel, DEFAULT_AI_LEVEL } from './js/core/ai-levels.js';
-        import { getCurrentStage, clearCurrentStage } from './js/modes/story.js';
-        import { auxSource } from './js/data/story-data.js';
-        import { getProfile, getAuxLocations } from './js/core/save.js';
-        import { applyProgress, freePoints } from './js/core/progression.js';
-        import { imgSrc } from './js/ui/img.js';
-
-        const MODO = new URLSearchParams(location.search).get('modo');
-        const BOSSHUNT = MODO === 'bosshunt';        // Boss Hunt: um time de 1 a 3 contra UM chefe
-        const BOSS = BOSSHUNT ? new URLSearchParams(location.search).get('boss') : null;
-        if (BOSS) sessionStorage.setItem('pocketBoss', BOSS);   // a luta lê daqui (js/boss-hunt-run.js)
-        const PVPC = MODO === 'pvpcolecao';          // PvP de Coleção: sala com os personagens da coleta, já com o nível deles
-        const STORY = MODO === 'historia' ? getCurrentStage() : null;   // sem fase escolhida no mapa = não é história
-        const RAID = MODO === 'raid';                 // Fortaleza: atacar a base de outro jogador
-        const VS_IA = MODO === 'ia' || !!STORY;
-        const COLISEU = MODO === 'coliseu';          // Modo Coliseu: 1 a 3 lutadores, só os que você tem
-        const OWNED = !!STORY || COLISEU || BOSSHUNT || PVPC || RAID; // modos que usam só o que o jogador possui
-        const RAID_TARGET = RAID ? await import('./js/modes/raid-run.js').then(m => m.getRaidTarget()) : null;
-        if (RAID && !RAID_TARGET) location.replace('pages/fortaleza.html');
-
-        // História, Coliseu, Boss Hunt, PvP de Coleção e Fortaleza usam a conta: exige login antes de ler o perfil.
-        if (MODO === 'historia' || MODO === 'coliseu' || BOSSHUNT || PVPC || RAID) await (await import('./js/data/cloud.js')).requireLogin();
-
-        // Modo História exige: time base escolhido + uma fase escolhida no mapa. Senão volta ao mapa.
-        if (MODO === 'historia' && (!STORY || !getProfile().baseDone)) location.replace('pages/historia.html');
-        if ((COLISEU || BOSSHUNT || PVPC || RAID) && !getProfile().baseDone) location.replace('pages/historia.html');
-        if (BOSSHUNT && !BOSS) location.replace('pages/boss-hunt.html');
-
-        // Nos modos com conta só aparecem os personagens que você TEM e que não estão em nada — nem Treinador, nem a Fortaleza (guardiões)
-        const doJogador = (list) => {
-            const p = getProfile();
-            const locked = [...p.training.map(t => t.id), ...(p.base?.guards || [])];
-            return list.filter(c => p.chars[c.id] && !locked.includes(c.id)).map(c => applyProgress(c, p.chars[c.id]));
-        };
-
-        let allCharacters = [];
-        let allAux = [];
-        let myTeam = [];
-        let myAux = null;
-        const sources = {};
-
-        // Banco primeiro; o JSON local só entra se o banco falhar por completo (ver js/data.js).
-        function mostrarFonte() {
-            const b = document.getElementById('data-badge');
-            const usouJson = Object.values(sources).includes('json');
-            b.className = `data-badge ${usouJson ? 'json' : 'database'}`;
-            b.textContent = usouJson ? '⚠️ Não consegui falar com o banco de dados: estou usando os dados locais (JSON). Os atributos podem estar diferentes do banco.' : '';
-        }
-
-        async function carregarPersonagens() {
-            try {
-                const r = await getCharacters();
-                allCharacters = effectiveList(OWNED ? doJogador(r.list) : r.list); sources.chars = r.source;
-                renderizarRoster(); mostrarFonte();
-            } catch (error) {
-                console.error("Erro ao carregar personagens:", error);
-                document.getElementById('character-roster').innerHTML = "<p style='color:red; text-align:center;'>Erro ao carregar personagens.<br>Nem o banco de dados nem o JSON local responderam.</p>";
-            }
-        }
-
-        async function carregarAuxiliares() {
-            try {
-                const r = await getAux();
-                allAux = r.list; sources.aux = r.source;
-                renderizarAux(); mostrarFonte();
-            } catch (error) {
-                console.error("Erro ao carregar auxiliares:", error);
-                document.getElementById('aux-roster').innerHTML = "<p style='color:#f1c40f; text-align:center;'>Não foi possível carregar os artefatos. Você ainda pode jogar sem um.</p>";
-            }
-        }
-
-        const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-
-        // O CSS só tem .rarity-normal; no JSON/banco às vezes aparece "comum"
-        const rarityClass = (r) => {
-            const v = String(r || 'normal').toLowerCase();
-            return v === 'comum' ? 'normal' : v;
-        };
-
-        function renderizarRoster() {
-            const rosterDiv = document.getElementById('character-roster');
-            rosterDiv.innerHTML = '';
-
-            if (OWNED && !allCharacters.length) {
-                rosterDiv.innerHTML = "<p style='color:#f1c40f; text-align:center;'>Nenhum personagem disponível no momento. Personagens no Treinador ou guardando a Fortaleza não podem ser usados. <a href='pages/fortaleza.html' style='color:#00d2d3; text-decoration:underline;'>Abrir Fortaleza</a></p>";
-                return;
-            }
-
-            allCharacters.forEach(char => {
-                const card = document.createElement('div');
-                card.className = `char-card rarity-${rarityClass(char.rarity)}`;
-                card.id = `card-${char.id}`;
-                card.onclick = () => toggleSelecao(char.id);
-
-                card.innerHTML = `
-                    <div class="check-mark">✓</div>
-                    <button class="card-info" title="Ver detalhes">ℹ️</button>
-                    <img src="${imgSrc(char)}" alt="${esc(char.name)}">
-                    <h3>${esc(char.name)}</h3>
-                    <div class="role">${esc(char.role)}</div>
-                    <div class="types">${esc((char.types || []).join(' / '))}</div>
-                    ${OWNED ? `<div class="role" style="color:#00d2d3;font-weight:bold">Nv ${char.level}${freePoints(getProfile().chars[char.id]) > 0 ? ' · ⭐' : ''}</div>` : ''}
-                `;
-                card.querySelector('.card-info').onclick = (e) => { e.stopPropagation(); showCharInfo(allCharacters, allCharacters.indexOf(char)); };
-                rosterDiv.appendChild(card);
-            });
-        }
-
-        function renderizarAux() {
-            const auxDiv = document.getElementById('aux-roster');
-            auxDiv.innerHTML = '';
-
-            // Modos com conta: só os artefatos COM VOCÊ (mochila) podem ser levados.
-            // Cofre e desprotegidos ficam na Fortaleza e aparecem bloqueados aqui.
-            const loc = OWNED ? getAuxLocations() : null;
-            const meus = loc ? new Set(loc.carry) : null;
-            const note = document.getElementById('aux-note');
-            if (note) {
-                if (loc) {
-                    note.style.display = 'block';
-                    note.innerHTML = `🎒 Você só pode levar os artefatos <b>com você</b> (${loc.carry.length}/4). Cofre e desprotegidos ficam na <a href="pages/fortaleza.html" style="color:#00d2d3">Fortaleza</a> — troque lá para usar.`;
-                } else note.style.display = 'none';
-            }
-
-            allAux.forEach(aux => {
-                const owned = !loc || loc.owned.includes(aux.id);
-                const noCofre = !!loc && loc.vaultAux.includes(aux.id);
-                const bloqueado = OWNED && !meus.has(aux.id);
-                const src = !owned ? auxSource(aux, allAux) : null;
-                const dica = !owned
-                    ? (src
-                        ? (src.random ? `Pode ser obtido ao vencer chefes em ${src.world.name}` : `Derrote ${src.boss} (${src.world.name}, fase ${src.stage})`)
-                        : 'Ainda não disponível')
-                    : noCofre
-                        ? 'Está no cofre da Fortaleza: seguro, mas não pode ser usado em lutas. Abra a Fortaleza para trazer com você.'
-                        : 'Está desprotegido na Fortaleza (pode ser roubado e pode defender a base). Abra a Fortaleza para trazer com você.';
-                const card = document.createElement('div');
-                card.className = 'aux-card';
-                card.id = `aux-${aux.id}`;
-                if (bloqueado) card.style.cssText = 'opacity:.45; filter:grayscale(1);';
-                card.onclick = () => bloqueado ? alert(`🔒 ${aux.name}\n${dica}`) : toggleAux(aux.id);
-
-                const aviso = !owned
-                    ? `🔒 ${esc(dica)}`
-                    : noCofre ? '🔐 No cofre — abra a Fortaleza para levar' : '⚠️ Desprotegido — abra a Fortaleza para levar';
-
-                card.innerHTML = `
-                    <div class="check-mark">✓</div>
-                    <button class="card-info" title="Ver detalhes">ℹ️</button>
-                    <div class="aux-icon">${esc(aux.icon)}</div>
-                    <h3>${esc(aux.name)}</h3>
-                    <p>${esc(aux.desc)}</p>
-                    ${bloqueado ? `<p style="color:#f1c40f; margin-top:6px">${aviso}</p>` : ''}
-                `;
-                card.querySelector('.card-info').onclick = (e) => { e.stopPropagation(); showAuxInfo(aux); };
-                auxDiv.appendChild(card);
-            });
-        }
-
-        function toggleSelecao(charId) {
-            const index = myTeam.findIndex(c => c.id === charId);
-            const cardElement = document.getElementById(`card-${charId}`);
-
-            if (index > -1) {
-                myTeam.splice(index, 1);
-                cardElement.classList.remove('selected');
-            } else {
-                if (myTeam.length < 3) {
-                    let charCopy = JSON.parse(JSON.stringify(allCharacters.find(c => c.id === charId)));
-                    myTeam.push(charCopy);
-                    cardElement.classList.add('selected');
-                } else {
-                    alert("Sua equipe já está cheia! Desmarque um lutador para escolher outro.");
-                }
-            }
-
-            document.getElementById('select-count').innerText = myTeam.length;
-
-            // Coliseu, Boss Hunt e Fortaleza aceitam de 1 a 3 lutadores; os outros modos exigem 3
-            document.getElementById('btn-enviar').style.display = (COLISEU || BOSSHUNT || RAID ? myTeam.length >= 1 : myTeam.length === 3) ? 'block' : 'none';
-        }
-
-        function toggleAux(auxId) {
-            document.querySelectorAll('.aux-card').forEach(c => c.classList.remove('selected'));
-
-            if (myAux && myAux.id === auxId) {
-                myAux = null;
-                return;
-            }
-            myAux = JSON.parse(JSON.stringify(allAux.find(a => a.id === auxId)));
-            document.getElementById(`aux-${auxId}`).classList.add('selected');
-        }
-
-        function enviarEquipe() {
-            if (COLISEU || BOSSHUNT || RAID ? myTeam.length < 1 : myTeam.length !== 3) return;
-            sessionStorage.setItem('myPocketTeam', JSON.stringify(myTeam));
-            if (myAux) sessionStorage.setItem('myPocketAux', JSON.stringify(myAux));
-            else sessionStorage.removeItem('myPocketAux');
-            sessionStorage.setItem('pocketMode', COLISEU ? 'coliseu' : BOSSHUNT ? 'bosshunt' : PVPC ? 'pvpcolecao' : RAID ? 'raid' : VS_IA ? 'ia' : 'pvp');
-            if (STORY) sessionStorage.setItem('pocketAILevel', STORY.stage.level);   // a fase manda no nível
-            else clearCurrentStage();                                                   // fora da história, vitória não conta
-            window.location.href = 'pages/luta.html';
-        }
-        window.enviarEquipe = enviarEquipe;
-
-        if (STORY) {
-            const { world, stage } = STORY, lv = AI_LEVELS[stage.level];
-            document.getElementById('titulo').textContent = `${world.icon} ${world.name} — ${stage.name}`;
-            const box = document.getElementById('ai-level');
-            box.style.display = 'flex';
-            box.style.flexDirection = 'column';
-            box.style.alignItems = 'center';
-            box.innerHTML = `<span style="color:#ccc;font-weight:bold">Inimigos: ${lv.icon} ${lv.name}${stage.boss ? ' · 👑 Chefe: ' + esc(stage.name) : ''}</span>
-                <a href="pages/historia.html" style="color:#8b8b99;font-size:.85rem">← Voltar ao mapa</a>
-                <a href="pages/colecao.html" style="color:#8b8b99;font-size:.85rem">⭐ = tem pontos para distribuir (Coleção)</a>
-                <a href="pages/treinador.html" style="color:#8b8b99;font-size:.85rem">🏋️ Treinador (quem está treinando não aparece aqui)</a>`;
-        } else if (COLISEU) {
-            const { getRun } = await import('./js/modes/coliseu-run.js');
-            const { isChampionFight } = await import('./js/modes/coliseu.js');
-            const run = getRun(), box = document.getElementById('ai-level');
-            document.getElementById('titulo').textContent = '🏟️ Coliseu — monte seu time';
-            box.style.cssText = 'display:flex; flex-direction:column; align-items:center; margin-bottom:18px;';
-            box.innerHTML = `<span style="color:#ccc;font-weight:bold">Luta ${run.fight}${isChampionFight(run.fight) ? ' · 👑 CAMPEÃO DA ARENA' : ''} · de 1 a 3 lutadores (menos lutadores = rival menor)</span>
-                <a href="pages/coliseu.html" style="color:#8b8b99;font-size:.85rem">← Voltar ao Coliseu</a>
-                <a href="pages/colecao.html" style="color:#8b8b99;font-size:.85rem">⭐ = tem pontos para distribuir (Coleção)</a>`;
-        } else if (RAID) {
-            const { lootCoins } = await import('./js/modes/raid-run.js');
-            const box = document.getElementById('ai-level');
-            const n = RAID_TARGET.guards?.length || 0;
-            document.getElementById('titulo').textContent = `🏰 Fortaleza: atacar ${RAID_TARGET.username}`;
-            box.style.cssText = 'display:flex; flex-direction:column; align-items:center; margin-bottom:18px;';
-            box.innerHTML = `<span style="color:#ccc;font-weight:bold">${n} guardiã(s) da base, pela IA Mestre · de 1 a 3 lutadores seus</span>
-                <span style="color:#ffd700;font-weight:bold">🎒 Cofre: até <b>${lootCoins(RAID_TARGET.vault)} 🪙</b> + 1 artefato desprotegido (se houver)</span>
-                <span style="color:#8b8b99;font-size:.8rem">🛡️ A defesa usa ${RAID_TARGET.defenseAux ? 'o artefato escolhido pelo dono' : (RAID_TARGET.exposed?.length ? 'um artefato desprotegido aleatório' : 'nenhum artefato')}</span>
-                <a href="pages/fortaleza.html" style="color:#8b8b99;font-size:.85rem">← Voltar à Fortaleza</a>
-                <a href="pages/colecao.html" style="color:#8b8b99;font-size:.85rem">⭐ = tem pontos para distribuir (Coleção)</a>`;
-        } else if (BOSSHUNT) {
-            const { loadBosses } = await import('./js/modes/boss-hunt-run.js');
-            const box = document.getElementById('ai-level');
-            document.getElementById('titulo').textContent = '👹 Boss Hunt — monte seu time';
-            box.style.cssText = 'display:flex; flex-direction:column; align-items:center; margin-bottom:18px;';
-            let boss = null;
-            try { boss = (await loadBosses()).find(b => b.id === BOSS); } catch (e) { console.warn('[boss-hunt]', e); }
-            box.innerHTML = `<span style="color:#ccc;font-weight:bold">${boss ? esc(boss.icon || '👹') + ' ' + esc(boss.name) : 'Chefe'} · de 1 a 3 lutadores (mais lutadores = chefe com mais vida)</span>
-                <span style="color:#8b8b99;font-size:.85rem">${boss ? esc(boss.desc || '') : ''}</span>
-                <a href="pages/boss-hunt.html" style="color:#8b8b99;font-size:.85rem">← Voltar ao Boss Hunt</a>
-                <a href="pages/colecao.html" style="color:#8b8b99;font-size:.85rem">⭐ = tem pontos para distribuir (Coleção)</a>`;
-        } else if (PVPC) {
-            document.getElementById('titulo').textContent = '⚔️ PvP de Coleção — monte seu time';
-            const box = document.getElementById('ai-level');
-            box.style.cssText = 'display:flex; flex-direction:column; align-items:center; margin-bottom:18px;';
-            box.innerHTML = `<span style="color:#ccc;font-weight:bold">Sua coleção, no nível e com os pontos que você já distribuiu · sala contra outro jogador</span>
-                <span style="color:#8b8b99;font-size:.85rem">Desafie um amigo: escolha um time de 3 e entre na mesma sala.</span>
-                <a href="pages/conta.html" style="color:#8b8b99;font-size:.85rem">← Voltar à Minha Conta</a>
-                <a href="pages/colecao.html" style="color:#8b8b99;font-size:.85rem">⭐ = tem pontos para distribuir (Coleção)</a>`;
-        } else if (VS_IA) {
-            document.getElementById('titulo').textContent = 'Monte sua Equipe (vs IA)';
-            const box = document.getElementById('ai-level');
-            box.style.display = 'flex';
-            const choose = (n) => {
-                sessionStorage.setItem('pocketAILevel', n);
-                box.querySelectorAll('button').forEach(b => b.style.outline = Number(b.dataset.n) === Number(n) ? '3px solid #00d2d3' : 'none');
-            };
-            box.innerHTML = Object.entries(AI_LEVELS).map(([n, l]) =>
-                `<button data-n="${n}" style="padding:10px 14px;border-radius:8px;border:0;background:#222;color:#fff;cursor:pointer;font-weight:bold">${l.icon} ${l.name}</button>`).join('');
-            box.querySelectorAll('button').forEach(b => b.onclick = () => choose(b.dataset.n));
-            choose(clampLevel(sessionStorage.getItem('pocketAILevel') || DEFAULT_AI_LEVEL));
-        }
-        // ---------- tabelas de vantagem ----------
-        function wireTabelas() {
-            const modal = document.getElementById('tabelas-modal');
-            const btn = document.getElementById('btn-tabelas');
-            if (!modal || !btn) return;
-            const show = (name) => {
-                modal.querySelectorAll('[data-tab]').forEach(b => {
-                    const on = b.dataset.tab === name;
-                    b.classList.toggle('on', on);
-                    b.setAttribute('aria-selected', String(on));
-                });
-                modal.querySelectorAll('[data-tab-img]').forEach(img => { img.hidden = img.dataset.tabImg !== name; });
-            };
-            const open = () => {
-                modal.hidden = false;
-                document.body.style.overflow = 'hidden';
-                show('elementos');
-                modal.querySelector('.tab-close')?.focus();
-            };
-            const close = () => {
-                modal.hidden = true;
-                document.body.style.overflow = '';
-                btn.focus();
-            };
-            btn.addEventListener('click', open);
-            modal.querySelector('#tabelas-close').addEventListener('click', close);
-            modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape' && !modal.hidden) close();
-            });
-            modal.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
-            modal.querySelectorAll('[data-tab-img]').forEach(img => img.addEventListener('click', () => window.open(img.src, '_blank', 'noopener')));
-        }
-        wireTabelas();
-        await preloadSkins();   // skin ativa da conta: troca imagem e nome na seleção de time
-
-        carregarPersonagens();
-        carregarAuxiliares();
-    </script>
+    <script type="module" src="js/pages/seletor/main.js"></script>
 </body>
 </html>
