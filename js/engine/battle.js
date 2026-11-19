@@ -66,7 +66,8 @@ export class Battle {
     // ---------- COMANDOS ----------
     useSkill(side, idx, opts = {}) {
         const P = this.player(side), f = P.fighter, own = f.skills[idx];
-        if (this.winner || !own || !f.alive || P.has('stunned') || P.has('counterStance') || P.cast || skillLocked(own) || P.energy < own.cost) return false;
+        const ownCost = Math.max(1, Math.round((Number(own.cost) || 0) * P.mult('cost')));
+        if (this.winner || !own || !f.alive || P.has('stunned') || P.has('counterStance') || P.cast || skillLocked(own) || P.energy < ownCost) return false;
         // CONTROLE MENTAL: quem controla paga — enquanto houver um controle ATIVO (pagou o contrato) cujo controlador é este lado, ele NÃO USA HABILIDADES. (Artefato não cobra.)
         const payerCharm = this.foe(side).mods.some(m => m.key === 'controle' && m.data?.controller === side && m.data?.paid !== false);
         if (payerCharm) {
@@ -75,8 +76,8 @@ export class Battle {
         }
         // CONTROLE MENTAL (inimigo): só conjura habilidades de custo ≤ ao do charme que tomou — e só DEPOIS da janela de 2s.
         const charm = P.mods.find(m => m.key === 'controle' && !m.data?.pending);
-        if (charm && own.cost > Number(charm.data?.maxCost ?? 40)) {
-            this.emit('controleBlocked', { side, name: f.name, cost: own.cost, max: Number(charm.data?.maxCost ?? 40), skill: own.name });
+        if (charm && ownCost > Number(charm.data?.maxCost ?? 40)) {
+            this.emit('controleBlocked', { side, name: f.name, cost: ownCost, max: Number(charm.data?.maxCost ?? 40), skill: own.name });
             return false;
         }
         this.pendingInto = opts.into != null ? opts : null;   // escolha da transformação total com opção de escolher participante
@@ -88,7 +89,7 @@ export class Battle {
         if (own.steal) {
             const pick = resolveSteal(this, P, own, opts.steal);
             if (!pick) return false;
-            P.energy -= own.cost;
+            P.energy -= ownCost;
             const ok = applySteal(this, P, own, idx, pick);
             // Roubo/cópia não castam "habilidades" de verdade: o slot é trocado na hora e os efeitos da ficha
             // nunca passam pelo resolveSkill. Rodamos os efeitos aqui para que o Despertar (e futuros
@@ -104,11 +105,11 @@ export class Battle {
             skill = d.skill;
             via = { wild: own.name, from: d.from };
         }
-        P.energy -= own.cost;
+        P.energy -= ownCost;
         if (skill.channel) {
             // Skill roxa: a energia SAI da barra na hora e não volta — nem ao disparar nem ao ser interrompida.
             // Enquanto carrega, o personagem não gera energia; a barra roxa é só o progresso da conjuração.
-            P.cast = { idx, prog: 0, need: Math.min(100, skill.cost), speed: skill.channelMult || 3, from: P.energy };
+            P.cast = { idx, prog: 0, need: Math.min(100, ownCost), speed: skill.channelMult || 3, from: P.energy };
             this.emit('cast', { side, name: f.name, skill: skill.name, aoe: !!skill.aoe, hits: skill.hits || 1 });
         } else {
             this.emit('skill', { side, name: f.name, skill: skill.name, aoe: !!skill.aoe, hits: skill.hits || 1, stype: skill.type, ...via });

@@ -29,8 +29,7 @@ function statusTags(p, c) {
     [
         [st.stunned, '#b2bec3', '⛔STUN'], [st.cursed, '#a29bfe', '☠️CURSE'], [st.vulnerable, '#ff7675', '💔VULN'],
         [st.weak > 0, '#fab1a0', '📉WEAK'], [c.isToxic, '#2ecc71', '🦠TOXIC'], [st.guard, '#74b9ff', '🛡️GUARD'],
-        [st.counter, '#ff9f43', '⚔️CONTRA-ATAQUE'], [st.shield, '#55efc4', '🔰SHIELD'], [st.haste, '#f1c40f', '⚡HASTE'], [st.shock, '#f9ca24', '🔌SHOCK'],
-        [st.bulwark, '#e17055', `🧱MURALHA${st.bulwark ? ' ' + st.bulwark.stacks + '/' + st.bulwark.max : ''}`],
+        [st.counter, '#ff9f43', '⚔️CONTRA-ATAQUE'], [st.shield, '#55efc4', '🔰SHIELD'], [st.haste, '#f1c40f', '⚡HASTE'], [st.focus, '#00d2d3', '🎯FOCO'], [st.efficiency, '#f39c12', '⚡EFICIÊNCIA'], [st.shock, '#f9ca24', '🔌SHOCK'],        [st.bulwark, '#e17055', `🧱MURALHA${st.bulwark ? ' ' + st.bulwark.stacks + '/' + st.bulwark.max : ''}`],
         [st.flames, '#ff6b35', '🔥CHAMAS'],
         [st.protector, '#0984e3', '🛡️PROTETOR'], [st.protectorInverse, '#8e44ad', '🔁INVERSO'],
         [st.intangible, '#74b9ff', '👻INTANGÍVEL'],

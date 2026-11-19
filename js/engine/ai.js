@@ -33,9 +33,8 @@ const IMMUNE_FLAG = { stun: 'stunned', shock: 'shocked', nobuffs: 'noBuffs', nos
 // duração padrão do motor quando a ficha não informa (effects.js)
 const DEF_DUR = { stun: 1, weak: 1, counter: 1, regen: 10, bulwark: 8, shock: 5, intangible: 5, protector: 6, protector_inverse: 5 };
 // efeitos que o motor guarda com chave própria (renovar não empilha: só estende a duração)
-const KEYED = new Set(['stun', 'curse', 'vulnerable', 'weak', 'nobuffs', 'noswitch', 'haste', 'shield', 'guard', 'counter', 'bulwark', 'regen', 'shock', 'summon', 'intangible', 'protector', 'protector_inverse']);
-const BUFF_FX = new Set(['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse']);
-const IDLE = 0.5;            // abaixo disto (em HP equivalente) a melhor jogada não compensa: espera
+const KEYED = new Set(['stun', 'curse', 'vulnerable', 'weak', 'nobuffs', 'noswitch', 'haste', 'shield', 'guard', 'counter', 'bulwark', 'regen', 'shock', 'summon', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency']);
+const BUFF_FX = new Set(['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency']);const IDLE = 0.5;            // abaixo disto (em HP equivalente) a melhor jogada não compensa: espera
 const REPEAT_KEEP = 0.4;     // cada repetição seguida da mesma skill de efeito multiplica a nota por isto
 const REPEAT_WINDOW = 12000; // ms
 // roubo/cópia: ajustes de valor dos alvos (multiplicadores sobre o valor da skill)
@@ -425,7 +424,8 @@ export class AI {
                 return (bench ? 5 : 0) * fresh(F, 'noswitch');
             }
             case 'haste': return noBuff ? 0 : d * S.myRate * S.myDpe * fresh(P, 'haste');
-            case 'shield': return noBuff ? 0 : risk * S.foeHit * def * fresh(P, 'shield');
+            case 'focus': return noBuff ? 0 : 0.8 * S.myRate * S.myDpe * fresh(P, 'focus');
+            case 'efficiency': return noBuff ? 0 : 0.7 * d * S.myRate * S.myDpe * fresh(P, 'efficiency');            case 'shield': return noBuff ? 0 : risk * S.foeHit * def * fresh(P, 'shield');
             case 'guard': return noBuff ? 0 : 0.5 * foeSec * d * risk * def * fresh(P, 'guard');
             case 'counter': return noBuff ? 0 : 0.8 * risk * S.foeHit * def * fresh(P, 'counter');
             case 'bulwark': {

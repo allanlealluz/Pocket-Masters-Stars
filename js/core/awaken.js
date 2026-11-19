@@ -448,7 +448,11 @@ export const AWAKENINGS = [
 
     // ===== UNIVERSAL (vale para qualquer habilidade) =====
     { id: 'universal_eficiencia', kind: 'universal', name: 'Eficiência', icon: '🍃', desc: 'A habilidade custa 25% a menos de energia (ex.: 40E → 30E).',
-      apply(skill) { skill.cost = Math.max(1, Math.floor((Number(skill.cost) || 0) * 0.75)); } }
+      apply(skill) { skill.cost = Math.max(1, Math.floor((Number(skill.cost) || 0) * 0.75)); } },
+    { id: 'universal_foco', kind: 'universal', name: 'Foco', icon: '🎯', desc: 'Por alguns segundos, toda a equipe acerta com 100% de certeza (ignora esquiva).',
+      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'focus', target: 'self', duration: dur(skill, 4) }]; } },
+    { id: 'universal_eficiencia_team', kind: 'universal', name: 'Eficiência em Equipe', icon: '⚡', desc: 'Por alguns segundos, as habilidades dos aliados custam 25% a menos de energia.',
+      apply(skill) { skill.effects = [...(skill.effects || []), { type: 'efficiency', target: 'self', value: 25, duration: dur(skill, 6) }]; } },
 ];
 
 // ---------- aplica o despertar numa ficha pronta para a luta (muta os dados) ----------

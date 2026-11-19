@@ -41,6 +41,8 @@ const FX = {
     stat:         { g: 'Atributos e buffs', icon: '📊', label: 'Alterar atributo (buff/nerf)', target: 'self',
                     p: [S('stat', 'Atributo', [['atk', 'Ataque'], ['crit', 'Crítico'], ['eva', 'Esquiva']], 'atk'), N('value', 'Valor (negativo = nerf)', 3, { req: true, nz: true }), DUR(5), TG] },
     haste:        { g: 'Atributos e buffs', icon: '⚡', label: 'Pressa (energia 2x)', target: 'self', p: [DUR(5)] },
+    focus:        { g: 'Atributos e buffs', icon: '🎯', label: 'Foco (acertos garantidos)', target: 'self', p: [DUR(4)] },
+    efficiency:   { g: 'Atributos e buffs', icon: '⚡', label: 'Eficiência (custo reduzido da equipe)', target: 'self', p: [DUR(6), N('value', 'Redução (%)', 25, { req: true })] },
     shield:       { g: 'Atributos e buffs', icon: '🔰', label: 'Escudo (bloqueia 1 golpe)', target: 'self', p: [DUR(5)] },
     guard:        { g: 'Atributos e buffs', icon: '🛡️', label: 'Guarda (reduz dano)', target: 'self', p: [DUR(5), N('value', 'Fração recebida (0 a 1; vazio = 0,5)', '')] },
     counter:      { g: 'Atributos e buffs', icon: '⚔️', label: 'Pose de contra-ataque', target: 'self', p: [DUR(2), N('value', 'Energia por golpe', 10)] },

@@ -7,13 +7,14 @@ const STATUS_TXT = {
     intangible: '👻 ficou INTANGÍVEL', bulwark: '🧱 assumiu a POSTURA DE MURALHA',
     protector: '🛡️ virou o PROTETOR da equipe', protector_inverse: '🔁 ativou o PROTETOR INVERSO',
     energylock: '⏳ teve a BARRA DE ENERGIA travada', flames: '🔥 está PEGANDO FOGO', controle: '😵 está com CONTROLE MENTAL!',
+    focus: '🎯 está com FOCO (acertos garantidos)', efficiency: '⚡ está com EFICIÊNCIA (custos reduzidos)',
     healBlocked: '🚫 NÃO conseguiu se curar (chamas)'
 };
 const TAG_TXT = {
     counter: '⚔️ POSE DE CONTRA-ATAQUE', shield: '🔰 ESCUDO', guard: '🛡️ GUARDA', haste: '⚡ PRESSA', stun: '⛔ ATORDOADO', curse: '☠️ MALDIÇÃO',
     vulnerable: '💔 VULNERÁVEL', weak: '📉 FRAQUEZA', nobuffs: '🚫 SEM BUFFS', noswitch: '⛓️ SEM TROCA', intangible: '👻 INTANGÍVEL',
-    bulwark: '🧱 MURALHA', protector: '🛡️ PROTETOR', protector_inverse: '🔁 INVERSO', energylock: '⏳ BARRA TRAVADA', flames: '🔥 CHAMAS', healBlocked: '🚫 SEM CURA', controle: '😵 CONTROLE MENTAL'
-};
+    bulwark: '🧱 MURALHA', protector: '🛡️ PROTETOR', protector_inverse: '🔁 INVERSO', energylock: '⏳ BARRA TRAVADA', flames: '🔥 CHAMAS', healBlocked: '🚫 SEM CURA', controle: '😵 CONTROLE MENTAL',
+    focus: '🎯 FOCO', efficiency: '⚡ EFICIÊNCIA'};
 const team = (s) => (s === 'a' ? 'AZUL' : 'VERMELHA');
 
 const T = {
@@ -22,8 +23,7 @@ const T = {
     skill:       (e) => e.wild ? [`🎲 ${e.name} usou ${e.wild} e saiu ${e.skill} (de ${e.from})!`, C.buff] : [e.aoe ? `🌪️ ${e.name} usou ${e.skill} atacando TODA A EQUIPE!` : `⚔️ ${e.name} usou ${e.skill}!`, C.buff],
     skillSteal:  (e) => [e.mode === 'copy' ? `📋 ${e.name} COPIOU ${e.skill} de ${e.from}! (${e.duration}s)` : `🌀 ${e.name} ROUBOU ${e.skill} de ${e.from}! (${e.duration}s)`, C.buff],
     skillReturn: (e) => [`↩️ ${e.name} devolveu ${e.skill} e recuperou ${e.back}.`, C.dim],
-    status:      (e) => [`${e.name}: ${STATUS_TXT[e.kind] || e.kind}${e.duration ? ` (${e.duration}s)` : ''}`, ['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse'].includes(e.kind) ? C.buff : C.dmg],
-    countered:   (e) => [`⚔️ ${e.name} CONTRA-ATACOU! Recebeu ${e.taken} e devolveu ${e.reflected}!`, C.buff],
+    status:      (e) => [`${e.name}: ${STATUS_TXT[e.kind] || e.kind}${e.duration ? ` (${e.duration}s)` : ''}`, ['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency'].includes(e.kind) ? C.buff : C.dmg],    countered:   (e) => [`⚔️ ${e.name} CONTRA-ATACOU! Recebeu ${e.taken} e devolveu ${e.reflected}!`, C.buff],
     cast:        (e) => [`🟣 ${e.name} começa a canalizar ${e.skill}...`, C.buff],
     release:     (e) => [`🟣 ${e.name} libera ${e.skill}!`, C.buff],
     charging:    (e) => [`⏳ ${e.name} está carregando a habilidade... (${e.n}/${e.of})`, C.buff],
@@ -94,8 +94,7 @@ export function cueOf(e) {
             ? [{ side: e.side, kind: 'banner', text: `📋 ${e.skill}`, sub: `COPIADA DE ${String(e.from).toUpperCase()} · ${e.duration}s`, tone: 'buff' }, tag(e.side, '📋 HABILIDADE COPIADA', 'good')]
             : [{ side: e.side, kind: 'banner', text: `🌀 ${e.skill}`, sub: `ROUBADA DE ${String(e.from).toUpperCase()} · ${e.duration}s`, tone: 'buff' }, tag(e.side, '🌀 HABILIDADE ROUBADA', 'good')];
         case 'skillReturn': return [tag(e.side, e.mode === 'copy' ? '↩️ CÓPIA ACABOU' : '↩️ ROUBO ACABOU', 'info')];
-        case 'status':      return TAG_TXT[e.kind] ? [tag(e.side, TAG_TXT[e.kind], ['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse'].includes(e.kind) ? 'good' : 'bad')] : [];
-        case 'countered':   return [tag(e.side, '⚔️ CONTRA-ATACOU!', 'good')];
+        case 'status':      return TAG_TXT[e.kind] ? [tag(e.side, TAG_TXT[e.kind], ['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency'].includes(e.kind) ? 'good' : 'bad')] : [];        case 'countered':   return [tag(e.side, '⚔️ CONTRA-ATACOU!', 'good')];
         case 'dodge':       return [tag(e.side, '💨 ESQUIVOU!', 'info')];
         case 'blocked':     return [tag(e.side, '🛡️ BLOQUEOU!', 'good')];
         case 'interrupted': return [tag(e.side, '💢 INTERROMPIDA!', 'bad')];

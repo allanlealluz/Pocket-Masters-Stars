@@ -17,17 +17,19 @@ export function energyBar(p, c) {
     const ch = st.channel;
     const shocked = !!st.shock;
     const locked = st.shockLock > 0;
-    const anyReady = c.skills.some(s => e >= s.cost);
+    // Consider efficiency: custo reduzido em 25%
+    const effMult = st.efficiency ? 0.75 : 1;
+    const anyReady = c.skills.some(s => e >= Math.max(1, Math.round((Number(s.cost) || 0) * effMult)));
 
     const cls = ['energy',
         shocked && 'is-shock', locked && 'is-locked', st.stunned && 'is-stun', st.cursed && 'is-curse',
         st.haste && 'is-haste', ch && 'is-channel', anyReady && !st.stunned && !ch && 'has-ready'
     ].filter(Boolean).join(' ');
 
-    const cost = (s) => Math.min(100, s.cost);
+    const cost = (s) => Math.min(100, Math.max(1, Math.round((Number(s.cost) || 0) * effMult)));
     const ticks = c.skills.map(s => `<i class="e-tick" style="left:${cost(s)}%"></i>`).join('');
     const marks = c.skills.map((s, i) =>
-        `<span class="e-mark ${e >= s.cost ? 'ok' : ''} ${s.channel ? 'chan' : ''} ${s.wild ? 'wild' : ''}" style="left:${cost(s)}%">${i + 1}</span>`).join('');
+        `<span class="e-mark ${e >= Math.max(1, Math.round((Number(s.cost) || 0) * effMult)) ? 'ok' : ''} ${s.channel ? 'chan' : ''} ${s.wild ? 'wild' : ''}" style="left:${cost(s)}%">${i + 1}</span>`).join('');
 
     // conjuração: zona roxa translúcida (todo o trecho), marcador no fim e a barra roxa enchendo de from até target
     const chFx = ch && ch.target > ch.from

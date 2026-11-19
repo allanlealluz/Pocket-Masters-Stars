@@ -65,6 +65,8 @@ export function describeEffect(raw) {
         case 'controle':    return `😵 CONTROLE MENTAL${dur(e, 10)}: 2s após o lançamento, o alvo vira contra a própria equipe (ofensiva dele cai nela) e só lança habilidades de custo ≤ ao da skill de controle. Você paga: não usa habilidades enquanto o controle durar, sua barra regenera pela metade e controle acaba na hora se você trocar de lutador. Buffs/curas dele funcionam normalmente. Chefes são imunes — e cleanse remove à vontade`;
         case 'repel':        return `💨 EMPURRÃO: o inimigo da frente é obrigado a sair de campo (o próximo vivo dele assume) e fica sem poder trocar por ${e.swapLock || 4}s. Não funciona em chefes nem em times sem ninguém vivo para render`;
         case 'haste':        return `⚡ Pressa${d || ' por 5s'}: a energia do seu TIME regenera 2x mais rápido (vale mesmo trocando o lutador da frente)`;
+case 'focus':        return `🎯 Foco${d || ' por 4s'}: toda a sua equipe acerta com 100% de certeza (ignora esquiva)`;
+case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades dos aliados custam ${e.value || 25}% a menos de energia`;
         case 'shield':       return `🔰 Escudo${d || ' por 5s'}: bloqueia TODO o dano do próximo golpe`;
         case 'guard':        return `🛡️ Guarda${d || ' por 5s'}: dano recebido ${e.value > 0 && e.value < 1 ? `x${e.value}` : 'pela metade'}`;
         case 'counter':      return `⚔️ POSE DE CONTRA-ATAQUE${dur(e, 1)}: você não usa skills e regenera 4x mais devagar, mas recebe só 30% do dano e devolve 70%${(e.value ?? 10) > 0 ? `; ganha ${e.value ?? 10} de energia por golpe` : ''}`;

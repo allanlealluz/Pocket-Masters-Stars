@@ -79,7 +79,8 @@ body { height: 100dvh; }
 .fighter.st-stunned img { filter: grayscale(1) brightness(.75); animation: dizzy .35s infinite alternate; }
 @keyframes dizzy { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
 .fighter.st-haste img      { filter: drop-shadow(0 0 9px #f1c40f); }
-.fighter.st-cursed img     { filter: drop-shadow(0 0 9px #a29bfe) saturate(.6); }
+.fighter.st-focus img      { filter: drop-shadow(0 0 9px #00d2d3); }
+.fighter.st-efficiency img { filter: drop-shadow(0 0 9px #f39c12); }.fighter.st-cursed img     { filter: drop-shadow(0 0 9px #a29bfe) saturate(.6); }
 .fighter.st-toxic img      { filter: drop-shadow(0 0 9px #2ecc71); }
 .fighter.st-flames img     { filter: drop-shadow(0 0 12px #ff6b35) brightness(1.15); }
 .fighter.st-shock img      { filter: drop-shadow(0 0 11px #4aa8ff) brightness(1.25); }

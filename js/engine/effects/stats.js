@@ -1,0 +1,175 @@
+// js/engine/effects/stats.js — atributos, buffs, debuffs, defesas, foco e eficiência.
+import { defineEffect } from './registry.js';
+import { ms, give, frac, grant, scaleDuration, dur } from './helpers.js';
+
+// ================= ATRIBUTOS E STATUS =================
+defineEffect('stat', { target: 'self', apply({ b, dst, ef }) {
+    const v = Number(ef.value) || 0;
+    if (!v) return;
+    grant(b, dst, { durationMs: ms(ef), tag: v > 0 ? 'buff' : 'debuff', stats: { [ef.stat]: v } });
+} });
+
+defineEffect('weak', { target: 'enemy', apply({ dst, ef }) {                    // -ATK fixo
+    give(dst, { key: 'weak', durationMs: ms(ef, 1), tag: 'debuff', stats: { atk: -Math.abs(Number(ef.value ?? 10)) } });
+} });
+
+defineEffect('stun',       { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'stun', durationMs: ms(ef, 1), tag: 'debuff', flags: ['stunned'] }); } });
+defineEffect('curse',      { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'curse', durationMs: ms(ef), tag: 'debuff', mult: { regen: 0.5 } }); } });
+defineEffect('vulnerable', { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'vulnerable', durationMs: ms(ef), tag: 'debuff', mult: { taken: 1.5 } }); } });
+defineEffect('nobuffs',    { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'nobuffs', durationMs: ms(ef), tag: 'debuff', flags: ['noBuffs'] }); } });
+defineEffect('noswitch',   { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'noswitch', durationMs: ms(ef), tag: 'debuff', flags: ['noSwitch'] }); } });
+// Pressa: a energia do TIME inteiro regenera 2x mais rápido — vale mesmo quando troca o lutador da frente
+defineEffect('haste',      { target: 'self',  apply({ b, dst, ef }) { grant(b, dst, { key: 'haste', durationMs: ms(ef), tag: 'buff', team: true, mult: { regen: 2 } }); } });
+
+// Foco: por alguns segundos, toda a equipe acerta com 100% de certeza (ignora esquiva).
+defineEffect('focus',      { target: 'self',  apply({ b, dst, ef }) { grant(b, dst, { key: 'focus', durationMs: ms(ef, 4), tag: 'buff', team: true, flags: ['sureHit'] }); } });
+
+// Eficiência: por alguns segundos, as habilidades dos aliados custam X% a menos de energia.
+defineEffect('efficiency', { target: 'self',  apply({ b, dst, ef }) {
+    const value = Math.max(1, Math.min(90, Number(ef.value) || 25));
+    const mult = 1 - value / 100;
+    grant(b, dst, { key: 'efficiency', durationMs: ms(ef, 6), tag: 'buff', team: true, mult: { cost: mult } });
+} });
+
+defineEffect('shield', { target: 'self', apply({ b, dst, ef }) {                // bloqueia o próximo golpe e some
+    grant(b, dst, { key: 'shield', durationMs: ms(ef), tag: 'buff', order: -10,
+        onIncoming(hit, m, owner) { if (hit.blocked || hit.pierce) return; hit.blocked = true; owner.removeMods(x => x === m); } });
+} });
+
+defineEffect('guard', { target: 'self', apply({ b, dst, ef }) {                 // dano pela metade (ou fração em value)
+    const keep = (ef.value > 0 && ef.value < 1) ? ef.value : 0.5;
+    grant(b, dst, { key: 'guard', durationMs: ms(ef), tag: 'buff', order: 10,
+        onIncoming(hit) { hit.amount = Math.max(1, Math.floor(hit.amount * keep)); hit.guarded = true; } });
+} });
+
+// Postura de contra-ataque: não usa skills, regen/4, leva 30% do golpe e devolve o resto; cada golpe dá energia (value).
+defineEffect('counter', { target: 'self', apply({ b, dst, ef }) {
+    const gain = Number(ef.value ?? 10);
+    grant(b, dst, { key: 'counter', durationMs: ms(ef, 1), tag: 'buff', flags: ['counterStance'], mult: { regen: 0.25 },
+        onIncoming(hit, m, owner, battle) {
+            if (hit.direct) return;
+            const taken = Math.max(1, Math.floor(hit.amount * 0.3));
+            const reflected = hit.amount - taken;
+            hit.reflect = (hit.reflect || 0) + reflected;
+            hit.amount = taken;
+            hit.countered = true;
+            battle.emit('countered', { side: owner.side, name: owner.fighter.name, taken, reflected });
+            if (gain > 0) owner.gain(gain);
+        } });
+} });
+
+// Postura de muralha: cada golpe que o lutador (o que usou a skill) recebe acumula 1 carga (até maxStacks).
+// Cada carga dá -reducePerHit% de dano recebido (teto maxReduce) e, se dmgPerHit > 0, +dmgPerHit% de dano causado.
+// O golpe que gera a carga JÁ recebe a redução; healPerHit cura depois do dano. Vale NA RESERVA: sair de campo não desativa.
+// decayEvery > 0: perde 1 carga a cada X segundos sem levar golpe. refreshOnHit: renovar a duração a cada golpe.
+defineEffect('bulwark', { target: 'self', apply({ b, dst, ef }) {
+    const f = dst.fighter;
+    const per = Math.max(0, Number(ef.reducePerHit ?? 8));
+    const maxReduce = Math.max(0, Number(ef.maxReduce ?? 60));
+    const max = Math.max(1, Number(ef.maxStacks) || 5);
+    const heal = Math.max(0, Number(ef.healPerHit ?? 3));
+    const dmgPer = Math.max(0, Number(ef.dmgPerHit ?? 0));
+    const decayMs = Math.max(0, Number(ef.decayEvery ?? 0)) * 1000;
+    const refresh = !!ef.refreshOnHit;
+    const data = { stacks: 0, max, per, maxReduce, reduce: 0, dmg: 0, idle: 0 };
+    const sync = (m) => {
+        data.reduce = Math.min(maxReduce, data.stacks * per);
+        data.dmg = data.stacks * dmgPer;
+        if (m) m.mult.dealt = 1 + data.dmg / 100;
+    };
+    grant(b, dst, { key: 'bulwark', durationMs: ms(ef, 8), tag: 'buff', replace: true, data,
+        onTick(dt, m, owner, battle) {
+            // (sem trava de frente: estando na reserva a muralha continua)
+            if (decayMs <= 0 || data.stacks <= 0) return;
+            data.idle += dt;
+            const before = data.stacks;
+            while (data.idle >= decayMs && data.stacks > 0) { data.idle -= decayMs; data.stacks--; }
+            if (data.stacks !== before) {
+                sync(m);
+                battle.emit('bulwark', { side: owner.side, name: f.name, stacks: data.stacks, max, reduce: data.reduce, dmg: data.dmg, decayed: true });
+            }
+        },
+        onIncoming(hit, m, owner, battle) {
+            if (hit.target !== f || !f.alive) return;
+            const before = data.stacks;
+            data.idle = 0;
+            if (data.stacks < max) data.stacks++;
+            sync(m);
+            if (refresh) m.left = m.total;
+            if (data.reduce > 0) hit.amount = Math.max(1, Math.floor(hit.amount * (1 - data.reduce / 100)));
+            if (heal > 0) (hit.after ||= []).push((h, battle) => { if (f.alive) battle.heal(owner, f, heal, 'muralha'); });
+            if (data.stacks !== before)
+                battle.emit('bulwark', { side: owner.side, name: f.name, stacks: data.stacks, max, reduce: data.reduce, dmg: data.dmg });
+        } });
+} });
+
+// Protetor: enquanto durar, uma fração (share) do dano que QUALQUER aliado levar é desviada para quem usou a skill.
+// O protetor também recebe `reduce` menos dano (inclusive no pedaço desviado). Vale NA RESERVA: sair de campo não desativa — ele ainda absorve pelo time.
+defineEffect('protector', { target: 'self', apply({ b, dst, ef }) {
+    const f = dst.fighter;
+    const share = frac(ef.share, 0.5);
+    const reduce = frac(ef.reduce, 0.3);
+    const data = { share, reduce };
+    grant(b, dst, { key: 'protector', durationMs: ms(ef, 6), tag: 'buff', replace: true, flags: ['protector'], data,
+        onIncoming(hit) {
+            if (hit.target !== f || !f.alive || reduce <= 0) return;
+            hit.amount = Math.max(1, Math.floor(hit.amount * (1 - reduce)));
+        },
+        onTeamIncoming(hit, m, owner, battle) {
+            if (hit.target === f || !f.alive || share <= 0 || hit.amount <= 0) return;
+            const moved = Math.min(hit.amount, Math.floor(hit.amount * share));
+            if (moved <= 0) return;
+            hit.amount -= moved;
+            (hit.redirects ||= []).push({ player: owner, fighter: f, amount: moved, source: '🛡️ protetor' });
+            battle.emit('protector', { side: owner.side, name: f.name, from: hit.target.name, amount: moved });
+        } });
+} });
+
+// Protetor inverso: o oposto. Uma fração (share) do dano que a sua equipe sofreria é desviada para o oponente.
+// É um buff de quem usa: o inimigo é quem "leva no lugar". dispel remove; noBuffs bloqueia.
+defineEffect('protector_inverse', { target: 'self', apply({ b, dst, ef }) {
+    const f = dst.fighter;
+    const share = frac(ef.share, 1);
+    const data = { share };
+    grant(b, dst, { key: 'protector_inverse', durationMs: ms(ef, 5), tag: 'buff', replace: true, flags: ['protectorInverse'], data,
+        onTick(dt, m, owner) { if (owner.fighter !== f) m.left = 0; },
+        onTeamIncoming(hit, m, owner, battle) {
+            if (!f.alive || share <= 0 || hit.amount <= 0) return;
+            const foe = battle.foe(owner.side);
+            const target = foe.fighter;
+            if (!target?.alive) return;
+            const moved = Math.min(hit.amount, Math.floor(hit.amount * share));
+            if (moved <= 0) return;
+            hit.amount -= moved;
+            (hit.redirects ||= []).push({ player: foe, fighter: target, amount: moved, source: '🔁 protetor inverso', attacker: foe });
+            battle.emit('protectorInverse', { side: owner.side, name: f.name, to: target.name, amount: moved });
+        } });
+} });
+
+// Intangível: durante a duração não pode ser atingido por golpes nem por efeitos hostis.
+// Em troca, a energia regenera mais devagar (regenMult, padrão 0,5 = metade).
+// Ainda pode ser removido por "dispel" (é um buff) e não impede custos/dano em si mesmo.
+defineEffect('intangible', { target: 'self', apply({ b, dst, ef }) {
+    const regen = ef.regenMult === undefined ? 0.5 : Math.max(0, Number(ef.regenMult) || 0);
+    grant(b, dst, { key: 'intangible', durationMs: ms(ef, 5), tag: 'buff', flags: ['intangible'],
+        mult: { regen } });
+} });
+
+defineEffect('dispel', { target: 'enemy', apply({ b, dst }) {
+    const n = dst.removeMods(m => m.tag === 'buff');
+    b.emit('dispel', { side: dst.side, name: dst.fighter.name, count: n });
+} });
+
+const CURE_KEYS = { cursed: 'curse', stunned: 'stun', buffBlock: 'nobuffs', switchBlock: 'noswitch' };
+defineEffect('cleanse', { target: 'self', apply({ b, dst, ef }) {
+    let n = 0;
+    if (Array.isArray(ef.statuses)) {                                           // lista explícita (auxiliares)
+        const keys = new Set(ef.statuses.map(s => CURE_KEYS[s] || s));
+        n += dst.removeMods(m => m.tag === 'debuff' && keys.has(m.key));
+        if (keys.has('toxic')) dst.team.forEach(f => { if (f.toxic) { f.toxic = null; n++; } });
+    } else {                                                                    // padrão: tudo que é debuff + veneno
+        n += dst.removeMods(m => m.tag === 'debuff');
+        dst.team.forEach(f => { if (f.toxic) { f.toxic = null; n++; } });
+    }
+    b.emit('cleanse', { side: dst.side, name: dst.fighter.name, count: n });
+} });

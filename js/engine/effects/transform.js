@@ -1,0 +1,163 @@
+// js/engine/effects/transform.js — transformação, bonecos, renascimento.
+import { defineEffect } from './registry.js';
+import { ms, give, frac, grant, scaleDuration, dur } from './helpers.js';
+import { enterForm, leaveForm } from '../form.js';
+import { normalize, runEffects } from '../effects.js';
+
+// Skills que vêm da própria ficha (formas parciais e transformação total) precisam passar pelo mesmo
+// normalize dos efeitos do Fighter. Ficha antiga pode trazer efeito vazio/inválido (ex.: {}) — é lixo,
+// então sai da lista; os demais são validados normalmente (tipo desconhecido continua estourando).
+const normalizeSkillEntries = (skills) => {
+    if (!skills) return skills;
+    const one = (s) => (s && typeof s === 'object'
+        ? { ...s, effects: (s.effects || []).filter(e => e && typeof e === 'object' && e.type).map(normalize) }
+        : undefined);
+    if (Array.isArray(skills)) return skills.map(one);
+    return Object.fromEntries(Object.entries(skills).map(([slot, s]) => [slot, one(s)]).filter(([, s]) => s));
+};
+function cloneAlt(f) {
+    return JSON.parse(JSON.stringify(f, (k, v) => (k === 'form' || k === 'toxic' || k === 'charges' ? undefined : v)));
+}
+// "escolha": acha o personagem pelo id pedido pela UI, priorizando o lado indicado em { side } (ou qualquer um se não vier).
+function resolveTransformChoice(b, src, pick) {
+    if (!pick || pick.into == null) return null;
+    const fmt = (v) => String(v ?? '');
+    const sides = pick.intoSide ? [pick.intoSide] : ['a', 'b'];
+    for (const s of sides) {
+        const P = b.player(s);
+        const found = P.team.find(f => fmt(f.id) === fmt(pick.into));
+        if (found) return found;
+    }
+    return null;
+}
+
+defineEffect('transform', {
+    target: 'self',
+    prep(ef) {
+        if (ef.form?.skills) ef.form = { ...ef.form, skills: normalizeSkillEntries(ef.form.skills) };
+        if (ef.intoData?.skills) ef.intoData = { ...ef.intoData, skills: normalizeSkillEntries(ef.intoData.skills) };
+    },
+    apply({ b, src, ef }) {
+    ef = { ...ef };
+    const mode = ef.intoMode || 'fixed';               // criadores sem intoMode (ou com into fixo) ficam no padrão
+    if (mode === 'front') {
+        const foe = b.foe(src.side)?.fighter;
+        if (!foe?.alive) return;
+        ef.into = foe.id;
+        ef.intoData = cloneAlt(foe);
+    } else if (mode === 'choice') {
+        const pick = b.pendingInto;
+        const alt = resolveTransformChoice(b, src, pick);
+        if (!alt) return;
+        ef.into = alt.id;
+        ef.intoData = cloneAlt(alt);
+    }
+    b.pendingInto = null;
+    const tickEveryMs = Math.max(0, Number(ef.tickEveryMs) || 0);
+    const tickEffects = Array.isArray(ef.tickEffects) ? ef.tickEffects.slice().map(normalize) : [];
+    if (tickEveryMs > 0 && tickEffects.length)
+        ef._runTick = (battle, owner) => runEffects(battle, owner, battle.foe(owner.side), tickEffects);
+    else ef._runTick = null;
+    enterForm(b, src, src.fighter, ef);
+} });
+
+defineEffect('revert', { target: 'self', apply({ b, src }) {
+    leaveForm(b, src, src.fighter);
+} });
+
+// Boneco: assist (ataca junto), retaliate (revida), volley (drones que disparam sozinhos),
+// buff (concede buff à equipe enquanto vive) e shared (tem HP e comparte dano nos dois sentidos).
+// Cada invocação ganha uma chave própria: vários bonecos convivem ao mesmo tempo.
+let summonSeq = 0;
+defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
+    const mode = ['assist', 'retaliate', 'volley', 'buff', 'shared'].includes(ef.mode) ? ef.mode
+        : (ef.mode === 'retaliate' ? 'retaliate' : 'assist');
+    const d = {
+        name: ef.name || 'Boneco', icon: ef.icon || '🪆', mode,
+        atkPercent: ef.atkPercent ?? (ef.value === undefined ? 50 : 0), value: ef.value ?? 0,
+        attacksLeft: Number(ef.attacks) > 0 ? Number(ef.attacks) : null,
+        hp: Math.max(0, Math.floor(Number(ef.hp) || 0)), maxHp: Math.max(0, Math.floor(Number(ef.hp) || 0)),
+        redirect: frac(ef.redirect ?? 0.5, 0.5), share: frac(ef.share ?? 0.5, 0.5),
+        every: Math.max(1, Number(ef.every) || 3) * 1000
+    };
+    const dur = (Number(ef.duration) > 0 ? Number(ef.duration) : 15) * 1000;
+    const buffSpec = ef.buff && typeof ef.buff === 'object' ? ef.buff : null;
+    let m = null, buffMod = null, acc = 0;
+    const seq = ++summonSeq;
+
+    const drop = (P) => {
+        if (buffMod) { P.removeMods(x => x === buffMod); buffMod = null; }
+        if (m) { P.removeMods(x => x === m); m = null; }
+    };
+    const grantBuff = (P) => {
+        if (!buffSpec) return;
+        buffMod = P.addMod(new Modifier({
+            ...buffSpec, key: `summonBuff:${seq}`, tag: 'buff', replace: true, durationMs: dur,
+            data: { summon: d.name }
+        }));
+    };
+    const breakPuppet = (P, battle) => {
+        battle.emit('summonEnd', { side: P.side, name: d.name, icon: d.icon, broken: true });
+        drop(P);
+    };
+
+    const strike = (P, foe, battle, why) => {
+        if (battle.winner || !P.fighter.alive || !foe.fighter.alive) return;
+        const raw = Math.max(1, Math.floor(P.stat('atk') * d.atkPercent / 100) + d.value);
+        battle.direct(P, foe, raw, { source: `${d.icon} ${d.name} ${why}`, dealt: false });
+    };
+
+    m = give(src, {
+        key: `summon:${seq}`, durationMs: dur, tag: 'summon', persist: true, replace: true,
+        flags: ['summon'], data: d,
+        onTick(dt, mod, owner, battle) {
+            if (battle.winner || !owner.fighter.alive) return;
+            if (buffSpec) grantBuff(owner);                      // enquanto o boneco vive, o buff fica
+            if (mode !== 'volley') return;
+            acc += dt;
+            while (acc >= d.every && !battle.winner) {
+                acc -= d.every;
+                const foe = battle.foe(owner.side);
+                if (!owner.fighter.alive || !foe.fighter.alive) break;
+                strike(owner, foe, battle, 'dispara');
+                if (d.attacksLeft !== null && --d.attacksLeft <= 0) { breakPuppet(owner, battle); break; }
+            }
+        },
+        // HP compartilhado: o boneco absorve uma parte do golpe e o dano volta para quem ele protege.
+        onTeamIncoming(hit, mod, owner, battle) {
+            if (mode !== 'shared' || hit.amount <= 0 || d.hp <= 0) return;
+            const absorbed = Math.min(d.hp, Math.floor(hit.amount * d.redirect));
+            if (absorbed <= 0) return;
+            hit.amount -= absorbed;
+            d.hp -= absorbed;
+            const echo = Math.floor(absorbed * d.share);
+            if (echo > 0 && hit.target?.alive) {
+                battle.damageFighter(hit.defender, hit.target, echo, { source: `${d.icon} ${d.name} compartilha o dano` });
+            }
+            if (d.hp <= 0) breakPuppet(owner, battle);
+        },
+        afterSkill(ctx, mod, P, battle) {
+            const triggered = mode === 'assist' ? ctx.attacker === P
+                : mode === 'retaliate' ? (ctx.defender === P && ctx.dealt > 0) : false;
+            if (!triggered) return;
+            strike(P, mode === 'assist' ? ctx.defender : ctx.attacker, battle, mode === 'assist' ? 'ataca junto' : 'revida');
+            if (d.attacksLeft !== null && --d.attacksLeft <= 0) {
+                battle.emit('summonEnd', { side: P.side, name: d.name, icon: d.icon });
+                drop(P);
+            }
+        },
+        onExpire(mod, owner) { if (buffMod) { owner.removeMods(x => x === buffMod); buffMod = null; } }
+    });
+    if (buffSpec) grantBuff(src);
+    b.emit('summon', { side: src.side, name: d.name, icon: d.icon, mode: d.mode, hp: d.hp });
+} });
+
+// Renascimento (marca pessoal): quando o lutador marcado cai — front ou reserva, mesmo num golpe que
+// zere o time — ele volta com `value`% da vida máxima. Uma vez por batalha (a marca é consumida).
+// É um buff comum: o nerf é que o Dispel inimigo REMOVE a marca antes da morte. Fica só com quem usou.
+defineEffect('revive', { target: 'self', apply({ b, dst, ef }) {
+    const percent = Math.max(1, Math.min(100, Number(ef.value) || 30));
+    grant(b, dst, { key: 'revive', durationMs: Infinity, tag: 'buff', persist: true, replace: true,
+        data: { percent } });
+    b.emit('reviveMark', { side: dst.side, name: dst.fighter.name, percent });
+} });
