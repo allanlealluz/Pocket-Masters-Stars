@@ -71,7 +71,8 @@ export function applyFilterSort() {
     let visible = 0;
     for (const { node, char } of items) {
         const ok = matches(char);
-        node.classList.toggle('filtered', !ok);
+        // mostra só quem bate com o filtro (quem não bate sai de cena)
+        node.style.display = ok ? '' : 'none';
         if (ok) visible++;
     }
 

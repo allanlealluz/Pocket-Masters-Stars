@@ -200,7 +200,10 @@ export async function startAIMatch() {
             if (busy) throw new Error(`${busy.name} está em treino com o Treinador.`);
             const enemy = buildRaidEnemy(target, c.list);
             if (!enemy.length) throw new Error('Essa base está sem guardiões: não vale atacar.');
-            teamA = resolveTeam(myLocalTeam, c.list);
+            // Seu time: catálogo + nível/pontos salvos no perfil (mesmo padrão do Coliseu/Boss Hunt —
+            // antes o raid usava as fichas do catálogo cruas, ou seja, nível 1)
+            const owned = getProfile().chars;
+            teamA = myLocalTeam.map(m => applyProgress(c.list.find(x => x.id === m.id) || m, owned[m.id]));
             teamB = enemy;
             auxA = ownAux(myLocalAux, a.list);                               // só artefatos COM VOCÊ (mochila)
             // A defesa usa 1 artefato desprotegido: o escolhido pelo dono ou um sorteado.

@@ -61,7 +61,6 @@
     position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: #f1c40f;
     border: 2px solid #222; box-shadow: 0 0 6px #f1c40f;
 }
-.char-card.filtered { opacity: .15; filter: grayscale(1) blur(.5px); pointer-events: none; }
 
 /* =============== STICKY TEAM BAR =============== */
 #sel-team-bar {
