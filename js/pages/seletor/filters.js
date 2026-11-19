@@ -103,6 +103,17 @@ function chipGroup(elId, keys, labels, set) {
 }
 
 export function renderFilters() {
+    // Wire up filter toggle
+    const toggleBtn = document.getElementById('filter-toggle-btn');
+    const content = document.getElementById('filter-content');
+    if (toggleBtn && content) {
+        toggleBtn.onclick = () => {
+            const isHidden = content.hidden;
+            content.hidden = !isHidden;
+            toggleBtn.textContent = isHidden ? '🔍 Ocultar filtros' : '🔍 Filtros';
+        };
+    }
+    
     chipGroup('chip-role', ROLES, ROLE_LABELS, filterState.roles);
     chipGroup('chip-element', ELEMENTS, ELEMENT_LABELS, filterState.eles);
     chipGroup('chip-rarity', RARITIES, RARITY_LABELS, filterState.rar);

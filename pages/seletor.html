@@ -15,30 +15,35 @@
         <div id="sel-top-row">
             <div class="sel-title-wrap">
                 <h1 id="titulo">Monte sua Equipe</h1>
-                <p id="sel-hint">Escolha até 3 · toque no card · ℹ️ detalhes</p>
+                <p id="sel-hint">Escolha até 3 lutadores · toque no card para selecionar · ℹ️ para detalhes</p>
             </div>
             <div id="sel-buttons">
-                <button id="btn-tabelas" type="button" class="tabelas-btn" aria-haspopup="dialog">📊 Tabelas de vantagem</button>
+                <button id="btn-tabelas" type="button" class="tabelas-btn" aria-haspopup="dialog" title="Tabelas de vantagem e desvantagem">📊</button>
             </div>
         </div>
         <p class="subtitle" style="display:none">Escolha até 3 lutadores (<span id="select-count">0</span>/3) · toque em ℹ️ para ver o que cada um faz</p>
         <div id="data-badge" class="data-badge"></div>
         <div id="filter-bar">
-            <div class="group"><span class="group-label">Papel</span><div class="chips" id="chip-role"></div></div>
-            <div class="group"><span class="group-label">Elemento</span><div class="chips" id="chip-element"></div></div>
-            <div class="group"><span class="group-label">Raridade</span><div class="chips" id="chip-rarity"></div></div>
-            <div class="group"><span class="group-label">Ordenar</span>
-                <select id="sort-by">
-                    <option value="level">Nível</option>
-                    <option value="hp">Vida</option>
-                    <option value="atk">Ataque</option>
-                    <option value="eva">Esquiva</option>
-                    <option value="crit">Crítico</option>
-                    <option value="name">Nome (A-Z)</option>
-                </select>
-                <button class="reset" id="sort-asc" type="button">↓ maior</button>
-                <button class="reset" id="reset-filters" type="button">↺ Limpar</button>
+            <div class="filter-toggle">
+                <button type="button" id="filter-toggle-btn">🔍 Filtros</button>
                 <span id="filter-stats">70 fichas</span>
+            </div>
+            <div class="filter-content" id="filter-content" hidden>
+                <div class="group"><span class="group-label">Papel</span><div class="chips" id="chip-role"></div></div>
+                <div class="group"><span class="group-label">Elemento</span><div class="chips" id="chip-element"></div></div>
+                <div class="group"><span class="group-label">Raridade</span><div class="chips" id="chip-rarity"></div></div>
+                <div class="group"><span class="group-label">Ordenar</span>
+                    <select id="sort-by">
+                        <option value="level">Nível</option>
+                        <option value="hp">Vida</option>
+                        <option value="atk">Ataque</option>
+                        <option value="eva">Esquiva</option>
+                        <option value="crit">Crítico</option>
+                        <option value="name">Nome (A-Z)</option>
+                    </select>
+                    <button class="reset" id="sort-asc" type="button">↓ maior</button>
+                    <button class="reset" id="reset-filters" type="button">↺ Limpar</button>
+                </div>
             </div>
         </div>
     </header>
@@ -114,11 +119,12 @@
 
     <div id="character-roster"></div>
 
-    <h2 class="section-title">Artefato</h2>
-    <p class="subtitle">Opcional: escolha 1 item de apoio. Ele carrega durante a partida e você ativa quando chegar a 100%.</p>
-    <p class="subtitle" id="aux-note" style="display:none; color:#f1c40f"></p>
-
-    <div id="aux-roster"></div>
+    <details class="aux-section">
+        <summary>🎒 Artefato (opcional)</summary>
+        <p class="subtitle">Escolha 1 item de apoio. Ele carrega durante a partida e você ativa quando chegar a 100%.</p>
+        <p class="subtitle" id="aux-note" style="display:none; color:#f1c40f"></p>
+        <div id="aux-roster"></div>
+    </details>
 
     <p style="margin-top:10px;text-align:center; margin-bottom: 80px;"><a href="pages/controles.html?back=pages/seletor.html" style="color:var(--cyan);text-decoration:none;font-size:.9rem">⌨️ Trocar as teclas do teclado</a></p>
 

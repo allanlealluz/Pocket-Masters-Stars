@@ -14,11 +14,32 @@
 #sel-hint { margin: 0; font-size: .78rem; color: #ccc; }
 
 #filter-bar {
-    width: 100%; max-width: 900px; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; justify-content: center;
-    margin: 0 auto 10px; padding: 10px 12px;
+    width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 6px; align-items: center; justify-content: center;
+    margin: 0 auto 10px; padding: 8px 12px;
     background: rgba(20,20,26,.7); border: 1px solid rgba(255,255,255,.06);
     border-radius: 14px; backdrop-filter: blur(6px);
 }
+.filter-toggle { display: flex; align-items: center; gap: 10px; width: 100%; justify-content: space-between; }
+#filter-toggle-btn {
+    padding: 6px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.06);
+    color: #eee; font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; transition: all .15s;
+}
+#filter-toggle-btn:hover { background: rgba(0,210,211,.15); border-color: #00d2d3; color: #00d2d3; }
+#filter-content { transition: all .2s ease; }
+#filter-content[hidden] { display: none; }
+
+/* =============== CARD INTERACTIVE =============== */
+.char-card { transition: transform .18s ease, box-shadow .18s ease; }
+.char-card:hover { transform: translateY(-6px) scale(1.04); box-shadow: 0 12px 30px rgba(0,210,211,.18); z-index: 2; }
+.char-card:active { transform: translateY(-2px) scale(1.02); }
+.char-card.selected { animation: selectedPulse 1.8s ease-in-out infinite; }
+@keyframes selectedPulse { 50% { box-shadow: 0 0 26px rgba(0,210,211,.65), inset 0 0 0 1px rgba(0,210,211,.5); } }
+
+/* =============== TEAM SLOT INTERACTIVE =============== */
+.team-slot { transition: transform .15s ease, border-color .15s ease; }
+.team-slot:hover { transform: scale(1.05); }
+.team-slot.filled:hover { border-color: #ff6b35; }
+#filter-content { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; justify-content: center; width: 100%; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.06); }
 #filter-bar .group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 #filter-bar .group-label { color: #8b8b99; font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
 #filter-bar .chips { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -61,6 +82,20 @@
     position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: #f1c40f;
     border: 2px solid #222; box-shadow: 0 0 6px #f1c40f;
 }
+
+.aux-section {
+    width: 100%; max-width: 900px; margin: 8px auto; padding: 8px 12px;
+    background: rgba(20,20,26,.5); border: 1px solid rgba(255,255,255,.06); border-radius: 12px;
+}
+.aux-section summary {
+    cursor: pointer; font-weight: 700; color: #ccc; font-size: .9rem; user-select: none; padding: 4px 0;
+}
+.aux-section summary:hover { color: #00d2d3; }
+.aux-section[open] summary { margin-bottom: 8px; }
+
+/* =============== MATCH PANEL COMPACT =============== */
+.match-panel { max-width: 900px; margin: 4px auto; }
+.match-toggle { padding: 8px 14px; }
 
 /* =============== STICKY TEAM BAR =============== */
 #sel-team-bar {
