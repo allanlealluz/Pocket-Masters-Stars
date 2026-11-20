@@ -37,14 +37,7 @@ function build(stage) {
     stage.dataset.ready = '1';
 }
 
-function pop(f, txt, color) {
-    const n = document.createElement('div');
-    n.className = 'f-float';
-    n.textContent = txt;
-    n.style.color = color;
-    f.appendChild(n);
-    setTimeout(() => n.remove(), 900);
-}
+// Números, shake, explosões e combos agora moram em ui-juice.js (um único lugar para host e convidado).
 
 function updateFighter(stage, role, key, otherKey) {
     const p = state[key];
@@ -84,7 +77,7 @@ function updateFighter(stage, role, key, otherKey) {
     // ----- TROCA DE LUTADOR: o antigo sai, o novo entra -----
     if (m.name !== c.name) {
         const first = m.name === null;
-        m.name = c.name; m.hp = c.hp; m.en = p.energy;
+        m.name = c.name; m.hp = c.hp;
         const enter = () => {
             img.src = imgSrc(c);                      // sem imagem (ou imagem que já falhou) = boneco em branco
             play(sprite, [
@@ -110,26 +103,9 @@ function updateFighter(stage, role, key, otherKey) {
     bar.style.width = `${pct * 100}%`;
     bar.classList.toggle('low', pct <= 0.25);
 
-    // ----- REAÇÕES: dano, cura e ataque -----
-    const dHp = c.hp - m.hp;
-    if (dHp <= -1) {
-        pop(f, `-${Math.ceil(-dHp)}`, '#ff7675');
-        play(sprite, [
-            { transform: 'translateX(0)', filter: 'brightness(2.2)' },
-            { transform: 'translateX(-9px)' }, { transform: 'translateX(9px)' },
-            { transform: 'translateX(0)', filter: 'none' }
-        ], 280);
-    } else if (dHp >= 1) {
-        pop(f, `+${Math.floor(dHp)}`, '#55efc4');
-    }
-    if (p.energy < m.en - 8) {                       // gastou energia = usou skill: avança
-        play(sprite, [
-            { transform: 'none' },
-            { transform: `translateX(${-dir * 42}px) scale(1.08)` },
-            { transform: 'none' }
-        ], 320);
-    }
-    m.hp = c.hp; m.en = p.energy;
+    // ----- REAÇÕES: ui-juice.js cuida de dano, cura, skills, impactos e combos -----
+    // Aqui só guardamos o que precisa para a próxima comparação; os efeitos usam o próprio snapshot.
+    m.hp = c.hp;
 
     // ----- AURAS DE STATUS -----
     const st = p.status || {};

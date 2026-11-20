@@ -5,11 +5,15 @@ import { renderBoxes } from './ui-drops.js';
 import { renderCues } from './ui-cues.js';
 import { renderArena } from './ui-arena.js';
 import { showCharInfo } from './ui-info.js';
+import { renderJuice, resetJuice, victoryFlourish } from './ui-juice.js';
 
 export { renderBoxes };
 
+let wasRunning = false;
+
 export function render() {
-    if (!state.running) return;
+    if (!state.running) { wasRunning = false; return; }
+    if (!wasRunning) { resetJuice(); wasRunning = true; }   // nova partida: limpa efeitos da anterior
     const me = ctx.myRole === 'host' ? 'p1' : 'p2';
     const foe = me === 'p1' ? 'p2' : 'p1';
 
@@ -19,6 +23,7 @@ export function render() {
     renderBoxes();
     renderCues(me);
     renderArena();
+    renderJuice(me, foe);              // efeitos derivados do snapshot (host e convidado veem o mesmo)
     document.getElementById('log-area').innerHTML =
         state.logs.map(l => `<div style="border-bottom:1px solid #222; padding:2px 0; color:${l.c}">[${l.t}] ${l.m}</div>`).join('');
 }
@@ -42,6 +47,7 @@ export function showGameOver(winnerKey) {
             <button onclick="location.replace('index.html')" style="${btn}">Menu</button>
         </div>`;
     document.getElementById('screen-arena').appendChild(overlay);
+    victoryFlourish(overlay, isWinner);
 }
 
 // Chamado pelos botões ℹ️ do HUD: mostra o time inteiro daquele lado, com o HP de agora.
