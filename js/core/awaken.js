@@ -62,6 +62,10 @@ const dur = (skill, min = 5) => {
     return min + Math.max(0, Math.floor((cost - 10) / 25));
 };
 
+// Vingança só faz sentido em habilidade que causa dano — o bônus é somado ao dano dos golpes.
+export const isDamageSkill = (s) => (Number(s?.mult) || 0) > 0 && String(s?.type || '').toLowerCase() !== 'heal';
+const VENGEANCE_IDS = new Set(['heroi_vingador', 'lutador_vingador']);
+
 export const awakePool = (skill, char) => awakeCandidates(skill, char).filter(a => !a.minCost || (Number(skill.cost) || 0) >= a.minCost);
 export const awakeCandidates = (skill, char) => {
     if (!skill) return [];
@@ -81,7 +85,11 @@ export const awakeCandidates = (skill, char) => {
     const hasForm = (skill?.effects || []).some(e => e && e.type === 'transform' && e.form);
     if (hasForm) out.push(...AWAKENINGS.filter(a => a.kind === 'transform'));
     const seen = new Set();
-    return out.filter(a => (seen.has(a.id) ? false : (seen.add(a.id), true)));
+    return out.filter(a => {
+        if (seen.has(a.id)) return false;
+        seen.add(a.id);
+        return !a.when || a.when(skill, char);   // ex.: Vingança só em habilidade de dano
+    });
 };
 
 // ---------- pool diverso e criativo: sem efeitos repetidos no mesmo grupo e sem repetição entre grupos que coexistem no pool ----------
@@ -144,8 +152,8 @@ export const AWAKENINGS = [
     { id: 'aura_velo', kind: 'buff', name: "Passo Leve", icon: "🪶", desc: "Ao usar, ganha +15% de esquiva por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'eva', value: 15, target: 'self', duration: dur(skill) }]; } },
     { id: 'aura_sabia', kind: 'buff', name: "Cadência", icon: "🧠", desc: "Ao usar, a equipe ganha Pressa por alguns segundos (energia 2x).", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'haste', target: 'self', duration: dur(skill) }]; } },
     { id: 'aura_guardiao', kind: 'buff', name: "Forma Etérea", icon: "👻", desc: "Ao usar, fica Intangível por 2s (imune a dano e interrupções).", minCost: 40, apply(skill) { skill.effects = [...(skill.effects || []), { type: 'intangible', target: 'self', duration: 2 }]; } },
-    { id: 'aura_reflexo', kind: 'buff', name: "Postura de Retaliação", icon: "🔄", desc: "Ao usar, entra em contra-ataque por alguns segundos (reflete parte do dano).", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'counter', target: 'self', duration: dur(skill), value: 10 }]; } },
-    { id: 'aura_reflete', kind: 'buff', name: "Espelho Reverso", icon: "🪞", desc: "Ao usar, 30% do dano que a equipe sofreria é desviado ao inimigo.", minCost: 40, apply(skill) { skill.effects = [...(skill.effects || []), { type: 'protector_inverse', target: 'self', duration: dur(skill), share: 0.3 }]; } },
+    { id: 'aura_reflexo', kind: 'buff', name: "Postura de Retaliação", icon: "🔄", desc: "Ao usar, entra em contra-ataque por alguns segundos: recebe menos dano e devolve parte do dano recebido somado a 40% do seu ATK.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'counter', target: 'self', duration: dur(skill), value: 10, reflectAtk: 0.4 }]; } },
+    { id: 'aura_reflete', kind: 'buff', name: "Reflexão Reversa", icon: "🪞", desc: "Ao usar, reflete 30% do dano que a equipe sofreria ao inimigo, mas causa apenas 70% do dano enquanto ativo.", minCost: 40, apply(skill) { skill.effects = [...(skill.effects || []), { type: 'protector_inverse', target: 'self', duration: dur(skill), share: 0.3 }]; } },
     { id: 'aura_antidote', kind: 'buff', name: "Tônico Revigorante", icon: "🧪", desc: "Ao usar, cura 10 HP e ganha +8 de energia.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'heal', target: 'self', value: 10 }, { type: 'energy', target: 'self', value: 8 }]; } },
     { id: 'alento', kind: 'buff', name: "Alento Coletivo", icon: "💚", desc: "Ao usar, cura 6 HP de cada aliado vivo.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'heal_team', target: 'self', value: 6 }]; } },
     { id: 'aura_persa', kind: 'buff', name: "Vigor Renovador", icon: "🌸", desc: "Ao usar, regenera 2 HP por segundo por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'regen', target: 'self', duration: dur(skill), value: 2, every: 2 }]; } },
@@ -164,11 +172,11 @@ export const AWAKENINGS = [
 
     // ===== PAPEL — HERÓI (tank) =====
     { id: 'heroi_muralha', kind: 'role', role: 'heroi', name: "Bastião Inabalável", icon: "🛡️", desc: "Ao usar, ganha Muralha com cura: cada golpe recebido reduz o dano e recupera vida.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'bulwark', target: 'self', duration: dur(skill), reducePerHit: 8, maxStacks: 5, maxReduce: 50, healPerHit: 2 }]; } },
-    { id: 'heroi_protetor', kind: 'role', role: 'heroi', name: "Interceptação Heroica", icon: "🤝", desc: "Ao usar, 20% do dano que a equipe sofreria é desviado ao inimigo por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'protector_inverse', target: 'self', duration: dur(skill), share: 0.2 }]; } },
-    { id: 'heroi_vingador', kind: 'role', role: 'heroi', name: "Vingança do Guardião", icon: "🔥", desc: "Habilidades de dano ganham 0,25 de Vingança: quanto menos vida, mais dano.", apply(skill) { skill.vengeance = (Number(skill.vengeance) || 0) + 0.25; } },
+    { id: 'heroi_protetor', kind: 'role', role: 'heroi', name: "Reflexão Heroica", icon: "🪞", desc: "Ao usar, reflete 20% do dano que a equipe sofreria ao inimigo por alguns segundos, mas causa apenas 80% do dano enquanto ativo.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'protector_inverse', target: 'self', duration: dur(skill), share: 0.2 }]; } },
+    { id: 'heroi_vingador', kind: 'role', role: 'heroi', name: "Vingança do Guardião", icon: "🔥", desc: "Habilidade de dano ganha 0,25 de Vingança: quanto menos vida, mais dano. Só aparece em habilidades que causam dano.", when: isDamageSkill, apply(skill) { skill.vengeance = (Number(skill.vengeance) || 0) + 0.25; } },
     { id: 'heroi_nova', kind: 'role', role: 'heroi', name: "Chamado do Bastião", icon: "☀️", desc: "Ao usar, invoca um guardião que compartilha dano com a equipe por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'summon', target: 'self', name: 'Guardião', icon: '🛡️', mode: 'shared', hp: 20, redirect: 0.4, share: 0.5, duration: 12 }]; } },
     { id: 'heroi_fantasma', kind: 'role', role: 'heroi', name: "Renascimento Heroico", icon: "👻", desc: "Ao usar, marca Renascimento: se cair, volta com 25% da vida (1x por batalha).", minCost: 40, apply(skill) { skill.effects = [...(skill.effects || []), { type: 'revive', target: 'self', value: 25 }]; } },
-    { id: 'heroi_evasivo', kind: 'role', role: 'heroi', name: "Postura do Campeão", icon: "⚔️", desc: "Ao usar, entra em contra-ataque e ganha +10% de crítico por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'counter', target: 'self', duration: dur(skill), value: 10 }, { type: 'stat', stat: 'crit', value: 10, target: 'self', duration: dur(skill) }]; } },
+    { id: 'heroi_evasivo', kind: 'role', role: 'heroi', name: "Postura do Campeão", icon: "⚔️", desc: "Ao usar, entra em contra-ataque (devolve dano recebido + 40% do seu ATK) e ganha +10% de crítico por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'counter', target: 'self', duration: dur(skill), value: 10, reflectAtk: 0.4 }, { type: 'stat', stat: 'crit', value: 10, target: 'self', duration: dur(skill) }]; } },
 
     // ===== PAPEL — MÁGICO (debuff/controle) =====
     { id: 'magico_mente', kind: 'role', role: 'magico', name: "Selo Arcano", icon: "🧠", desc: "Ao acertar, o alvo não pode receber buffs por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'nobuffs', target: 'enemy', duration: dur(skill) }]; } },
@@ -198,7 +206,7 @@ export const AWAKENINGS = [
     { id: 'lutador_punho', kind: 'role', role: 'lutador', name: "Punho Pesado", icon: "👊", desc: "Ao usar, ganha +5 de ATK e +5% de crítico por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: 5, target: 'self', duration: dur(skill) }, { type: 'stat', stat: 'crit', value: 5, target: 'self', duration: dur(skill) }]; } },
     { id: 'lutador_crit', kind: 'role', role: 'lutador', name: "Golpe Decisivo", icon: "💥", desc: "Ao acertar, causa dano direto extra (30% do ATK) ignorando parte das defesas.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'damage', target: 'enemy', atkPercent: 30, source: '💥 golpe decisivo' }]; } },
     { id: 'lutador_pressa', kind: 'role', role: 'lutador', name: "Quebra-Braço", icon: "🥊", desc: "Ao acertar, reduz o ATK do alvo em 8 e impede troca por 4s.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'weak', target: 'enemy', value: 8, duration: dur(skill) }, { type: 'noswitch', target: 'enemy', duration: 4 }]; } },
-    { id: 'lutador_vingador', kind: 'role', role: 'lutador', name: "Vingança da Arena", icon: "🔥", desc: "Habilidades de dano ganham 0,15 de Vingança: quanto menos vida, mais dano.", apply(skill) { skill.vengeance = (Number(skill.vengeance) || 0) + 0.15; } },
+    { id: 'lutador_vingador', kind: 'role', role: 'lutador', name: "Vingança da Arena", icon: "🔥", desc: "Habilidade de dano ganha 0,15 de Vingança: quanto menos vida, mais dano. Só aparece em habilidades que causam dano.", when: isDamageSkill, apply(skill) { skill.vengeance = (Number(skill.vengeance) || 0) + 0.15; } },
     { id: 'lutador_muralha', kind: 'role', role: 'lutador', name: "Postura de Ferro", icon: "🧱", desc: "Ao usar, ganha Muralha e Guarda (metade do dano) por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'bulwark', target: 'self', duration: dur(skill), reducePerHit: 8, maxStacks: 5, healPerHit: 1 }, { type: 'guard', target: 'self', duration: dur(skill) }]; } },
     { id: 'lutador_desarme', kind: 'role', role: 'lutador', name: "Clinch Implacável", icon: "⛓️", desc: "Ao acertar, impede troca por 5s e trava a energia do alvo por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'noswitch', target: 'enemy', duration: 5 }, { type: 'energylock', target: 'enemy', duration: dur(skill, 3) }]; } },
 
@@ -270,7 +278,7 @@ export const AWAKENINGS = [
     { id: 'neutro_absorto', kind: 'element', element: 'neutro', name: "Adaptação Tática", icon: "🔁", desc: "Ao usar, ganha +4 de ATK, +10% de crítico e +10% de esquiva por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: 4, target: 'self', duration: dur(skill) }, { type: 'stat', stat: 'crit', value: 10, target: 'self', duration: dur(skill) }, { type: 'stat', stat: 'eva', value: 10, target: 'self', duration: dur(skill) }]; } },
     { id: 'neutro_rastro', kind: 'element', element: 'neutro', name: "Mimetismo Ofensivo", icon: "🍃", desc: "Ao acertar, copia a pressão: aplica Vulnerável e drena 6 de energia do alvo.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'vulnerable', target: 'enemy', duration: dur(skill) }, { type: 'steal_energy', target: 'enemy', value: 6 }]; } },
     { id: 'neutro_fluxo', kind: 'element', element: 'neutro', name: "Equilíbrio Perfeito", icon: "🌊", desc: "Ao usar, cura 8 HP, ganha +12 de energia e remove seus debuffs.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'heal', target: 'self', value: 8 }, { type: 'energy', target: 'self', value: 12 }, { type: 'cleanse', target: 'self' }]; } },
-    { id: 'neutro_pressao', kind: 'element', element: 'neutro', name: "Mimetismo Defensivo", icon: "🛡️", desc: "Ao usar, entra em contra-ataque e ganha um escudo por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'counter', target: 'self', duration: dur(skill), value: 10 }, { type: 'shield', target: 'self', duration: dur(skill) }]; } },
+    { id: 'neutro_pressao', kind: 'element', element: 'neutro', name: "Mimetismo Defensivo", icon: "🛡️", desc: "Ao usar, entra em contra-ataque (devolve dano recebido + 40% do seu ATK) e ganha um escudo por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'counter', target: 'self', duration: dur(skill), value: 10, reflectAtk: 0.4 }, { type: 'shield', target: 'self', duration: dur(skill) }]; } },
     { id: 'neutro_muralha', kind: 'element', element: 'neutro', name: "Instinto Camaleão", icon: "🎯", desc: "Ao usar, invoca um boneco assistente que ataca junto e ganha +8% de crítico.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'summon', target: 'self', name: 'Eco', icon: '🔁', mode: 'assist', atkPercent: 40, attacks: 3, duration: 12 }, { type: 'stat', stat: 'crit', value: 8, target: 'self', duration: dur(skill) }]; } },
 
     // ===== EXTRAS CRIATIVOS (novos despertares por tipo) =====
@@ -292,7 +300,9 @@ export function applyAwake(entry, fighter) {
         const def = AWAKENING(id);
         const skill = Number.isInteger(i) ? fighter?.skills?.[i] : null;
         if (!skill || !def) continue;
-        if (!awakePool(skill, fighter).includes(def)) continue;
+        if (skill.awake === id) continue;                           // idempotente: uma vez por habilidade
+        // Vingança de saves antigos continua valendo (e é avisada na ficha) mesmo em skill sem dano.
+        if (!awakePool(skill, fighter).includes(def) && !VENGEANCE_IDS.has(id)) continue;
         def.apply(skill);
         skill.awake = id;
     }

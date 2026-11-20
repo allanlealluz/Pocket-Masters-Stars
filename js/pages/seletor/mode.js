@@ -3,7 +3,7 @@
 
 export const GENERIC_KINDS = new Set(['ia', 'pvp', 'batalha']);
 
-const KINDS = new Set(['ia', 'pvp', 'batalha', 'historia', 'coliseu', 'bosshunt', 'pvpcolecao', 'raid']);
+const KINDS = new Set(['ia', 'pvp', 'batalha', 'historia', 'coliseu', 'bosshunt', 'pvpcolecao', 'raid', 'dominacao']);
 
 export function readMode() {
     const params = new URLSearchParams(location.search);
@@ -14,6 +14,8 @@ export function readMode() {
         kind,
         legacyMax,
         boss: kind === 'bosshunt' ? params.get('boss') : null,
+        world: kind === 'dominacao' ? params.get('world') : null,
+        territory: kind === 'dominacao' ? params.get('territory') : null,
         build: params.get('build'),              // profile | custom (opcional)
         opponent: params.get('op'),              // ia | pvp (opcional)
         generic: GENERIC_KINDS.has(kind)
@@ -38,13 +40,13 @@ export function applyModeOverrides(mode, cfg) {
 }
 
 export function flagsFor(kind) {
-    const owned = kind === 'historia' || kind === 'coliseu' || kind === 'bosshunt' || kind === 'pvpcolecao' || kind === 'raid';
+    const owned = kind === 'historia' || kind === 'coliseu' || kind === 'bosshunt' || kind === 'pvpcolecao' || kind === 'raid' || kind === 'dominacao';
     const generic = GENERIC_KINDS.has(kind);
     return {
         kind,
         owned,
         generic,
-        minTeam: (kind === 'coliseu' || kind === 'bosshunt' || kind === 'raid') ? 1 : 3,
+        minTeam: (kind === 'coliseu' || kind === 'bosshunt' || kind === 'raid' || kind === 'dominacao') ? 1 : 3,
         maxTeam: 3,
         opponentSwitch: kind === 'ia' || kind === 'batalha'
     };

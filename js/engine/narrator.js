@@ -5,7 +5,7 @@ const STATUS_TXT = {
     stun: '⛔ foi ATORDOADO', curse: '☠️ foi AMALDIÇOADO', vulnerable: '💔 ficou VULNERÁVEL', weak: '📉 ficou com FRAQUEZA',
     nobuffs: '🚫 não pode receber buffs', noswitch: '⛓️ não pode trocar de lutador',
     intangible: '👻 ficou INTANGÍVEL', bulwark: '🧱 assumiu a POSTURA DE MURALHA',
-    protector: '🛡️ virou o PROTETOR da equipe', protector_inverse: '🔁 ativou o PROTETOR INVERSO',
+    protector: '🛡️ virou o PROTETOR da equipe', protector_inverse: '🪞 ativou REFLEXÃO',
     energylock: '⏳ teve a BARRA DE ENERGIA travada', flames: '🔥 está PEGANDO FOGO', controle: '😵 está com CONTROLE MENTAL!',
     focus: '🎯 está com FOCO (acertos garantidos)', efficiency: '⚡ está com EFICIÊNCIA (custos reduzidos)',
     healBlocked: '🚫 NÃO conseguiu se curar (chamas)'
@@ -13,7 +13,7 @@ const STATUS_TXT = {
 const TAG_TXT = {
     counter: '⚔️ POSE DE CONTRA-ATAQUE', shield: '🔰 ESCUDO', guard: '🛡️ GUARDA', haste: '⚡ PRESSA', stun: '⛔ ATORDOADO', curse: '☠️ MALDIÇÃO',
     vulnerable: '💔 VULNERÁVEL', weak: '📉 FRAQUEZA', nobuffs: '🚫 SEM BUFFS', noswitch: '⛓️ SEM TROCA', intangible: '👻 INTANGÍVEL',
-    bulwark: '🧱 MURALHA', protector: '🛡️ PROTETOR', protector_inverse: '🔁 INVERSO', energylock: '⏳ BARRA TRAVADA', flames: '🔥 CHAMAS', healBlocked: '🚫 SEM CURA', controle: '😵 CONTROLE MENTAL',
+    bulwark: '🧱 MURALHA', protector: '🛡️ PROTETOR', protector_inverse: '🪞 REFLEXÃO', energylock: '⏳ BARRA TRAVADA', flames: '🔥 CHAMAS', healBlocked: '🚫 SEM CURA', controle: '😵 CONTROLE MENTAL',
     focus: '🎯 FOCO', efficiency: '⚡ EFICIÊNCIA'};
 const team = (s) => (s === 'a' ? 'AZUL' : 'VERMELHA');
 
@@ -59,7 +59,10 @@ const T = {
     intangible:  (e) => [`👻 ${e.name} ficou INTANGÍVEL: golpes e efeitos passam direto!`, C.buff],
     bulwark:     (e) => [`🧱 ${e.name}: MURALHA ${e.stacks}/${e.max}${e.reduce ? ` (-${Math.round(e.reduce)}% de dano recebido)` : ''}${e.dmg ? ` (+${Math.round(e.dmg)}% de dano causado)` : ''}${e.decayed ? ' — um acúmulo se desfez' : ''}`, C.buff],
     protector:   (e) => [`🛡️ ${e.name} absorveu ${e.amount} de dano de ${e.from}!`, C.buff],
-    protectorInverse: (e) => [`🔁 ${e.name} desviou ${e.amount} de dano para ${e.to}!`, C.buff],
+    protectorInverse: (e) => [`🪞 ${e.name} desviou ${e.amount} de dano para ${e.to}!`, C.buff],
+    wound:       (e) => e.cut > 0
+        ? [`🩸 ${e.name} sofreu FERIDA: -${e.cut} de vida máxima (total ${e.totalPct}%)!`, C.dmg]
+        : [`🩸 ${e.name} já está com a ferida no máximo (${e.totalPct}%).`, C.dim],
     summon:      (e) => [`${e.icon} ${e.name} foi invocado! (${e.mode === 'assist' ? 'ataca junto com a equipe' : 'revida quando a equipe é atacada'})`, C.buff],
     summonEnd:   (e) => [`${e.icon} ${e.name} se desfez.`, C.dim],
     mech:        (e) => [`👑 ${e.name}: ${e.title}${e.sub ? ' — ' + e.sub : ''}`, C.dmg],
@@ -119,7 +122,8 @@ export function cueOf(e) {
         case 'intangible':  return [tag(e.side, '👻 INTANGÍVEL', 'good')];
         case 'bulwark':     return [tag(e.side, `🧱 MURALHA ${e.stacks}/${e.max}`, e.decayed ? 'info' : 'good')];
         case 'protector':   return [tag(e.side, '🛡️ ABSORVEU', 'good')];
-        case 'protectorInverse': return [tag(e.side === 'a' ? 'b' : 'a', '🔁 DANO DESVIADO', 'bad')];
+        case 'protectorInverse': return [tag(e.side === 'a' ? 'b' : 'a', '🪞 DANO DESVIADO', 'bad')];
+        case 'wound':       return e.cut > 0 ? [tag(e.side, `🩸 FERIDA -${e.totalPct}%`, 'bad')] : [tag(e.side, '🩸 FERIDA MÁXIMA', 'info')];
         case 'summon':      return [tag(e.side, `${e.icon} ${e.name}`, 'good')];
         case 'transform':   return [{ side: e.side, kind: 'banner', text: e.name, sub: e.total ? '✨ TRANSFORMAÇÃO!' : '✨ MUDOU DE FORMA!', tone: 'buff' }, tag(e.side, '✨ TRANSFORMADO', 'good')];
         case 'formEnd':     return [tag(e.side, '↩️ FORMA ACABOU', 'info')];

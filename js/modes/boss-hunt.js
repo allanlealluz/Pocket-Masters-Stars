@@ -1,7 +1,7 @@
 // js/boss-hunt.js — regras do Modo Boss Hunt. Funções puras: sem DOM, sem localStorage, sem rede.
 // Um time (1 a 3 lutadores) enfrenta UM chefe com vida enorme, fases e habilidades próprias.
 // Todo o balanceamento do modo está nas constantes abaixo.
-import { applyProgress, enemySpent } from '../core/progression.js';
+import { applyProgress, enemySpent, effectiveLevel, effectiveAvgLevel } from '../core/progression.js';
 import { easeFighter } from '../core/balance.js';
 
 // ----- escala do chefe -----
@@ -88,6 +88,8 @@ export function bossMatch({ boss, team, aiLevel = BOSS.aiLevel, ascension = 0 })
 // Moedas e XP crescentes com o nível médio do time. A primeira vitória contra cada chefe paga um bônus único.
 // ASCENSÃO: cada nível de ascensão (vitórias contra o mesmo chefe) dá +20% de moedas e XP.
 export const REWARD = { coins: 120, coinsPerLevel: 45, xp: 150, xpPerLevel: 70, firstCoins: 150, firstXp: 100, ascensionPerLevel: 0.20 };
+export const WEAK_GAP = 3;        // nível efetivo 3+ abaixo da média (por raridade) ganha bônus
+export const WEAK_XP_BONUS = 0.5; // +50% de XP, igual ao Coliseu
 
 export function bossRewards({ boss, team, firstClear = false, ascension = 0 }) {
     const lv = avgLevel(team);
@@ -95,13 +97,18 @@ export function bossRewards({ boss, team, firstClear = false, ascension = 0 }) {
     const mult = 1 + REWARD.ascensionPerLevel * asc;
     const coins = Math.round((REWARD.coins + REWARD.coinsPerLevel * lv) * mult) + (firstClear ? REWARD.firstCoins : 0);
     const xp = Math.round((REWARD.xp + REWARD.xpPerLevel * lv) * mult) + (firstClear ? REWARD.firstXp : 0);
+    const avgEff = effectiveAvgLevel(team);
+    const weak = team.filter(c => effectiveLevel(c) <= avgEff - WEAK_GAP).map(c => c.id);
+    const weakXp = weak.length ? Math.round(xp * (1 + WEAK_XP_BONUS)) : xp;
     return {
         boss: boss?.id || null,
         coins,
         xp,
+        weak,
+        weakXp,
         first: !!firstClear,
         ascension: asc,
-        ids: team.map(c => c.id)
+        ids: team.map(c => c.id).filter(id => !weak.includes(id))
     };
 }
 

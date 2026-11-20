@@ -7,6 +7,7 @@
     <title>Treinador - Pocket Masters</title>
     <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
     <link rel="stylesheet" href="CSS/meta.css">
+    <link rel="stylesheet" href="CSS/info.css">
     <style>
         .note { padding: 10px 14px; margin-bottom: 14px; border-left: 4px solid var(--cyan); background: var(--surface); border-radius: 8px; font-size: .9rem; color: #c9c9d3; }
         .away { display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 14px; background: var(--surface); border: 1px solid var(--border); border-left: 5px solid var(--gold); border-radius: 10px; text-align: left; }
@@ -41,6 +42,9 @@
         .awake-button:disabled { opacity: .35; cursor: not-allowed; }
         .awake-button.gold { border-color: #f5c542; box-shadow: 0 0 10px rgba(245,197,66,.35); }
         .awake-head { font-size: .75rem; color: var(--dim); margin: 4px 0 8px; }
+        .see-info { display: flex; width: max-content; max-width: 100%; margin: 8px auto 0; padding: 7px 12px; font-size: .78rem; line-height: 1.2; white-space: nowrap; }
+        .skill-preview { margin: 10px 0 6px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: rgba(255,255,255,.03); font-size: .75rem; line-height: 1.6; color: #c9c9d3; }
+        .skill-preview b { color: var(--cyan); }
     </style>
 </head>
 <body>
@@ -58,9 +62,10 @@
     import { getCharacters } from './js/data/catalog.js';
     import { getProfile, startTraining, collectTraining, startAwaken, resetAwaken } from './js/core/save.js';
     import { TRAINER, trainingCost, maxLevels, trainingWins } from './js/core/trainer.js';
-    import { AWAKENINGS, AWAKENING, priceForCost, awakeRefundFor, awakePool, isAwakenable, maxLevelFor, AWAKE_MAX } from './js/core/awaken.js';
-    import { rarityKey, maxLevel, RARITY_LABEL } from './js/core/progression.js';
+    import { AWAKENINGS, AWAKENING, applyAwake, priceForCost, awakeRefundFor, awakePool, isAwakenable, maxLevelFor, AWAKE_MAX } from './js/core/awaken.js';
+    import { rarityKey, maxLevel, RARITY_LABEL, applyProgress } from './js/core/progression.js';
     import { topbar, cardHtml, refreshCoins, esc } from './js/ui/meta-ui.js';
+    import { showCharInfo } from './js/ui/ui-info.js';
     import { imgSrc } from './js/ui/img.js';
     import { requireLogin } from './js/data/cloud.js';
 
@@ -116,7 +121,18 @@
         box.className = `panel r-${rk}`;
         const head = `<img class="big" src="${imgSrc(c)}" alt="">
             <h2>${esc(c.name)}</h2>
-            <small style="color:var(--dim)"><span class="rar">${RARITY_LABEL[rk]}</span> · Nível ${e.lv} de ${maxLevel(e.r)}</small>`;
+            <small style="color:var(--dim)"><span class="rar">${RARITY_LABEL[rk]}</span> · Nível ${e.lv} de ${maxLevel(e.r)}</small>
+            <button class="ghost see-info" id="see-info" title="Ver ficha, stats e detalhes das habilidades">🔍 Ver ficha</button>`;
+
+        const KIND_LABEL = { dmg: 'Ataque', heal: 'Cura', buff: 'Buff', debuff: 'Debuff', steal: 'Roubo', transform: 'Transformação' };
+        const kindOf = (s) => s?.steal ? 'steal' : String(s?.type || '').toLowerCase();
+        const skillPreview = `<div class="skill-preview"><b>📋 Habilidades do personagem</b>
+            ${(c.skills || []).map((s, i) => {
+                const aw = (e.awake || {})[String(i)];
+                const def = aw && AWAKENING(aw);
+                return `<div>${i + 1}. <b>${esc(s.name)}</b> · ${esc(s.cost ?? 0)} E · ${esc(KIND_LABEL[kindOf(s)] || s.type || '—')}${def ? ` · ✦ ${esc(def.name)}` : ''}</div>`;
+            }).join('') || '<div style="color:var(--dim)">Sem habilidades cadastradas.</div>'}
+            </div>`;
 
         pick = Math.min(Math.max(1, pick), Math.max(1, max));
         const cost = trainingCost(e, pick), wins = trainingWins(pick);
@@ -129,18 +145,17 @@
 
         const lvsHtml = max < 1
             ? `<p style="margin-top:12px">Este personagem já está no nível máximo.</p>
+            ${skillPreview}
             <div class="actions"><button class="ghost" id="close">Fechar</button></div>`
             : `<div class="lvs">${buttons}</div>
             <div class="sum">Nível <b>${e.lv} → ${e.lv + pick}</b> (+${plural(pick, 'ponto', 'pontos')} para distribuir)<br>
                 Custo: <b>${cost} 🪙</b> · Fora do time por ${plural(wins, 'vitória', 'vitórias')}</div>
+            ${skillPreview}
             <div class="warn">${esc(warn)}</div>
             <div class="actions">
                 <button class="ghost" id="close">Cancelar</button>
                 <button class="primary" id="go" ${warn ? 'disabled' : ''}>Treinar por ${cost} 🪙</button>
             </div>`;
-
-        const KIND_LABEL = { dmg: 'Ataque', heal: 'Cura', buff: 'Buff', debuff: 'Debuff', steal: 'Roubo' };
-        const kindOf = (s) => s?.steal ? 'steal' : String(s?.type || '').toLowerCase();
         const maxOk = isAwakenable(e);
         const awake = e.awake || {};
         const skillsHtml = (c.skills || []).map((s, i) => {
@@ -204,6 +219,12 @@
             </div>`;
 
         $('modal').hidden = false;
+
+        $('see-info').onclick = () => {
+            const fighter = applyProgress(c, e);
+            applyAwake(e, fighter);
+            showCharInfo([fighter], 0, { banner: `📋 Ficha de <b>${esc(c.name)}</b> — nível ${e.lv}. As habilidades abaixo já incluem os despertares atuais.` });
+        };
 
         const switchTab = (t) => { tab = t; openPanel(id); };
         $('tab-train').onclick = () => switchTab('train');

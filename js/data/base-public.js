@@ -14,19 +14,39 @@
 import { collection, getDocs, getDoc, setDoc, doc, arrayUnion, serverTimestamp, query, where, orderBy, limit, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { db, auth } from './firebase.js';
 import { getProfile, setBaseSyncHook, notifyChange, getAuxLocations, loseAuxFromProfile, saveProfile } from '../core/save.js';
+import { getTerritory } from './domination-data.js';
 
 const COL = 'bases';
 const KEY_NAME = 'pocketUsername';
+
+// Ficha pública de um lutador (guardião da Fortaleza ou protetor de um território).
+const publicFighter = (id, entry) => entry
+    ? { id, lv: entry.lv || 1, spent: entry.spent || {}, awake: entry.awake || {} }
+    : null;
 
 // ---------- sincronização (debounced) ----------
 export function buildMine() {
     const p = getProfile();
     const loc = getAuxLocations();
     const username = (localStorage.getItem(KEY_NAME) || 'Sem nome').trim() || 'Sem nome';
-    const guards = p.base.guards.map(id => {
-        const e = p.chars[id];
-        return e ? { id, lv: e.lv || 1, spent: e.spent || {}, awake: e.awake || {} } : null;
-    }).filter(Boolean);
+    const guards = p.base.guards.map(id => publicFighter(id, p.chars[id])).filter(Boolean);
+    const dom = p.domination;
+    const holds = [];
+    for (const [id, st] of Object.entries(dom?.territories || {})) {
+        if (!st?.conquered) continue;
+        holds.push({
+            id,
+            garrison: (st.garrison || []).map(cid => publicFighter(cid, p.chars[cid])).filter(Boolean)
+        });
+    }
+    const conquered = holds.map(h => h.id);
+    const domination = dom ? {
+        worldId: dom.worldId,
+        startedAt: dom.startedAt || 0,
+        conquered,
+        holds,                                      // protetores de cada vila/castelo (visível para os rivais)
+        hasFortress: conquered.length > 0          // fortaleza/base assentada no mundo, visível para todos
+    } : null;
     return {
         v: 1,
         uid: null,                                // preenchido na hora de gravar
@@ -37,6 +57,7 @@ export function buildMine() {
         defenseAux: loc.defenseAux,               // null = a IA sorteia um desprotegido
         vault: p.base.vault,
         trophies: { ...p.base.raids },
+        domination,
         updatedAt: serverTimestamp()
     };
 }
@@ -78,17 +99,38 @@ export async function searchBases(term, max = 10) {
     } catch (e) { console.warn('[bases] busca falhou', e); return []; }
 }
 
+// Lista jogadores que já dominaram territórios em um mundo (para visualizar rivais e atacar a fortaleza/base no mundo).
+export async function listDominationRivals(worldId, n = 20) {
+    if (!worldId) return [];
+    try {
+        const snap = await getDocs(query(collection(db, COL), orderBy('updatedAt', 'desc'), limit(50)));
+        const me = auth.currentUser?.uid;
+        return snap.docs
+            .map(d => d.data())
+            .filter(d => d && d.uid && d.uid !== me
+                && d.domination?.worldId === worldId
+                && (Array.isArray(d.domination?.conquered) ? d.domination.conquered.length > 0 : !!d.domination?.hasFortress))
+            .slice(0, n);
+    } catch (e) { console.warn('[bases] lista de rivais da dominação falhou', e); return []; }
+}
+
 // ---------- fatura: o cliente DO INVASOR assina a doc da vítima ----------
 // A claim pode ser 1) vitória (com loot) ou 2) tentativa/perda (0 moedas, "rebatida").
 // A flag "attempted: true" marca que a claim foi escrita na hora do clique em Atacar
 // (antes do combate) — a vítima colapsa {attempt, win} do mesmo ataque numa única entrada.
-export async function claimRaidOnVictim(victim, { coins, auxId, win = true, duplicate = false, attempted = false }) {
+export async function claimRaidOnVictim(victim, { coins, auxId, win = true, duplicate = false, attempted = false, territoryId = null, kind = 'base', capture = false }) {
     if (!victim?.uid) return false;
     const user = auth.currentUser;
     const attackerName = (localStorage.getItem(KEY_NAME) || '').trim() || (user ? 'Invasor' : 'Sem conta');
     try {
         await setDoc(doc(db, COL, victim.uid), {
-            claims: arrayUnion({ at: Date.now(), attackerUid: user?.uid || null, attackerName, coins: Math.floor(coins || 0), auxId: auxId || null, win: !!win, duplicate: !!duplicate, attempted: !!attempted })
+            claims: arrayUnion({
+                at: Date.now(), attackerUid: user?.uid || null, attackerName,
+                coins: Math.floor(coins || 0), auxId: auxId || null,
+                win: !!win, duplicate: !!duplicate, attempted: !!attempted,
+                // Ataque a território: identifica qual vila/castelo e pede a perda para o dono.
+                territoryId: territoryId || null, kind: kind === 'territory' ? 'territory' : 'base', capture: !!capture
+            })
         }, { merge: true });
         return true;
     } catch (e) { console.warn('[bases] fatura não registrada na base da vítima', e); return false; }
@@ -109,6 +151,7 @@ export async function settleMyBase() {
 
     const p = getProfile();
     let coins = 0; const auxIds = []; const log = [];
+    const lostTerritories = [];
     let wins = 0, fails = 0;
 
     // Ordena pela hora e COLAPSA "tentativa + vitória" do mesmo ataque em uma entrada só
@@ -128,15 +171,23 @@ export async function settleMyBase() {
     for (const g of groups) {
         // dentro do grupo, se existir UMA claim de vitória, ela é a verdade
         const win = g.items.find(x => x.win !== false);
+        const first = g.items[0] || {};
+        const territoryId = (win || first).territoryId || null;
+        const kind = (win || first).kind === 'territory' ? 'territory' : 'base';
         if (win) {
             wins++;
             const cCoins = Math.max(0, Math.floor(Number(win.coins) || 0));
             coins += cCoins;
             if (win.auxId) auxIds.push(win.auxId);
-            log.push({ at: win.at || Date.now(), who: win.attackerName || 'Invasor', win: true, coins: cCoins, auxId: win.auxId || null, duplicate: !!win.duplicate });
+            // Ataque a vila/castelo: o dono perde o território (e a guarnição volta a ficar livre).
+            if (kind === 'territory' && territoryId && p.domination?.territories?.[territoryId]) {
+                delete p.domination.territories[territoryId];
+                lostTerritories.push(getTerritory(p.domination.worldId, territoryId)?.name || territoryId);
+            }
+            log.push({ at: win.at || Date.now(), who: win.attackerName || 'Invasor', win: true, coins: cCoins, auxId: win.auxId || null, duplicate: !!win.duplicate, territoryId, kind });
         } else {
             fails++;
-            log.push({ at: g.at, who: g.who, win: false, coins: 0, auxId: null });
+            log.push({ at: g.at, who: g.who, win: false, coins: 0, auxId: null, territoryId, kind });
         }
     }
     const taken = Math.min(p.base.vault, coins);
@@ -150,7 +201,7 @@ export async function settleMyBase() {
     try { await setDoc(ref, { claims: [], exposed: [...loc.loose], defenseAux: loc.defenseAux }, { merge: true }); }
     catch (e) { console.warn('[bases] não consegui limpar as claims', e); }
     notifyChange();
-    return { coins: taken, auxIds: lost, settled: claims.length, wins, fails };
+    return { coins: taken, auxIds: lost, settled: claims.length, wins, fails, lostTerritories };
 }
 
 // ---------- assinatura em tempo real (a Fortaleza usa para pegar invasões na hora) ----------

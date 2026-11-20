@@ -9,7 +9,7 @@ const STATUS_CLS = ['stunned', 'shield', 'haste', 'focus', 'efficiency', 'cursed
 // selos fixos embaixo do nome: o que está ativo AGORA naquele lado
 const BADGES = [
     ['counter', '⚔️ CONTRA-ATAQUE', 'good'], ['shield', '🔰 ESCUDO', 'good'], ['guard', '🛡️ GUARDA', 'good'], ['haste', '⚡ PRESSA', 'good'],
-    ['intangible', '👻 INTANGÍVEL', 'good'], ['bulwark', '🧱 MURALHA', 'good'], ['protector', '🛡️ PROTETOR', 'good'], ['protectorInverse', '🔁 INVERSO', 'good'],
+    ['intangible', '👻 INTANGÍVEL', 'good'], ['bulwark', '🧱 MURALHA', 'good'], ['protector', '🛡️ PROTETOR', 'good'], ['protectorInverse', '🪞 REFLEXÃO', 'good'],
     ['focus', '🎯 FOCO', 'good'], ['efficiency', '⚡ EFICIÊNCIA', 'good'],
     ['stunned', '⛔ ATORDOADO', 'bad'], ['cursed', '☠️ MALDIÇÃO', 'bad'], ['vulnerable', '💔 VULNERÁVEL', 'bad'], ['weak', '📉 FRAQUEZA', 'bad'],    ['revive', '🔥 RENASCIMENTO', 'good'],
     ['controle', '😵 CONTROLE MENTAL', 'bad'],
@@ -141,7 +141,7 @@ function updateFighter(stage, role, key, otherKey) {
             return `<span class="${tone}">🧱 MURALHA ${b.stacks ?? 0}/${b.max ?? 0}${extra}</span>`;
         }
         if (k === 'protector') return `<span class="${tone}">🛡️ PROTETOR ${Math.round((st.protector?.share ?? 0) * 100)}%</span>`;
-        if (k === 'protectorInverse') return `<span class="${tone}">🔁 PROTETOR INVERSO</span>`;
+        if (k === 'protectorInverse') return `<span class="${tone}">🪞 REFLEXÃO</span>`;
         if (k === 'controle') { const txt = st.controle === 'pending' ? '😵 CONTROLE (2s)' : '😵 CONTROLE MENTAL'; return `<span class="${tone}">${txt}</span>`; }
         return `<span class="${tone}">${t}</span>`;
     });

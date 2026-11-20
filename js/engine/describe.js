@@ -69,7 +69,10 @@ case 'focus':        return `🎯 Foco${d || ' por 4s'}: toda a sua equipe acert
 case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades dos aliados custam ${e.value || 25}% a menos de energia`;
         case 'shield':       return `🔰 Escudo${d || ' por 5s'}: bloqueia TODO o dano do próximo golpe`;
         case 'guard':        return `🛡️ Guarda${d || ' por 5s'}: dano recebido ${e.value > 0 && e.value < 1 ? `x${e.value}` : 'pela metade'}`;
-        case 'counter':      return `⚔️ POSE DE CONTRA-ATAQUE${dur(e, 1)}: você não usa skills e regenera 4x mais devagar, mas recebe só 30% do dano e devolve 70%${(e.value ?? 10) > 0 ? `; ganha ${e.value ?? 10} de energia por golpe` : ''}`;
+        case 'counter': {
+            const reflectAtk = Math.round((e.reflectAtk ?? 0.4) * 100);
+            return `⚔️ POSE DE CONTRA-ATAQUE${dur(e, 1)}: você não usa skills e regenera 4x mais devagar, mas recebe só 30% do dano e devolve 70% do dano recebido${reflectAtk > 0 ? ` + ${reflectAtk}% do seu ATK` : ''}${(e.value ?? 10) > 0 ? `; ganha ${e.value ?? 10} de energia por golpe` : ''}`;
+        }
         case 'bulwark': {
             const per = Number(e.reducePerHit ?? 8), max = Number(e.maxStacks ?? 5), heal = Number(e.healPerHit ?? 3);
             const cap = Math.min(Number(e.maxReduce ?? 60), per * max), dmg = Number(e.dmgPerHit ?? 0);
@@ -80,8 +83,10 @@ case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades do
             return `🛡️ PROTETOR${dur(e, 6)}: ${share}% do dano que a equipe receberia é desviado para você, que ainda recebe ${red}% menos dano. Vale na reserva: sair de campo NÃO desativa`;
         }
         case 'protector_inverse': {
-            const share = Math.round(frac(e.share, 1) * 100);
-            return `🔁 PROTETOR INVERSO${dur(e, 5)}: ${share}% do dano que a sua equipe receberia é desviado para o oponente. Se você sair de campo, acaba`;
+            const shareFrac = frac(e.share, 1);
+            const share = Math.round(shareFrac * 100);
+            const dealt = Math.round(Math.max(0.1, 1 - shareFrac) * 100);
+            return `🪞 REFLEXÃO${dur(e, 5)}: ${share}% do dano que a sua equipe receberia é desviado para o oponente, mas você causa apenas ${dealt}% do dano enquanto ativo (mínimo 10%). Se você sair de campo, acaba`;
         }
         case 'intangible': {
             const regen = e.regenMult ?? 0.5;
@@ -117,6 +122,10 @@ case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades do
             return `🪆 Invoca ${e.name || 'um boneco'}: ${mode}${attacks} por ${e.duration || 15}s`;
         }
         case 'box':          return `🎁 Faz surgir ${e.count || 1} Caixa(s) Surpresa`;
+        case 'wound': {
+            const pct = e.percent ?? e.value ?? 5;
+            return `🩸 FERIDA: reduz a vida máxima do alvo em ${pct}% (da vida máxima base) e causa dano igual ao corte. Acumula até 50% da vida máxima e dura a batalha inteira. Não afeta chefes`;
+        }
         case 'transform': {
             const secs = e.duration ? ` por ${e.duration}s` : '';
             if (e.into) return `✨ TRANSFORMAÇÃO TOTAL${secs}: assume a forma de "${e.into}" (atributos e habilidades mudam) e volta ao normal ao fim`;

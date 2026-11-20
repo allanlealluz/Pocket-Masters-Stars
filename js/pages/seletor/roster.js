@@ -16,12 +16,27 @@ import { renderTeamBar, toggleSelect, toggleAux, clearAux } from './team.js';
 const artifactEnabled = () => state.cfg.build !== 'custom' || state.cfg.artifact !== false;
 
 // Modos com conta: só os personagens que o jogador TEM e que não estão presos
-// no Treinador ou guardando a Fortaleza.
+// no Treinador, guardando a Fortaleza, em guarnição de Dominação ou (em raid/Coliseu) cansados.
 function ownedCharacters(list) {
     const profile = getProfile();
-    const locked = [...(profile.training || []).map(t => t.id), ...(profile.base?.guards || [])];
+    const locked = new Set([...(profile.training || []).map(t => t.id), ...(profile.base?.guards || [])]);
+    const dom = profile.domination;
+    if (dom?.territories) {
+        for (const t of Object.values(dom.territories)) for (const id of (t.garrison || [])) locked.add(id);
+    }
+    const kind = state.flags.kind;
+    // A fadiga pós-invasão pesa em raids/Coliseu. A Dominação continua livre: sem isso,
+    // cada personagem só conquistaria um território por dia e o mapa ficaria travado.
+    const fatigueBlocked = (kind === 'raid' || kind === 'coliseu');
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     return list
-        .filter(c => profile.chars[c.id] && !locked.includes(c.id))
+        .filter(c => {
+            if (!profile.chars[c.id]) return false;
+            if (locked.has(c.id)) return false;
+            if (fatigueBlocked && (profile.raidFatigue?.[c.id] || null) === today) return false;
+            return true;
+        })
         .map(c => applyProgress(c, profile.chars[c.id]));
 }
 
@@ -51,7 +66,7 @@ export function renderCharacters() {
     roster.innerHTML = '';
 
     if (state.flags.owned && !state.allCharacters.length) {
-        roster.innerHTML = "<p style='color:#f1c40f; text-align:center;'>Nenhum personagem disponível no momento. Personagens no Treinador ou guardando a Fortaleza não podem ser usados. <a href='pages/fortaleza.html' style='color:#00d2d3; text-decoration:underline;'>Abrir Fortaleza</a></p>";
+        roster.innerHTML = "<p style='color:#f1c40f; text-align:center;'>Nenhum personagem disponível no momento. Personagens no Treinador, guardando a Fortaleza, em guarnição de Dominação ou cansados (raids/Coliseu) não podem ser usados. <a href='pages/fortaleza.html' style='color:#00d2d3; text-decoration:underline;'>Abrir Fortaleza</a></p>";
         return;
     }
 

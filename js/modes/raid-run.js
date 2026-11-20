@@ -3,7 +3,9 @@
 // Na vitória, o atacante leva 30% do cofre dela e um artefato desprotegido (aleatório).
 // O engate com a vítima é assimétrico: o atacante assina só o que leva; a vítima debita a própria conta quando abrir a Fortaleza.
 import { getProfile, ownedAuxIds, adoptAux, saveProfile } from '../core/save.js';
-import { applyProgress } from '../core/progression.js';
+import { applyProgress, enemyPoints, enemySpent } from '../core/progression.js';
+import { makeRng } from '../engine/rng.js';
+import { npcWorldMatches } from '../data/domination-data.js';
 
 export const NOW = 'pocketRaidTarget';                  // sessionStorage: a luta lê daqui
 export const isRaid = () => sessionStorage.getItem('pocketMode') === 'raid';
@@ -37,8 +39,44 @@ export const pickDefenseAux = (target, rand = Math.random) => {
 };
 
 // ---------- montar o time rival ----------
+function seedFrom(value) {
+    const s = String(value ?? '');
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+    return h >>> 0;
+}
+
+function sample(arr, n, rng) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rng.next() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a.slice(0, Math.max(0, Math.min(n, a.length)));
+}
+
+// Base publicada SEM guardiões: ainda assim existe uma defesa local (NPCs do próprio mundo,
+// quando possível), dimensionada pelo cofre e por territórios conquistados. Assim a base
+// pode ser atacada — mas continua havendo uma ameaça para comparar com a do atacante.
+export function baseDefenseEntries(target, catalog = []) {
+    const pool = (catalog || []).filter(c => c && c.id && !c.boss && c.tier !== 'boss');
+    if (!pool.length) return [];
+    const worldId = String(target?.worldId || target?.domination?.worldId || '').toLowerCase();
+    const sameWorld = worldId ? pool.filter(c => npcWorldMatches(c, worldId)) : [];
+    const source = sameWorld.length ? sameWorld : pool;
+    const rng = makeRng(seedFrom(target?.uid || target?.username || 'base'));
+    const picks = sample(source, Math.min(3, source.length), rng);
+    const conquests = Array.isArray(target?.domination?.conquered) ? target.domination.conquered.length : 0;
+    const level = Math.max(4, Math.min(30, 4 + Math.floor(Number(target?.vault || 0) / 400) + conquests));
+    const pts = Math.max(0, level - 1 - enemyPoints(13, false));
+    return picks.map(c => ({ id: c.id, lv: level, spent: enemySpent(pts), awake: {}, rarity: c.rarity }));
+}
+
 export function buildRaidEnemy(target, catalog) {
-    const guards = (target?.guards || []).map(g => ({ id: g.id, lv: g.lv || 1, spent: g.spent || {}, awake: g.awake || {} }));
+    // Defesa de território sem protetores: a guarnição de NPCs já vem montada (fichas completas).
+    if (Array.isArray(target?.defenders) && target.defenders.length) return target.defenders.map(f => ({ ...f }));
+    const guards = (target?.guards?.length ? target.guards : baseDefenseEntries(target, catalog))
+        .map(g => ({ id: g.id, lv: g.lv || 1, spent: g.spent || {}, awake: g.awake || {} }));
     if (!guards.length) return [];
     return guards.map(g => {
         const ficha = catalog.find(x => x.id === g.id) || {
@@ -56,6 +94,9 @@ export function startRaidRun(target) {
         at: Date.now(),
         victimUid: target.uid,
         victimName: target.username,
+        kind: target.kind === 'territory' ? 'territory' : 'base',
+        territoryId: target.territoryId || null,
+        capture: !!target.capture,
         guards: (target.guards || []).map(g => ({ id: g.id, lv: g.lv, spent: g.spent })),
         vault: target.vault,
         exposed: [...(target.exposed || [])],
@@ -98,14 +139,20 @@ export async function settleRaid(win) {
         if (auxId && !duplicate) adoptAux(p, auxId);         // duplicata: o dela some, o seu fica com você
         try {
             const { claimRaidOnVictim } = await import('../data/base-public.js');
-            await claimRaidOnVictim(target, { coins: vaultCoins, auxId, win: true, duplicate });     // a vítima debita só o cofre
+            await claimRaidOnVictim(target, {
+                coins: vaultCoins, auxId, win: true, duplicate,
+                territoryId: run.territoryId, kind: run.kind, capture: run.capture
+            });     // a vítima debita só o cofre
         } catch (e) { console.warn('[raid] não consegui registrar a fatura na base da vítima', e); }
     } else {
         p.base.raids.lost += 1;
         try {
             const { claimRaidOnVictim } = await import('../data/base-public.js');
             // até quem falha deixa um rastro: a dona da base vê a tentativa (sem loot)
-            await claimRaidOnVictim(target, { coins: 0, auxId: null, win: false });
+            await claimRaidOnVictim(target, {
+                coins: 0, auxId: null, win: false,
+                territoryId: run.territoryId, kind: run.kind, capture: run.capture
+            });
         } catch (e) { console.warn('[raid] não consegui registrar a tentativa na base da vítima', e); }
     }
     saveProfile(p);

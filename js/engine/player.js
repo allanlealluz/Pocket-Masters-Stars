@@ -15,6 +15,7 @@ export class Fighter {
         this.skills = (data.skills || []).map(s => materializeSkill({ ...s, effects: (s.effects || []).map(normalize) }));
         this.toxic = null;     // { dmg, ticks, acc } — o veneno fica no LUTADOR (continua no banco e contagia na troca)
         this.form = null;      // { base } enquanto transformado (ver form.js)
+        this.woundPct = 0;     // ferida: fração da vida máxima cortada (0 a 0.5), dura a batalha inteira
     }
     get alive() { return this.hp > 0; }
 }

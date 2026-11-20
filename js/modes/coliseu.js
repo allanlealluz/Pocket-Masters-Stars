@@ -1,6 +1,6 @@
 // js/coliseu.js — regras do Modo Coliseu. Funções puras: sem DOM, sem localStorage, sem rede.
 // Todo o balanceamento do modo (ritmo, dificuldade progressiva, ciclos, campeões, recompensas) está nas constantes abaixo.
-import { applyProgress, enemySpent, rarityKey, maxLevel } from '../core/progression.js';
+import { applyProgress, enemySpent, rarityKey, maxLevel, effectiveLevel, effectiveAvgLevel } from '../core/progression.js';
 import { RULES } from '../engine/arena.js';
 import { easeFighter } from '../core/balance.js';
 
@@ -71,7 +71,7 @@ export const REWARD = {
     size: { 1: 1.4, 2: 1.2, 3: 1 },
     cycleMult: 0.5, cycleClearCoins: 300
 };
-export const WEAK_GAP = 3;              // lutador 3+ níveis abaixo da média do time...
+export const WEAK_GAP = 3;              // lutador 3+ NÍVEIS EFETIVOS abaixo da média do time...
 export const WEAK_XP_BONUS = 0.5;       // ...ganha +50% de XP (é o que faz os fracos subirem)
 export const CHAMPION_COINS_MULT = 5;
 export const CHAMPION_XP_MULT = 3;
@@ -151,6 +151,8 @@ export function rewardsFor({ fight, champion, avgLv, team, cycle = 0 }) {
     const cycleBonus = champion && fight >= CYCLE_LEN ? R.cycleClearCoins * (cycle + 1) : 0;
     const coins = Math.round((R.coinsBase + R.coinsPerLevel * avgLv + R.coinsPerFight * Math.min(fight, R.fightCap)) * (champion ? CHAMPION_COINS_MULT : 1) * size * cm) + cycleBonus;
     const xp = Math.round((R.xpBase + R.xpPerLevel * avgLv) * (champion ? CHAMPION_XP_MULT : 1) * size * cm);
-    const weak = team.filter(c => c.level <= avgLv - WEAK_GAP).map(c => c.id);
+    // Nível efetivo por raridade: lendário 5 (máximo) não conta como "baixo".
+    const avgEff = effectiveAvgLevel(team);
+    const weak = team.filter(c => effectiveLevel(c) <= avgEff - WEAK_GAP).map(c => c.id);
     return { coins, cycleBonus, xp, weakXp: Math.round(xp * (1 + WEAK_XP_BONUS)), weak, normal: team.filter(c => !weak.includes(c.id)).map(c => c.id) };
 }

@@ -141,7 +141,7 @@ test('protetor: divide o dano da equipe e reduz o que ele mesmo recebe', () => {
     assert.equal(b.player('a').team[1].hp, 175);                       // guardou 25
 });
 
-test('protetor inverso: o dano que a equipe levaria vai para o oponente', () => {
+test('reflexão: o dano que a equipe levaria vai para o oponente', () => {
     const b = new Battle(
         [dummy('A', [S('inv', 10, 'buff', 0, 0, [{ type: 'protector_inverse', target: 'self', duration: 20, share: 1 }])])],
         [dummy('B', [S('hit', 10, 'dmg', 1, 1)])]);
@@ -152,14 +152,14 @@ test('protetor inverso: o dano que a equipe levaria vai para o oponente', () => 
     assert.equal(b.player('b').fighter.hp, 90);                        // o atacante levou o golpe
 });
 
-test('contra-ataque: leva 30%, devolve 70%, ganha energia, não usa skill', () => {
-    const b = new Battle([dummy('A', [S('hit', 10, 'dmg', 1, 1)])], [dummy('B', [S('ct', 10, 'buff', 0, 0, [{ type: 'status_set', status: 'counter', val: 10, duration: 8 }])])]);
+test('contra-ataque: leva 30%, devolve 70% do dano + ATK na reflexão, ganha energia, não usa skill', () => {
+    const b = new Battle([dummy('A', [S('hit', 10, 'dmg', 1, 1)])], [dummy('B', [S('ct', 10, 'buff', 0, 0, [{ type: 'counter', target: 'self', value: 10, duration: 8, reflectAtk: 0.4 }])])]);
     fill(b, 'a'); b.player('b').energy = 50; b.useSkill('b', 0);
     assert.equal(b.player('b').energy, 40);
     assert.equal(b.useSkill('b', 0), false);
     b.useSkill('a', 0);
     assert.equal(b.player('b').fighter.hp, 97);   // 10 -> leva 3
-    assert.equal(b.player('a').fighter.hp, 93);   // devolve 7
+    assert.equal(b.player('a').fighter.hp, 89);   // devolve 7 + 40% do ATK de B (10) = 11
     assert.equal(b.player('b').energy, 50);
 });
 

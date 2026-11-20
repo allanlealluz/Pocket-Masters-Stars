@@ -13,6 +13,7 @@ export const state = {
     cfg: null,              // config da partida (match-config.js)
     story: null,
     raidTarget: null,
+    dominationTarget: null,
     catalogChars: [],       // catálogo cru (banco/JSON)
     allCharacters: [],      // catálogo já no escopo do modo (perfil/custom)
     allAux: [],

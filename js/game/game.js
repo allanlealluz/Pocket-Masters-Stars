@@ -10,12 +10,13 @@ import { getCharacters, getAux, resolveTeam, resolveAux } from '../data/catalog.
 import { withNpcs } from '../data/npcs.js';
 import { applyProgress } from '../core/progression.js';
 import { maxBuild } from '../core/maxbuild.js';
-import { getProfile, isTraining, carriedAuxIds } from '../core/save.js';
+import { getProfile, isTraining, isGarrisoned, isRaidFatigued, setRaidFatigued, carriedAuxIds } from '../core/save.js';
 import { getStageSetup } from '../modes/story.js';
 import { AI_LEVELS, clampLevel, getAILevel, rarityAllowed } from '../core/ai-levels.js';
 import { isColiseu, buildColiseuMatch } from '../modes/coliseu-run.js';
 import { isBossHunt, buildBossMatch } from '../modes/boss-hunt-run.js';
 import { isRaid, buildRaidEnemy, startRaidRun, getRaidTarget, getRaidRun } from '../modes/raid-run.js';
+import { isDomination, buildDominationMatch, getDominationTarget } from '../modes/domination-run.js';
 import { updateMissionProgress } from '../core/missions.js';
 
 const STEP = 33, SYNC_EVERY = 2;                       // simula a 30/s, manda snapshot a ~15/s
@@ -42,8 +43,8 @@ function paint(snap) {
             if (isRaid()) updateMissionProgress('raid');
             // Coliseu
             if (mode === 'coliseu') updateMissionProgress('coliseu');
-            // IA (batalhas normais contra IA, incluindo história quando aplicável)
-            const isAiBattle = !isRaid() && !isBossHunt() && mode !== 'coliseu' && mode !== 'pvp' && mode !== 'pvpcolecao';
+            // IA (batalhas normais contra IA, incluindo história/dominação quando aplicável)
+            const isAiBattle = !isRaid() && !isBossHunt() && !isDomination() && mode !== 'coliseu' && mode !== 'pvp' && mode !== 'pvpcolecao';
             if (isAiBattle) updateMissionProgress('ai');
             // Elementos: checa se algum personagem da equipe tem o elemento da missão
             try {
@@ -202,6 +203,12 @@ export async function startAIMatch() {
 
         if (isColiseu() && !story) {
             // MODO COLISEU: rival de nível/raridade parecidos + dinâmica de arena (ou campeão a cada 5 lutas)
+            const busy = myLocalTeam.find(m => isTraining(m.id));
+            if (busy) throw new Error(`${busy.name} está em treino com o Treinador.`);
+            const garrisoned = myLocalTeam.find(m => isGarrisoned(m.id));
+            if (garrisoned) throw new Error(`${garrisoned.name} está defendendo um território na Dominação.`);
+            const fatigued = myLocalTeam.find(m => isRaidFatigued(m.id));
+            if (fatigued) throw new Error(`${fatigued.name} está cansado e só pode participar de raids/Coliseu novamente amanhã.`);
             const m = await buildColiseuMatch({ team: myLocalTeam, catalog: c.list, seed });
             teamA = m.teamA; teamB = m.teamB; arena = m.arena;
             bg = m.bg || 'coliseu';
@@ -213,6 +220,8 @@ export async function startAIMatch() {
             // MODO BOSS HUNT: um time (1 a 3) contra UM chefe com vida enorme, fases e mecânicas próprias
             const busy = myLocalTeam.find(m => isTraining(m.id));
             if (busy) throw new Error(`${busy.name} está em treino com o Treinador.`);
+            const garrisoned = myLocalTeam.find(m => isGarrisoned(m.id));
+            if (garrisoned) throw new Error(`${garrisoned.name} está defendendo um território na Dominação.`);
             const owned = getProfile().chars;
             const team = myLocalTeam.map(m => applyProgress(c.list.find(x => x.id === m.id) || m, owned[m.id]));
             const m = await buildBossMatch({ team });
@@ -229,8 +238,12 @@ export async function startAIMatch() {
             if (!target) throw new Error('Alvo da Fortaleza não selecionado (abra o seletor pela Fortaleza).');
             const busy = myLocalTeam.find(m => isTraining(m.id));
             if (busy) throw new Error(`${busy.name} está em treino com o Treinador.`);
+            const garrisoned = myLocalTeam.find(m => isGarrisoned(m.id));
+            if (garrisoned) throw new Error(`${garrisoned.name} está defendendo um território na Dominação.`);
+            const fatigued = myLocalTeam.find(m => isRaidFatigued(m.id));
+            if (fatigued) throw new Error(`${fatigued.name} está cansado e só pode participar de raids/Coliseu novamente amanhã.`);
             const enemy = buildRaidEnemy(target, c.list);
-            if (!enemy.length) throw new Error('Essa base está sem guardiões: não vale atacar.');
+            if (!enemy.length) throw new Error('Não foi possível montar a defesa deste alvo agora.');
             // Seu time: catálogo + nível/pontos salvos no perfil (mesmo padrão do Coliseu/Boss Hunt —
             // antes o raid usava as fichas do catálogo cruas, ou seja, nível 1)
             const owned = getProfile().chars;
@@ -244,16 +257,36 @@ export async function startAIMatch() {
                 startRaidRun(target);
                 run = getRaidRun();
             }
+            setRaidFatigued(myLocalTeam.map(x => x.id));
             const defId = run?.defenseAux || null;
             auxB = defId ? (a.list.find(x => x.id === defId) || null) : null;
             lvl = AI_LEVELS[4];                                              // Mestre: por enquanto os guardiões sempre jogam no máximo
-            bg = null;                                                       // arena pública — sem mundo dedicado ainda
-            document.title = `🏰 Fortaleza: ${target.username}`;
+            bg = target.bg || null;                                          // territórios usam o fundo do mundo da Dominação
+            document.title = target.kind === 'territory'
+                ? `⚔️ ${target.territoryName || target.territoryId}: ${target.username}`
+                : `🏰 Fortaleza: ${target.username}`;
+        } else if (isDomination() && !story) {
+            // MODO DOMINAÇÃO: conquistar um território (PvE / boss fight)
+            const target = getDominationTarget();
+            if (!target) throw new Error('Território da Dominação não selecionado (abra pelo mapa de Dominação).');
+            const busy = myLocalTeam.find(m => isTraining(m.id));
+            if (busy) throw new Error(`${busy.name} está em treino com o Treinador.`);
+            const garrisoned = myLocalTeam.find(m => isGarrisoned(m.id));
+            if (garrisoned) throw new Error(`${garrisoned.name} está defendendo um território na Dominação.`);
+            const m = await buildDominationMatch({ team: myLocalTeam, catalog: c.list, worldId: target.worldId, territoryId: target.territoryId, seed });
+            setRaidFatigued(myLocalTeam.map(x => x.id));
+            teamA = m.teamA; teamB = m.teamB; arena = m.arena || null; bg = m.bg || `world-${target.worldId}`; boss = m.boss || null;
+            auxA = ownAux(myLocalAux, a.list);
+            auxB = null;
+            lvl = AI_LEVELS[m.aiLevel ?? 2];
+            document.title = m.title;
         } else if (story) {
             // MODO HISTÓRIA
             // Quem está com o Treinador não pode lutar (o time pode estar desatualizado no sessionStorage).
             const busy = myLocalTeam.find(m => isTraining(m.id));
             if (busy) throw new Error(`${busy.name} está em treino com o Treinador.`);
+            const garrisoned = myLocalTeam.find(m => isGarrisoned(m.id));
+            if (garrisoned) throw new Error(`${garrisoned.name} está defendendo um território na Dominação.`);
             // Seu time: catálogo + nível/pontos salvos no perfil (a evolução entra aqui).
             const owned = getProfile().chars;
             teamA = myLocalTeam.map(m => applyProgress(c.list.find(x => x.id === m.id) || m, owned[m.id]));
@@ -302,7 +335,7 @@ export async function startAIMatch() {
         startHost();
     } catch (e) {
         console.error(e);
-        alert('Não foi possível iniciar a partida' + (story ? ' da fase' : isBossHunt() ? ' do Boss Hunt' : ' contra a IA') + ': ' + e.message);
-        location.href = isRaid() ? 'pages/fortaleza.html' : isColiseu() ? 'pages/coliseu.html' : isBossHunt() ? 'pages/boss-hunt.html' : story ? 'pages/historia.html' : 'index.html';
+        alert('Não foi possível iniciar a partida' + (story ? ' da fase' : isBossHunt() ? ' do Boss Hunt' : isDomination() ? ' da Dominação' : ' contra a IA') + ': ' + e.message);
+        location.href = isRaid() ? 'pages/fortaleza.html' : isColiseu() ? 'pages/coliseu.html' : isBossHunt() ? 'pages/boss-hunt.html' : isDomination() ? 'pages/dominacao.html' : story ? 'pages/historia.html' : 'index.html';
     }
 }

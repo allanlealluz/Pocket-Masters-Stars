@@ -77,7 +77,7 @@ async function boot() {
     state.story = mode.kind === 'historia' ? getCurrentStage() : null;
 
     // Modos com conta exigem login antes de ler o perfil.
-    const needsLogin = mode.kind === 'historia' || mode.kind === 'coliseu' || mode.kind === 'bosshunt' || mode.kind === 'pvpcolecao' || mode.kind === 'raid';
+    const needsLogin = mode.kind === 'historia' || mode.kind === 'coliseu' || mode.kind === 'bosshunt' || mode.kind === 'pvpcolecao' || mode.kind === 'raid' || mode.kind === 'dominacao';
     if (needsLogin) await (await import('../../data/cloud.js')).requireLogin();
 
     if (mode.kind === 'historia' && (!state.story || !getProfile().baseDone)) return location.replace('pages/historia.html');
@@ -87,6 +87,20 @@ async function boot() {
     if (mode.kind === 'raid') {
         state.raidTarget = await import('../../modes/raid-run.js').then(m => m.getRaidTarget());
         if (!state.raidTarget) return location.replace('pages/fortaleza.html');
+    }
+
+    if (mode.kind === 'dominacao') {
+        const mod = await import('../../modes/domination-run.js');
+        const { getDominationWorld, getTerritory } = await import('../../data/domination-data.js');
+        const { canConquer, activeDomination } = await import('../../core/domination.js');
+        const worldId = mode.world || activeDomination()?.worldId || 'azaroth';
+        const territoryId = mode.territory || mod.getDominationTarget()?.territoryId;
+        const t = territoryId ? getTerritory(worldId, territoryId) : null;
+        if (!getDominationWorld(worldId) || !t) return location.replace('pages/dominacao.html');
+        mod.setDominationTarget({ worldId, territoryId, name: t.name, bossFight: !!t.bossFight, at: Date.now(), result: null });
+        const chk = canConquer(territoryId);
+        if (!chk.ok) return location.replace('pages/dominacao.html');
+        state.dominationTarget = { worldId, territoryId, territory: t };
     }
 
     state.flags = flagsFor(mode.kind);

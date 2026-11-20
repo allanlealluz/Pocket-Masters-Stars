@@ -59,7 +59,7 @@ export async function buildColiseuMatch({ team, catalog, seed }) {
     const m = coliseuMatch({ team: mine, pool, champions, fight: run.fight, cycle: run.cycle, rng: makeRng(seed), lastRule: run.lastRule });
     sessionStorage.setItem(NOW, JSON.stringify({
         fight: run.fight, cycle: run.cycle, champion: m.champion ? { id: m.champion.id, name: m.champion.name } : null, rule: m.arena.rule,
-        avgLv: m.avgLv, team: mine.map(c => ({ id: c.id, name: c.name, level: c.level || 1 }))
+        avgLv: m.avgLv, team: mine.map(c => ({ id: c.id, name: c.name, level: c.level || 1, rarity: c.rarity }))
     }));
     return m;
 }

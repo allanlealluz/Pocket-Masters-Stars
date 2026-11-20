@@ -1,6 +1,7 @@
-// js/engine/effects/damage.js — dano em cadeia, veneno, chamas, choque, dano direto, dreno, caixas.
+// js/engine/effects/damage.js — dano em cadeia, veneno, chamas, choque, dano direto, dreno, caixas, ferida.
 import { defineEffect } from './registry.js';
 import { ms, give, frac, grant, scaleDuration, dur } from './helpers.js';
+import { addWound, isBossFighter } from '../wound.js';
 
 // ================= DANO EM CADEIA =================
 // "damageMod": numa skill de DANO esses efeitos são tratados pelo skill.js (veneno por alvo, roubo de vida por golpe).
@@ -81,4 +82,21 @@ defineEffect('drain', { target: 'enemy', apply({ b, src, dst, ef }) {
 
 defineEffect('box', { target: 'self', apply({ b, src, ef }) {
     for (let i = 0; i < Math.max(1, Number(ef.count) || 1); i++) b.spawnDrop(src.side, 'box');
+} });
+
+// Ferida: reduz a vida máxima do alvo de forma permanente na batalha (acumula até 50%). Não afeta chefes.
+// `percent` (ou `value`) = % da vida máxima base cortado por aplicação (ex.: 5, 10, 20).
+defineEffect('wound', { target: 'enemy', apply({ b, dst, ef }) {
+    const f = dst?.fighter;
+    if (!f || !f.alive || isBossFighter(f)) return;
+    const percent = Math.max(0, Number(ef.percent ?? ef.value) || 0);
+    if (percent <= 0) return;
+    const beforeMax = f.maxHp;
+    const cut = addWound(f, percent);
+    if (cut <= 0 && beforeMax === f.maxHp) {
+        b.emit('wound', { side: dst.side, name: f.name, cut: 0, percent, totalPct: Math.round((f.woundPct || 0) * 100), capped: true });
+        return;
+    }
+    b.emit('wound', { side: dst.side, name: f.name, cut, percent, maxHp: f.maxHp, totalPct: Math.round((f.woundPct || 0) * 100) });
+    b.checkDeaths(dst);
 } });

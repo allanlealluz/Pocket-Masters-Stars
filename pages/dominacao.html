@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <base href="../">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dominação - Pocket Masters</title>
+    <link rel="stylesheet" href="CSS/index.css">
+    <link rel="stylesheet" href="CSS/info.css">
+    <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
+    <style>
+        body { overflow:auto; justify-content:flex-start; padding:20px 12px 32px; }
+        .main-menu { width:min(1280px,100%); padding:20px; gap:0; border-radius:18px; align-items:stretch; }
+        .back-link { color:#8b8b99; font-size:.95rem; margin:14px 6px 0; text-decoration:none; }
+        .back-link:hover { color:#fff; }
+        .dom-title { display:flex; align-items:center; gap:14px; margin:0 0 6px; width:100%; }
+        .dom-title .ico { font-size:2.8rem; line-height:1; }
+        .dom-title h1 { font-size:1.8rem; color:#f1c40f; margin:0; text-shadow:2px 2px 4px black; }
+        .dom-title small { color:#9aa0ad; font-size:.95rem; }
+        #toast { display:none; text-align:center; color:#55efc4; font-weight:700; font-size:.95rem; padding:10px; }
+        .section { width:100%; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:16px; margin-top:14px; }
+        .section h2 { margin:0 0 8px; font-size:1.15rem; color:#ffeaa7; }
+        .hint { color:#9aa0ad; font-size:.9rem; margin:0 0 10px; line-height:1.4; }
+        .btn { border:none; border-radius:10px; padding:10px 14px; font-weight:700; cursor:pointer; font-size:.92rem; }
+        .btn.primary { background:#f1c40f; color:#1a1a1a; }
+        .btn.ghost { background:rgba(255,255,255,0.08); color:#fff; border:1px solid rgba(255,255,255,0.12); }
+        .btn.danger { background:#ff7675; color:#1a1a1a; }
+        .btn:disabled { opacity:.45; cursor:default; }
+        .world-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-top:12px; }
+        .world-card { text-align:left; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); border-radius:14px; padding:14px; color:#fff; cursor:pointer; display:flex; flex-direction:column; gap:6px; transition:transform .12s, border-color .12s; }
+        .world-card:hover:not(:disabled) { transform:translateY(-2px); border-color:var(--cyan, #00d2d3); }
+        .world-card.on { border-color:#f1c40f; box-shadow:0 0 0 2px rgba(241,196,15,.3) inset; }
+        .world-card:disabled { opacity:.5; cursor:not-allowed; }
+        .world-card .wico { font-size:2.1rem; line-height:1; }
+        .world-card b { font-size:1rem; }
+        .world-card small { color:#9aa0ad; line-height:1.35; }
+        .world-card .status { font-size:.76rem; font-weight:800; }
+        .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+        .stats { display:flex; gap:10px; flex-wrap:wrap; margin:10px 0 4px; }
+        .pill { background:rgba(0,0,0,.4); border:1px solid rgba(255,255,255,.12); border-radius:999px; padding:8px 14px; color:#eee; font-size:.95rem; font-weight:700; }
+        .layout { display:grid; grid-template-columns: 1fr; gap:14px; margin-top:14px; align-items:start; }
+        .map-wrap { position:relative; width:100%; min-height:620px; aspect-ratio: 16 / 9; background:
+            radial-gradient(ellipse at 75% 75%, rgba(34,120,60,.35), transparent 38%),
+            radial-gradient(ellipse at 68% 62%, rgba(46,204,113,.18), transparent 42%),
+            radial-gradient(ellipse at 20% 28%, rgba(241,196,15,.10), transparent 35%),
+            radial-gradient(ellipse at 50% 45%, rgba(120,140,180,.08), transparent 55%),
+            linear-gradient(180deg,#24365a 0%,#162036 45%,#0f1a16 100%);
+            border:1px solid rgba(255,255,255,.12); border-radius:16px; overflow:hidden; box-shadow: inset 0 0 80px rgba(0,0,0,.35); }
+        .map-wrap::before { content:''; position:absolute; inset:0; background-image: radial-gradient(rgba(255,255,255,.04) 1px, transparent 1px); background-size: 22px 22px; opacity:.35; pointer-events:none; }
+        .map-label { position:absolute; color:rgba(255,255,255,.55); font-size:.85rem; font-weight:800; letter-spacing:.03em; pointer-events:none; text-shadow:0 2px 6px rgba(0,0,0,.6); padding:4px 8px; border-radius:8px; background:rgba(0,0,0,.18); }
+        .map-label.forest { right:6%; bottom:14%; color:#7bed9f; background:rgba(20,60,30,.35); }
+        .map-label.castle { left:6%; top:14%; color:#ffeaa7; background:rgba(60,40,10,.35); }
+        .map-label.north { left:50%; top:4%; transform:translateX(-50%); color:#cfe3ff; }
+        .map-label.roads { left:4%; top:44%; color:rgba(255,255,255,.45); font-size:.78rem; }
+        .node { position:absolute; transform:translate(-50%,-50%); min-width:108px; max-width:168px; padding:8px 10px; border-radius:12px; border:2px solid #555; background:rgba(16,18,26,.94); color:#fff; cursor:pointer; text-align:center; font-size:.78rem; line-height:1.2; box-shadow:0 6px 18px rgba(0,0,0,.5); z-index:2; }
+        .node:hover { filter:brightness(1.08); }
+        .node b { display:block; font-size:.84rem; margin-bottom:2px; }
+        .node small { color:#b0b6c3; font-weight:600; }
+        .node.locked { opacity:.5; border-style:dashed; }
+        .node.available { border-color:#00d2d3; box-shadow:0 0 14px rgba(0,210,211,.28), 0 6px 18px rgba(0,0,0,.5); }
+        .node.conquered { border-color:#2ecc71; box-shadow:0 0 10px rgba(46,204,113,.18), 0 6px 18px rgba(0,0,0,.5); }
+        .node.selected { outline:3px solid #f1c40f; z-index:3; }
+        .panel h3 { margin:0 0 4px; color:#f1c40f; font-size:1.25rem; }
+        .panel .meta { color:#bbb; font-size:.9rem; margin-bottom:8px; }
+        .panel .desc { color:#d6d9e0; font-size:.95rem; margin:0 0 10px; line-height:1.4; }
+        .tag { display:inline-block; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.1); border-radius:999px; padding:4px 10px; font-size:.82rem; color:#ddd; margin:0 6px 6px 0; }
+        .tag.ok { color:#55efc4; border-color:rgba(85,239,196,.25); }
+        .tag.warn { color:#ffeaa7; border-color:rgba(255,234,167,.25); }
+        .tag.bad { color:#ff7675; border-color:rgba(255,118,117,.25); }
+        .garrison-list { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
+        .gchar { display:flex; align-items:center; gap:8px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); border-radius:10px; padding:6px 8px; color:#fff; }
+        .gchar img { width:34px; height:34px; border-radius:50%; object-fit:cover; }
+        .gchar button { margin-left:2px; }
+        .picker { display:grid; grid-template-columns: repeat(auto-fill,minmax(150px,1fr)); gap:8px; margin-top:8px; max-height:280px; overflow:auto; }
+        .pick { text-align:left; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); color:#fff; border-radius:10px; padding:8px; cursor:pointer; }
+        .pick:hover { border-color:#00d2d3; }
+        .pick img { width:40px; height:40px; border-radius:50%; object-fit:cover; display:block; margin-bottom:4px; }
+        .pick b { display:block; font-size:.85rem; }
+        .pick small { color:#aaa; }
+        .rivals-list { display:grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap:10px; margin-top:8px; }
+        .rival { background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); border-radius:12px; padding:12px; }
+        .rival h4 { margin:0 0 4px; color:#fff; font-size:1rem; }
+        .rival p { margin:0 0 8px; color:#aaa; font-size:.85rem; }
+        .rival .row { gap:8px; }
+        .node.rival-owned { border-color:#ff7675; box-shadow:0 0 14px rgba(255,118,117,.28), 0 6px 18px rgba(0,0,0,.5); }
+        .node.rival-focus { outline:3px solid #ff7675; z-index:4; }
+        .node .owners { display:block; margin-top:3px; font-size:.68rem; line-height:1.25; }
+        .node .owner { display:inline-block; margin:1px 2px 0; padding:1px 5px; border-radius:6px; white-space:nowrap; }
+        .node .owner.mine { color:#55efc4; background:rgba(46,204,113,.16); }
+        .node .owner.rival { color:#ffb3b2; background:rgba(255,118,117,.16); }
+        .chips { display:flex; flex-wrap:wrap; gap:6px; }
+        .chip { border:1px solid rgba(255,118,117,.3); background:rgba(255,118,117,.08); color:#ffd7d6; border-radius:999px; padding:4px 9px; font-size:.76rem; cursor:pointer; }
+        .chip:hover { background:rgba(255,118,117,.18); }
+        .rival-hold { display:grid; gap:4px; margin:8px 0; padding:10px; border:1px solid rgba(255,118,117,.2); border-radius:10px; background:rgba(255,118,117,.05); }
+        .rival-hold b { color:#fff; }
+        .rival-hold small { color:#c9a7a7; font-size:.8rem; }
+        .rival-hold .btn { justify-self:start; padding:6px 10px; }
+        @media (max-width: 900px) { .map-wrap { min-height:520px; aspect-ratio: 4 / 5; } .node { min-width:96px; max-width:140px; font-size:.72rem; padding:7px 8px; } .node b { font-size:.78rem; } }
+    </style>
+</head>
+<body>
+    <div class="main-menu">
+        <div class="dom-title">
+            <span class="ico">⚔️</span>
+            <div>
+                <h1>Dominação</h1>
+                <small id="world-sub">Conquiste territórios, organize guarnições e colete renda.</small>
+            </div>
+        </div>
+        <div id="toast"></div>
+
+        <div id="worlds-box" class="section">
+            <h2>🌍 Escolha o mundo</h2>
+            <p class="hint">Cada mundo tem seu próprio mapa de dominação. Você pode ter apenas <b>1 dominação ativa por vez</b>: ao trocar de mundo, suas bases e guarnições do mundo anterior são <b>abandonadas automaticamente</b>.</p>
+            <div id="worlds-grid" class="world-grid"></div>
+            <div class="row" style="margin-top:12px">
+                <a href="pages/conta.html" class="btn ghost" style="text-decoration:none;display:inline-flex;align-items:center">Voltar</a>
+            </div>
+        </div>
+
+        <div id="start-box" class="section" style="display:none">
+            <h2>Iniciar Dominação em Azaroth</h2>
+            <p class="hint">Azaroth: pequenas cidades espalhadas, uma grande floresta ao sul/leste e, a oeste, o Castelo de Valmont (muito difícil, com batalha de chefe). Você pode ter apenas <b>1 dominação ativa por vez</b>.</p>
+            <p class="hint"><b>Requisito:</b> conclua todas as fases de Azaroth no Modo História para iniciar a dominação deste mundo.</p>
+            <p class="hint" id="start-req">Verificando requisito…</p>
+            <div class="row">
+                <button id="btn-start" class="btn primary" disabled>⚔️ Iniciar dominação</button>
+                <button class="btn ghost" type="button" data-worlds>🌍 Trocar mundo</button>
+                <a href="pages/historia.html" class="btn ghost" style="text-decoration:none;display:inline-flex;align-items:center">Ir para História</a>
+                <a href="pages/conta.html" class="btn ghost" style="text-decoration:none;display:inline-flex;align-items:center">Voltar</a>
+            </div>
+        </div>
+
+        <div id="active-box" style="display:none">
+            <div class="section">
+                <div class="row" style="justify-content:space-between">
+                    <div>
+                        <h2 id="active-title" style="margin-bottom:4px">Azaroth</h2>
+                        <p id="active-hint" class="hint" style="margin:0">Clique em um território para ver detalhes, conquistar, guarnecer ou coletar.</p>
+                    </div>
+                    <div class="row">
+                        <button id="btn-collect-all" class="btn primary">💰 Coletar tudo</button>
+                        <button class="btn ghost" type="button" data-worlds>🌍 Trocar mundo</button>
+                        <button id="btn-abandon" class="btn ghost" title="Remove sua dominação atual">Abandonar</button>
+                    </div>
+                </div>
+                <div class="stats">
+                    <span class="pill" id="stat-owned">Territórios: 0</span>
+                    <span class="pill" id="stat-income">Renda/dia: 0 🪙</span>
+                    <span class="pill" id="stat-pending">Pendente: 0 🪙</span>
+                </div>
+            </div>
+
+            <div class="layout">
+                <div>
+                    <div class="map-wrap" id="map">
+                        <span class="map-label north" id="label-north">⛰️ Terras Altas do Norte</span>
+                        <span class="map-label roads" id="label-roads">Estradas de Azaroth</span>
+                        <span class="map-label forest" id="label-forest">🌲 Grande Floresta (sul/leste)</span>
+                        <span class="map-label castle" id="label-castle">🏰 Castelo de Valmont (oeste)</span>
+                    </div>
+                </div>
+                <div class="section panel" id="panel">
+                    <h3>Selecione um território</h3>
+                    <p class="desc">Toque em um ponto do mapa para ver status, renda, guarnição e a opção de conquista.</p>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Regras rápidas</h2>
+                <p class="hint" id="rules-list"></p>
+            </div>
+        </div>
+
+        <div class="section" id="rivals-sec">
+            <div class="row" style="justify-content:space-between;align-items:center">
+                <h2 style="margin:0" id="rivals-title">Rivais em Azaroth</h2>
+                <button id="btn-rivals" class="btn ghost" type="button">Atualizar rivais</button>
+            </div>
+            <p class="hint" id="rivals-hint">Jogadores com dominação em Azaroth ficam visíveis para todos. Veja onde dominaram e ataque a fortaleza/base assentada no mundo.</p>
+            <div id="rivals-list" class="rivals-list"></div>
+        </div>
+
+        <a href="pages/conta.html" class="back-link">← Voltar para Minha Conta</a>
+    </div>
+
+    <script type="module" src="js/pages/dominacao.js"></script>
+</body>
+</html>

@@ -1,0 +1,567 @@
+// js/pages/dominacao.js — UI da Dominação (tela de mundos + mapa do mundo escolhido)
+import { requireLogin } from '../data/cloud.js';
+import { getProfile } from '../core/save.js';
+import { getCharacters } from '../data/catalog.js';
+import { applyProgress } from '../core/progression.js';
+import { imgSrc } from '../ui/img.js';
+import { DOMINATION_WORLDS, DOMINATION_WORLD_ORDER, TERRITORY_TYPES, territoryIncome } from '../data/domination-data.js';
+import {
+    activeDomination, startDomination, abandonDomination, switchDominationWorld, isConquered,
+    requirementsMet, pendingIncome, collectAll, collectTerritory,
+    addToGarrison, removeFromGarrison, storyWorldCleared
+} from '../core/domination.js';
+import { buildTerritoryDefense } from '../modes/domination-run.js';
+import { baseDefenseEntries } from '../modes/raid-run.js';
+import { threatLevel, isTooWeak, TOO_WEAK_MSG } from '../core/threat.js';
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (n) => Number(n || 0).toLocaleString('pt-BR');
+
+let catalog = [];
+let selectedId = null;
+let rivals = [];
+let selectedRivalUid = null;
+let screen = 'worlds';                                      // 'worlds' = tela de escolha; 'world' = mapa/start
+let viewWorldId = activeDomination()?.worldId || 'azaroth';
+
+const toast = (msg) => {
+    const t = $('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.style.display = 'block';
+    clearTimeout(toast._tm);
+    toast._tm = setTimeout(() => { t.style.display = 'none'; }, 3500);
+};
+
+function myThreat() {
+    const p = getProfile();
+    const guards = (p.base?.guards || []).map(id => {
+        const e = p.chars[id];
+        return e ? { id, lv: e.lv, spent: e.spent, awake: e.awake } : null;
+    }).filter(Boolean);
+    return threatLevel(guards, catalog);
+}
+
+function defenseThreatFor(target) {
+    const entries = target.defenders?.length ? target.defenders
+        : (target.guards?.length ? target.guards : baseDefenseEntries(target, catalog));
+    return threatLevel(entries, catalog);
+}
+
+function findChar(id) { return catalog.find(c => c.id === id) || null; }
+
+function charName(id) {
+    const c = findChar(id);
+    return c ? c.name : id;
+}
+
+// Posse pública: todos os rivais que dominam este território. O mapa mostra sempre,
+// sem precisar selecionar ninguém — a base assentada no mundo é visível para todos.
+function holdOf(rival, territoryId) {
+    const holds = rival?.domination?.holds;
+    if (Array.isArray(holds)) return holds.find(h => h?.id === territoryId) || null;
+    return (rival?.domination?.conquered || []).includes(territoryId)
+        ? { id: territoryId, garrison: [] }
+        : null;
+}
+
+function rivalHolders(territoryId) {
+    return rivals
+        .map(rival => ({ rival, hold: holdOf(rival, territoryId) }))
+        .filter(x => x.hold);
+}
+
+// Inicia um raid (Fortaleza ou território) e deixa a tentativa registrada na base da vítima.
+async function startRaidAgainst(target, label) {
+    try {
+        if (isTooWeak(defenseThreatFor(target).total, myThreat().total)) { toast(TOO_WEAK_MSG); return; }
+        const raid = await import('../modes/raid-run.js');
+        raid.setRaidTarget(target);
+        raid.startRaidRun(target);
+        try {
+            const bp = await import('../data/base-public.js');
+            await bp.claimRaidOnVictim(target, {
+                coins: 0, auxId: null, win: false, attempted: true,
+                territoryId: target.territoryId || null,
+                kind: target.kind || 'base',
+                capture: !!target.capture
+            });
+        } catch (e) { console.warn('[dominação] tentativa não registrada', e); }
+        location.href = 'pages/seletor.html?modo=raid';
+    } catch (e) {
+        console.warn('[dominação] falha ao iniciar ataque', e);
+        toast(`Não foi possível iniciar o ataque ${label} agora.`);
+    }
+}
+
+// Ataca uma vila/castelo de um rival. Protetores defendem; sem eles, NPCs do mundo defendem.
+async function attackRivalTerritory(rival, t, world) {
+    const hold = holdOf(rival, t.id);
+    const garrison = (hold?.garrison || []).filter(Boolean);
+    let defenders = [];
+    if (!garrison.length) {
+        try {
+            defenders = await buildTerritoryDefense({ worldId: world.id, territory: t, catalog, seed: Date.now() });
+        } catch (e) { console.warn('[dominação] não consegui montar a defesa do território', e); }
+    }
+    if (!garrison.length && !defenders.length) {
+        toast('Não há defensores disponíveis neste território.');
+        return;
+    }
+    await startRaidAgainst({
+        ...rival,
+        kind: 'territory', territoryId: t.id, territoryName: t.name,
+        worldId: world.id, bg: `world-${world.id}`,
+        guards: garrison, defenders, exposed: [], defenseAux: null, capture: true
+    }, `à ${t.name}`);
+}
+
+function render() {
+    const dom = activeDomination();
+    const inPicker = screen === 'worlds';
+    $('worlds-box').style.display = inPicker ? '' : 'none';
+    $('start-box').style.display = (!inPicker && !dom) ? '' : 'none';
+    $('active-box').style.display = (!inPicker && dom) ? '' : 'none';
+    const rivalsSec = $('rivals-sec');
+    if (rivalsSec) rivalsSec.style.display = inPicker ? 'none' : '';
+
+    if (inPicker) { renderWorldPicker(); return; }
+
+    const worldId = dom?.worldId || viewWorldId;
+    const world = DOMINATION_WORLDS[worldId] || DOMINATION_WORLDS['azaroth'];
+    if (!world) return;
+    viewWorldId = world.id;
+
+    $('world-sub').textContent = world.mapHint || 'Conquiste territórios e colete renda.';
+    if ($('start-box')) $('start-box').dataset.world = world.id;
+    if ($('rivals-title')) $('rivals-title').textContent = `Rivais em ${world.name}`;
+    if ($('rivals-hint')) $('rivals-hint').textContent = `Jogadores com dominação em ${world.name} ficam visíveis para todos. Veja onde dominaram e ataque a fortaleza/base assentada no mundo.`;
+    const rules = $('rules-list');
+    if (rules) {
+        rules.innerHTML = `• <b>Requisito:</b> conclua todas as fases de ${esc(world.name)} no Modo História para iniciar a dominação deste mundo.<br>
+        • <b>Guarnição exclusiva:</b> personagens alocados em um território não podem ser usados em mais nada enquanto estiverem lá.<br>
+        • <b>Fadiga de invasão:</b> personagens usados para conquistar/invadir ficam cansados e não podem participar de <b>raids/Coliseu até o dia seguinte</b> (Modo História continua normal).<br>
+        • <b>Renda:</b> territórios conquistados geram moedas por dia (acumula até 3 dias). Colete aqui.<br>
+        • <b>Rivais:</b> todas as bases dominadas aparecem no mapa, suas e dos outros. Clique numa vila/castelo marcado para ver os protetores e atacar — os protetores defendem e, se você vencer, o dono perde o território. Você também pode atacar a fortaleza do rival.<br>
+        • <b>Castelo final:</b> ${esc(world.mapLabels?.castle || `o último castelo de ${world.name}`)} — conquista muito difícil com batalha de chefe.`;
+    }
+    if ($('label-north')) $('label-north').textContent = world.mapLabels?.north || `${world.name} — norte`;
+    if ($('label-roads')) $('label-roads').textContent = world.mapLabels?.roads || `Rotas de ${world.name}`;
+    if ($('label-forest')) $('label-forest').textContent = world.mapLabels?.forest || `Regiões de ${world.name}`;
+    if ($('label-castle')) $('label-castle').textContent = world.mapLabels?.castle || `🏰 ${world.name}`;
+    renderRivals(world, !!dom);
+
+    if (!dom) { renderStartState(world); return; }
+    if (!DOMINATION_WORLDS[dom.worldId]) return;
+
+    $('active-title').textContent = `Dominação — ${world.name}`;
+    $('active-hint').textContent = world.mapHint || '';
+
+    const territories = world.territories;
+    let owned = 0, perDay = 0, pending = 0;
+    for (const t of territories) {
+        if (isConquered(t.id)) {
+            owned++;
+            perDay += territoryIncome(t);
+            pending += pendingIncome(t.id);
+        }
+    }
+    $('stat-owned').textContent = `Territórios: ${owned}/${territories.length}`;
+    $('stat-income').textContent = `Renda/dia: ${fmt(perDay)} 🪙`;
+    $('stat-pending').textContent = `Pendente: ${fmt(pending)} 🪙`;
+
+    renderMap(world);
+    renderPanel(world);
+}
+
+function renderWorldPicker() {
+    const grid = $('worlds-grid');
+    if (!grid) return;
+    const dom = activeDomination();
+    const activeWorld = dom ? DOMINATION_WORLDS[dom.worldId] : null;
+    grid.innerHTML = DOMINATION_WORLD_ORDER.map(id => DOMINATION_WORLDS[id]).filter(Boolean).map(w => {
+        const isActive = dom?.worldId === w.id;
+        const cleared = storyWorldCleared(w.id);
+        const switching = !!dom && !isActive;
+        const blocked = switching && !cleared;
+        const status = isActive ? '✅ Dominação ativa'
+            : !cleared ? '🔒 História pendente'
+            : '✅ Disponível';
+        const color = isActive ? '#f1c40f' : !cleared ? '#ff7675' : '#55efc4';
+        return `<button type="button" class="world-card ${isActive ? 'on' : ''}" data-world="${esc(w.id)}" ${blocked ? 'disabled' : ''} style="${isActive ? `border-color:${color}` : ''}">
+            <span class="wico" style="color:${esc(w.color || '#fff')}">${esc(w.icon || '🌍')}</span>
+            <b>${esc(w.name)}</b>
+            <small>${esc(w.tagline || '')}</small>
+            <small>${esc(w.mapHint || '')}</small>
+            <span class="status" style="color:${color}">${status}${switching && !blocked ? ` · troca abandona ${esc(activeWorld?.name || 'o mundo atual')}` : ''}</span>
+        </button>`;
+    }).join('');
+    grid.querySelectorAll('[data-world]').forEach(btn => btn.addEventListener('click', () => chooseWorld(btn.dataset.world)));
+}
+
+function chooseWorld(worldId) {
+    const w = DOMINATION_WORLDS[worldId];
+    if (!w) return;
+    const dom = activeDomination();
+    const enter = () => {
+        viewWorldId = worldId;
+        screen = 'world';
+        selectedId = null;
+        selectedRivalUid = null;
+        rivals = [];
+        render();
+        loadRivals(worldId).then(() => render());
+    };
+    if (!dom || dom.worldId === worldId) { enter(); return; }
+
+    const oldWorld = DOMINATION_WORLDS[dom.worldId];
+    if (!storyWorldCleared(worldId)) { toast(`Conclua todas as fases de ${w.name} na História antes de trocar.`); return; }
+    if (!confirm(`Trocar a dominação para ${w.name}?\n\nTodas as bases, rendas pendentes e guarnições em ${oldWorld?.name || dom.worldId} serão abandonadas automaticamente.`)) return;
+    const r = switchDominationWorld(worldId);
+    if (!r.ok) {
+        toast(r.reason === 'story'
+            ? `Conclua todas as fases de ${w.name} na História antes de trocar.`
+            : 'Não foi possível trocar de mundo.');
+        return;
+    }
+    enter();
+    toast(r.started
+        ? `${oldWorld?.name || 'Mundo anterior'} abandonado. Dominação iniciada em ${w.name}!`
+        : `${oldWorld?.name || 'Mundo anterior'} abandonado. Escolha como começar em ${w.name}.`);
+    import('../data/base-public.js').then(bp => bp.syncMyBase?.()).catch(e => console.warn('[dominação] falha ao publicar troca de mundo', e));
+}
+
+function renderStartState(world) {
+    const btn = $('btn-start');
+    const note = $('start-req');
+    const title = $('start-box')?.querySelector('h2');
+    const hint = $('start-box')?.querySelector('.hint');
+    const cleared = storyWorldCleared(world.id);
+    if (title) title.textContent = `Iniciar Dominação em ${world.name}`;
+    if (hint) hint.innerHTML = `${esc(world.name)}: ${esc(world.mapHint || 'conquiste territórios, guarneça e colete renda.')} Você pode ter apenas <b>1 dominação ativa por vez</b>.`;
+    if (btn) {
+        btn.disabled = !cleared;
+        btn.title = cleared ? '' : `Conclua todas as fases de ${world.name} no Modo História.`;
+        btn.textContent = `⚔️ Iniciar em ${world.name}`;
+    }
+    if (note) {
+        note.innerHTML = cleared
+            ? `✅ Requisito cumprido: todas as fases de ${esc(world.name)} foram concluídas no Modo História.`
+            : `🔒 Requisito pendente: conclua todas as fases de ${esc(world.name)} no Modo História para iniciar.`;
+        note.style.color = cleared ? '#55efc4' : '#ffeaa7';
+    }
+}
+
+function nodeClass(t, worldId) {
+    const conquered = isConquered(t.id);
+    const ok = requirementsMet(worldId, t.id);
+    if (conquered) return 'node conquered' + (selectedId === t.id ? ' selected' : '');
+    if (ok) return 'node available' + (selectedId === t.id ? ' selected' : '');
+    return 'node locked' + (selectedId === t.id ? ' selected' : '');
+}
+
+function renderMap(world) {
+    const map = $('map');
+    // preserva labels
+    map.querySelectorAll('.node').forEach(n => n.remove());
+    for (const t of world.territories) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        let cls = nodeClass(t, world.id);
+        const holders = rivalHolders(t.id);
+        const mine = isConquered(t.id);
+        if (holders.length) cls += ' rival-owned';
+        if (selectedRivalUid && holders.some(h => h.rival.uid === selectedRivalUid)) cls += ' rival-focus';
+        btn.className = cls;
+        btn.style.left = `${t.x}%`;
+        btn.style.top = `${t.y}%`;
+        const income = territoryIncome(t);
+        const status = mine ? '✅' : (requirementsMet(world.id, t.id) ? '⚔️' : '🔒');
+        const owners = [];
+        if (mine) owners.push('<span class="owner mine">⚑ Sua base</span>');
+        for (const { rival, hold } of holders) {
+            const protectors = (hold.garrison || []).length;
+            owners.push(`<span class="owner rival">⚑ ${esc(rival.username || 'Rival')}${protectors ? ` 🛡️${protectors}` : ''}</span>`);
+        }
+        btn.innerHTML = `<b>${status} ${esc(t.name)}</b><small>${income ? `${fmt(income)}🪙/dia` : (t.bossFight ? 'Chefe' : 'Especial')}</small>${owners.length ? `<small class="owners">${owners.join(' ')}</small>` : ''}`;
+        let title = t.desc || t.name;
+        if (mine) title += '\nSua base (guarnição visível no painel)';
+        for (const { rival, hold } of holders) {
+            const names = (hold.garrison || []).map(g => g.id).join(', ');
+            title += `\nDominado por: ${rival.username || 'Rival'}${names ? ` · protetores: ${names}` : ' · sem protetores'}`;
+        }
+        btn.title = title;
+        btn.onclick = () => { selectedId = t.id; render(); };
+        map.appendChild(btn);
+    }
+}
+
+async function loadRivals(worldId) {
+    try {
+        const mod = await import('../data/base-public.js');
+        if (!mod?.listDominationRivals) { rivals = []; return; }
+        rivals = await mod.listDominationRivals(worldId, 20) || [];
+    } catch (e) {
+        console.warn('[dominação] rivais indisponíveis', e);
+        rivals = [];
+    }
+    if (selectedRivalUid && !rivals.some(r => r.uid === selectedRivalUid)) selectedRivalUid = null;
+}
+
+function renderRivals(world, canViewMap = false) {
+    const list = $('rivals-list');
+    const hint = $('rivals-hint');
+    if (!list) return;
+    const worldName = world?.name || 'Azaroth';
+    if (!rivals.length) {
+        list.innerHTML = '';
+        if (hint) hint.textContent = `Nenhum outro jogador com dominação visível em ${worldName} agora (ou sem conexão). A fortaleza/base assentada no mundo fica visível e pode ser atacada quando houver rivais.`;
+        return;
+    }
+    if (hint) hint.textContent = `Todas as bases dominadas em ${worldName} aparecem no mapa. Clique numa vila/castelo marcado para ver os protetores e atacar — ou ataque a fortaleza do rival.`;
+    list.innerHTML = rivals.map(r => {
+        const conquered = r.domination?.conquered || [];
+        const selected = selectedRivalUid === r.uid;
+        const def = defenseThreatFor(r);
+        const weak = isTooWeak(def.total, myThreat().total);
+        const chips = conquered.map(id => {
+            const t = world?.territories?.find(x => x.id === id);
+            if (!t) return '';
+            const hold = holdOf(r, id);
+            const protectors = (hold?.garrison || []).length;
+            return `<button type="button" class="chip" data-territory="${esc(id)}" data-owner="${esc(r.uid)}" title="Ver no mapa">${esc(t.name)}${protectors ? ` 🛡️${protectors}` : ''}</button>`;
+        }).join('');
+        return `<div class="rival" data-rival="${esc(r.uid)}" style="${selected ? 'border-color:#ff7675;box-shadow:0 0 0 1px rgba(255,118,117,.25) inset' : ''}">
+            <h4>${esc(r.username || 'Sem nome')}</h4>
+            <p>${conquered.length} território(s) dominado(s)</p>
+            <p style="color:${def.color};font-weight:700;font-size:.82rem">⚡ Ameaça: ${def.total} — ${def.label}${weak ? ` <span style="color:#ff7675">· ${esc(TOO_WEAK_MSG)}</span>` : ''}</p>
+            <div class="chips">${chips || '<span class="hint">Sem territórios públicos.</span>'}</div>
+            <div class="row" style="margin-top:8px">
+                ${canViewMap ? `<button class="btn ghost" type="button" data-view="${esc(r.uid)}">${selected ? 'Tirar destaque' : 'Destacar no mapa'}</button>` : ''}
+                <button class="btn primary" type="button" data-attack="${esc(r.uid)}">⚔️ Atacar fortaleza</button>
+            </div>
+        </div>`;
+    }).join('');
+
+    list.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => {
+        selectedRivalUid = selectedRivalUid === btn.dataset.view ? null : btn.dataset.view;
+        render();
+    }));
+    list.querySelectorAll('[data-territory]').forEach(btn => btn.addEventListener('click', () => {
+        selectedId = btn.dataset.territory;
+        selectedRivalUid = btn.dataset.owner;
+        render();
+        $('map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }));
+    list.querySelectorAll('[data-attack]').forEach(btn => btn.addEventListener('click', async () => {
+        const r = rivals.find(x => x.uid === btn.dataset.attack);
+        if (!r) return;
+        await startRaidAgainst(r, 'à fortaleza');
+    }));
+}
+
+function garrisonedChars(tid) {
+    const st = activeDomination()?.territories?.[tid];
+    return st?.garrison ? [...st.garrison] : [];
+}
+
+function availableForGarrison(tid) {
+    const p = getProfile();
+    const inGuard = new Set(p.base?.guards || []);
+    const inTrain = new Set((p.training || []).map(x => x.id));
+    const inGarrison = new Set();
+    const dom = p.domination;
+    if (dom?.territories) for (const st of Object.values(dom.territories)) for (const id of (st.garrison || [])) inGarrison.add(id);
+    return Object.keys(p.chars || {}).filter(id => !inGuard.has(id) && !inTrain.has(id) && !inGarrison.has(id));
+}
+
+function renderPanel(world) {
+    const panel = $('panel');
+    const t = world.territories.find(x => x.id === selectedId);
+    if (!t) {
+        panel.innerHTML = `<h3>Selecione um território</h3><p class="desc">Toque em um ponto do mapa para ver status, renda, guarnição e a opção de conquista.</p>`;
+        return;
+    }
+    const conquered = isConquered(t.id);
+    const holders = rivalHolders(t.id);
+    const open = requirementsMet(world.id, t.id);
+    const income = territoryIncome(t);
+    const pend = conquered ? pendingIncome(t.id) : 0;
+    const typeLabel = TERRITORY_TYPES[t.type]?.label || t.type;
+
+    let statusTags = `<span class="tag">${esc(typeLabel)}</span>`;
+    statusTags += `<span class="tag ${conquered ? 'ok' : open ? 'warn' : 'bad'}">${conquered ? 'Conquistado' : open ? 'Disponível para conquista' : 'Bloqueado (conquiste os anteriores)'}</span>`;
+    if (income) statusTags += `<span class="tag">Renda: ${fmt(income)} 🪙/dia</span>`;
+    if (conquered && income) statusTags += `<span class="tag ${pend ? 'warn' : ''}">Pendente: ${fmt(pend)} 🪙</span>`;
+    if (holders.length) statusTags += `<span class="tag bad">⚑ ${holders.length} rival(is)</span>`;
+    if (t.bossFight) statusTags += `<span class="tag bad">Boss fight</span>`;
+
+    let actions = '';
+    if (!conquered && open) {
+        actions += `<div class="row" style="margin:10px 0"><button class="btn primary" id="act-conquer">⚔️ Conquistar</button></div>`;
+    } else if (!conquered && !open) {
+        const reqNames = (t.requires || []).map(id => world.territories.find(x => x.id === id)?.name || id);
+        actions += `<p class="hint">Requer: ${esc(reqNames.join(', ') || '—')}</p>`;
+    }
+    if (conquered && income) {
+        actions += `<div class="row" style="margin:10px 0"><button class="btn primary" id="act-collect" ${pend <= 0 ? 'disabled' : ''}>💰 Coletar ${fmt(pend)} 🪙</button></div>`;
+    }
+
+    let garrisonHtml = '';
+    if (conquered) {
+        const g = garrisonedChars(t.id);
+        const gItems = g.map(id => {
+            const c = findChar(id);
+            return `<span class="gchar"><img src="${esc(imgSrc(c))}" alt=""><span>${esc(c?.name || id)}</span><button class="btn ghost" data-ung="${esc(id)}" style="padding:4px 8px">Remover</button></span>`;
+        }).join('');
+        const avail = availableForGarrison(t.id);
+        const picks = avail.map(id => {
+            const c = findChar(id);
+            const prog = c ? applyProgress(c, getProfile().chars[id]) : null;
+            return `<button type="button" class="pick" data-gar="${esc(id)}"><img src="${esc(imgSrc(c))}" alt=""><b>${esc(c?.name || id)}</b><small>Nv ${prog?.level ?? getProfile().chars[id]?.lv ?? 1}</small></button>`;
+        }).join('');
+        garrisonHtml = `
+            <hr style="border:none;border-top:1px solid rgba(255,255,255,.08);margin:12px 0">
+            <h4 style="margin:0 0 4px;color:#ffeaa7">Protetores (guarnição exclusiva)</h4>
+            <p class="hint" style="margin-bottom:6px">Eles defendem esta vila/castelo se um rival atacar. Não podem treinar, defender a Fortaleza nem lutar em outros modos.</p>
+            <div class="garrison-list">${gItems || '<span class="hint">Nenhum protetor: a defesa fica com monstros locais.</span>'}</div>
+            <details>
+                <summary style="cursor:pointer;color:#00d2d3;font-weight:700">Adicionar protetor</summary>
+                <div class="picker">${picks || '<p class="hint" style="grid-column:1/-1">Nenhum personagem disponível (livres, fora de treino/Fortaleza/guarnição).</p>'}</div>
+            </details>`;
+    }
+
+    let rivalHtml = '';
+    if (holders.length) {
+        rivalHtml = `<hr style="border:none;border-top:1px solid rgba(255,255,255,.08);margin:12px 0">
+            <h4 style="margin:0 0 6px;color:#ff7675">⚑ Base(s) rival(is) aqui</h4>` + holders.map(({ rival, hold }) => {
+            const protectors = hold.garrison || [];
+            const names = protectors.map(g => charName(g.id)).join(', ');
+            return `<div class="rival-hold">
+                <b>${esc(rival.username || 'Rival')}</b>
+                <small>${protectors.length ? `🛡️ Protetores: ${esc(names)}` : 'Sem protetores — monstros locais defendem.'}</small>
+                <button class="btn danger" type="button" data-attack-territory="${esc(rival.uid)}">⚔️ Atacar ${t.bossFight ? 'castelo' : 'vila'}</button>
+            </div>`;
+        }).join('');
+    }
+
+    panel.innerHTML = `
+        <h3>${esc(t.name)}</h3>
+        <div class="meta">${statusTags}</div>
+        <p class="desc">${esc(t.desc || '')}</p>
+        ${actions}
+        ${t.rewards?.coins && !conquered ? `<p class="hint">Recompensa ao conquistar: <b>${fmt(t.rewards.coins)} 🪙</b></p>` : ''}
+        ${garrisonHtml}
+        ${rivalHtml}
+    `;
+
+    panel.querySelector('#act-conquer')?.addEventListener('click', () => {
+        // o seletor monta o alvo a partir da URL (world/territory) e valida de novo
+        location.href = `pages/seletor.html?modo=dominacao&world=${encodeURIComponent(world.id)}&territory=${encodeURIComponent(t.id)}`;
+    });
+    panel.querySelector('#act-collect')?.addEventListener('click', () => {
+        const r = collectTerritory(t.id);
+        if (r.ok) { toast(`Coletado ${fmt(r.amount)} 🪙.`); render(); }
+        else toast('Nada para coletar agora.');
+    });
+    panel.querySelectorAll('[data-ung]').forEach(btn => btn.addEventListener('click', () => {
+        removeFromGarrison(btn.dataset.ung, t.id);
+        toast(`${charName(btn.dataset.ung)} removido da guarnição.`);
+        render();
+    }));
+    panel.querySelectorAll('[data-gar]').forEach(btn => btn.addEventListener('click', () => {
+        const id = btn.dataset.gar;
+        const r = addToGarrison(id, t.id);
+        if (r.ok) toast(`${charName(id)} agora protege ${t.name}.`);
+        else {
+            const msg = { training: 'Está em treino.', guard: 'Está defendendo a Fortaleza.', garrisoned: 'Já está em outra guarnição.', owned: 'Você não possui esse personagem.', territory: 'Território inválido.' };
+            toast(msg[r.reason] || 'Não foi possível adicionar à guarnição.');
+        }
+        render();
+    }));
+    panel.querySelectorAll('[data-attack-territory]').forEach(btn => btn.addEventListener('click', () => {
+        const rival = rivals.find(x => x.uid === btn.dataset.attackTerritory);
+        if (rival) attackRivalTerritory(rival, t, world);
+    }));
+}
+
+async function boot() {
+    await requireLogin();
+    if (!getProfile().baseDone) return location.replace('pages/historia.html');
+
+    document.querySelectorAll('[data-worlds]').forEach(btn => btn.addEventListener('click', () => {
+        screen = 'worlds';
+        selectedId = null;
+        selectedRivalUid = null;
+        render();
+    }));
+
+    $('btn-start')?.addEventListener('click', () => {
+        const world = DOMINATION_WORLDS[viewWorldId] || DOMINATION_WORLDS['azaroth'];
+        const r = startDomination(world.id);
+        if (r.ok) {
+            viewWorldId = world.id;
+            toast(`Dominação iniciada em ${world.name}!`);
+            render();
+            import('../data/base-public.js')
+                .then(bp => bp.syncMyBase?.())
+                .catch(e => console.warn('[dominação] falha ao publicar início de dominação', e));
+        } else {
+            const msg = {
+                active: 'Você já tem uma dominação ativa.',
+                story: `Conclua todas as fases de ${world.name} no Modo História para iniciar a dominação deste mundo.`,
+                world: 'Mundo inválido.'
+            };
+            toast(msg[r.reason] || 'Não foi possível iniciar.');
+            renderStartState(world);
+        }
+    });
+
+    $('btn-collect-all')?.addEventListener('click', () => {
+        const r = collectAll();
+        if (r.ok) toast(r.amount ? `Coletado ${fmt(r.amount)} 🪙 no total.` : 'Nada pendente para coletar.');
+        else toast('Sem dominação ativa.');
+        render();
+    });
+
+    $('btn-abandon')?.addEventListener('click', () => {
+        if (!confirm('Abandonar a dominação atual? Todo o progresso de territórios e guarnições deste mundo será perdido.')) return;
+        abandonDomination();
+        selectedId = null;
+        selectedRivalUid = null;
+        toast('Dominação abandonada.');
+        render();
+        import('../data/base-public.js')
+            .then(bp => bp.syncMyBase?.())
+            .catch(e => console.warn('[dominação] falha ao publicar abandono', e));
+    });
+
+    $('btn-rivals')?.addEventListener('click', async () => {
+        const dom = activeDomination();
+        const worldId = dom?.worldId || viewWorldId || 'azaroth';
+        const btn = $('btn-rivals');
+        if (btn) { btn.disabled = true; btn.textContent = 'Buscando...'; }
+        await loadRivals(worldId);
+        if (btn) { btn.disabled = false; btn.textContent = 'Atualizar rivais'; }
+        render();
+    });
+
+    // desenha o mapa/estado local imediatamente (não espera rede)
+    render();
+
+    // publica o resumo da dominação na base pública (rivalidade/visibilidade) — melhor esforço
+    import('../data/base-public.js')
+        .then(bp => bp.syncMyBase?.())
+        .catch(e => console.warn('[dominação] não consegui publicar a base agora', e));
+
+    // catálogo e rivais chegam depois (cada um re-renderiza quando terminar)
+    getCharacters()
+        .then(res => { catalog = res.list || []; render(); })
+        .catch(e => console.warn('[dominação] falha ao carregar personagens', e));
+
+    // carrega rivais mesmo sem dominação ativa: a fortaleza do mundo é visível para todos
+    loadRivals(activeDomination()?.worldId || 'azaroth').then(() => render());
+}
+
+boot();

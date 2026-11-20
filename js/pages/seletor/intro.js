@@ -65,6 +65,17 @@ export async function renderIntro(mode) {
         return;
     }
 
+    if (mode.kind === 'dominacao' && state.dominationTarget) {
+        const t = state.dominationTarget.territory;
+        if (title) title.textContent = `⚔️ Dominação — ${t?.name || 'Conquista'}`;
+        const bossTag = t?.bossFight ? ' · 👑 Boss fight' : '';
+        showInfo(`<span style="color:#ccc;font-weight:bold">Conquistar território${bossTag} · de 1 a 3 lutadores</span>
+            <span style="color:#8b8b99;font-size:.85rem">${esc(t?.desc || '')}</span>
+            <span style="color:#ffd700;font-size:.85rem">Ao vencer, o território passa a ser seu${t?.rewards?.coins ? ` (+${t.rewards.coins} 🪙)` : ''}. Quem lutar aqui fica cansado para raids/Coliseu até amanhã.</span>
+            <a href="pages/dominacao.html" style="color:#8b8b99;font-size:.85rem">← Voltar à Dominação</a>`);
+        return;
+    }
+
     if (mode.kind === 'pvpcolecao') {
         if (title) title.textContent = '⚔️ PvP de Coleção — monte seu time';
         showInfo(`<span style="color:#ccc;font-weight:bold">Sua coleção, no nível e com os pontos que você já distribuiu · sala contra outro jogador</span>

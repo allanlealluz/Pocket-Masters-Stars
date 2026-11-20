@@ -47,7 +47,7 @@ export async function buildBossMatch({ team }) {
     const m = bossMatch({ boss, team, ascension });
     sessionStorage.setItem(NOW, JSON.stringify({
         boss: boss.id, name: boss.name, icon: boss.icon || '👹', avgLv: m.avgLv, ascension: m.ascension,
-        team: team.map(c => ({ id: c.id, name: c.name, level: c.level || 1 }))
+        team: team.map(c => ({ id: c.id, name: c.name, level: c.level || 1, rarity: c.rarity }))
     }));
     return m;
 }
@@ -71,7 +71,8 @@ export function settleBoss(win, ms = 0) {
         const ascension = now.ascension ?? 0;
         const r = bossRewards({ boss: { id }, team: now.team, firstClear: first, ascension });
         addCoins(r.coins);
-        out.ups = addXp(r.ids, r.xp);
+        out.ups = [...addXp(r.ids, r.xp), ...addXp(r.weak, r.weakXp)];
+        out.weak = r.weak; out.weakXp = r.weak.length ? r.weakXp : 0;
         out.coins = r.coins; out.xp = r.xp; out.first = first;
         hunt.wins++;
         hunt.seen[id] = (hunt.seen[id] || 0) + 1;

@@ -65,13 +65,38 @@ const normalizeBase = (b) => ({
 export const BASE_INTEREST = 0.03;
 const BASE_TICK_MS = 86400000;
 
+const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+const emptyDomination = () => null;
+const normalizeDomination = (d) => {
+    if (!d || typeof d !== 'object' || !d.worldId) return null;
+    const territories = (d.territories && typeof d.territories === 'object') ? d.territories : {};
+    const normT = {};
+    for (const [id, t] of Object.entries(territories)) {
+        if (!t || typeof t !== 'object') continue;
+        normT[id] = {
+            conquered: !!t.conquered,
+            conqueredAt: Math.max(0, Number(t.conqueredAt) || 0),
+            garrison: strList(t.garrison),
+            lastCollect: Math.max(0, Number(t.lastCollect) || 0),
+        };
+    }
+    return {
+        worldId: String(d.worldId),
+        startedAt: Math.max(0, Number(d.startedAt) || Date.now()),
+        territories: normT,
+    };
+};
+
 const emptySpent = () => ({ vida: 0, atq: 0, esq: 0, crit: 0 });
 const emptyProfile = () => ({ v: 1, coins: START_COINS, baseDone: false, chars: {}, aux: [], training: [],
     base: emptyBase(),
     stardust: 0,                       // poeira estelar: ganha 1 por personagem repetido vindo de baú/prêmio
     skins: [],                          // ids de skins que você comprou
     activeSkins: {},                    // { "<charId>": "<skinId>" } — skin ativa por personagem
-    missions: null                      // missões diárias: { date, list: [...] }
+    missions: null,                     // missões diárias: { date, list: [...] }
+    domination: emptyDomination(),      // dominação ativa (1 por vez): { worldId, startedAt, territories: {...} }
+    raidFatigue: {}                     // { [charId]: 'YYYY-MM-DD' } — cansado para raids/Coliseu até o dia seguinte
 });
 
 // Normaliza skins/poeira de perfis antigos (antes desse sistema existir).
@@ -88,6 +113,8 @@ function prepareProfile(p) {
     p.base = normalizeBase(p.base);
     normalizeSkins(p);
     if (p.missions === undefined) p.missions = null;
+    p.domination = normalizeDomination(p.domination);
+    p.raidFatigue = (p.raidFatigue && typeof p.raidFatigue === 'object' && !Array.isArray(p.raidFatigue)) ? { ...p.raidFatigue } : {};
     if (!p.base.auxSeeded) seedAuxPlacement(p);
     cleanAuxPlacement(p);
     return p;
@@ -118,6 +145,36 @@ export const saveProfile = (p) => save(p);
 
 
 export const owns = (id) => !!getProfile().chars[id];
+
+export const ownsChar = owns;
+
+// ----- dominação e fadiga -----
+export function getDomination() { return getProfile().domination; }
+export function isGarrisoned(id) {
+    const d = getProfile().domination; if (!d?.territories) return false;
+    return Object.values(d.territories).some(t => (t?.garrison || []).includes(id));
+}
+export function garrisonedIn(id) {
+    const d = getProfile().domination; if (!d?.territories) return null;
+    for (const [tid, t] of Object.entries(d.territories)) if ((t?.garrison || []).includes(id)) return tid;
+    return null;
+}
+export function isRaidFatigued(id) {
+    const p = getProfile();
+    return (p.raidFatigue?.[id] || null) === todayKey();
+}
+export function setRaidFatigued(ids) {
+    const list = (Array.isArray(ids) ? ids : [ids]).filter(Boolean);
+    if (!list.length) return;
+    const p = getProfile();
+    const day = todayKey();
+    p.raidFatigue ??= {};
+    for (const id of list) p.raidFatigue[id] = day;
+    // limpa marcações antigas
+    for (const [cid, d] of Object.entries(p.raidFatigue)) if (d !== day) delete p.raidFatigue[cid];
+    save(p);
+}
+export const raidFatigueDay = () => todayKey();
 
 // ----- coleção -----
 // Devolve true se o personagem é novo, false se já era seu (repetido)
@@ -387,11 +444,12 @@ export function resetPoints(id) {
 export const trainingOf = (id) => getProfile().training.find(t => t.id === id) || null;
 export const isTraining = (id) => !!trainingOf(id);
 
-// Devolve { ok:true, cost } ou { ok:false, reason: 'owned' | 'busy' | 'slots' | 'team' | 'max' | 'coins' }
+// Devolve { ok:true, cost } ou { ok:false, reason: 'owned' | 'busy' | 'garrisoned' | 'slots' | 'team' | 'max' | 'coins' }
 export function startTraining(id, levels) {
     const p = getProfile(), e = p.chars[id];
     if (!e) return { ok: false, reason: 'owned' };
     if (p.training.some(t => t.id === id)) return { ok: false, reason: 'busy' };
+    if (isGarrisoned(id)) return { ok: false, reason: 'garrisoned' };
     if (p.training.length >= TRAINER.slots) return { ok: false, reason: 'slots' };
     if (Object.keys(p.chars).length - p.training.length - 1 < TRAINER.minTeam) return { ok: false, reason: 'team' };
     const n = Math.floor(levels);
@@ -522,7 +580,7 @@ export function vaultWithdraw(n) {
 
 export function toggleGuard(id) {
     const p = getProfile(), b = p.base;
-    if (!p.chars[id] || p.training.some(t => t.id === id)) return b.guards;
+    if (!p.chars[id] || p.training.some(t => t.id === id) || isGarrisoned(id)) return b.guards;
     b.guards = b.guards.includes(id) ? b.guards.filter(x => x !== id)
         : b.guards.length < GUARD_MAX ? [...b.guards, id] : b.guards;
     save(p); return b.guards;

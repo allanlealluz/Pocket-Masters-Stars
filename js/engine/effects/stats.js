@@ -45,11 +45,13 @@ defineEffect('guard', { target: 'self', apply({ b, dst, ef }) {                 
 // Postura de contra-ataque: não usa skills, regen/4, leva 30% do golpe e devolve o resto; cada golpe dá energia (value).
 defineEffect('counter', { target: 'self', apply({ b, dst, ef }) {
     const gain = Number(ef.value ?? 10);
+    const reflectAtk = Math.max(0, Math.min(2, Number(ef.reflectAtk ?? 0.4)));
     grant(b, dst, { key: 'counter', durationMs: ms(ef, 1), tag: 'buff', flags: ['counterStance'], mult: { regen: 0.25 },
         onIncoming(hit, m, owner, battle) {
             if (hit.direct) return;
             const taken = Math.max(1, Math.floor(hit.amount * 0.3));
-            const reflected = hit.amount - taken;
+            const atkBonus = reflectAtk > 0 ? Math.floor(owner.stat('atk') * reflectAtk) : 0;
+            const reflected = (hit.amount - taken) + atkBonus;
             hit.reflect = (hit.reflect || 0) + reflected;
             hit.amount = taken;
             hit.countered = true;
@@ -125,13 +127,16 @@ defineEffect('protector', { target: 'self', apply({ b, dst, ef }) {
         } });
 } });
 
-// Protetor inverso: o oposto. Uma fração (share) do dano que a sua equipe sofreria é desviada para o oponente.
-// É um buff de quem usa: o inimigo é quem "leva no lugar". dispel remove; noBuffs bloqueia.
+// Reflexão: desvia parte do dano que a sua equipe sofreria para o oponente, mas reduz o dano causado pelo usuário enquanto ativo.
+// A redução escala com a reflexão: quem reflete X% causa (100-X)% do dano, com mínimo de 10% do dano ao refletir tudo.
+// É um buff de quem usa. dispel remove; noBuffs bloqueia.
 defineEffect('protector_inverse', { target: 'self', apply({ b, dst, ef }) {
     const f = dst.fighter;
     const share = frac(ef.share, 1);
-    const data = { share };
+    const dealtMult = Math.max(0.1, 1 - share);
+    const data = { share, dealtMult };
     grant(b, dst, { key: 'protector_inverse', durationMs: ms(ef, 5), tag: 'buff', replace: true, flags: ['protectorInverse'], data,
+        mult: { dealt: dealtMult },
         onTick(dt, m, owner) { if (owner.fighter !== f) m.left = 0; },
         onTeamIncoming(hit, m, owner, battle) {
             if (!f.alive || share <= 0 || hit.amount <= 0) return;
@@ -141,7 +146,7 @@ defineEffect('protector_inverse', { target: 'self', apply({ b, dst, ef }) {
             const moved = Math.min(hit.amount, Math.floor(hit.amount * share));
             if (moved <= 0) return;
             hit.amount -= moved;
-            (hit.redirects ||= []).push({ player: foe, fighter: target, amount: moved, source: '🔁 protetor inverso', attacker: foe });
+            (hit.redirects ||= []).push({ player: foe, fighter: target, amount: moved, source: '🪞 reflexão', attacker: foe });
             battle.emit('protectorInverse', { side: owner.side, name: f.name, to: target.name, amount: moved });
         } });
 } });

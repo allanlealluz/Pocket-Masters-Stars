@@ -20,6 +20,27 @@ export const RARITY_LABEL = { normal: 'Comum', rare: 'Raro', epic: 'Épico', leg
 const MAX_LV = Object.fromEntries(Object.values(RULES).map(r => [r.db, r.maxLv]));
 export const maxLevel = (rk) => MAX_LV[rk] || 20;
 
+// Nível "efetivo" na escala do comum (teto 20). Cada raridade tem um teto próprio:
+// comum 20, raro 15, épico 10, lendário 5. Um lendário nível 5 já está no MÁXIMO —
+// não pode ser tratado como "nível baixo" só porque 5 < 10.
+// O progresso dentro da raridade (0..1) é convertido para a escala comum.
+// Aceita { level|lv, rarity } ou (level, rarity).
+export function effectiveLevel(entry, rarity) {
+    const obj = (entry && typeof entry === 'object') ? entry : { lv: entry, rarity };
+    const rk = rarityKey(obj.rarity ?? rarity);
+    const lv = Math.max(1, Number(obj.level ?? obj.lv ?? 1) || 1);
+    const max = Math.max(1, maxLevel(rk));
+    const commonMax = maxLevel('normal');
+    if (max >= commonMax) return Math.min(commonMax, lv);
+    const progress = max <= 1 ? 1 : Math.min(1, Math.max(0, (lv - 1) / (max - 1)));
+    return Math.max(1, Math.round(1 + progress * (commonMax - 1)));
+}
+
+// Média de níveis efetivos de um time (arredondada, mínimo 1).
+export const effectiveAvgLevel = (team) => Math.max(1, Math.round(
+    (team || []).reduce((a, c) => a + effectiveLevel(c), 0) / Math.max(1, (team || []).length)
+));
+
 // ----- atributos e pontos -----
 export const STATS = ['vida', 'atq', 'esq', 'crit'];
 export const STAT_INFO = {
@@ -98,8 +119,9 @@ export function enemySpent(pts) {
 }
 
 // extra: { [idDoInimigo]: pontosExtras } — usado pelos minichefes (events.js) para reforçar o personagem da frente.
-export function buildEnemyTeam(catalog, ids, g, boss, extra = {}) {
-    const base = enemyPoints(g, boss);
+// bonusPts: pontos extras somados à fase (a Dominação usa para acompanhar o nível do time do jogador).
+export function buildEnemyTeam(catalog, ids, g, boss, extra = {}, bonusPts = 0) {
+    const base = enemyPoints(g, boss) + Math.max(0, Math.floor(Number(bonusPts) || 0));
     return ids.map((id, i) => {
         const c = catalog.find(x => x.id === id);
         if (!c) throw new Error(`Modo História: o personagem "${id}" não existe no catálogo.`);

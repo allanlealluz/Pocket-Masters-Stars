@@ -9,9 +9,11 @@ import { applyProgress, RARITY_LABEL, rarityKey } from '../core/progression.js';
 import { imgSrc } from '../ui/img.js';
 // Missions moved to conta.html
 import { showCharInfo } from '../ui/ui-info.js';
-import { buildRaidEnemy, lootCoins } from '../modes/raid-run.js';
-import { threatLevel, formatThreat } from '../core/threat.js';
+import { buildRaidEnemy, baseDefenseEntries, lootCoins } from '../modes/raid-run.js';
+import { threatLevel, formatThreat, isTooWeak, TOO_WEAK_MSG } from '../core/threat.js';
+import { applyAwake } from '../core/awaken.js';
 import { WORLDS, STARTER_AUX, worldAuxIds } from '../data/story-data.js';
+import { DOMINATION_WORLDS, getTerritory } from '../data/domination-data.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -65,12 +67,15 @@ function renderGuards() {
             const rarity = ficha ? (RARITY_LABEL[rarityKey(ficha.rarity)] || '') : '';
             const training = isTraining(id);
             const on = p.base.guards.includes(id);
-            return `<button type="button" class="pick ${on ? 'on' : ''}${training ? ' disabled' : ''}" data-guard="${esc(id)}" ${training ? 'disabled' : ''}>
-                <img src="${esc(imgSrc(ficha))}" alt="${esc(name)}">
-                <b>${esc(name)}</b>
-                <span class="lv">Nv ${lv}${rarity ? ` · ${esc(rarity)}` : ''}</span>
-                ${training ? '<small>🏋️ em treino</small>' : ''}
-            </button>`;
+            return `<div class="pick-wrap">
+                <button type="button" class="pick ${on ? 'on' : ''}${training ? ' disabled' : ''}" data-guard="${esc(id)}" ${training ? 'disabled' : ''}>
+                    <img src="${esc(imgSrc(ficha))}" alt="${esc(name)}">
+                    <b>${esc(name)}</b>
+                    <span class="lv">Nv ${lv}${rarity ? ` · ${esc(rarity)}` : ''}</span>
+                    ${training ? '<small>🏋️ em treino</small>' : ''}
+                </button>
+                <button type="button" class="info-btn" data-info="${esc(id)}" title="Ver ficha e habilidades de ${esc(name)}">🔍</button>
+            </div>`;
         }).join('')
         : '<p style="grid-column:1/-1;color:#8b8b99">Você ainda não tem personagens. Escolha seu time base no menu Batalha.</p>';
 
@@ -79,6 +84,14 @@ function renderGuards() {
 
     $('grid-owned').querySelectorAll('[data-guard]').forEach(btn => {
         btn.addEventListener('click', () => toggleGuard(btn.dataset.guard) && refreshGuards());
+    });
+    $('grid-owned').querySelectorAll('[data-info]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const index = owned.findIndex(o => o.id === btn.dataset.info);
+            if (index < 0 || !owned[index].ficha) return;
+            const fighter = applyProgress(owned[index].ficha, owned[index].entry);
+            showCharInfo([fighter], 0);
+        });
     });
     renderSlots();
 }
@@ -215,8 +228,20 @@ function renderAttackStats() {
         `⚔️ Suas invasões: ${p.base.raids.won} ganha(s) · ${p.base.raids.lost} perdida(s) · ${fmt(p.base.raids.coinsLoot)} 🪙 saqueados`;
 }
 
+// Ameaça da SUA Fortaleza — é o limite usado para não atacar bases muito fracas.
+function myThreat() {
+    const p = getProfile();
+    const guards = (p.base?.guards || []).map(id => {
+        const e = p.chars[id];
+        return e ? { id, lv: e.lv, spent: e.spent, awake: e.awake } : null;
+    }).filter(Boolean);
+    return threatLevel(guards, charCatalog);
+}
+
 async function attackTarget(t) {
     if (!t) return;
+    const def = threatLevel(t.guards?.length ? t.guards : (t.defenders?.length ? t.defenders : baseDefenseEntries(t, charCatalog)), charCatalog);
+    if (isTooWeak(def.total, myThreat().total)) { toast(TOO_WEAK_MSG); return; }
     const rr = await tryRaidRun();
     if (!rr) { $('attack-status').textContent = 'Sem conexão — check a internet/Firebase.'; return; }
     rr.setRaidTarget(t);
@@ -239,19 +264,26 @@ function renderTargets(list, emptyMsg) {
         return;
     }
     $('attack-status').textContent = '';
+    const mine = myThreat();
     ATTACK_RESULTS.innerHTML = currentTargets.map((t, i) => {
         const guards = t.guards || [];
         const n = guards.length;
         const avg = n ? Math.round(guards.reduce((s, g) => s + (g.lv || 1), 0) / n) : 0;
         const loose = (t.exposed || []).length;
-        const canAttack = n >= 1;
-        const thr = threatLevel(guards, charCatalog);
+        const thr = threatLevel(guards.length ? guards : (t.defenders?.length ? t.defenders : baseDefenseEntries(t, charCatalog)), charCatalog);
+        const tooWeak = isTooWeak(thr.total, mine.total);
+        const canAttack = !tooWeak;                 // base sem guardiões pode ser atacada; só o "muito fraca" bloqueia
         const thrColor = thr.color;
+        const dom = t.domination;
+        const domWorld = dom?.worldId ? (DOMINATION_WORLDS[dom.worldId]?.name || dom.worldId) : '';
+        const domCount = Array.isArray(dom?.conquered) ? dom.conquered.length : 0;
         return `<div class="pick${canAttack ? '' : ' disabled'}" data-inspect="${i}" role="button" tabindex="0" aria-label="Ver os guardiões de ${esc(t.username || 'Sem nome')}" title="Toque para ver os guardiões antes de atacar">
             <span style="font-size:1.6rem;line-height:1">🏰</span>
             <b>${esc(t.username || 'Sem nome')}</b>
-            <span class="lv">${n ? `${n} guardiã(s) · Nv ≈ ${avg}` : 'Sem guardiões'}</span>
+            ${domWorld ? `<span class="tag" style="color:#00d2d3;font-weight:700">⚔️ Dominação: ${esc(domWorld)}${domCount ? ` · ${domCount} territ.` : ''}</span>` : ''}
+            <span class="lv">${n ? `${n} guardiã(s) · Nv ≈ ${avg}` : 'Sem guardiões · defesa local'}</span>
             <span class="tag" style="color:${thrColor};font-weight:700">⚡ Ameaça: ${thr.total} — ${thr.label}</span>
+            ${tooWeak ? '<span class="tag" style="color:#ff7675">🚫 Muito fraca para você</span>' : ''}
             <span class="tag">Cofre: ${fmt(t.vault || 0)} 🪙</span>
             <span class="tag">⚠️ ${loose} desprotegido(s)</span>
             ${loose ? `<span class="tag" style="color:#f1c40f">🛡️ ${t.defenseAux ? 'defesa definida' : 'defesa aleatória'}</span>` : ''}
@@ -269,7 +301,7 @@ function renderTargets(list, emptyMsg) {
         if (!t) return;
         const views = buildRaidEnemy(t, charCatalog);
         if (!views.length) {
-            toast('Essa fortaleza ainda não publicou guardiões — não há defesa para inspecionar.');
+            toast('Não foi possível montar a defesa desta base agora.');
             return;
         }
         const coins = lootCoins(t.vault);
@@ -279,10 +311,13 @@ function renderTargets(list, emptyMsg) {
         const defTxt = loose
             ? (defName ? ` A defesa usa <b>${esc(defName)}</b>.` : ' A defesa sorteia um artefato desprotegido.')
             : ' A defesa luta sem artefato.';
-        const banner = `🏰 Base de <b>${esc(t.username || 'Sem nome')}</b> — ${loot.length ? `se vencer, você leva ${loot.join(' + ')}.` : 'sem loot no momento.'}${defTxt}`;
+        const defThreat = threatLevel(t.guards?.length ? t.guards : (t.defenders?.length ? t.defenders : baseDefenseEntries(t, charCatalog)), charCatalog);
+        const weak = isTooWeak(defThreat.total, myThreat().total);
+        const banner = `🏰 Base de <b>${esc(t.username || 'Sem nome')}</b> — ${loot.length ? `se vencer, você leva ${loot.join(' + ')}.` : 'sem loot no momento.'}${defTxt}`
+            + `<br>⚡ Ameaça: ${defThreat.total} (${defThreat.label})${weak ? ` · <b style="color:#ff7675">${esc(TOO_WEAK_MSG)}</b>` : ''}`;
         showCharInfo(views, 0, {
             banner,
-            action: { label: '⚔️ Atacar esta base', onClick: () => attackTarget(t) }
+            action: { label: weak ? '🚫 Muito fraca' : '⚔️ Atacar esta base', onClick: () => attackTarget(t) }
         });
     };
     ATTACK_RESULTS.querySelectorAll('[data-inspect]').forEach(card => {
@@ -328,7 +363,11 @@ function renderRaidLog() {
         ? log.map(r => {
             const aux = r.auxId ? (auxCache.get(r.auxId)?.name || r.auxId) : '';
             const time = r.at ? new Date(r.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
-            return `<div><b>${esc(r.who || 'Invasor')}</b> — ${r.win ? ' conqueriu sua base' : 'foi rebatido'}${r.coins ? ` · <b>${fmt(r.coins)} 🪙</b>` : ''}${aux ? ` · 🧰 ${esc(aux)}` : ''}${r.win && r.duplicate ? ' · 🃏 duplicata (virou 400 🪙)' : ''}${time ? ` <small style="color:#7d7d90">(${time})</small>` : ''}</div>`;
+            const place = r.territoryId ? (getTerritory('azaroth', r.territoryId)?.name || r.territoryId) : null;
+            const action = r.win
+                ? (place ? ` conquistou ${esc(place)} — você perdeu o território` : ' conquistou sua base')
+                : (place ? ` foi rebatido em ${esc(place)}` : ' foi rebatido');
+            return `<div><b>${esc(r.who || 'Invasor')}</b> — ${action}${r.coins ? ` · <b>${fmt(r.coins)} 🪙</b>` : ''}${aux ? ` · 🧰 ${esc(aux)}` : ''}${r.win && r.duplicate ? ' · 🃏 duplicata (virou 400 🪙)' : ''}${time ? ` <small style="color:#7d7d90">(${time})</small>` : ''}</div>`;
         }).join('')
         : '<div class="empty">Nenhuma invasão registrada ainda. Publique a sua base e espere alguém tentar a sorte.</div>';
 }
@@ -352,6 +391,7 @@ async function boot() {
                     const bits = [];
                     if (settled.wins) bits.push(`${fmt(settled.coins)} 🪙${settled.auxIds.length ? ` e ${settled.auxIds.length} artefato(s)` : ''} levado(s) na sua base`);
                     if (settled.fails) bits.push(`${settled.fails} invasão(ões) rebatida(s)`);
+                    if (settled.lostTerritories?.length) bits.push(`${settled.lostTerritories.length} território(s) perdido(s): ${settled.lostTerritories.join(', ')}`);
                     toast(`⚔️ ${bits.join(' · ') || 'Sua base foi invadida'}.`);
                     renderCoins(); renderAux(); renderRaidLog();
                 }
@@ -380,6 +420,7 @@ async function boot() {
                                 const bits = [];
                                 if (settled.wins) bits.push(`${fmt(settled.coins)} 🪙${settled.auxIds.length ? ` + ${settled.auxIds.length} artefato(s)` : ''} levado(s)`);
                                 if (settled.fails) bits.push(`${settled.fails} rebatida(s)`);
+                                if (settled.lostTerritories?.length) bits.push(`${settled.lostTerritories.length} território(s) perdido(s): ${settled.lostTerritories.join(', ')}`);
                                 toast(`⚡ Sua base está sendo invadida agora — ${bits.join(' · ') || `${fmt(settled.settled)} fatura(s)`}.`);
                                 renderCoins(); renderAux(); renderRaidLog();
                             }

@@ -14,6 +14,7 @@ export function topbar(active) {
     const name = userName();
     return `<button class="tab" onclick="(window.history.length > 1 ? window.history.back() : window.location.href='index.html')" title="Voltar para a página anterior">← Voltar</button>
         <a class="tab on" href="index.html">🏠 Início</a>
+        <a class="tab${active === 'dominacao' ? ' on' : ''}" href="pages/dominacao.html" title="Dominação (🗺️)" aria-label="Dominação">🗺️</a>
         <span class="coins" id="coins">🪙 ${getProfile().coins}</span>
         <span class="coins stardust" id="stardust" title="Poeira estelar: ganha 1 por personagem repetido">✨ ${getProfile().stardust || 0}</span>
         ${name ? `<span style="color:var(--dim);font-size:.85rem" title="Conta logada">👤 ${esc(name)}</span>

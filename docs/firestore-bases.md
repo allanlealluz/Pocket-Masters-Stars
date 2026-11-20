@@ -16,6 +16,9 @@ Fortaleza mostra para os outros (nunca o perfil privado):
   defenseAux:        'reator_turbo' | null, // desprotegido escolhido para a defesa; null = a IA sorteia um
   vault:             250,                   // moedas no cofre
   trophies:          { won: 3, lost: 1, coinsLoot: 410 },
+  domination:        { worldId: 'azaroth', startedAt: 0, conquered: ['az_vila_ponte'],
+                       holds: [{ id: 'az_vila_ponte', garrison: [{ id, lv, spent, awake }] }],
+                       hasFortress: true } | null,
   updatedAt:         <serverTimestamp>
 }
 ```
@@ -39,10 +42,16 @@ service cloud.firestore {
           !('claims' in resource.data)
           || request.resource.data.claims.size() == resource.data.claims.size() + 1
         )
-        && request.resource.data.claims[request.resource.data.claims.size() - 1].keys().hasOnly(['at','attackerUid','attackerName','coins','auxId','win','duplicate','attempted'])
+        && request.resource.data.claims[request.resource.data.claims.size() - 1].keys().hasOnly(['at','attackerUid','attackerName','coins','auxId','win','duplicate','attempted','territoryId','kind','capture'])
         && request.resource.data.claims[request.resource.data.claims.size() - 1].win is bool
         && request.resource.data.claims[request.resource.data.claims.size() - 1].duplicate is bool
         && request.resource.data.claims[request.resource.data.claims.size() - 1].attempted is bool
+        && (request.resource.data.claims[request.resource.data.claims.size() - 1].territoryId == null
+            || request.resource.data.claims[request.resource.data.claims.size() - 1].territoryId is string)
+        && (request.resource.data.claims[request.resource.data.claims.size() - 1].kind == null
+            || request.resource.data.claims[request.resource.data.claims.size() - 1].kind is string)
+        && (request.resource.data.claims[request.resource.data.claims.size() - 1].capture == null
+            || request.resource.data.claims[request.resource.data.claims.size() - 1].capture is bool)
         && (request.resource.data.claims[request.resource.data.claims.size() - 1].attempted == false
              || request.resource.data.claims[request.resource.data.claims.size() - 1].coins == 0)
         && request.resource.data.claims[request.resource.data.claims.size() - 1].coins is int
@@ -82,6 +91,18 @@ service cloud.firestore {
    e o loot é debitado imediatamente (a Fortaleza assina o doc com `onSnapshot` enquanto estiver aberta).
    Se ela estiver offline, descobre isso no próximo acesso à Fortaleza.
 7. As claims são debitadas **uma única vez** e consolidadas (a Fortaleza limpa o array de claims ao processar). As invasões são registradas no histórico dela (“Invasões”, com o nome do invasor, se venceu ou foi rebatido, o que levou e se a duplicata virou 400 🪙).
+
+## Ataque a vilas e castelos da Dominação
+
+Além da Fortaleza, um rival pode atacar **qualquer território** que apareça marcado no mapa da Dominação:
+
+1. O dono publica em `domination.holds` o id do território e seus **protetores** (a guarnição). Se não houver protetores, o atacante enfrenta monstros do próprio mundo.
+2. O atacante clica na vila/castelo no mapa → vê os protetores publicados e inicia o raid. A tentativa e o resultado viram claims com `kind: 'territory'`, `territoryId` e `capture: true`.
+3. Se o atacante **vencer**, o cliente da vítima remove o território do próprio perfil (`profile.domination.territories`) quando abrir a Fortaleza (ou receber o `onSnapshot`). Os protetores voltam a ficar livres. O loot de moedas continua saindo do cofre (`vault`), com o mesmo teto das regras.
+4. Se o atacante **perder**, fica só o rastro da tentativa (sem perda de território).
+5. A vítima vê tudo em **Invasões** (com o nome da vila/castelo) e no toast.
+
+O atacante não herda a posse: o território simplesmente deixa de pertencer ao derrotado, que pode reconquistá-lo pelo modo PvE da Dominação.
 
 Limites conhecidos (cliente confiável): juros, loot, cooldown e "golpe em si mesmo" não são auditáveis.
 Não é um jogo de torneio competitivo — é diversão de Pocket Masters.

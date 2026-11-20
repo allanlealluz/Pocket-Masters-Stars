@@ -15,6 +15,7 @@ import { Modifier } from './modifiers.js';
 import { restoreAllSteals, materializeSkill } from './steal.js';
 import { applyProgress, enemySpent } from '../core/progression.js';
 import { getProfile } from '../core/save.js';
+import { applyWoundToMaxHp } from './wound.js';
 
 // campos do Fighter que a forma pode sobrescrever (e que são guardados para voltar ao normal)
 const KEYS = ['name', 'image', 'rarity', 'role', 'types', 'atk', 'crit', 'eva', 'maxHp', 'skills', 'mechanics'];
@@ -79,7 +80,9 @@ export function enterForm(b, P, f, ef) {
         });
         f.maxHp = prog.maxHp ?? prog.hp;
         if (isBoss) f.maxHp = Math.max(1, Math.ceil(f.maxHp * 0.5));
+        applyWoundToMaxHp(f);                                                   // ferida persiste na batalha: reaplica sobre o máximo da forma
         f.hp = isBoss ? f.maxHp : Math.max(1, Math.round(f.maxHp * hpRatio));   // chefe: metade da vida máxima; senão proporcional à anterior
+        if (f.hp > f.maxHp) f.hp = f.maxHp;
     }
     for (const k of ['name', 'image', 'role', 'types']) if (def[k] !== undefined) f[k] = def[k];
     if (def.skills) f.skills = f.skills.map((s, i) => (def.skills[i] ? materializeSkill(def.skills[i]) : s));   // troca por slot

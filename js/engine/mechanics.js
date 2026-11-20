@@ -105,6 +105,7 @@ defineMechanic('ward', { build(d, i, f, P) {
     const aUp = Math.max(0, Number(d.atkPerAliveBar ?? 0));
     const regenUp = Number(d.regenMult) > 1 ? Number(d.regenMult) : 1;
     const vuln = sec(d.breakVulnerable, 4);
+    const takenMult = (Number(d.takenMult) > 0 && Number(d.takenMult) < 1) ? Number(d.takenMult) : 1;
     const data = { mech: 'ward', bars: [], max: hp, count, left: 0, hitsMode };
     let acc = d.first > 0 ? every - d.first * 1000 : 0;
     let upMod = null;
@@ -151,6 +152,7 @@ defineMechanic('ward', { build(d, i, f, P) {
         onIncoming(hit, m, owner, b) {
             if (hit.target !== f || !data.bars.length || hit.amount <= 0) return;
             if (hit.blocked) return;                                          // golpe parado no escudo não conta como golpe na barra
+            if (takenMult < 1) hit.amount = Math.max(0, Math.ceil(hit.amount * takenMult));
             if (hitsMode) {
                 // UM golpe = 1 ponto de barra, não importa o dano
                 let rest = 1, broken = 0;

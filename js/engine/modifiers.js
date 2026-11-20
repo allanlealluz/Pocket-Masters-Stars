@@ -9,7 +9,7 @@
 //   onExpire (modifier, player, battle) chamado quando o tempo acaba (NÃO é chamado em remoções manuais)
 //   onIncoming (hit, modifier, player, battle) defesa do ALVO do golpe (escudo, guarda, contra-ataque...)
 //   onTeamIncoming (hit, modifier, player, battle) mexe no golpe antes de aplicar, mesmo quando o alvo é um aliado
-//                  (protetor divide o dano; protetor inverso desvia para o oponente). Pode empurrar em hit.redirects.
+//                  (protetor divide o dano; reflexão desvia para o oponente). Pode empurrar em hit.redirects.
 //   onOutgoing (hit, modifier, player, battle)  mexe no golpe antes de aplicar, do lado de quem ATACA
 //                  (ex.: chefe que causa menos dano em certa afinidade).
 //   onAttack   (ctx, modifier, player, battle)  depois de um golpe seu causar dano (roubo de vida, Coliseu "Sangue Quente")

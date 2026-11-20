@@ -16,6 +16,9 @@ export class Fighter {
         this.skills = c.skills || [];
         this.mechanics = c.mechanics || [];                    // pulsos de chefe: [{ every: segundos, effects: [...] }]
         this.form = null;                                      // { base } enquanto transformado (ver forms.js)
+        this.tier = c.tier;
+        this.boss = c.boss;
+        this.woundPct = 0;                                     // ferida: fração da vida máxima cortada (0 a 0.5), dura a batalha inteira
     }
     get alive() { return this.hp > 0; }
 }

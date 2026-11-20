@@ -164,7 +164,7 @@ export class Battle {
         }
         if (hit.blocked) { hit.dealt = 0; this.emit('blocked', { side: D.side, name: hit.target.name }); return 0; }
 
-        // PROTETOR / PROTETOR INVERSO: depois das defesas do alvo, a equipe ainda pode dividir ou desviar o dano.
+        // PROTETOR / REFLEXÃO: depois das defesas do alvo, a equipe ainda pode dividir ou desviar o dano.
         // O hit continua valendo para o alvo; os pedaços redirecionados viram golpes novos em flushRedirects().
         if (hit.amount > 0 && !hit.redirected) {
             for (const m of [...D.mods].sort((x, y) => x.order - y.order)) {
