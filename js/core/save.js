@@ -378,6 +378,17 @@ export const getStardust = () => getProfile().stardust;
 export const ownedSkinIds = () => [...getProfile().skins];
 export const activeSkins = () => ({ ...getProfile().activeSkins });
 
+// Prêmios (Capítulo 2, eventos etc.) também podem dar poeira. Devolve o totalAfter.
+export function addStardust(n) {
+    const amount = Math.max(0, Math.floor(Number(n) || 0));
+    if (!amount) return getStardust();
+    const p = getProfile();
+    p.stardust = Math.max(0, Math.floor(Number(p.stardust) || 0) + amount);
+    save(p);
+    import('./missions.js').then(m => m.updateMissionProgress('stardust')).catch(() => {});
+    return p.stardust;
+}
+
 export function spendStardust(n) {
     n = Math.floor(Math.abs(Number(n) || 0));
     const p = getProfile(); if (p.stardust < n) return false;

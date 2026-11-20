@@ -1,13 +1,15 @@
 // js/core/domination.js — lógica da Dominação (1 mundo ativo por vez; troca abandona o anterior).
 import { getProfile, saveProfile, isGarrisoned, isTraining, owns, isRaidFatigued, STORY_KEY } from './save.js';
 import { getDominationWorld, getTerritory, territoryIncome } from '../data/domination-data.js';
-import { STAGES_PER_WORLD } from '../data/story-data.js';
+import { STAGES_PER_WORLD, CHAPTER2 } from '../data/story-data.js';
 
+// Zerar o mundo no Capítulo 1 ou no Capítulo 2 libera a Dominação dele.
 export function storyWorldCleared(worldId) {
     try {
         const raw = localStorage.getItem(STORY_KEY);
         const d = raw ? JSON.parse(raw) : {};
-        return (Number(d?.[worldId]) || 0) >= STAGES_PER_WORLD;
+        return (Number(d?.[worldId]) || 0) >= STAGES_PER_WORLD
+            || (Number(d?.[CHAPTER2.key]?.[worldId]) || 0) >= STAGES_PER_WORLD;
     } catch {
         return false;
     }

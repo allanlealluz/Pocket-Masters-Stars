@@ -7227,5 +7227,835 @@
         "channelMult": 4
       }
     ]
+  },
+  {
+    "id": "npc_az_cavaleiro_cinzas",
+    "name": "Cavaleiro de Cinzas",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Cinzas de Azaroth",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Luz"
+    ],
+    "image": "img/npcs/npc_az_valmont_soldado.svg",
+    "hp": 55,
+    "maxHp": 55,
+    "atk": 10,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Estocada Cinzenta",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Escudo de Valmont",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "shield",
+            "target": "self",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Investida em Formação",
+        "cost": 65,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_az_bruxa_peste",
+    "name": "Bruxa da Peste",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Peste nos Campos",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_az_cultista_trevas.svg",
+    "hp": 36,
+    "maxHp": 36,
+    "atk": 14,
+    "crit": 3,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Praga Rastejante",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Pacto Maldito",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 5
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Sacrifício Profano",
+        "cost": 50,
+        "type": "dmg",
+        "mult": 1.6,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [],
+        "recoil": 40
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_advogado_sombra",
+    "name": "Advogado das Sombras",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Dívidas de Sangue",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_sv_mago_corte.svg",
+    "hp": 34,
+    "maxHp": 34,
+    "atk": 14,
+    "crit": 3,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Cláusula Letal",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Bola de Fogo da Corte",
+        "cost": 40,
+        "type": "dmg",
+        "mult": 1.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [],
+        "aoe": true,
+        "chargeRequired": 3
+      },
+      {
+        "name": "Cura Real",
+        "cost": 40,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal",
+            "target": "self",
+            "value": 10
+          },
+          {
+            "type": "cleanse",
+            "target": "self"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_drone_oligarca",
+    "name": "Drone do Oligarca",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Milícia Privada",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Vento"
+    ],
+    "image": "img/npcs/npc_sv_besteiro.svg",
+    "hp": 26,
+    "maxHp": 26,
+    "atk": 12,
+    "crit": 9,
+    "eva": 7,
+    "skills": [
+      {
+        "name": "Vigilância Aérea",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.3,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Besta Pesada",
+        "cost": 35,
+        "type": "dmg",
+        "mult": 2.2,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [],
+        "chargeRequired": 2
+      },
+      {
+        "name": "Virote Paralisante",
+        "cost": 45,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "damage",
+            "target": "enemy",
+            "atkPercent": 35,
+            "source": "🏹 Virote Paralisante"
+          },
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_mg_jotun_frost",
+    "name": "Jötun da Geada",
+    "npc": true,
+    "world": "mitgard",
+    "arc": "Fiordes Congelados",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_mg_viking_berserker.svg",
+    "hp": 36,
+    "maxHp": 36,
+    "atk": 12,
+    "crit": 7,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Martelo de Gelo",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Transe de Berserker",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 8
+          },
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 4,
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Machado de Valhalla",
+        "cost": 30,
+        "type": "dmg",
+        "mult": 2.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 40,
+            "floor1": true
+          }
+        ],
+        "chargeRequired": 2
+      }
+    ]
+  },
+  {
+    "id": "npc_mg_valkiria_corrompida",
+    "name": "Valquíria Corrompida",
+    "npc": true,
+    "world": "mitgard",
+    "arc": "Juramento Quebrado",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_mg_sacerdote_sombrio.svg",
+    "hp": 36,
+    "maxHp": 36,
+    "atk": 13,
+    "crit": 3,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Canto da Ruína",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Silêncio Profano",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "nobuffs",
+            "target": "enemy",
+            "duration": 7
+          },
+          {
+            "type": "dispel",
+            "target": "enemy"
+          }
+        ]
+      },
+      {
+        "name": "Drenar Alma",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "drain",
+            "target": "enemy",
+            "atkPercent": 40,
+            "percent": 60
+          }
+        ],
+        "channel": true,
+        "channelMult": 3
+      }
+    ]
+  },
+  {
+    "id": "npc_sb_inquisidor_cinzas",
+    "name": "Inquisidor de Cinzas",
+    "npc": true,
+    "world": "sabath",
+    "arc": "Inquisição Cinzenta",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_sb_inquisidor_flamejante.svg",
+    "hp": 29,
+    "maxHp": 29,
+    "atk": 13,
+    "crit": 3,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Fogo Purificador",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Chamas da Penitência",
+        "cost": 30,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "duration": 4,
+            "value": 2
+          }
+        ]
+      },
+      {
+        "name": "Explosão de Fé",
+        "cost": 80,
+        "type": "dmg",
+        "mult": 1.8,
+        "hits": 1,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ],
+        "channel": true,
+        "channelMult": 3
+      }
+    ]
+  },
+  {
+    "id": "npc_sb_fantasma_redoma",
+    "name": "Fantasma da Redoma",
+    "npc": true,
+    "world": "sabath",
+    "arc": "Redomas em Ruínas",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_sb_sombra_errante.svg",
+    "hp": 24,
+    "maxHp": 24,
+    "atk": 13,
+    "crit": 13,
+    "eva": 11,
+    "skills": [
+      {
+        "name": "Lamento da Redoma",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Forma Etérea",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": 25,
+            "target": "self",
+            "duration": 4
+          },
+          {
+            "type": "shield",
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Dreno Espectral",
+        "cost": 55,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 20,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 50,
+            "floor1": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_mago_sem_mana",
+    "name": "Mago Sem Mana",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Vilarejos sem Mana",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_tl_aprendiz_fugitivo.svg",
+    "hp": 26,
+    "maxHp": 26,
+    "atk": 12,
+    "crit": 3,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Gesto Vazio",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Escudo de Mana",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "shield",
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Magia Instável",
+        "cost": 35,
+        "type": "dmg",
+        "mult": 1.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [],
+        "aoe": true,
+        "chargeRequired": 3
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_golem_arcano",
+    "name": "Golem Arcano",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Academia Proibida",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Mecanico",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/npcs/npc_tl_golem_runico.svg",
+    "hp": 58,
+    "maxHp": 58,
+    "atk": 10,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Punho Rúnico",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Runa de Proteção",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "guard",
+            "target": "self",
+            "duration": 6,
+            "value": 0.4
+          },
+          {
+            "type": "cleanse",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Terremoto Rúnico",
+        "cost": 35,
+        "type": "dmg",
+        "mult": 1.6,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          }
+        ],
+        "aoe": true,
+        "chargeRequired": 3
+      }
+    ]
+  },
+  {
+    "id": "npc_cd_agente_sombra",
+    "name": "Agente Sombra",
+    "npc": true,
+    "world": "condor",
+    "arc": "Cidade sob Suspensão",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_cd_capanga_condor.svg",
+    "hp": 43,
+    "maxHp": 43,
+    "atk": 13,
+    "crit": 7,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Abate Silencioso",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Lealdade Cega",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 5,
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "guard",
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Missão Suicida",
+        "cost": 50,
+        "type": "dmg",
+        "mult": 2.2,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [],
+        "recoil": 45
+      }
+    ]
+  },
+  {
+    "id": "npc_cd_drone_vigilancia",
+    "name": "Drone de Vigilância",
+    "npc": true,
+    "world": "condor",
+    "arc": "Facção Fantasma",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Mecanico",
+    "types": [
+      "Eletrico"
+    ],
+    "image": "img/npcs/npc_cd_hacker.svg",
+    "hp": 34,
+    "maxHp": 34,
+    "atk": 12,
+    "crit": 3,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Olho Eletrônico",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "shock",
+            "target": "enemy",
+            "duration": 3,
+            "every": 1,
+            "lock": 1,
+            "damage": 1
+          }
+        ]
+      },
+      {
+        "name": "Vírus Ransomware",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "nobuffs",
+            "target": "enemy",
+            "duration": 7
+          },
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Drones de Ataque",
+        "cost": 50,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "summon",
+            "target": "self",
+            "mode": "assist",
+            "name": "Drone",
+            "icon": "🚁",
+            "atkPercent": 55,
+            "duration": 15
+          },
+          {
+            "type": "shield",
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      }
+    ]
   }
 ]

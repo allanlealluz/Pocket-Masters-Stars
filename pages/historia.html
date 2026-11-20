@@ -47,10 +47,10 @@
 
 <script type="module">
     import { getCharacters } from './js/data/catalog.js';
-    import { WORLDS, buildStages, STAGES_PER_WORLD } from './js/data/story-data.js';
+    import { WORLDS, buildStages, STAGES_PER_WORLD, CHAPTER2 } from './js/data/story-data.js';
     import { getProfile, chooseBase, resetAll } from './js/core/save.js';
     import { isCommon } from './js/core/progression.js';
-    import { clearedOf, worldUnlocked, stageUnlocked, setCurrentStage, clearCurrentStage } from './js/modes/story.js';
+    import { clearedOf, worldUnlocked, stageUnlocked, chapterUnlocked, setCurrentStage, clearCurrentStage } from './js/modes/story.js';
     import { pendingEvent, resolveAbandoned, takeMessage, eventCardHtml } from './js/modes/events.js';
     import { AI_LEVELS } from './js/core/ai-levels.js';
     import { topbar, cardHtml, esc } from './js/ui/meta-ui.js';
@@ -60,6 +60,10 @@
     const $ = (id) => document.getElementById(id);
     const setTop = () => { $('top').innerHTML = topbar('mapa'); };
     clearCurrentStage();   // abrir o mapa encerra qualquer fase anterior
+
+    let chars = [];        // catálogo do banco: necessário para resolver os chefes dinâmicos do Cap. 2
+    let chapter = 1;
+    const c2Info = () => (chapter === 2 ? CHAPTER2.worlds : null);
 
     // ---------- 1ª vez: escolher o time base (3 comuns) ----------
     async function showBase() {
@@ -94,8 +98,8 @@
                 else if (picked.size < 3) picked.add(id);
                 draw();
             });
-            $('ok').onclick = () => {
-                try { chooseBase(commons.filter(c => picked.has(c.id))); showWorlds(); }
+            $('ok').onclick = async () => {
+                try { chooseBase(commons.filter(c => picked.has(c.id))); await init(); }
                 catch (e) { alert(e.message); }
             };
         };
@@ -107,26 +111,46 @@
         setTop();
         $('back').hidden = true;
         $('title').textContent = 'Modo História';
-        $('sub').textContent = `Escolha um mundo. Cada um tem ${STAGES_PER_WORLD} fases em 4 arcos, com um chefe no fim de cada arco.`;
+        const info = c2Info();
+        const c2Open = chapterUnlocked(2);
+        const btn = (id, label, active, locked) =>
+            `<button id="${id}" class="${active ? 'primary' : ''}" ${locked ? 'disabled' : ''}
+                style="padding:10px 18px; border:2px solid ${active ? '#e67e22' : '#555'}; border-radius:10px;
+                background:${active ? '#e67e22' : '#222'}; color:white; cursor:${locked ? 'not-allowed' : 'pointer'}; opacity:${locked ? .5 : 1}">${label}</button>`;
+        const tabs = `<div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px">
+            ${btn('tab1', 'Capítulo 1', chapter === 1, false)}
+            ${btn('tab2', `Capítulo 2 ${c2Open ? '' : '🔒'}`, chapter === 2, !c2Open)}
+        </div>`;
+
+        $('sub').textContent = chapter === 2
+            ? `${CHAPTER2.subtitle} · ${c2Open ? `Os 6 mundos estão abertos, com ${STAGES_PER_WORLD} fases novas e mais difíceis cada.` : 'Zere os 6 mundos do Capítulo 1 para abrir.'}`
+            : `Escolha um mundo. Cada um tem ${STAGES_PER_WORLD} fases em 4 arcos, com um chefe no fim de cada arco.`;
 
         // recado de um evento que acabou de ser resolvido (fuga, abandono...) e oferta de evento ainda pendente
         const msg = takeMessage(), pend = pendingEvent();
         const worlds = `<div class="worlds">` + WORLDS.map((w, i) => {
-            const open = worldUnlocked(i), done = clearedOf(w.id);
+            const open = worldUnlocked(i, chapter), done = clearedOf(w.id, chapter);
+            const name = info?.[w.id]?.name || w.name;
+            const tag = info?.[w.id]?.desc || w.tagline;
+            const locked = chapter === 2
+                ? 'Capítulo 1 incompleto'
+                : (i > 0 ? `Conclua ${esc(WORLDS[i - 1].name)} para abrir` : 'Disponível');
             return `<button class="world" data-i="${i}" style="--c:${w.color}" ${open ? '' : 'disabled'}>
                 <div class="ico">${open ? w.icon : '🔒'}</div>
-                <h2>${esc(w.name)}</h2>
-                <div class="tag">${esc(w.tagline)}</div>
-                <small>${open ? `${done} de ${STAGES_PER_WORLD} fases` : `Conclua ${esc(WORLDS[i - 1].name)} para abrir`}</small>
+                <h2>${esc(name)}</h2>
+                <div class="tag">${esc(tag)}</div>
+                <small>${open ? `${done} de ${STAGES_PER_WORLD} fases` : locked}</small>
                 <div class="bar"><i style="width:${(done / STAGES_PER_WORLD) * 100}%; background:${w.color}"></i></div>
             </button>`;
         }).join('') + `</div>`;
 
-        $('view').innerHTML =
+        $('view').innerHTML = tabs +
             (msg ? `<div class="hint">${esc(msg)}</div>` : '') +
             (pend && !pend.started ? `<div class="event-wrap">${eventCardHtml(pend)}</div>` : '') +
             worlds;
-        $('view').querySelectorAll('.world:not(:disabled)').forEach(b => b.onclick = () => showStages(WORLDS[b.dataset.i]));
+        $('tab1').onclick = () => { chapter = 1; showWorlds(); };
+        if (c2Open) $('tab2').onclick = () => { chapter = 2; showWorlds(); };
+        $('view').querySelectorAll('.world:not(:disabled)').forEach(b => b.onclick = () => showStages(WORLDS[Number(b.dataset.i)]));
 
         $('foot').innerHTML = `<button class="link" id="reset">Apagar tudo (progresso, moedas e personagens)</button>`;
         $('reset').onclick = () => {
@@ -139,15 +163,16 @@
         setTop();
         $('back').hidden = false;
         $('back').onclick = showWorlds;
-        $('title').textContent = `${w.icon} ${w.name}`;
-        $('sub').textContent = '';
+        const info = c2Info()?.[w.id] || null;
+        $('title').textContent = `${w.icon} ${info?.name || w.name}`;
+        $('sub').textContent = chapter === 2 ? `${CHAPTER2.label} · inimigos mais fortes; cada chefe dá poeira estelar na 1ª vitória.` : '';
         $('foot').innerHTML = '';
 
-        const done = clearedOf(w.id);
-        const stages = buildStages(w);
-        const arcs = w.arcs.map((arc, a) => {
+        const done = clearedOf(w.id, chapter);
+        const stages = buildStages(w, chapter, chars);
+        const arcs = (info?.arcs || w.arcs).map((arc, a) => {
             const items = stages.slice(a * 5, a * 5 + 5).map(s => {
-                const open = stageUnlocked(w.id, s.n), lv = AI_LEVELS[s.level];
+                const open = stageUnlocked(w.id, s.n, chapter), lv = AI_LEVELS[s.level];
                 const cls = ['stage', s.boss && 'boss', s.n <= done && 'done', s.n === done + 1 && 'next'].filter(Boolean).join(' ');
                 return `<button class="${cls}" data-n="${s.n}" title="${esc(s.name)}" ${open ? '' : 'disabled'}>
                     ${s.boss ? '👑' : s.n}<small>${s.boss ? esc(s.name) : `${lv.icon} ${lv.name}`}</small></button>`;
@@ -155,24 +180,30 @@
             return `<h3 class="arc">Arco ${a + 1} · ${esc(arc.name)} <small>(fases ${a * 5 + 1}–${a * 5 + 5})</small></h3><div class="stages">${items}</div>`;
         }).join('');
 
-        $('view').innerHTML = `<div style="--c:${w.color}"><div class="lore">${esc(w.desc)}</div>
+        $('view').innerHTML = `<div style="--c:${w.color}"><div class="lore">${esc(info?.desc || w.desc)}</div>
             <div class="hint">💡 Vencer dá 🪙 moedas (para a Loja) e XP para o seu time. Fases já vencidas pagam menos. Os inimigos ficam mais fortes a cada fase. De vez em quando surge uma emboscada ou um minichefe depois de uma vitória.</div>
             ${arcs}</div>`;
 
-        $('view').querySelectorAll('.stage:not(:disabled)').forEach(b => b.onclick = () => {
-            setCurrentStage(w.id, Number(b.dataset.n));
-            location.href = 'pages/seletor.html?modo=historia';
+        $('view').querySelectorAll('.stage:not(:disabled)').forEach(b => {
+            const s = stages[Number(b.dataset.n) - 1];
+            b.onclick = () => {
+                setCurrentStage(w.id, Number(b.dataset.n), chapter,
+                    s.boss ? { id: s.bossId, name: s.bossName } : null);
+                location.href = 'pages/seletor.html?modo=historia';
+            };
         });
     }
 
-    function init() {
+    async function init() {
         resolveAbandoned();   // luta de evento começada e nunca terminada (aba fechada, voltar do navegador) = derrota
-        getProfile().baseDone ? showWorlds() : showBase();
+        if (!getProfile().baseDone) { showBase(); return; }
+        try { chars = (await getCharacters()).list || []; } catch (e) { console.warn('[história] catálogo indisponível', e); }
+        showWorlds();
     }
 
     // Login (Google ou e-mail/senha) e progresso da conta: só abre o mapa depois disso.
     await requireLogin();
-    init();
+    await init();
 </script>
 </body>
 </html>

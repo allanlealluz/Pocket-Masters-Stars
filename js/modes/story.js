@@ -1,68 +1,100 @@
-import { STORY_KEY, addCoins, addXp, grantAux, tickTraining, ownedAuxIds } from '../core/save.js';
+import { STORY_KEY, addCoins, addXp, addStardust, grantAux, tickTraining, ownedAuxIds } from '../core/save.js';
 import { globalStage, coinsFor, xpFor, buildEnemyTeam, enemyPoints } from '../core/progression.js';
 import { NOW_KEY as NOW, eventStage, beginEvent, rollEvent, eventCardHtml, eventOver } from './events.js';
-import { WORLDS, buildStages, STAGES_PER_WORLD, UNLOCK_WORLDS_IN_ORDER,
-         OVERRIDES, worldChars, WORLD_CHAR_CHANCE, WORLD_CHAR_MIN_STAGE } from '../data/story-data.js';
+import { WORLDS, buildStages, STAGES_PER_WORLD, UNLOCK_WORLDS_IN_ORDER, CHAPTER2,
+         OVERRIDES, worldChars, resolveChapter2Boss, WORLD_CHAR_CHANCE, WORLD_CHAR_MIN_STAGE } from '../data/story-data.js';
 import { stageBgId } from '../data/arena-bg.js';
 import { AI_LEVELS, rarityAllowed } from '../core/ai-levels.js';
 
-// NOW (sessionStorage): fase que está sendo jogada agora. { worldId, n } ou { worldId, n, event } para eventos.
+// NOW (sessionStorage): { worldId, n } ou { worldId, n, chapter: 2, event }.
+// O Capítulo 2 guarda o progresso dentro do MESMO pocketStory (em `ch2`), então a nuvem continua
+// sincronizando tudo junto; saves antigos, sem `ch2`, viram Capítulo 1 vazio sem migração.
 
 // ----- progresso das fases (salvo no navegador) -----
-function read() {
+const read = () => {
     try { return JSON.parse(localStorage.getItem(STORY_KEY)) || {}; } catch { return {}; }
-}
-export const clearedOf = (worldId) => read()[worldId] || 0;           // maior fase vencida
-export const stageUnlocked = (worldId, n) => n <= clearedOf(worldId) + 1;
-export const worldUnlocked = (i) =>
-    !UNLOCK_WORLDS_IN_ORDER || i === 0 || clearedOf(WORLDS[i - 1].id) >= STAGES_PER_WORLD;
+};
+const write = (d) => localStorage.setItem(STORY_KEY, JSON.stringify(d));
+const progressOf = (d, chapter) => (chapter === 2 ? (d[CHAPTER2.key] || {}) : d);
 
-export function markCleared(worldId, n) {
+// Só abre quando os 6 mundos do Capítulo 1 estão 20/20. Depois disso, TODOS os mundos do Cap. 2 abrem.
+export const chapterUnlocked = (chapter = 2) =>
+    chapter === 1 || WORLDS.every(w => (read()[w.id] || 0) >= STAGES_PER_WORLD);
+
+export const clearedOf = (worldId, chapter = 1) => progressOf(read(), chapter)[worldId] || 0;  // maior fase vencida
+export const stageUnlocked = (worldId, n, chapter = 1) => n <= clearedOf(worldId, chapter) + 1;
+export const worldUnlocked = (i, chapter = 1) => {
+    if (chapter === 2) return chapterUnlocked(2);
+    return !UNLOCK_WORLDS_IN_ORDER || i === 0 || clearedOf(WORLDS[i - 1].id) >= STAGES_PER_WORLD;
+};
+
+export function markCleared(worldId, n, chapter = 1) {
     try {
-        const d = read();
-        if (n > (d[worldId] || 0)) {
-            d[worldId] = n;
-            localStorage.setItem(STORY_KEY, JSON.stringify(d));
-        }
+        const d = read(), p = chapter === 2 ? (d[CHAPTER2.key] ||= {}) : d;
+        if (n > (p[worldId] || 0)) { p[worldId] = n; write(d); }
     } catch (e) { console.warn('[story] não consegui salvar o progresso', e); }
 }
+
+// Poeira estelar do Capítulo 2: uma vez por chefe, por mundo. Vive no pocketStory para sincronizar junto.
+export function markChapter2Boss(worldId, n) {
+    const key = `${worldId}-${n}`;
+    try {
+        const d = read(), paid = (d.ch2Bosses ||= {});
+        if (paid[key]) return false;
+        paid[key] = true; write(d);
+        return true;
+    } catch (e) { console.warn('[story] não consegui registrar o prêmio do chefe', e); return false; }
+}
+
 export function resetProgress() {
     try { localStorage.removeItem(STORY_KEY); } catch {}
 }
 // Às vezes troca UMA tropa da fase por um personagem do banco cujo "world" é o deste mundo.
 // A raridade respeita a dificuldade da fase (mesmo filtro da IA). O chefe nunca sai da frente.
-function withWorldChars(world, stage, catalog) {
-    if (stage.kind || stage.n < WORLD_CHAR_MIN_STAGE) return stage.enemies;     // evento tem time próprio
-    if (OVERRIDES[stage.id]?.enemies) return stage.enemies;                     // fase montada à mão: não mexe
+function withWorldChars(world, stage, catalog, ids = stage.enemies) {
+    if (stage.kind || stage.n < WORLD_CHAR_MIN_STAGE) return ids;              // evento tem time próprio
+    if (OVERRIDES[stage.id]?.enemies) return ids;                              // fase montada à mão: não mexe
     const chance = stage.boss ? WORLD_CHAR_CHANCE.boss : WORLD_CHAR_CHANCE.normal;
-    if (Math.random() >= chance) return stage.enemies;
+    if (Math.random() >= chance) return ids;
 
     const lvl = AI_LEVELS[stage.level];
     const pool = worldChars(world.id, catalog)
-        .filter(c => !stage.enemies.includes(c.id) && rarityAllowed(lvl, c.rarity));
-    if (!pool.length) return stage.enemies;
+        .filter(c => !ids.includes(c.id) && rarityAllowed(lvl, c.rarity));
+    if (!pool.length) return ids;
 
     const pick = pool[Math.floor(Math.random() * pool.length)];
-    const ids = [...stage.enemies];
-    const slot = stage.boss ? 1 + Math.floor(Math.random() * 2) : Math.floor(Math.random() * ids.length);
-    ids[slot] = pick.id;
-    return ids;
+    const out = [...ids];
+    const slot = stage.boss ? 1 + Math.floor(Math.random() * 2) : Math.floor(Math.random() * out.length);
+    out[slot] = pick.id;
+    return out;
 }
 // ----- fase atual (mapa -> seletor -> luta) -----
-export function setCurrentStage(worldId, n) {
-    sessionStorage.setItem(NOW, JSON.stringify({ worldId, n }));
+export function setCurrentStage(worldId, n, chapter = 1, boss = null) {
+    const data = { worldId, n };
+    if (chapter === 2) data.chapter = 2;
+    // Capítulo 2: fixa o personagem resolvido para que mapa, seletor, luta e prêmio usem o mesmo chefe.
+    if (chapter === 2 && boss?.id) { data.bossId = boss.id; data.bossName = boss.name || ''; }
+    sessionStorage.setItem(NOW, JSON.stringify(data));
 }
 export function clearCurrentStage() {
     sessionStorage.removeItem(NOW);
 }
-// { world, stage } ou null quando NÃO está no Modo História. Em evento, stage.kind = 'ambush' | 'miniboss'.
+// { world, stage, chapter } ou null quando NÃO está no Modo História. Em evento, stage.kind = 'ambush' | 'miniboss'.
 export function getCurrentStage() {
     try {
-        const { worldId, n, event } = JSON.parse(sessionStorage.getItem(NOW));
+        const { worldId, n, event, chapter = 1, bossId, bossName } = JSON.parse(sessionStorage.getItem(NOW));
         const world = WORLDS.find(w => w.id === worldId);
         if (!world) return null;
-        const stage = event ? eventStage(event) : buildStages(world)[n - 1];
-        return stage ? { world, stage } : null;
+        const base = event ? eventStage(event) : buildStages(world, chapter)[n - 1];
+        if (!base) return null;
+        const stage = { ...base, chapter: base.chapter || chapter };
+        if (chapter === 2 && stage.boss && !stage.kind && bossId) {
+            stage.bossId = bossId;
+            stage.bossName = bossName || stage.name;
+            stage.name = stage.bossName;
+            stage.enemies = [bossId, ...stage.enemies.slice(1)];
+        }
+        return { world, stage, chapter: stage.chapter || 1 };
     } catch { return null; }
 }
 
@@ -77,24 +109,78 @@ function pickEnemyAux(world, stage, auxCatalog = []) {
     return pool[stage.n % pool.length].id;
 }
 
+// O banco pode estar com a lista de NPCs mais antiga que o json local. Se um id do Capítulo 2 não
+// estiver no catálogo da luta, troca por um mob do mesmo arco/mundo que realmente exista. Assim a
+// fase nunca quebra com "personagem não existe no catálogo".
+function battleEnemies(world, stage, catalog, ids = stage.enemies) {
+    if (!Array.isArray(catalog) || !catalog.length) return ids;
+    const valid = new Set(catalog.map(c => c.id));
+    const chosen = [], used = new Set();
+    const c2 = CHAPTER2.worlds[world.id];
+    const arcs = (stage.chapter === 2 ? c2?.arcs : world.arcs) || [];
+    const arc = arcs[Math.floor((stage.n - 1) / 5)];
+    const alias = world.id === 'midgard' ? 'mitgard' : world.id;
+    const fallback = [
+        ...(arc?.mobs || []),
+        ...catalog.filter(c => c.npc && (c.world === world.id || c.world === alias)).map(c => c.id),
+        ...catalog.filter(c => c.npc).map(c => c.id),
+        ...catalog.map(c => c.id)
+    ];
+    for (const id of ids) {
+        let chosenId = valid.has(id) && !used.has(id) ? id : null;
+        if (!chosenId) chosenId = fallback.find(x => valid.has(x) && !used.has(x));
+        if (!chosenId) chosenId = catalog.find(c => !used.has(c.id))?.id;
+        if (!chosenId) return ids;
+        chosen.push(chosenId);
+        used.add(chosenId);
+    }
+    return chosen;
+}
+
 // O que a partida contra a IA precisa saber sobre a fase (use no startAIMatch):
 // { enemyTeam(catalogo) -> 3 inimigos já com os pontos da fase, auxId, level, title, bg } ou null
 // "catalogo" = personagens.json + npcs.json juntos (veja ENCAIXES.md)
-export function getStageSetup(auxCatalog = []) {
+export function getStageSetup(auxCatalog = [], charCatalog = []) {
     const cur = getCurrentStage();
     if (!cur) return null;
-    const { world, stage } = cur;
+    const { world, stage: rawStage, chapter } = cur;
     // evento: se a página recarregou no meio da luta, conta como fuga e volta ao mapa
-    if (stage.kind && !beginEvent(stage.id)) { location.replace('pages/historia.html'); return null; }
-    const g = globalStage(world.id, stage.n);
+    if (rawStage.kind && !beginEvent(rawStage.id)) { location.replace('pages/historia.html'); return null; }
+
+    let stage = rawStage;
+    if (chapter === 2 && stage.boss) {
+        const r = resolveChapter2Boss(world, stage.n, charCatalog);
+        if (r) {
+            stage = { ...stage, name: r.name, bossId: r.id, bossName: r.name,
+                      enemies: [r.id, ...stage.enemies.slice(1)] };
+            setCurrentStage(world.id, stage.n, chapter, r);   // o mesmo chefe até o fim da partida
+        }
+    }
+    const g = globalStage(world.id, stage.n, chapter);
+    const bonusPts = stage.bonusPts || 0;
     return {
         enemyIds: stage.enemies,
-        enemyTeam: (catalog) => buildEnemyTeam(catalog, withWorldChars(world, stage, catalog), g, stage.boss, stage.extra || {}),
-        bonusPoints: enemyPoints(g, stage.boss),
+        enemyTeam: (catalog) => {
+            let ids = stage.enemies;
+            if (chapter === 2 && stage.boss) {
+                const r = resolveChapter2Boss(world, stage.n, catalog);
+                if (r) ids = [r.id, ...ids.slice(1)];
+            }
+            ids = battleEnemies(world, stage, catalog, ids);
+            const team = buildEnemyTeam(catalog, withWorldChars(world, stage, catalog, ids), g, stage.boss, stage.extra || {}, bonusPts);
+            // Capítulo 2: os chefes são personagens do próprio mundo com vida bem mais alta.
+            if (chapter === 2 && stage.boss && stage.hpMult > 1 && team[0]) {
+                const boss = team[0];
+                boss.maxHp = Math.max(1, Math.round(boss.maxHp * stage.hpMult));
+                boss.hp = boss.maxHp;
+            }
+            return team;
+        },
+        bonusPoints: enemyPoints(g, stage.boss) + bonusPts,
         auxId: pickEnemyAux(world, stage, auxCatalog),
         level: stage.level,
         bg: stageBgId(world, stage),
-        title: `${world.name} - ${stage.name}`
+        title: `${chapter === 2 ? 'Cap. 2 · ' : ''}${world.name} - ${stage.name}`
     };
 }
 // ----- fim da partida (use no showGameOver) -----
@@ -133,7 +219,7 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
     const cur = getCurrentStage();
     if (!cur) return null;
 
-    const { world, stage } = cur;
+    const { world, stage, chapter } = cur;
     const key = `${stage.id}-${isWinner}`;
     if (given && given.key === key) return given.html;
 
@@ -155,18 +241,26 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
     let ev = null;
 
     if (isWinner) {
-        const replay = stage.n <= clearedOf(world.id);        // antes de registrar a vitória
-        const g = globalStage(world.id, stage.n);
+        const replay = stage.n <= clearedOf(world.id, chapter);  // antes de registrar a vitória
+        const g = globalStage(world.id, stage.n, chapter);
         const coins = coinsFor(g, stage.boss, replay);
         const xp = xpFor(g, stage.boss, replay);
 
         addCoins(coins);
         const ups = addXp(ids, xp);
-        markCleared(world.id, stage.n);
-        const dropped = (stage.drops && stage.drops.length) ? stage.drops : rollStageDrops(world, stage);
+        markCleared(world.id, stage.n, chapter);
+        // No Capítulo 2 os chefes dão poeira estelar (1ª vitória) em vez de artefato repetido.
+        const dropped = chapter === 2 ? [] :
+            ((stage.drops && stage.drops.length) ? stage.drops : rollStageDrops(world, stage));
         const newAux = dropped.filter(grantAux);     // só os que você ainda não tinha
+        let dust = 0;
+        if (chapter === 2 && stage.boss && !replay && markChapter2Boss(world.id, stage.n)) {
+            dust = stage.stardust || CHAPTER2.stardustPerBoss;
+            addStardust(dust);
+        }
 
         reward = `<p style="margin:0;color:#f1c40f;font-size:1.1rem">+${coins} 🪙 · +${xp} XP${replay ? ' (fase repetida)' : ''}</p>`
+            + (dust ? `<p style="margin:0;color:#a29bfe;font-size:1.05rem">✨ +${dust} poeira estelar!</p>` : '')
             + newAux.map(id => `<p style="margin:0;color:#ffeaa7;font-size:1.05rem">🎁 Novo artefato: <b>${esc(auxLabel(id))}</b>!</p>`).join('')
             + ups.map(u => `<p style="margin:0;color:#55efc4">⬆️ ${esc(names[u.id] || u.id)} subiu para o nível ${u.to}! +${u.to - u.from} ponto(s) para distribuir</p>`).join('')
             + (trained.length ? `<p style="margin:0;color:#74b9ff">🏋️ Um treino terminou! Busque no Treinador.</p>` : '');
@@ -176,9 +270,10 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
 
     const hasNext = isWinner && stage.n < STAGES_PER_WORLD;
     const finished = isWinner && stage.n === STAGES_PER_WORLD;
+    const label = chapter === 2 ? `${CHAPTER2.label} · ` : '';
     const head = finished
-        ? `<p style="margin:0;color:#f1c40f;font-size:1.1rem">🎉 Você concluiu ${esc(world.name)}!</p>`
-        : `<p style="margin:0;color:#ccc">${world.icon} ${esc(world.name)} — ${esc(stage.name)}</p>`;
+        ? `<p style="margin:0;color:#f1c40f;font-size:1.1rem">🎉 Você concluiu ${label}${esc(world.name)}!</p>`
+        : `<p style="margin:0;color:#ccc">${world.icon} ${label}${esc(world.name)} — ${esc(stage.name)}</p>`;
 
     // com evento pendente, a escolha vem primeiro (sem "Próxima fase" para escapar dele)
     const tail = ev ? eventCardHtml(ev, btnStyle || undefined) : `
@@ -199,7 +294,7 @@ if (typeof window !== 'undefined') {
     window.storyNext = () => {
         const cur = getCurrentStage();
         if (!cur) return;
-        setCurrentStage(cur.world.id, cur.stage.n + 1);
+        setCurrentStage(cur.world.id, cur.stage.n + 1, cur.chapter);
         location.replace('pages/seletor.html?modo=historia');
     };
 }

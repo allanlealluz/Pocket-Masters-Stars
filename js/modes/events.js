@@ -7,7 +7,7 @@
 //         Lutar / Fugir -> luta (fase sintética, ver eventStage) -> eventOver() paga ou cobra e limpa o pendente.
 // Anti-fuga: o pendente vira "started" quando a luta começa. Se a página recarregar ou o jogador sair do
 // meio da luta, o mapa (resolveAbandoned) ou o próprio recarregamento (beginEvent) conta como derrota.
-import { worldCharIds, STAGES_PER_WORLD } from '../data/story-data.js';
+import { worldCharIds, STAGES_PER_WORLD, CHAPTER2 } from '../data/story-data.js';
 import { getProfile, spendCoins, addCoins, addXp, grantChar, owns } from '../core/save.js';
 import { globalStage, coinsFor, xpFor, rarityKey } from '../core/progression.js';
 import { getCharacters } from '../data/catalog.js';
@@ -65,7 +65,12 @@ let battleInfo = { alive: 0, time: Infinity };
 export const noteBattle = (i) => { battleInfo = { ...battleInfo, ...i }; };
 
 // ---------- sorteio ----------
-const arcOf = (world, n) => world.arcs[Math.floor((n - 1) / 5)];
+// Eventos do Capítulo 2 usam os arcos remixados; os do Capítulo 1 continuam nos arcos originais.
+const worldForStage = (world, stage) => {
+    const c2 = stage?.chapter === 2 ? CHAPTER2.worlds[world.id] : null;
+    return c2 ? { ...world, arcs: c2.arcs } : world;
+};
+const arcOf = (world, n, stage) => worldForStage(world, stage).arcs[Math.floor((n - 1) / 5)];
 const newId = () => `evt-${Date.now().toString(36)}`;
 
 // chances de um personagem aparecer como inimigo na emboscada
@@ -78,7 +83,7 @@ function ambCharDetails(world, stage) {
     const legendary = leg.length && Math.random() < CFG.ambLegendaryChance;
     const c = legendary ? pick(leg) : pick(nonLeg.length ? nonLeg : pool);
     const rk = rarityKey(c.rarity);
-    const mobs = arcOf(world, stage.n).mobs;
+    const mobs = arcOf(world, stage.n, stage).mobs;
     const pickMob = () => mobs[Math.floor(Math.random() * mobs.length)] || mobs[0];
     const bonus = CFG.ambBonusPts[rk] ?? 2;
     return {
@@ -92,15 +97,15 @@ function ambCharDetails(world, stage) {
 function makeAmbush(world, stage) {
     const coins = getProfile().coins;
     if (coins < CFG.minCoinsAmbush) return null;
-    const g = globalStage(world.id, stage.n);
+    const g = globalStage(world.id, stage.n, stage.chapter);
     const cap = CFG.lossCapMult * coinsFor(g, false, false);
     const loss = Math.min(coins, Math.max(CFG.lossMin, Math.min(cap, Math.round(coins * CFG.lossPct))));
     // chance de o inimigo conhecido subir a emboscada (se não tiver ninguém para usar, vira emboscada comum)
     const c = Math.random() < CFG.ambCharChance ? ambCharDetails(world, stage) : null;
     return {
-        id: newId(), kind: 'ambush', worldId: world.id, n: stage.n,
+        id: newId(), kind: 'ambush', worldId: world.id, n: stage.n, chapter: stage.chapter || 1,
         name: c ? `${c.charName} bloqueia o caminho` : 'Emboscada!',
-        enemies: c ? c.enemies : shuffle(arcOf(world, stage.n).mobs),
+        enemies: c ? c.enemies : shuffle(arcOf(world, stage.n, stage).mobs),
         aux: stage.n > 10 ? pick(world.auxPool) : null,
         level: c ? c.level : stage.level,
         loss, flee: Math.min(coins, Math.round(loss * CFG.fleePct)),
@@ -114,9 +119,9 @@ function makeMiniboss(world, stage) {
     // personagens cujo campo "world" (ou a lista reserva) é este mundo e que o jogador ainda não tem
     const pool = worldCharIds(world.id, CATALOG).filter(id => !owns(id)).map(id => CATALOG.find(c => c.id === id)).filter(Boolean);
     if (!pool.length) return null;                       // mundo sem personagens cadastrados ou catálogo ainda carregando
-    const c = pick(pool), rk = rarityKey(c.rarity), mobs = arcOf(world, stage.n).mobs;
+    const c = pick(pool), rk = rarityKey(c.rarity), mobs = arcOf(world, stage.n, stage).mobs;
     return {
-        id: newId(), kind: 'miniboss', worldId: world.id, n: stage.n, name: `${c.name} (Minichefe)`,
+        id: newId(), kind: 'miniboss', worldId: world.id, n: stage.n, chapter: stage.chapter || 1, name: `${c.name} (Minichefe)`,
         charId: c.id, charName: c.name, image: c.image || '', rarity: rk,
         enemies: [c.id, mobs[1], mobs[2]], extra: { [c.id]: CFG.miniBonusPts[rk] ?? 4 },
         aux: stage.n > 10 ? pick(world.auxPool) : null,
@@ -137,6 +142,7 @@ export function rollEvent(world, stage) {
     if (r < CFG.ambushChance) ev = makeAmbush(world, stage) || makeMiniboss(world, stage);
     else if (r < CFG.ambushChance + CFG.minibossChance) ev = makeMiniboss(world, stage) || makeAmbush(world, stage);
     if (!ev) return null;
+    ev.chapter = stage.chapter || 1;
     s.pending = ev; s.cooldown = CFG.cooldown;
     write(s);
     return ev;
@@ -146,7 +152,7 @@ export function rollEvent(world, stage) {
 export function eventStage(id) {
     const p = pendingEvent();
     if (!p || p.id !== id) return null;
-    return { n: p.n, id: p.id, arc: 'Evento', name: p.name, boss: false, level: p.level, enemies: p.enemies,
+    return { n: p.n, id: p.id, chapter: p.chapter || 1, arc: 'Evento', name: p.name, boss: false, level: p.level, enemies: p.enemies,
         aux: p.aux, drops: [], kind: p.kind, extra: p.extra || {}, bg: p.bg || null };
 }
 
@@ -189,7 +195,7 @@ export function resolveAbandoned() {
 export function acceptEvent() {
     const p = pendingEvent();
     if (!p || p.started) return;
-    sessionStorage.setItem(NOW_KEY, JSON.stringify({ worldId: p.worldId, n: p.n, event: p.id }));
+    sessionStorage.setItem(NOW_KEY, JSON.stringify({ worldId: p.worldId, n: p.n, chapter: p.chapter || 1, event: p.id }));
     location.replace('pages/seletor.html?modo=historia');
 }
 
@@ -202,16 +208,16 @@ export function fleeEvent() {
     location.replace('pages/historia.html');
 }
 
-function nextStage(worldId, n) {
+function nextStage(worldId, n, chapter = 1) {
     if (n >= STAGES_PER_WORLD) return location.replace('pages/historia.html');
-    sessionStorage.setItem(NOW_KEY, JSON.stringify({ worldId, n: n + 1 }));
+    sessionStorage.setItem(NOW_KEY, JSON.stringify({ worldId, n: n + 1, chapter }));
     location.replace('pages/seletor.html?modo=historia');
 }
 
 if (typeof window !== 'undefined') {
     window.eventAccept = acceptEvent;
     window.eventFlee = fleeEvent;
-    window.eventNext = (worldId, n) => nextStage(worldId, n);
+    window.eventNext = (worldId, n, chapter = 1) => nextStage(worldId, n, chapter);
 }
 
 // ---------- telas ----------
@@ -276,12 +282,12 @@ export function eventCardHtml(p, btn = DEF_BTN) {
 export function eventOver({ win, world, stage, ids, btn = DEF_BTN }) {
     const p = pendingEvent();
     const buttons = (next) => `<div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center">
-        ${next ? `<button onclick="eventNext('${world.id}', ${stage.n})" style="${btn}">Próxima fase</button>` : ''}
+        ${next ? `<button onclick="eventNext('${world.id}', ${stage.n}, ${stage.chapter || 1})" style="${btn}">Próxima fase</button>` : ''}
         <button onclick="location.replace('pages/historia.html')" style="${btn}">Mapa</button>
         ${win ? `<button onclick="location.replace('pages/colecao.html')" style="${btn}">Coleção</button>` : ''}</div>`;
     if (!p || p.id !== stage.id) return `<p style="margin:0;color:#ccc">Evento já encerrado.</p>${buttons(false)}`;
 
-    const g = globalStage(world.id, stage.n);
+    const g = globalStage(world.id, stage.n, stage.chapter);
     let body = '';
     if (p.kind === 'ambush') {
         if (win) {

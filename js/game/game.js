@@ -182,7 +182,7 @@ const ownAux = (aux, list) => (aux && carriedAuxIds().includes(aux.id) ? resolve
 
 // Fase do Modo História em andamento (ou null). O seletor já apaga a fase salva quando a partida
 // não é da história, então aqui basta perguntar ao story.js.
-const storySetup = (auxCatalog) => getStageSetup(auxCatalog);
+const storySetup = (auxCatalog, charCatalog) => getStageSetup(auxCatalog, charCatalog);
 
 // Fichas personalizadas: a seleção grava `pocketCustomBuild` (antigo "Tudo no Máximo").
 // Os modos legados `tudomaximo_*` continuam aceitos para links antigos.
@@ -200,7 +200,7 @@ export async function startAIMatch() {
     let story = storySetup();
     try {
         const [c, a] = await Promise.all([getCharacters(), getAux()]);          // mesmo catálogo do seletor: banco primeiro
-        if (story) story = storySetup(a.list);
+        if (story) story = storySetup(a.list, c.list);   // o chefe do Cap. 2 vem do catálogo do banco
         await preloadSkins();                                                   // skins ativas na luta (modos História/Raid/etc. remontam o time pelo catálogo cru)
         const seed = Date.now();
         let teamA, auxA, teamB, auxB, lvl, arena = null, bg = null, boss = null;

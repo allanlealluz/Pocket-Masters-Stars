@@ -97,10 +97,12 @@ export const REPLAY_FACTOR = 0.3;   // fase já vencida paga 30%
 export const BOSS_COINS_MULT = 3;
 export const BOSS_XP_MULT = 2;
 
-// g = número global da fase (1 a 120): quanto mais longe, mais paga e mais forte é o inimigo
-export function globalStage(worldId, n) {
+// g = número global da fase: 1..120 no Capítulo 1, 121..240 no Capítulo 2.
+// Quanto mais longe, mais paga e mais forte é o inimigo.
+export function globalStage(worldId, n, chapter = 1) {
     const i = WORLDS.findIndex(w => w.id === worldId);
-    return Math.max(0, i) * STAGES_PER_WORLD + n;
+    const offset = chapter === 2 ? WORLDS.length * STAGES_PER_WORLD : 0;
+    return Math.max(0, i) * STAGES_PER_WORLD + n + offset;
 }
 const scale = (v, replay) => Math.max(1, Math.round(v * (replay ? REPLAY_FACTOR : 1)));
 export const coinsFor = (g, boss, replay) => scale((10 + 2 * g) * (boss ? BOSS_COINS_MULT : 1), replay);

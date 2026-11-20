@@ -129,6 +129,119 @@ export const WORLDS = [
     }
 ];
 
+// ===== CAPÍTULO 2 =====
+// Mesmos 6 mundos, outras 20 fases por mundo. Só abre quando os 6 mundos do Capítulo 1 estão 20/20.
+// Arcos remixam mobs conhecidos com os NPCs novos de json/npcs.json; os chefes são escolhidos em tempo
+// real entre os personagens cujo campo "world" é o mundo atual (o mesmo catálogo do banco). Cada chefe
+// é só um molde: `pick` indica qual posição do pool dinâmico usar, `title` completa o nome e `stardust`
+// é pago na 1ª vitória. Nada de id fixo de personagem aqui.
+export const CHAPTER2 = {
+    key: 'ch2',
+    label: 'Capítulo 2',
+    subtitle: 'Ecos da Guerra',
+    bossHpMult: 3.5,       // multiplicador aplicado na vida do chefe depois do escalonamento normal
+    enemyBonusPts: 12,     // pontos extras nos inimigos, além do globalStage (121..240)
+    stardustPerBoss: 2,
+    worlds: {
+        azaroth: {
+            name: 'Azaroth: Cinzas da Coroa',
+            desc: 'A guerra acabou, mas o reino não sarou. Os mortos voltaram a marchar e os generais de antes agora comandam exércitos de cinza.',
+            arcs: [
+                { name: 'Cinzas de Azaroth', mobs: ['npc_az_goblin_batedor', 'npc_az_cavaleiro_cinzas', 'npc_az_bandido'] },
+                { name: 'Peste nos Campos', mobs: ['npc_az_bruxa_peste', 'npc_az_ork_xama', 'npc_az_ork_berserker'] },
+                { name: 'Valmont Renascido', mobs: ['npc_az_valmont_soldado', 'npc_az_cavaleiro_cinzas', 'npc_az_valmont_clerigo'] },
+                { name: 'Coroa de Trevas', mobs: ['npc_az_sombra_rastejante', 'npc_az_bruxa_peste', 'npc_az_besta_sombria'] }
+            ],
+            bosses: [
+                { pick: 0, title: 'General da Cinzas', aux: 'calcinha_ork', hpMult: 3.2, stardust: 2 },
+                { pick: 1, title: 'Paladino da Ruína', aux: 'espada_renegado', hpMult: 3.4, stardust: 2 },
+                { pick: 2, title: 'Última Linha', aux: 'escudo_reserva', hpMult: 3.6, stardust: 2 },
+                { pick: 3, title: 'Rei da Guerra', aux: 'chifre_demonio', hpMult: 4.2, stardust: 3 }
+            ]
+        },
+        silversword: {
+            name: 'Silversword: A Nova Ordem',
+            desc: 'A oligarquia caiu e outra ocupou o lugar. Contratos valem mais que espadas, e cada dívida não paga tem um cobrador.',
+            arcs: [
+                { name: 'Dívidas de Sangue', mobs: ['npc_sv_cobrador', 'npc_sv_advogado_sombra', 'npc_sv_capanga'] },
+                { name: 'Milícia Privada', mobs: ['npc_sv_guarda', 'npc_sv_drone_oligarca', 'npc_sv_sargento'] },
+                { name: 'Salão dos Fantasmas', mobs: ['npc_sv_nobre_duelista', 'npc_sv_advogado_sombra', 'npc_sv_guarda_costas'] },
+                { name: 'Oligarquia Total', mobs: ['npc_sv_oligarca_arcano', 'npc_sv_drone_oligarca', 'npc_sv_elite_coroa'] }
+            ],
+            bosses: [
+                { pick: 0, title: 'Mestre das Lâminas', aux: 'espada_renegado', hpMult: 3.2, stardust: 2 },
+                { pick: 1, title: 'Cão da Oligarquia', aux: 'sniper_de_hans', hpMult: 3.4, stardust: 2 },
+                { pick: 2, title: 'Voz de Silversword', aux: 'escudo_reserva', hpMult: 3.6, stardust: 2 },
+                { pick: 3, title: 'Juiz Final', aux: 'vestes_de_gal', hpMult: 4.2, stardust: 3 }
+            ]
+        },
+        midgard: {
+            name: 'Midgard: O Inverno Longo',
+            desc: 'O Senhor da Energia Sombria morreu, mas o gelo ficou. Clãs e samurais agora disputam o que sobrou de um mundo que não esquenta mais.',
+            arcs: [
+                { name: 'Fiordes Congelados', mobs: ['npc_mg_pescador', 'npc_mg_jotun_frost', 'npc_mg_arqueiro_fiorde'] },
+                { name: 'Juramento Quebrado', mobs: ['npc_mg_viking_berserker', 'npc_mg_valkiria_corrompida', 'npc_mg_skald'] },
+                { name: 'Templo Profanado', mobs: ['npc_mg_ronin', 'npc_mg_valkiria_corrompida', 'npc_mg_monge_guerreiro'] },
+                { name: 'Inverno Sombrio', mobs: ['npc_mg_corrompido', 'npc_mg_jotun_frost', 'npc_mg_draugr'] }
+            ],
+            bosses: [
+                { pick: 0, title: 'Senhor da Geada', aux: 'golem_gelo', hpMult: 3.2, stardust: 2 },
+                { pick: 1, title: 'Lâmina do Norte', aux: 'espada_renegado', hpMult: 3.4, stardust: 2 },
+                { pick: 2, title: 'Trovão dos Fiordes', aux: 'pulso_sombrio', hpMult: 3.6, stardust: 2 },
+                { pick: 3, title: 'Eco do Tempo', aux: 'dancarino_pedras', hpMult: 4.2, stardust: 3 }
+            ]
+        },
+        sabath: {
+            name: 'Sabath: Trevas sem Fim',
+            desc: 'As redomas racharam. Inquisição, Oposição e Umbra continuaram a briga, mas agora todos carregam um pouco das trevas que queriam controlar.',
+            arcs: [
+                { name: 'Redomas em Ruínas', mobs: ['npc_sb_sentinela', 'npc_sb_fantasma_redoma', 'npc_sb_aldeao_possuido'] },
+                { name: 'Inquisição Cinzenta', mobs: ['npc_sb_inquisidor_cinzas', 'npc_sb_inquisidor_flamejante', 'npc_sb_cacador_hereges'] },
+                { name: 'Oposição Caída', mobs: ['npc_sb_guerrilheiro', 'npc_sb_fantasma_redoma', 'npc_sb_guardiao_equilibrio'] },
+                { name: 'Umbra Absoluta', mobs: ['npc_sb_discipulo_umbra', 'npc_sb_inquisidor_cinzas', 'npc_sb_sombra_servil'] }
+            ],
+            bosses: [
+                { pick: 0, title: 'Emissário da Redoma', aux: 'diario_de_deus', hpMult: 3.2, stardust: 2 },
+                { pick: 1, title: 'Mago das Profundezas', aux: 'pulso_sombrio', hpMult: 3.4, stardust: 2 },
+                { pick: 2, title: 'Chama da Inquisição', aux: 'reator_turbo', hpMult: 3.6, stardust: 2 },
+                { pick: 3, title: 'Caçador de Umbra', aux: 'escudo_reserva', hpMult: 4.2, stardust: 3 }
+            ]
+        },
+        tellus: {
+            name: 'Tellus: A Magia Proibida',
+            desc: 'A torre abriu seus grimórios perdidos. Quem não tem mana agora rouba, e quem tem mana virou lei.',
+            arcs: [
+                { name: 'Vilarejos sem Mana', mobs: ['npc_tl_bandido_sem_mana', 'npc_tl_mago_sem_mana', 'npc_tl_lobo_mana'] },
+                { name: 'Academia Proibida', mobs: ['npc_tl_estudante_veterano', 'npc_tl_golem_arcano', 'npc_tl_monitor'] },
+                { name: 'Cavaleiros Renegados', mobs: ['npc_tl_cavaleiro_aprendiz', 'npc_tl_mago_sem_mana', 'npc_tl_curandeiro_real'] },
+                { name: 'Torre dos Arcanos', mobs: ['npc_tl_mago_elite', 'npc_tl_golem_arcano', 'npc_tl_grimorio_vivo'] }
+            ],
+            bosses: [
+                { pick: 0, title: 'Flora Suprema', aux: 'fruto_arvore_poder', hpMult: 3.2, stardust: 2 },
+                { pick: 1, title: 'Mãe dos Grimórios', aux: 'diario_de_deus', hpMult: 3.4, stardust: 2 },
+                { pick: 2, title: 'Raio de Tellus', aux: 'reator_turbo', hpMult: 3.6, stardust: 2 },
+                { pick: 3, title: 'Sopro Primevo', aux: 'golem_gelo', hpMult: 4.2, stardust: 3 }
+            ]
+        },
+        condor: {
+            name: 'Sombra do Condor: Protocolo Final',
+            desc: 'O Condor não era uma pessoa: era um sistema. Com o delegado caído, a rede inteira passou a trabalhar em silêncio.',
+            arcs: [
+                { name: 'Cidade sob Suspensão', mobs: ['npc_cd_ladrao', 'npc_cd_agente_sombra', 'npc_cd_olheiro'] },
+                { name: 'Facção Fantasma', mobs: ['npc_cd_soldado_faccao', 'npc_cd_drone_vigilancia', 'npc_cd_atirador_faccao'] },
+                { name: 'Rede Corrompida', mobs: ['npc_cd_policial_corrupto', 'npc_cd_agente_sombra', 'npc_cd_investigador_vendido'] },
+                { name: 'Sombra Total', mobs: ['npc_cd_capanga_condor', 'npc_cd_drone_vigilancia', 'npc_cd_hacker'] }
+            ],
+            bosses: [
+                { pick: 0, title: 'Protocolo Condor', aux: 'gerador_emp', hpMult: 3.2, stardust: 2 },
+                { pick: 1, title: 'Dono da Rua', aux: 'espingarda_maximus', hpMult: 3.4, stardust: 2 },
+                { pick: 2, title: 'Modo Overdrive', aux: 'sniper_de_hans', hpMult: 3.8, stardust: 2 },
+                { pick: 3, title: 'Dono do Esquema', aux: 'gerador_emp', hpMult: 4.4, stardust: 3 }
+            ]
+        }
+    }
+};
+
 // ===== CONTEÚDO DE CADA MUNDO =====
 // Meta: cada mundo tem CHARS_PER_WORLD personagens e AUX_PER_WORLD auxiliares exclusivos.
 // Os auxiliares do mundo são os "drops" dos chefes dele (lá em cima, em bosses), então 6 drops = 6 auxiliares.
@@ -141,19 +254,39 @@ export const AUX_PER_WORLD = 6;
 // Esta lista é só a RESERVA para fichas antigas que ainda não têm "world".
 // Depois de gravar a filiação de todo mundo (filiacao.html), você pode esvaziá-la.
 // ids de json/personagens.json que pertencem a cada mundo.
+// Filição vem do campo "world" da ficha (que no banco já está preenchido). Nada de mapa fixo aqui.
 export function worldOfChar(c) {
-    const id = (c && typeof c === 'object') ? c.world : null;
-    return WORLDS.find(w => w.id === id) || null;
+    const field = (c && typeof c === 'object') ? c.world : null;
+    return WORLDS.find(w => w.id === field) || null;
 }
 
 // Fichas (não-NPC) do catálogo que pertencem a um mundo. NPCs são inimigos, não personagens do jogador.
 export function worldChars(worldId, catalog = []) {
-    return catalog.filter(c => !c.npc && c.world === worldId);
+    return catalog.filter(c => !c.npc && worldOfChar(c)?.id === worldId);
 }
 
 // ids dos personagens de um mundo
 export function worldCharIds(worldId, catalog = []) {
     return worldChars(worldId, catalog).map(c => c.id);
+}
+
+// Capítulo 2: o chefe de cada arco sai do pool DINÂMICO de personagens daquele mundo (campo "world"
+// do banco). `pick` é a posição no pool ordenado por id — determinístico para mapa, seletor, luta e
+// tela final mostrarem sempre o mesmo personagem. Sem catálogo, devolve null (fallback para montagem).
+const byId = (a, b) => String(a.id).localeCompare(String(b.id));
+
+export function resolveChapter2Boss(world, stageOrN, catalog = []) {
+    const c2 = CHAPTER2.worlds[world?.id];
+    if (!c2) return null;
+    const n = Number(typeof stageOrN === 'object' ? stageOrN?.n : stageOrN);
+    const template = c2.bosses[Math.floor((n - 1) / 5)];
+    if (!template) return null;
+    const pool = worldChars(world.id, catalog).slice().sort(byId);
+    if (!pool.length) return null;
+    const idx = ((Number(template.pick) || 0) % pool.length + pool.length) % pool.length;
+    const c = pool[idx];
+    return { id: c.id, name: template.title ? `${c.name}, ${template.title}` : c.name,
+             charName: c.name, title: template.title || '' };
 }
 // auxiliares exclusivos de um mundo = tudo que os chefes dele dão
 export function worldOfAux(a) {
@@ -168,8 +301,12 @@ export const worldAuxIds = (world) => [...new Set(world.bosses.flatMap(b => b.dr
 //   'azaroth-3': { name: 'Emboscada Goblin', enemies: ['npc_az_goblin_batedor', 'npc_az_bandido', 'npc_az_goblin_arqueiro'], aux: null },
 export const OVERRIDES = {};
 
-// Dificuldade da IA por faixa de fase: 1-5 Fácil, 6-10 Normal, 11-15 Difícil, 16-20 Mestre
-const levelFor = (n) => (n <= 5 ? 1 : n <= 10 ? 2 : n <= 15 ? 3 : 4);
+// Dificuldade da IA por faixa de fase: 1-5 Fácil, 6-10 Normal, 11-15 Difícil, 16-20 Mestre.
+// No Capítulo 2 o piso sobe um nível (a fase 1 já é Normal) e o teto continua Mestre.
+const levelFor = (n, chapter = 1) => {
+    const base = n <= 5 ? 1 : n <= 10 ? 2 : n <= 15 ? 3 : 4;
+    return chapter === 2 ? Math.min(4, base + 1) : base;
+};
 
 // Montagem dos combates comuns de um arco (m0 = mais fraco ... m2 = mais forte).
 //   fase 1: m0 m1 m2        fase 2: m1 m0 m2        (só tropas do arco)
@@ -185,25 +322,39 @@ function commonTeam(mobs, prev, j) {
     }
 }
 
-export function buildStages(world) {
+export function buildStages(world, chapter = 1, catalog = []) {
+    const c2 = chapter === 2 ? (CHAPTER2.worlds[world.id] || null) : null;
+    const arcs = c2?.arcs || world.arcs;
+    const bosses = c2?.bosses || world.bosses;
     return Array.from({ length: STAGES_PER_WORLD }, (_, i) => {
         const n = i + 1, a = Math.floor(i / 5), j = i % 5;
-        const arc = world.arcs[a], boss = j === 4;
-        const b = boss ? world.bosses[a] : null;
-        const prev = a > 0 ? world.arcs[a - 1].mobs : null;
+        const arc = arcs[a], boss = j === 4;
+        const b = boss ? bosses[a] : null;
+        const resolved = boss && c2 ? resolveChapter2Boss(world, n, catalog) : null;
+        // sem catálogo, um mob do arco segura a vaga; a luta sempre resolve com o catálogo do banco
+        const bossId = resolved?.id || (boss ? (b?.id || arc.mobs[0]) : null);
+        const bossName = resolved?.name || (boss ? (b?.name || b?.title || arc.name) : null);
+        const prev = a > 0 ? arcs[a - 1].mobs : null;
         const base = {
             n,
-            id: `${world.id}-${n}`,
+            chapter,
+            id: chapter === 2 ? `${world.id}-c2-${n}` : `${world.id}-${n}`,
             arc: arc.name,
-            name: boss ? b.name : `${arc.name} ${j + 1}`,
+            name: boss ? bossName : `${arc.name} ${j + 1}`,
             boss,
-            level: levelFor(n),
+            bossId,
+            bossName,
+            level: levelFor(n, chapter),
             // chefe na frente, escoltado pelas duas tropas mais fortes do arco
-            enemies: boss ? [b.id, arc.mobs[1], arc.mobs[2]] : commonTeam(arc.mobs, prev, j),
+            enemies: boss ? [bossId, arc.mobs[1], arc.mobs[2]] : commonTeam(arc.mobs, prev, j),
             // chefe usa o auxiliar próprio; fases comuns só ganham auxiliar a partir da 11
             aux: boss ? b.aux : (n > 10 ? world.auxPool[n % world.auxPool.length] : null),
             drops: [],    // artefatos sorteados por filiação do mundo ao vencer (story.js)
-            bg: arc.bg || null     // fundo da área (js/arena-bg.js); null = cai no fundo do mundo
+            bg: arc.bg || null,     // fundo da área (js/arena-bg.js); null = cai no fundo do mundo
+            // Capítulo 2: vida reforçada e poeira estelar na 1ª vitória do chefe
+            hpMult: boss && c2 ? (b.hpMult ?? CHAPTER2.bossHpMult) : 1,
+            bonusPts: c2 ? CHAPTER2.enemyBonusPts : 0,
+            stardust: boss && c2 ? (b.stardust ?? CHAPTER2.stardustPerBoss) : 0
         };
         return { ...base, ...(OVERRIDES[base.id] || {}) };
     });
