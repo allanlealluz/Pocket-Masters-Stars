@@ -70,7 +70,8 @@ const emptyProfile = () => ({ v: 1, coins: START_COINS, baseDone: false, chars: 
     base: emptyBase(),
     stardust: 0,                       // poeira estelar: ganha 1 por personagem repetido vindo de baú/prêmio
     skins: [],                          // ids de skins que você comprou
-    activeSkins: {}                     // { "<charId>": "<skinId>" } — skin ativa por personagem
+    activeSkins: {},                    // { "<charId>": "<skinId>" } — skin ativa por personagem
+    missions: null                      // missões diárias: { date, list: [...] }
 });
 
 // Normaliza skins/poeira de perfis antigos (antes desse sistema existir).
@@ -86,6 +87,7 @@ function normalizeSkins(d) {
 function prepareProfile(p) {
     p.base = normalizeBase(p.base);
     normalizeSkins(p);
+    if (p.missions === undefined) p.missions = null;
     if (!p.base.auxSeeded) seedAuxPlacement(p);
     cleanAuxPlacement(p);
     return p;
@@ -308,7 +310,8 @@ export function buyChest(chest, catalog, dupRefund = 0.4, rand = Math.random) {
     const refund = isNew ? 0 : Math.round(chest.price * dupRefund);
     if (refund) addCoins(refund);
     const stardust = isNew ? 0 : 1;                      // repetido: +1 poeira estelar (além das moedas)
-    if (stardust) { const p = getProfile(); p.stardust = Math.max(0, Math.floor(Number(p.stardust) || 0) + 1); save(p); }
+    if (stardust) { const p = getProfile(); p.stardust = Math.max(0, Math.floor(Number(p.stardust) || 0) + 1); save(p);
+        import('./missions.js').then(m => m.updateMissionProgress('stardust')).catch(() => {}); }
     return { ok: true, char, isNew, refund, stardust };
 }
 

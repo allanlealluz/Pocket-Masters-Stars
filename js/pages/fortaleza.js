@@ -7,8 +7,10 @@ import { getProfile, ownedAuxIds, isTraining, STORY_KEY, GUARD_MAX,
 import { getCharacters, getAux, getNpcs } from '../data/catalog.js';
 import { applyProgress, RARITY_LABEL, rarityKey } from '../core/progression.js';
 import { imgSrc } from '../ui/img.js';
+// Missions moved to conta.html
 import { showCharInfo } from '../ui/ui-info.js';
 import { buildRaidEnemy, lootCoins } from '../modes/raid-run.js';
+import { threatLevel, formatThreat } from '../core/threat.js';
 import { WORLDS, STARTER_AUX, worldAuxIds } from '../data/story-data.js';
 
 const $ = (id) => document.getElementById(id);
@@ -243,10 +245,13 @@ function renderTargets(list, emptyMsg) {
         const avg = n ? Math.round(guards.reduce((s, g) => s + (g.lv || 1), 0) / n) : 0;
         const loose = (t.exposed || []).length;
         const canAttack = n >= 1;
+        const thr = threatLevel(guards, charCatalog);
+        const thrColor = thr.color;
         return `<div class="pick${canAttack ? '' : ' disabled'}" data-inspect="${i}" role="button" tabindex="0" aria-label="Ver os guardiões de ${esc(t.username || 'Sem nome')}" title="Toque para ver os guardiões antes de atacar">
             <span style="font-size:1.6rem;line-height:1">🏰</span>
             <b>${esc(t.username || 'Sem nome')}</b>
             <span class="lv">${n ? `${n} guardiã(s) · Nv ≈ ${avg}` : 'Sem guardiões'}</span>
+            <span class="tag" style="color:${thrColor};font-weight:700">⚡ Ameaça: ${thr.total} — ${thr.label}</span>
             <span class="tag">Cofre: ${fmt(t.vault || 0)} 🪙</span>
             <span class="tag">⚠️ ${loose} desprotegido(s)</span>
             ${loose ? `<span class="tag" style="color:#f1c40f">🛡️ ${t.defenseAux ? 'defesa definida' : 'defesa aleatória'}</span>` : ''}
@@ -322,7 +327,8 @@ function renderRaidLog() {
     $('raid-log').innerHTML = log.length
         ? log.map(r => {
             const aux = r.auxId ? (auxCache.get(r.auxId)?.name || r.auxId) : '';
-            return `<div><b>${esc(r.who || 'Invasor')}</b> — ${r.win ? 'venceu sua base' : 'foi rebatido'}${r.coins ? ` · <b>${fmt(r.coins)} 🪙</b>` : ''}${aux ? ` · 🧰 ${esc(aux)}` : ''}${r.win && r.duplicate ? ' · 🃏 duplicata (virou 400 🪙)' : ''}</div>`;
+            const time = r.at ? new Date(r.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+            return `<div><b>${esc(r.who || 'Invasor')}</b> — ${r.win ? ' conqueriu sua base' : 'foi rebatido'}${r.coins ? ` · <b>${fmt(r.coins)} 🪙</b>` : ''}${aux ? ` · 🧰 ${esc(aux)}` : ''}${r.win && r.duplicate ? ' · 🃏 duplicata (virou 400 🪙)' : ''}${time ? ` <small style="color:#7d7d90">(${time})</small>` : ''}</div>`;
         }).join('')
         : '<div class="empty">Nenhuma invasão registrada ainda. Publique a sua base e espere alguém tentar a sorte.</div>';
 }

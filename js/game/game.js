@@ -16,6 +16,7 @@ import { AI_LEVELS, clampLevel, getAILevel, rarityAllowed } from '../core/ai-lev
 import { isColiseu, buildColiseuMatch } from '../modes/coliseu-run.js';
 import { isBossHunt, buildBossMatch } from '../modes/boss-hunt-run.js';
 import { isRaid, buildRaidEnemy, startRaidRun, getRaidTarget, getRaidRun } from '../modes/raid-run.js';
+import { updateMissionProgress } from '../core/missions.js';
 
 const STEP = 33, SYNC_EVERY = 2;                       // simula a 30/s, manda snapshot a ~15/s
 const $ = (id) => document.getElementById(id);
@@ -28,11 +29,41 @@ function paint(snap) {
     $('screen-connect').style.display = 'none';
     $('screen-arena').style.display = 'flex';
     render();
-    if (snap.winner) showGameOver(snap.winner === 'a' ? 'p1' : 'p2');
+    if (snap.winner) {
+        // Atualiza progresso de missões quando o jogador vence (apenas uma vez por batalha)
+        if (snap.winner === 'a' && !window._missionUpdated) {
+            window._missionUpdated = true;
+            const mode = sessionStorage.getItem('pocketMode');
+            // Vitória genérica
+            updateMissionProgress('wins');
+            // Boss hunt
+            if (isBossHunt()) updateMissionProgress('boss');
+            // Raid
+            if (isRaid()) updateMissionProgress('raid');
+            // Coliseu
+            if (mode === 'coliseu') updateMissionProgress('coliseu');
+            // IA (batalhas normais contra IA, incluindo história quando aplicável)
+            const isAiBattle = !isRaid() && !isBossHunt() && mode !== 'coliseu' && mode !== 'pvp' && mode !== 'pvpcolecao';
+            if (isAiBattle) updateMissionProgress('ai');
+            // Elementos: checa se algum personagem da equipe tem o elemento da missão
+            try {
+                const team = myLocalTeam || [];
+                const elements = new Set();
+                for (const c of team) {
+                    for (const t of (c.types || [])) elements.add(t);
+                }
+                for (const el of elements) {
+                    updateMissionProgress('element', { element: el });
+                }
+            } catch {}
+        }
+        showGameOver(snap.winner === 'a' ? 'p1' : 'p2');
+    }
 }
 
 // ---------- host: roda a partida ----------
 function startHost() {
+    window._missionUpdated = false;
     let last = performance.now(), acc = 0;
     clearInterval(loop);
     loop = setInterval(() => {

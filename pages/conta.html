@@ -15,13 +15,44 @@
         .hub-card h2 { margin: 0; font-size: 1.05rem; color: var(--cyan); }
         .hub-card p { margin: 0; color: var(--dim); font-size: .88rem; line-height: 1.35; }
         .hub-card b { color: var(--gold); font-weight: 700; }
+        .account-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .account-header .title-wrap { flex: 1; min-width: 0; }
+        .missions-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); cursor: pointer; font: inherit; font-weight: 700; transition: all .15s; white-space: nowrap; }
+        .missions-toggle:hover { border-color: var(--cyan); transform: translateY(-2px); }
+        .missions-toggle .badge { background: #ff7675; color: #fff; font-size: .72rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; min-width: 18px; text-align: center; }
+        .missions-toggle .badge.hidden { display: none; }
+        .missions-panel { margin: 12px 0 18px; padding: 14px; background: rgba(255,255,255,.03); border: 1px solid var(--border); border-radius: 14px; display: none; }
+        .missions-panel.open { display: block; animation: slideDown .18s ease-out; }
+        @keyframes slideDown { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+        .missions-panel .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+        .missions-panel h2 { margin: 0; font-size: 1.05rem; color: var(--cyan); }
+        .missions-panel .sub { margin: 0; }
     </style>
 </head>
 <body>
 <main>
     <nav class="topbar" id="top"></nav>
-    <h1>🔓 Minha Conta</h1>
-    <p class="sub" id="welcome">Bem-vindo(a).</p>
+    <div class="account-header">
+        <div class="title-wrap">
+            <h1>🔓 Minha Conta</h1>
+            <p class="sub" id="welcome">Bem-vindo(a).</p>
+        </div>
+        <button type="button" class="missions-toggle" id="missions-toggle" aria-expanded="false" aria-controls="missions-panel" title="Missões diárias">
+            <span>🎯 Missões</span>
+            <span class="badge hidden" id="missions-badge">0</span>
+        </button>
+    </div>
+
+    <div class="missions-panel" id="missions-panel">
+        <div class="panel-head">
+            <h2>🎯 Missões Diárias</h2>
+            <p class="sub" id="missions-status">3 missões novas todo dia. Complete-as para ganhar moedas e poeira estelar.</p>
+        </div>
+        <div id="missions-list" style="display:flex;flex-direction:column;gap:12px;margin-top:12px"></div>
+        <div style="margin-top:12px">
+            <button class="btn" id="claim-all-missions" style="padding:10px 20px;border:0;border-radius:9px;background:#00d2d3;color:#00181a;font-weight:800;cursor:pointer">🎁 Reivindicar tudo</button>
+        </div>
+    </div>
 
     <div class="hub">
         <a class="hub-card" href="pages/historia.html">
@@ -83,10 +114,85 @@
 <script type="module">
     import { topbar } from './js/ui/meta-ui.js';
     import { requireLogin, username } from './js/data/cloud.js';
+    import { getDailyMissions, claimMissionReward, claimAllDone } from './js/core/missions.js';
 
     await requireLogin();                      // exige a conta antes de mostrar o hub
     document.getElementById('top').innerHTML = topbar('minha-conta');
     document.getElementById('welcome').textContent = username() ? `Bem-vindo(a), ${username()}!` : 'Bem-vindo(a).';
+
+    // Toggle do painel de missões
+    const toggleBtn = document.getElementById('missions-toggle');
+    const panel = document.getElementById('missions-panel');
+    const badge = document.getElementById('missions-badge');
+    if (toggleBtn && panel) {
+        toggleBtn.addEventListener('click', () => {
+            const open = !panel.classList.contains('open');
+            panel.classList.toggle('open', open);
+            toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            if (open) renderMissions();
+        });
+    }
+
+    // Renderizar missões
+    function renderMissions() {
+        const missions = getDailyMissions();
+        const list = missions.list || [];
+        const status = document.getElementById('missions-status');
+        const done = list.filter(m => m.done).length;
+        const claimed = list.filter(m => m.claimed).length;
+        const pending = list.filter(m => m.done && !m.claimed).length;
+        if (status) {
+            status.textContent = `${done}/${list.length} concluídas · ${claimed} reivindicadas`;
+        }
+        if (badge) {
+            badge.textContent = String(pending);
+            badge.classList.toggle('hidden', pending === 0);
+        }
+        const container = document.getElementById('missions-list');
+        if (!container) return;
+        container.innerHTML = list.length
+            ? list.map(m => {
+                const pct = Math.min(100, Math.round((m.progress || 0) / m.target * 100));
+                const reward = [];
+                if (m.reward.coins) reward.push(`${m.reward.coins} 🪙`);
+                if (m.reward.stardust) reward.push(`${m.reward.stardust} ✨`);
+                const rewardStr = reward.join(' + ');
+                return `<div style="background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:12px;padding:14px">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                        <b style="color:#00d2d3">${m.title}</b>
+                        ${m.done ? (m.claimed ? '<span style="color:#55efc4">✅ Reivindicada</span>' : '<span style="color:#f1c40f">🎉 Concluída!</span>') : ''}
+                    </div>
+                    <p style="color:#9a9ab0;font-size:.85rem;margin:0 0 8px">${m.desc}</p>
+                    <div style="background:rgba(255,255,255,.06);border-radius:6px;height:8px;overflow:hidden;margin-bottom:4px">
+                        <div style="background:${m.done ? '#55efc4' : '#00d2d3'};height:100%;width:${pct}%;transition:width .3s"></div>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center">
+                        <small style="color:#8b8b99">${m.progress || 0}/${m.target} · ${rewardStr}</small>
+                        ${m.done && !m.claimed ? `<button class="claim-btn" data-claim="${m.id}" style="padding:4px 10px;border:0;border-radius:6px;background:#f1c40f;color:#201a00;font-weight:700;cursor:pointer;font-size:.75rem">🎁 Reivindicar</button>` : ''}
+                    </div>
+                </div>`;
+            }).join('')
+            : '<p style="color:#8b8b99">Carregando missões...</p>';
+
+        container.querySelectorAll('.claim-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (claimMissionReward(btn.dataset.claim)) {
+                    renderMissions();
+                }
+            });
+        });
+
+        const claimAll = document.getElementById('claim-all-missions');
+        if (claimAll) {
+            claimAll.onclick = () => {
+                const n = claimAllDone();
+                if (n > 0) renderMissions();
+            };
+        }
+    }
+
+    // Render inicial para atualizar badge (painel fechado)
+    renderMissions();
 </script>
 </body>
 </html>
