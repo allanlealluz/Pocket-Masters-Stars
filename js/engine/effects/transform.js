@@ -160,6 +160,11 @@ defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
 // zere o time — ele volta com `value`% da vida máxima. Uma vez por batalha (a marca é consumida).
 // É um buff comum: o nerf é que o Dispel inimigo REMOVE a marca antes da morte. Fica só com quem usou.
 defineEffect('revive', { target: 'self', apply({ b, dst, ef }) {
+    // O texto promete "1x por batalha": barra a marca de quem já voltou, mesmo que a skill seja reutilizada.
+    if (b.revived?.has(dst.fighter)) {
+        b.emit('buffBlocked', { side: dst.side, name: dst.fighter.name });
+        return;
+    }
     const percent = Math.max(1, Math.min(100, Number(ef.value) || 30));
     grant(b, dst, { key: 'revive', durationMs: Infinity, tag: 'buff', persist: true, replace: true,
         data: { percent } });

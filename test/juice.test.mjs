@@ -61,7 +61,34 @@ t('dano gera número grande, flash/shake e partículas; crítico casa com o avis
     assert.ok(fighter('foe').classList.contains('j-shake'));
 });
 
+t('golpes repetidos variam posição, ângulo e tempo em vez de copiar o mesmo efeito', () => {
+    setup();
+    juice.renderJuice('p1', 'p2');
+    state.time = 100;
+    state.p2.team[0].hp = 90;
+    juice.renderJuice('p1', 'p2');
+    state.time = 200;
+    state.p2.team[0].hp = 75;
+    juice.renderJuice('p1', 'p2');
+    const pops = [...q('.j-pop.j-dmg')];
+    assert.equal(pops.length, 2, 'dois números de dano');
+    const v = (el, p) => el.style.getPropertyValue(p);
+    for (const prop of ['--j-rise', '--j-tilt', '--j-pop-dur']) {
+        assert.ok(v(pops[0], prop), `${prop} preenchido`);
+        assert.notEqual(v(pops[0], prop), v(pops[1], prop), `${prop} muda entre golpes`);
+    }
+    const sparks = [...q('.j-spark')];
+    assert.ok(sparks.length >= 4, 'partículas dos dois golpes');
+    assert.notEqual(v(sparks[0], '--j-dur'), v(sparks.at(-1), '--j-dur'));
+    assert.notEqual(v(sparks[0], '--j-rot'), v(sparks.at(-1), '--j-rot'));
+});
+
 t('segundo golpe consecutivo acende o contador de combo do atacante', () => {
+    setup();
+    juice.renderJuice('p1', 'p2');                 // establish baseline after reset
+    state.time = 100;
+    state.p2.team[0].hp = 90;
+    juice.renderJuice('p1', 'p2');
     state.time = 200;
     state.p2.team[0].hp = 70;
     juice.renderJuice('p1', 'p2');

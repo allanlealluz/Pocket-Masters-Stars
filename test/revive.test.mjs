@@ -108,7 +108,27 @@ const collect = (b) => { const list = []; b.on(e => list.push(e)); return list; 
     console.log('ok - renascer sai da forma e zera a barra');
 }
 
-// --- 6) o criador gera um efeito válido (normalize + describe) ---
+// --- 6) limitador: "1x por batalha" vale mesmo se a skill for usada de novo ---
+{
+    const A = F('a', 'Ankha', 'Lutador', 'Neutro', 50, 10, 0, 0, [S('Renascer', 0, 'buff', 0, 0, [REVIVE(30)])]);
+    const B = F('b', 'Brutus', 'Lutador', 'Neutro', 999, 20, 0, 0, LETHAL);
+    const b = new Battle([A], [B]);
+    const ev = collect(b);
+    fill(b, 'a'); fill(b, 'b');
+    b.useSkill('a', 0);                                   // marca
+    b.useSkill('b', 0);                                   // primeira queda: renasce
+    assert.ok(b.player('a').fighter.alive, 'primeira volta');
+    fill(b, 'a');
+    b.useSkill('a', 0);                                   // tenta se marcar de novo
+    assert.ok(!b.player('a').mods.some(m => m.key === 'revive'), 'a segunda marca não entra');
+    assert.ok(ev.some(e => e.type === 'buffBlocked'), 'o motor avisa que já foi usado');
+    b.useSkill('b', 0);                                   // segunda queda: agora é definitiva
+    assert.equal(b.winner, 'b');
+    assert.equal(ev.filter(e => e.type === 'revive').length, 1, 'renasceu só uma vez na batalha');
+    console.log('ok - limitador 1x por batalha (reenviar a skill não dá outro renascimento)');
+}
+
+// --- 7) o criador gera um efeito válido (normalize + describe) ---
 {
     const { normalize } = await import('../js/engine/effects.js');
     const { describeEffect } = await import('../js/engine/describe.js');

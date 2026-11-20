@@ -34,6 +34,7 @@ export class Battle {
         this.logs = [];
         this.cues = [];        // avisos rápidos para a UI (banner de skill, "CONTRA-ATAQUE!", "CRÍTICO!"...)
         this.cueSeq = 0;
+        this.revived = new Set();   // lutadores que já renasceram: "1x por batalha" vale mesmo se a skill for reusada
         this.on(e => { for (const c of cueOf(e)) this.pushCue(c); });
         this.on(e => {
             const l = narrate(e);
@@ -327,11 +328,13 @@ export class Battle {
         if (this.winner) return;
         for (const [i, f] of P.team.entries()) {
             if (i === skip || f.alive) continue;
+            if (this.revived.has(f)) continue;              // limite por batalha, não por marca
             const idx = P.mods.findIndex(m => m.key === 'revive' && m.owner === i);
             if (idx === -1) continue;
             const marca = P.mods[idx];
             const percent = Math.max(1, Math.min(100, Number(marca.data?.percent) || 30));
             P.mods.splice(idx, 1);
+            this.revived.add(f);
             f.hp = Math.max(1, Math.floor(f.maxHp * percent / 100));
             f.toxic = null;
             this.emit('revive', { side: P.side, name: f.name, percent, amount: f.hp });

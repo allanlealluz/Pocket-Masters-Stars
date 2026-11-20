@@ -1,5 +1,6 @@
-/* CSS/juice.css — camada de "juice" da batalha: números grandes, impacto, partículas,
-   combos e flourishes. Só visual: nenhuma regra, dano, RNG ou recompensa mora aqui. */
+/* CSS/juice.css — camada de "juice" da batalha: números, impacto, partículas, combos e flourishes.
+   Só visual. As variáveis --j-* são preenchidas em ui-juice.js para cada ocorrência,
+   então o mesmo efeito nunca cai exatamente no mesmo ponto/tempo/ânngulo. */
 
 #juice-layer { position: absolute; inset: 0; z-index: 15; pointer-events: none; overflow: hidden; }
 
@@ -8,84 +9,96 @@
     transform: translate(-50%, -50%); font-size: clamp(1.4rem, 5vw, 2.6rem); font-weight: 1000;
     letter-spacing: -1px; line-height: 1; color: #fff; white-space: nowrap;
     text-shadow: 0 3px 0 #000, 0 0 14px currentColor;
-    animation: jPop .9s cubic-bezier(.15, .85, .3, 1) forwards; }
+    animation: jPop var(--j-pop-dur, .9s) cubic-bezier(.15, .85, .3, 1) var(--j-delay, 0ms) 1 both; }
 .j-pop.j-dmg  { color: #ff6b6b; }
 .j-pop.j-heal { color: #55efc4; }
-.j-pop.j-crit { font-size: clamp(2.4rem, 9vw, 4.6rem); color: #fff;
-    text-shadow: 0 0 6px #ffd32a, 0 0 28px #ff9f43, 0 5px 0 #000;
-    animation: jCrit 1s cubic-bezier(.12, .9, .25, 1) forwards; }
+.j-pop.j-crit { color: #fff; font-size: clamp(2.4rem, 9vw, 4.6rem); animation-name: jCrit;
+    text-shadow: 0 0 6px #ffd32a, 0 0 28px #ff9f43, 0 5px 0 #000; }
 .j-pop.j-status { font-size: clamp(1.1rem, 3.6vw, 1.9rem); }
 .j-pop.j-crit-label { color: #ffd32a; font-size: clamp(1.4rem, 5vw, 2.6rem);
     text-shadow: 0 0 10px #ff9f43, 0 3px 0 #000; }
 @keyframes jPop {
-    0%   { transform: translate(-50%, -30%) scale(.35) rotate(-8deg); opacity: 0; }
-    16%  { transform: translate(-50%, -60%) scale(1.28) rotate(2deg); opacity: 1; }
-    30%  { transform: translate(-50%, -70%) scale(1); }
-    100% { transform: translate(-50%, -190%) scale(.9); opacity: 0; }
+    0%   { transform: translate(-50%, -30%) scale(.35) rotate(var(--j-tilt, -6deg)); opacity: 0; }
+    16%  { transform: translate(-50%, -62%) scale(var(--j-peak, 1.28)) rotate(0deg); opacity: 1; }
+    32%  { transform: translate(-50%, -76%) scale(1); }
+    100% { transform: translate(-50%, calc(-50% - var(--j-rise, 110px))) scale(.9)
+           rotate(var(--j-tilt, -6deg)); opacity: 0; }
 }
 @keyframes jCrit {
-    0%   { transform: translate(-50%, -20%) scale(.25) rotate(-14deg); opacity: 0; }
-    18%  { transform: translate(-50%, -70%) scale(1.55) rotate(4deg); opacity: 1; }
-    32%  { transform: translate(-50%, -76%) scale(1.05) rotate(0); }
-    100% { transform: translate(-50%, -210%) scale(1.1); opacity: 0; }
+    0%   { transform: translate(-50%, -20%) scale(.25) rotate(var(--j-tilt, -14deg)); opacity: 0; }
+    18%  { transform: translate(-50%, -70%) scale(var(--j-peak, 1.55)) rotate(3deg); opacity: 1; }
+    32%  { transform: translate(-50%, -78%) scale(1.05); }
+    100% { transform: translate(-50%, calc(-50% - var(--j-rise, 150px))) scale(1.1)
+           rotate(var(--j-tilt, -14deg)); opacity: 0; }
 }
 
 /* ---------- impacto na arena ---------- */
 .j-flash { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen;
-    background: radial-gradient(circle at var(--j-x, 50%) var(--j-y, 50%), var(--j-c, #fff) 0%, transparent 58%);
+    opacity: var(--j-flash-op, .6);
+    background: radial-gradient(circle at var(--j-x, 50%) var(--j-y, 50%),
+        var(--j-c, #fff) 0%, transparent var(--j-size, 58%));
     animation: jFlash .3s ease-out forwards; }
-@keyframes jFlash { 0% { opacity: .85; } 100% { opacity: 0; } }
+@keyframes jFlash { 0% { opacity: var(--j-flash-op, .6); } 100% { opacity: 0; } }
 
 .j-ring { position: absolute; left: var(--j-x, 50%); top: var(--j-y, 50%); width: 12px; height: 12px;
     margin: -6px 0 0 -6px; border-radius: 50%; border: 3px solid var(--j-c, #fff);
     box-shadow: 0 0 18px var(--j-c, #fff), inset 0 0 12px var(--j-c, #fff);
-    animation: jRing var(--j-dur, .55s) ease-out forwards; }
+    animation: jRing var(--j-dur, .55s) ease-out var(--j-delay, 0ms) 1 both; }
+.j-ring.j-dashed { border-style: dashed; border-width: 2px; }
 @keyframes jRing {
     0%   { transform: scale(.2); opacity: 1; }
-    70%  { opacity: .8; }
-    100% { transform: scale(9); opacity: 0; }
+    70%  { opacity: .75; }
+    100% { transform: scale(var(--j-ring-end, 9)); opacity: 0; }
 }
 
 .j-spark { position: absolute; left: var(--j-x, 50%); top: var(--j-y, 50%);
-    width: var(--j-s, 7px); height: var(--j-s, 7px); margin: calc(var(--j-s, 7px) * -0.5) 0 0 calc(var(--j-s, 7px) * -0.5);
+    width: var(--j-s, 7px); height: var(--j-s, 7px);
+    margin: calc(var(--j-s, 7px) * -0.5) 0 0 calc(var(--j-s, 7px) * -0.5);
     border-radius: 2px; background: var(--j-c, #fff); box-shadow: 0 0 10px var(--j-c, #fff);
-    animation: jSpark var(--j-dur, .6s) cubic-bezier(.12, .8, .3, 1) forwards; }
+    animation: jSpark var(--j-dur, .6s) cubic-bezier(.12, .8, .3, 1) var(--j-delay, 0ms) 1 both; }
+.j-spark.j-round { border-radius: 50%; }
 @keyframes jSpark {
-    0%   { transform: translate(0, 0) scale(1.3) rotate(0); opacity: 1; }
-    100% { transform: translate(var(--dx, 0), var(--dy, -40px)) scale(.2) rotate(220deg); opacity: 0; }
+    0%   { transform: translate(0, 0) scale(1.3) rotate(var(--j-rot, 0deg)); opacity: 1; }
+    100% { transform: translate(var(--dx, 0), var(--dy, -40px)) scale(.2)
+           rotate(calc(var(--j-rot, 0deg) + 220deg)); opacity: 0; }
 }
 
 /* ---------- corpo dos lutadores ---------- */
-.fighter.j-shake { animation: jShake .32s ease-out; }
+.fighter.j-shake { animation: jShake var(--j-hit-dur, .32s) ease-out; }
 @keyframes jShake {
     0%, 100% { transform: translate(0, 0); }
-    15% { transform: translate(-11px, 2px); }
-    32% { transform: translate(9px, -2px); }
-    50% { transform: translate(-7px, 1px); }
-    70% { transform: translate(5px, 0); }
-    85% { transform: translate(-2px, 0); }
+    15% { transform: translate(calc(-1 * var(--j-amp, 8px)), 2px); }
+    32% { transform: translate(var(--j-amp, 8px), -2px); }
+    50% { transform: translate(calc(var(--j-amp, 8px) * -.7), 1px); }
+    70% { transform: translate(calc(var(--j-amp, 8px) * .55), 0); }
+    85% { transform: translate(calc(var(--j-amp, 8px) * -.25), 0); }
 }
-.f-sprite img.j-hit { animation: jHit .28s ease-out; }
+.f-sprite img.j-hit { animation: jHit var(--j-hit-dur, .28s) ease-out; }
 @keyframes jHit {
     0%   { filter: brightness(3) saturate(.3); transform: translateX(0) scale(1.12); }
     40%  { filter: brightness(2) drop-shadow(0 0 16px #fff); transform: translateX(-12px) scale(1.04); }
     100% { filter: none; transform: translateX(0) scale(1); }
 }
-.f-sprite img.j-cast { animation: jCast .44s ease-out; }
+.f-sprite img.j-cast { animation: jCast var(--j-cast-dur, .44s) ease-out; }
 @keyframes jCast {
     0%   { filter: brightness(1.2); transform: translateX(0) scale(1); }
     35%  { filter: brightness(1.9) drop-shadow(0 0 22px var(--j-c, #00d2d3));
-           transform: translateX(calc(var(--flip, 1) * -38px)) scale(1.12); }
+           transform: translateX(calc(var(--flip, 1) * -1 * var(--j-lunge, 34px))) scale(1.12); }
     100% { filter: none; transform: translateX(0) scale(1); }
 }
-.fighter.j-enter { animation: jEnter .5s cubic-bezier(.15, .9, .3, 1); }
+.fighter.j-enter { animation: jEnter var(--j-enter-dur, .5s) cubic-bezier(.15, .9, .3, 1); }
 @keyframes jEnter {
-    0%   { opacity: 0; filter: brightness(2.4); transform: scale(.6) translateY(14px); }
-    55%  { opacity: 1; filter: brightness(1.5); transform: scale(1.08) translateY(0); }
+    0%   { opacity: 0; filter: brightness(2.4); transform: scale(.6) translateY(14px) rotate(var(--j-enter-tilt, 0deg)); }
+    55%  { opacity: 1; filter: brightness(1.5); transform: scale(1.08) rotate(0deg); }
     100% { opacity: 1; filter: none; transform: none; }
 }
-.fighter.j-faint { opacity: .12; filter: grayscale(1) brightness(.5); transition: opacity .45s, filter .45s; }
+.fighter.j-faint { opacity: .12; filter: grayscale(1) brightness(.5);
+    animation: jFaint .5s ease-in forwards; }
 .fighter.j-faint .f-sprite img { animation-play-state: paused; }
+@keyframes jFaint {
+    from { opacity: 1; transform: none; filter: none; }
+    to   { opacity: .12; transform: translateY(10px) rotate(var(--j-fall, 3deg)); filter: grayscale(1) brightness(.5); }
+}
 
 /* ---------- contador de combo ---------- */
 .j-combo { position: absolute; left: 50%; top: 14%; z-index: 10; transform: translateX(-50%);
@@ -121,7 +134,7 @@ body.j-fx-reduced #fx-link { color: #95a5a6; border-color: rgba(149, 165, 166, .
 /* ---------- modo reduzido (botão + prefers-reduced-motion) ---------- */
 body.j-fx-reduced .j-flash, body.j-fx-reduced .j-ring, body.j-fx-reduced .j-spark,
 body.j-fx-reduced .j-win-layer { display: none; }
-body.j-fx-reduced .fighter.j-shake, body.j-fx-reduced .fighter.j-enter,
+body.j-fx-reduced .fighter.j-shake, body.j-fx-reduced .fighter.j-enter, body.j-fx-reduced .fighter.j-faint,
 body.j-fx-reduced .f-sprite img.j-hit, body.j-fx-reduced .f-sprite img.j-cast { animation: none; }
 body.j-fx-reduced .j-pop { font-size: clamp(1.1rem, 3vw, 1.7rem); }
 
@@ -130,8 +143,8 @@ body.j-fx-reduced .j-pop { font-size: clamp(1.1rem, 3vw, 1.7rem); }
     body:not(.j-fx-full) .j-flash, body:not(.j-fx-full) .j-ring,
     body:not(.j-fx-full) .j-spark, body:not(.j-fx-full) .j-win-layer { display: none; }
     body:not(.j-fx-full) .fighter.j-shake, body:not(.j-fx-full) .fighter.j-enter,
-    body:not(.j-fx-full) .f-sprite img.j-hit, body:not(.j-fx-full) .f-sprite img.j-cast,
-    body:not(.j-fx-full) .j-combo.j-bump { animation: none; }
+    body:not(.j-fx-full) .fighter.j-faint, body:not(.j-fx-full) .f-sprite img.j-hit,
+    body:not(.j-fx-full) .f-sprite img.j-cast, body:not(.j-fx-full) .j-combo.j-bump { animation: none; }
     body:not(.j-fx-full) .j-pop { animation: none !important; opacity: 1; transform: translate(-50%, -50%); }
     body:not(.j-fx-full) .j-win-glow { animation: none; }
 }

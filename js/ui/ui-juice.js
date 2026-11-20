@@ -1,24 +1,29 @@
-// js/ui/ui-juice.js — efeitos visuais da batalha (arcade), 100% derivados do snapshot.
+// js/ui/ui-juice.js — efeitos visuais da batalha, 100% derivados do snapshot.
 // O host e o convidado recebem os mesmos `cues`, `logs` e deltas de HP, então os dois veem o mesmo feedback.
-// Nada aqui altera regras: não mexe em dano, RNG, progressão, recompensas nem no estado do motor.
+// Nada aqui altera regras: não mexe em dano, RNG do jogo, progressão, recompensas nem estado do motor.
+// A "aleatoriedade" abaixo é ruído visual determinístico (hash): a mesma luta sempre desenha o mesmo efeito.
 
 import { state } from '../game/state.js';
 
 const FX_KEY = 'pocketBattleFx';
 const LAYER_ID = 'juice-layer';
 const COMBO_MS = 2400;
+const GOLDEN = 2.399963;                 // distribuição em espiral: menos "leque perfeito" que passos fixos
 
 let initialized = false;
 let cursor = -1;                 // último id de cue já processado
-let seq = 0;                     // só varia a geometria das partículas (não é RNG do jogo)
+let seq = 0;                     // semente visual (não é o RNG da partida)
 let reduced = false;
 const mem = {};                  // hp/lutador anterior por lado
 const critAt = {};               // quando cada lado levou um crítico (para casar com o número de dano)
 const combos = {};               // contador por jogador
+const lastFx = {};               // rate limit por lado/tipo: evita estroboscópio em golpes múltiplos
 
 const TONE_COLOR = {
     dmg: '#ff6b6b', heal: '#55efc4', buff: '#f6b93b', debuff: '#c58cff', info: '#00d2d3'
 };
+
+// ---------- preferência do jogador ----------
 
 function prefersReduced() {
     try {
@@ -34,7 +39,7 @@ function readPref() {
 function readReduced() {
     const pref = readPref();
     if (pref === 'reduced') return true;
-    if (pref === 'full') return false;              // escolha explícita do jogador vence a preferência do sistema
+    if (pref === 'full') return false;              // escolha explícita vence a preferência do sistema
     return prefersReduced();                        // padrão: respeita prefers-reduced-motion
 }
 
@@ -68,6 +73,26 @@ function initFxToggle() {
     });
 }
 
+// ---------- ruído visual determinístico ----------
+
+function hash(n) {
+    const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+    return x - Math.floor(x);
+}
+const h1 = (n) => hash(n * 97 + 13);
+const h2 = (n) => hash(n * 57 + 71);
+const h3 = (n) => hash(n * 31 + 151);
+const magOf = (amount) => Math.max(0, Math.min(1, (Number(amount) || 0) / 45));
+
+// liberar um efeito só se passou o intervalo: multi-hit vira um flourish, não um pisca-pisca
+function gate(role, kind, ms) {
+    const now = Date.now();
+    const box = lastFx[role] || (lastFx[role] = {});
+    if (now - (box[kind] || 0) < ms) return false;
+    box[kind] = now;
+    return true;
+}
+
 // ---------- helpers de DOM ----------
 
 function layer() {
@@ -84,15 +109,20 @@ function layer() {
 
 function fighterOf(role) { return document.querySelector(`#stage .fighter.${role}`); }
 
-function pointOf(role) {
+function pointOf(role, jitter = 0, seed = seq) {
     const stage = document.getElementById('stage');
     const f = fighterOf(role);
     if (!stage) return { x: 0, y: 0 };
     const s = stage.getBoundingClientRect();
     const r = f?.getBoundingClientRect();
-    if (r && r.width) return { x: r.left - s.left + r.width / 2, y: r.top - s.top + r.height * .45 };
-    // jsdom / antes do layout: posição aproximada só para não quebrar
-    return { x: s.width * (role === 'me' ? .25 : .75), y: s.height * .55 };
+    let x, y;
+    if (r && r.width) { x = r.left - s.left + r.width / 2; y = r.top - s.top + r.height * .45; }
+    else { x = s.width * (role === 'me' ? .25 : .75); y = s.height * .55; }   // jsdom / sem layout
+    if (jitter) {
+        x += (h1(seed) - .5) * jitter;
+        y += (h2(seed) - .5) * jitter;
+    }
+    return { x, y };
 }
 
 function spawn(tag, cls, css, parent, ms) {
@@ -114,66 +144,102 @@ function pulseClass(el, cls, ms = 500) {
 }
 
 function posCss(p) { return `--j-x:${Math.round(p.x)}px;--j-y:${Math.round(p.y)}px;`; }
+function nextSeed() { return ++seq; }
 
-function pop(role, text, cls, ms = 950) {
-    const p = pointOf(role);
-    const el = spawn('div', `j-pop ${cls}`, posCss(p), layer(), ms);
+function pop(role, text, cls, { ms = 950, mag = .5, seed = seq, rise, tilt, delay, peak } = {}) {
+    const p = pointOf(role, 14, seed);
+    const css = posCss(p)
+        + `--j-rise:${Math.round(rise ?? (100 + h1(seed) * 80))}px;`
+        + `--j-tilt:${(tilt ?? ((h2(seed) - .5) * 18)).toFixed(1)}deg;`
+        + `--j-peak:${(peak ?? (1.16 + h3(seed) * .28 + mag * .1)).toFixed(2)};`
+        + `--j-delay:${Math.round(delay ?? h2(seed + 5) * 45)}ms;`
+        + `--j-pop-dur:${Math.round(760 + h3(seed + 9) * 320)}ms;`;
+    const el = spawn('div', `j-pop ${cls}`, css, layer(), ms + 200);
     if (el) el.textContent = text;
     return el;
 }
 
-function flash(role, color) {
-    if (reduced) return;
-    const p = pointOf(role);
-    spawn('div', 'j-flash', `${posCss(p)}--j-c:${color};`, layer(), 340);
+function flash(role, color, mag = .5, force = false) {
+    if (reduced || (!force && !gate(role, 'flash', 190))) return;
+    const seed = nextSeed();
+    const p = pointOf(role, 18, seed);
+    spawn('div', 'j-flash', `${posCss(p)}--j-c:${color};`
+        + `--j-flash-op:${(.22 + mag * .58).toFixed(2)};--j-size:${Math.round(44 + mag * 26)}%;`, layer(), 340);
 }
 
-function ring(role, color, ms = 560) {
-    if (reduced) return;
-    const p = pointOf(role);
-    spawn('div', 'j-ring', `${posCss(p)}--j-c:${color};--j-dur:${ms}ms;`, layer(), ms + 60);
+function ring(role, color, ms = 560, { scale, dashed = false, force = false } = {}) {
+    if (reduced || (!force && !gate(role, 'ring', 170))) return;
+    const seed = nextSeed();
+    const p = pointOf(role, 10, seed);
+    spawn('div', `j-ring${dashed ? ' j-dashed' : ''}`, `${posCss(p)}--j-c:${color};`
+        + `--j-dur:${ms}ms;--j-ring-end:${(9 * (scale ?? (.85 + h2(seed) * .4))).toFixed(1)};`
+        + `--j-delay:${Math.round(h1(seed) * 40)}ms;`, layer(), ms + 120);
 }
 
-function sparks(role, color, count = 9) {
+function sparks(role, color, count = 8, { mag = .5, seed = nextSeed() } = {}) {
     if (reduced) return;
-    const p = pointOf(role), L = layer();
+    const p = pointOf(role, 12, seed), L = layer();
     if (!L) return;
+    const base = h1(seed) * Math.PI * 2;
     for (let i = 0; i < count; i++) {
-        const a = ((seq * 13 + i * 37) % 360) * Math.PI / 180;
-        const d = 28 + ((seq * 7 + i * 19) % 48);
-        const dx = Math.round(Math.cos(a) * d), dy = Math.round(Math.sin(a) * d);
-        spawn('i', 'j-spark', `${posCss(p)}--j-c:${color};--dx:${dx}px;--dy:${dy}px;`
-            + `--j-dur:${440 + (i % 4) * 70}ms;--j-s:${5 + (i % 5)}px;`, L, 800);
+        const a = base + (i + h2(seed + i) * .55) * GOLDEN;
+        const d = (20 + mag * 26) + h3(seed + i) * 44;
+        const dx = Math.round(Math.cos(a) * d), dy = Math.round(Math.sin(a) * d * .85);
+        const round = h2(seed + i * 3) > .72 ? ' j-round' : '';
+        spawn('i', `j-spark${round}`, `${posCss(p)}--j-c:${color};--dx:${dx}px;--dy:${dy}px;`
+            + `--j-dur:${Math.round(380 + h1(seed + i) * 320)}ms;`
+            + `--j-delay:${Math.round(h3(seed + i * 5) * 90)}ms;`
+            + `--j-rot:${Math.round((h2(seed + i * 7) - .5) * 180)}deg;`
+            + `--j-s:${(4 + h3(seed + i * 11) * 7).toFixed(1)}px;`, L, 900);
     }
-    seq++;
 }
 
-function shake(role) { pulseClass(fighterOf(role), 'j-shake', 340); }
-function hit(role) { pulseClass(fighterOf(role)?.querySelector('.f-sprite img'), 'j-hit', 300); }
+function shake(role, mag = .5) {
+    if (!gate(role, 'shake', 140)) return;
+    const f = fighterOf(role);
+    if (!f) return;
+    f.style.setProperty('--j-amp', `${Math.round(5 + mag * 9)}px`);
+    pulseClass(f, 'j-shake', 340);
+}
 
-function cast(role, color) {
+function hit(role, mag = .5) {
+    const img = fighterOf(role)?.querySelector('.f-sprite img');
+    if (!img) return;
+    img.style.setProperty('--j-hit-dur', `${Math.round(220 + mag * 140)}ms`);
+    pulseClass(img, 'j-hit', 380);
+}
+
+function cast(role, color, text) {
+    const seed = nextSeed();
     const img = fighterOf(role)?.querySelector('.f-sprite img');
     if (img) {
         img.style.setProperty('--j-c', color);
-        pulseClass(img, 'j-cast', 460);
+        img.style.setProperty('--j-lunge', `${Math.round(24 + h1(seed) * 28)}px`);
+        img.style.setProperty('--j-cast-dur', `${Math.round(360 + h2(seed) * 180)}ms`);
+        pulseClass(img, 'j-cast', 600);
     }
-    ring(role, color, 620);
-    sparks(role, color, 11);
+    ring(role, color, 520 + Math.round(h3(seed) * 180), { dashed: h2(seed) > .5, force: true });
+    sparks(role, color, 6 + Math.round(h1(seed) * 7), { mag: .35, seed });
 }
 
 function enter(role) {
     const f = fighterOf(role);
     if (!f) return;
+    const seed = nextSeed();
     f.classList.remove('j-faint');
-    pulseClass(f, 'j-enter', 520);
+    f.style.setProperty('--j-enter-dur', `${Math.round(420 + h1(seed) * 180)}ms`);
+    f.style.setProperty('--j-enter-tilt', `${((h2(seed) - .5) * 8).toFixed(1)}deg`);
+    pulseClass(f, 'j-enter', 640);
 }
 
 function faint(role) {
     const f = fighterOf(role);
     if (!f) return;
+    const seed = nextSeed();
+    f.style.setProperty('--j-fall', `${((h1(seed) - .5) * 8).toFixed(1)}deg`);
     f.classList.add('j-faint');
-    sparks(role, '#ff1744', 18);
-    flash(role, '#ff5e57');
+    sparks(role, '#ff1744', 12 + Math.round(h2(seed) * 9), { mag: .9, seed });
+    flash(role, '#ff5e57', .7, true);
 }
 
 // ---------- combo ----------
@@ -208,41 +274,43 @@ function cueEffects(meKey) {
         if ((state.time || 0) - (c.t || 0) > 1000) continue;
         const role = c.key === meKey ? 'me' : 'foe';
         const text = String(c.text || '');
+        const seed = nextSeed();
+        const roll = h1(seed);
 
-        if (c.kind === 'banner') { cast(role, TONE_COLOR[c.tone] || TONE_COLOR.dmg); continue; }
+        if (c.kind === 'banner') { cast(role, TONE_COLOR[c.tone] || TONE_COLOR.dmg, text); continue; }
 
         if (/CRÍTICO/.test(text)) {
             critAt[role] = Date.now();
-            pop(role, '💥 CRÍTICO!', 'j-status j-crit-label', 900);
-            flash(role, '#ffd32a');
-            sparks(role, '#ffd32a', 14);
-            shake(role);
+            pop(role, '💥 CRÍTICO!', 'j-status j-crit-label', { seed, mag: .8 });
+            flash(role, '#ffd32a', .6, true);
+            sparks(role, '#ffd32a', 10 + Math.round(roll * 7), { mag: .7, seed });
+            shake(role, .7);
         } else if (/RENASCEU|RENASCIMENTO/.test(text)) {
-            pop(role, '🔥 RENASCEU!', 'j-status j-heal', 1100);
-            ring(role, '#f1c40f', 800);
-            sparks(role, '#f1c40f', 18);
+            pop(role, '🔥 RENASCEU!', 'j-status j-heal', { seed, ms: 1200 });
+            ring(role, '#f1c40f', 720, { scale: 1.1, force: true });
+            sparks(role, '#f1c40f', 12 + Math.round(roll * 9), { mag: .8, seed });
             enter(role);
         } else if (/CONTRA-ATACOU|REFLEXO|REFLEXÃO|DEVOLVEU/.test(text)) {
-            pop(role, '⚔️ CONTRA-ATAQUE!', 'j-status', 1000);
-            ring(role, '#ff9f43');
-            sparks(role, '#ff9f43', 12);
+            pop(role, '⚔️ CONTRA-ATAQUE!', 'j-status', { seed });
+            if (roll > .35) ring(role, '#ff9f43', 520, { dashed: roll > .7 });
+            sparks(role, '#ff9f43', 6 + Math.round(roll * 7), { seed });
         } else if (/ESQUIVOU|INTANGÍVEL/.test(text)) {
-            pop(role, text, 'j-status', 800);
-            sparks(role, '#a29bfe', 7);
-        } else if (/BLOQUEOU|ESCudo|ESCUDO|GUARDA|MURALHA|PROTETOR|ABSORVEU/i.test(text)) {
-            ring(role, '#74b9ff');
-            pulseClass(fighterOf(role), 'j-shake', 200);
+            pop(role, text, 'j-status', { seed, ms: 780 });
+            if (roll > .5) sparks(role, '#a29bfe', 5 + Math.round(roll * 4), { seed });
+        } else if (/BLOQUEOU|ESCUDO|GUARDA|MURALHA|PROTETOR|ABSORVEU/i.test(text)) {
+            ring(role, '#74b9ff', 460 + Math.round(roll * 180), { dashed: roll > .6 });
+            if (roll > .8) sparks(role, '#74b9ff', 5, { seed });
         } else if (/INFECTADO|VENENO|TOXIC/i.test(text)) {
-            pop(role, '🦠 VENENO', 'j-status', 800);
-            sparks(role, '#2ecc71', 8);
+            if (roll > .35) pop(role, '🦠 VENENO', 'j-status', { seed, ms: 780 });
+            sparks(role, '#2ecc71', 4 + Math.round(roll * 5), { seed });
         } else if (/CHAMAS|PEGANDO FOGO/i.test(text)) {
-            sparks(role, '#ff6b35', 10);
+            sparks(role, '#ff6b35', 5 + Math.round(roll * 7), { mag: .4, seed });
         } else if (/CHOQUE|CONGELADA|ATORDOADO|MALDIÇÃO|VULNERÁVEL|FRAQUEZA|CONTROLE|FERIDA/i.test(text)) {
-            ring(role, '#a29bfe', 420);
-            sparks(role, '#a29bfe', 6);
+            if (roll > .4) ring(role, '#a29bfe', 380 + Math.round(roll * 160), { dashed: roll > .75 });
+            sparks(role, '#a29bfe', 4 + Math.round(roll * 4), { seed });
         } else if (/CARGA MÁXIMA|TRANSFORMA|INVOCADO|ATIVADO|BARRA QUEBRADA/.test(text)) {
-            ring(role, '#f1c40f', 700);
-            sparks(role, '#f1c40f', 13);
+            ring(role, '#f1c40f', 600 + Math.round(roll * 200), { scale: .9 + roll * .4, force: true });
+            sparks(role, '#f1c40f', 7 + Math.round(roll * 9), { mag: .55, seed });
         }
     }
 }
@@ -253,29 +321,34 @@ function sideEffects(role, key, otherKey) {
     const p = state[key];
     const c = p?.team?.[p.activeIdx];
     if (!c) return;
-    const teamHp = (p.team || []).map(x => x.hp || 0);
-    const m = mem[key] || (mem[key] = { idx: p.activeIdx, hp: c.hp, team: teamHp });
+    const m = mem[key] || (mem[key] = { idx: p.activeIdx, hp: c.hp });
     if (m.idx !== p.activeIdx) {                 // troca: não é dano/cura
-        m.idx = p.activeIdx; m.hp = c.hp; m.team = teamHp;
+        m.idx = p.activeIdx; m.hp = c.hp;
         enter(role);
         return;
     }
     const d = c.hp - m.hp;
     if (d <= -1) {
+        const amount = Math.ceil(-d), mag = magOf(amount);
         const crit = Date.now() - (critAt[role] || 0) < 700;
-        pop(role, `-${Math.ceil(-d)}`, crit ? 'j-crit' : 'j-dmg');
+        const seed = nextSeed();
+        pop(role, `-${amount}`, crit ? 'j-crit' : 'j-dmg', { seed, mag });
         if (crit) critAt[role] = 0;
-        hit(role); shake(role);
-        flash(role, crit ? '#ffd32a' : '#ff5e57');
-        sparks(role, crit ? '#ffcc00' : '#ff6b6b', crit ? 16 : 9);
-        addCombo(otherKey, role === 'me' ? 'foe' : 'me');
+        hit(role, mag);
+        if (amount >= 4 || crit) shake(role, mag);
+        if (amount >= 8 || crit) flash(role, crit ? '#ffd32a' : '#ff5e57', mag);
+        sparks(role, crit ? '#ffcc00' : '#ff6b6b',
+            3 + Math.round(mag * 11) + (crit ? 6 : 0), { mag, seed });
+        if (amount >= 3 || crit) addCombo(otherKey, role === 'me' ? 'foe' : 'me');
     } else if (d >= 1) {
-        pop(role, `+${Math.floor(d)}`, 'j-heal');
-        ring(role, '#55efc4', 500);
-        sparks(role, '#55efc4', 8);
+        const amount = Math.floor(d), mag = magOf(amount);
+        const seed = nextSeed();
+        pop(role, `+${amount}`, 'j-heal', { seed, mag });
+        ring(role, '#55efc4', 400 + Math.round(h1(seed) * 180));
+        sparks(role, '#55efc4', 4 + Math.round(mag * 7), { mag, seed });
     }
     if (c.hp <= 0 && m.hp > 0) faint(role);
-    m.hp = c.hp; m.team = teamHp;
+    m.hp = c.hp;
 }
 
 // ---------- API ----------
@@ -284,6 +357,7 @@ export function clearEffects() {
     const stage = document.getElementById('stage');
     stage?.querySelectorAll('.j-pop,.j-flash,.j-ring,.j-spark,.j-combo').forEach(el => el.remove());
     for (const key of Object.keys(combos)) { combos[key].el = null; combos[key].n = 0; }
+    for (const key of Object.keys(lastFx)) delete lastFx[key];
 }
 
 export function resetJuice() {
@@ -294,8 +368,14 @@ export function resetJuice() {
     for (const k of Object.keys(critAt)) delete critAt[k];
     for (const k of Object.keys(combos)) delete combos[k];
     clearEffects();
-    document.querySelectorAll('#stage .fighter').forEach(f => f.classList.remove('j-faint', 'j-enter', 'j-shake'));
-    document.querySelectorAll('#stage .f-sprite img').forEach(i => i.classList.remove('j-hit', 'j-cast'));
+    document.querySelectorAll('#stage .fighter').forEach(f => {
+        f.classList.remove('j-faint', 'j-enter', 'j-shake');
+        ['--j-amp', '--j-enter-dur', '--j-enter-tilt', '--j-fall'].forEach(p => f.style.removeProperty(p));
+    });
+    document.querySelectorAll('#stage .f-sprite img').forEach(i => {
+        i.classList.remove('j-hit', 'j-cast');
+        ['--j-c', '--j-lunge', '--j-cast-dur', '--j-hit-dur'].forEach(p => i.style.removeProperty(p));
+    });
     initialized = true;
 }
 
@@ -315,13 +395,23 @@ export function victoryFlourish(container, isWinner) {
     const box = spawn('div', 'j-win-layer', '', container, 0);
     if (!reduced) {
         const color = isWinner ? '#f1c40f' : '#ff5e57';
-        for (let i = 0; i < 28; i++) {
-            spawn('i', 'j-spark', `--j-x:${10 + (i * 37) % 80}%;--j-y:${20 + (i * 23) % 60}%;`
-                + `--j-c:${i % 3 === 0 ? '#fff' : color};--dx:${(i * 17) % 80 - 40}px;`
-                + `--dy:-${(i * 29) % 70 + 20}px;--j-dur:${700 + (i % 5) * 120}ms;--j-s:${5 + i % 6}px;`, box, 1500);
+        const count = 22 + Math.round(h1(seq + 3) * 12);
+        for (let i = 0; i < count; i++) {
+            const seed = seq * 53 + i;
+            const round = h2(seed) > .65 ? ' j-round' : '';
+            spawn('i', `j-spark${round}`, `--j-x:${(6 + h1(seed) * 88).toFixed(1)}%;`
+                + `--j-y:${(18 + h2(seed) * 62).toFixed(1)}%;`
+                + `--j-c:${h3(seed) > .75 ? '#fff' : color};`
+                + `--dx:${Math.round((h1(seed + 9) - .5) * 100)}px;`
+                + `--dy:-${Math.round(24 + h2(seed + 9) * 90)}px;`
+                + `--j-dur:${Math.round(650 + h3(seed + 9) * 700)}ms;`
+                + `--j-delay:${Math.round(h1(seed + 17) * 350)}ms;`
+                + `--j-rot:${Math.round((h2(seed + 17) - .5) * 320)}deg;`
+                + `--j-s:${(4 + h3(seed + 17) * 8).toFixed(1)}px;`, box, 1900);
         }
+        seq++;
     }
     const title = container.querySelector('h1');
     if (title) pulseClass(title, 'j-win-glow', 1500);
-    setTimeout(() => box.remove(), 1700);
+    setTimeout(() => box.remove(), 1900);
 }
