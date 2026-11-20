@@ -3,7 +3,7 @@
 // Cada dia, 3 missões são selecionadas aleatoriamente de um pool. O jogador pode completá-las
 // ao longo do dia para ganhar recompensas (moedas, personagens, poeira estelar).
 //
-// Missões são armazenadas no perfil: profile.missions = { date: 'YYYY-MM-DD', list: [{ id, progress, done, claimed }], ... }
+// Missões são armazenadas no perfil: profile.missions = { date: 'YYYY-MM-DD', list: [{ id, progress, done, claimed }], bonusClaimed, ... }
 // O progresso é atualizado quando o jogador completa ações relevantes (vitórias, batalhas de chefe, etc.)
 
 import { getProfile, saveProfile } from './save.js';
@@ -11,6 +11,10 @@ import { getProfile, saveProfile } from './save.js';
 // ---------- Pool de missões (gerado) ----------
 import { MISSION_POOL as GENERATED_POOL } from './mission-gen.js';
 const MISSION_POOL = GENERATED_POOL;
+
+// Bônus automático ao concluir as 3 missões do dia (uma vez por dia, creditado na hora).
+export const DAILY_BONUS = Object.freeze({ coins: 1000, stardust: 5 });
+export const dailyBonusText = () => `${DAILY_BONUS.coins} 🪙 + ${DAILY_BONUS.stardust} ✨`;
 
 // ---------- Helpers ----------
 function todayKey() {
@@ -40,14 +44,31 @@ function pickDailyMissions(dateKey) {
     return picked.map(m => ({ ...m, progress: 0, done: false, claimed: false }));
 }
 
+// Concede o bônus assim que TODAS as missões do dia estão concluídas (mesmo sem reivindicar as recompensas).
+// Chamado em todo ponto de leitura/atualização, então perfis antigos que já haviam concluído também recebem.
+function grantDailyBonus(p, missions) {
+    if (!missions || missions.bonusClaimed) return false;
+    const list = missions.list || [];
+    if (list.length < 3 || !list.every(m => m.done)) return false;
+    if (DAILY_BONUS.coins) p.coins = (p.coins || 0) + DAILY_BONUS.coins;
+    if (DAILY_BONUS.stardust) p.stardust = (p.stardust || 0) + DAILY_BONUS.stardust;
+    missions.bonusClaimed = true;
+    return true;
+}
+
 // Ensure missions exist for today (mutates profile, saves if needed)
 function ensureDailyMissions(p) {
-    if (!p.missions || typeof p.missions !== 'object') p.missions = null;
     const today = todayKey();
-    if (!p.missions || p.missions.date !== today) {
-        p.missions = { date: today, list: pickDailyMissions(today) };
-        saveProfile(p);
+    let changed = false;
+    if (!p.missions || typeof p.missions !== 'object' || p.missions.date !== today || !Array.isArray(p.missions.list)) {
+        p.missions = { date: today, list: pickDailyMissions(today), bonusClaimed: false };
+        changed = true;
+    } else if (p.missions.bonusClaimed === undefined) {
+        p.missions.bonusClaimed = false;   // perfil de antes do bônus
+        changed = true;
     }
+    if (grantDailyBonus(p, p.missions)) changed = true;
+    if (changed) saveProfile(p);
     return p.missions;
 }
 
@@ -86,6 +107,7 @@ export function updateMissionProgress(type, context = {}) {
         if (m.progress >= m.target) m.done = true;
         changed = true;
     }
+    if (grantDailyBonus(p, missions)) changed = true;
     if (changed) saveProfile(p);
 }
 
@@ -99,6 +121,7 @@ export function claimMissionReward(missionId) {
     if (m.reward.coins) { p.coins = (p.coins || 0) + m.reward.coins; }
     if (m.reward.stardust) { p.stardust = (p.stardust || 0) + m.reward.stardust; }
     m.claimed = true;
+    grantDailyBonus(p, missions);
     saveProfile(p);
     return true;
 }
@@ -116,7 +139,8 @@ export function claimAllDone() {
             claimed++;
         }
     }
-    if (claimed > 0) saveProfile(p);
+    const bonus = grantDailyBonus(p, missions);
+    if (claimed > 0 || bonus) saveProfile(p);
     return claimed;
 }
 

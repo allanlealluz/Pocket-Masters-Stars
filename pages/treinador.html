@@ -62,7 +62,7 @@
     import { getCharacters } from './js/data/catalog.js';
     import { getProfile, startTraining, collectTraining, startAwaken, resetAwaken } from './js/core/save.js';
     import { TRAINER, trainingCost, maxLevels, trainingWins } from './js/core/trainer.js';
-    import { AWAKENINGS, AWAKENING, applyAwake, priceForCost, awakeRefundFor, awakePool, isAwakenable, maxLevelFor, AWAKE_MAX } from './js/core/awaken.js';
+    import { AWAKENINGS, AWAKENING, priceForCost, awakeRefundFor, awakePool, isAwakenable, maxLevelFor, AWAKE_MAX } from './js/core/awaken.js';
     import { rarityKey, maxLevel, RARITY_LABEL, applyProgress } from './js/core/progression.js';
     import { topbar, cardHtml, refreshCoins, esc } from './js/ui/meta-ui.js';
     import { showCharInfo } from './js/ui/ui-info.js';
@@ -222,7 +222,6 @@
 
         $('see-info').onclick = () => {
             const fighter = applyProgress(c, e);
-            applyAwake(e, fighter);
             showCharInfo([fighter], 0, { banner: `📋 Ficha de <b>${esc(c.name)}</b> — nível ${e.lv}. As habilidades abaixo já incluem os despertares atuais.` });
         };
 

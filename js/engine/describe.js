@@ -12,6 +12,8 @@ export const TYPE_LABEL = {
 };
 const key = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 export const typeLabel = (s) => TYPE_LABEL[key(s)] || String(s);
+// Vingança só soma dano em habilidade que causa dano (o despertar é filtrado por isso no Treinador).
+const dealsDamage = (s) => (Number(s?.mult) || 0) > 0 && String(s?.type || '').toLowerCase() !== 'heal';
 
 // Contra quem o lutador é forte/fraco (soma role + elemento, igual ao cálculo do combate).
 export function matchups(c) {
@@ -185,12 +187,17 @@ export function describeSkill(s, atk) {
         const per = atk ? ` (≈ ${Math.max(1, Math.floor(atk * s.mult))} por golpe, sem crítico/tipo)` : '';
         lines.push(`Dano: ${hits > 1 ? `${hits} golpes de ` : ''}${Math.round(s.mult * 100)}% do ATK${per}`);
         if (s.missingHp > 0) lines.push(`⚖️ JUÍZO: cada golpe causa +${Math.round(s.missingHp * 100)}% da vida que o alvo já perdeu como dano extra (contra chefes, 30% de eficiência)`);
-        if (s.vengeance > 0) lines.push(`🔥 VINGANÇA: cada golpe causa +${Math.round(s.vengeance * 100)}% da vida que VOCÊ já perdeu como dano extra (quanto mais ferido, mais forte)`);
         if (s.aoe) lines.push('🌪️ EM ÁREA: atinge TODA a equipe inimiga (com mais de um alvo, cada um leva metade do dano)');
         if (s.unavoidable) lines.push('🎯 INESQUIVÁVEL: o golpe sempre acerta, mesmo contra quem tem muita esquiva');
         if (s.critBonus) lines.push(`🎯 +${s.critBonus}% de chance de crítico`);
         if (s.recoil) lines.push(`Você sofre ${s.recoil}% do dano causado`);
     } else if (s.type === 'heal' && s.mult > 0) lines.push(`Cura ${Math.round(s.mult * 100)}% do ATK`);
+    if (s.vengeance > 0) {
+        const pct = Math.round(s.vengeance * 100);
+        lines.push(dealsDamage(s)
+            ? `🔥 VINGANÇA: cada golpe causa +${pct}% da vida que VOCÊ já perdeu como dano extra (quanto mais ferido, mais forte)`
+            : `⚠️ VINGANÇA (${pct}%) INATIVA: este despertar só funciona em habilidades de dano, e esta não causa dano. Escolha outra habilidade ou outro despertar para aproveitar o efeito.`);
+    }
     if (s.channel) lines.push('🟣 SKILL ROXA: gasta a energia na hora e conjura sozinha; a energia NÃO é devolvida nem ao terminar nem se for interrompida. Enquanto carrega, você não regenera energia');
     if (s.chargeRequired) lines.push(`⏳ Precisa ser usada ${s.chargeRequired} vezes para disparar (as primeiras só carregam)`);
     for (const ef of s.effects || []) { const t = describeEffect(ef); if (t) lines.push(t); }
@@ -218,7 +225,7 @@ export function skillBadges(s) {
     if ((s.hits || 1) > 1 && s.mult > 0) b.push(`×${s.hits} golpes`);
     if (s.unavoidable && s.mult > 0) b.push('🎯 Inesquivável');
     if (s.missingHp > 0 && s.mult > 0) b.push('⚖️ Juízo');
-    if (s.vengeance > 0 && s.mult > 0) b.push('🔥 Vingança');
+    if (s.vengeance > 0) b.push(dealsDamage(s) ? '🔥 Vingança' : '⚠️ Vingança inativa');
     if (s.channel) b.push('🟣 Roxa');
     if (s.chargeRequired) b.push(`⏳ ${s.chargeRequired} cargas`);
     if (s.type === 'heal') b.push('💚 Cura');

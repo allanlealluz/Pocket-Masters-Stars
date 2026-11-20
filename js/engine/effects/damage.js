@@ -49,7 +49,7 @@ defineEffect('shock', { target: 'enemy', apply({ b, dst, ef }) {
             const f = owner.fighter;
             if (!f.alive) return;
             battle.damageFighter(owner, f, dmg, { source: '⚡ CHOQUE' });
-            owner.addMod(new Modifier({ key: 'energyLock', durationMs: lock, tag: 'debuff', flags: ['energyLock'] }));
+            give(owner, { key: 'energyLock', durationMs: lock, tag: 'debuff', flags: ['energyLock'] });
             battle.checkDeaths(owner);
         } });
     b.emit('shockStart', { side: dst.side, name: dst.fighter.name, duration: ef.duration || 5 });

@@ -91,10 +91,10 @@ defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
     };
     const grantBuff = (P) => {
         if (!buffSpec) return;
-        buffMod = P.addMod(new Modifier({
+        buffMod = give(P, {
             ...buffSpec, key: `summonBuff:${seq}`, tag: 'buff', replace: true, durationMs: dur,
             data: { summon: d.name }
-        }));
+        });
     };
     const breakPuppet = (P, battle) => {
         battle.emit('summonEnd', { side: P.side, name: d.name, icon: d.icon, broken: true });

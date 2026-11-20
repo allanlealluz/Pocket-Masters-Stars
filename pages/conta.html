@@ -27,6 +27,11 @@
         .missions-panel .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
         .missions-panel h2 { margin: 0; font-size: 1.05rem; color: var(--cyan); }
         .missions-panel .sub { margin: 0; }
+        .daily-bonus { margin-top: 12px; padding: 12px 14px; border: 1px dashed #f1c40f; border-radius: 12px; background: rgba(241,196,15,.06); display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+        .daily-bonus b { color: #f1c40f; }
+        .daily-bonus small { color: #9a9ab0; }
+        .daily-bonus.done { border-color: #55efc4; background: rgba(85,239,196,.06); }
+        .daily-bonus.done b { color: #55efc4; }
     </style>
 </head>
 <body>
@@ -49,6 +54,7 @@
             <p class="sub" id="missions-status">3 missões novas todo dia. Complete-as para ganhar moedas e poeira estelar.</p>
         </div>
         <div id="missions-list" style="display:flex;flex-direction:column;gap:12px;margin-top:12px"></div>
+        <div class="daily-bonus" id="missions-bonus"></div>
         <div style="margin-top:12px">
             <button class="btn" id="claim-all-missions" style="padding:10px 20px;border:0;border-radius:9px;background:#00d2d3;color:#00181a;font-weight:800;cursor:pointer">🎁 Reivindicar tudo</button>
         </div>
@@ -115,7 +121,7 @@
 <script type="module">
     import { topbar } from './js/ui/meta-ui.js';
     import { requireLogin, username } from './js/data/cloud.js';
-    import { getDailyMissions, claimMissionReward, claimAllDone } from './js/core/missions.js';
+    import { getDailyMissions, claimMissionReward, claimAllDone, dailyBonusText } from './js/core/missions.js';
 
     await requireLogin();                      // exige a conta antes de mostrar o hub
     document.getElementById('top').innerHTML = topbar('minha-conta');
@@ -143,7 +149,15 @@
         const claimed = list.filter(m => m.claimed).length;
         const pending = list.filter(m => m.done && !m.claimed).length;
         if (status) {
-            status.textContent = `${done}/${list.length} concluídas · ${claimed} reivindicadas`;
+            status.textContent = `${done}/${list.length} concluídas · ${claimed} reivindicadas · bônus diário ${missions.bonusClaimed ? 'recebido' : 'pendente'}`;
+        }
+        const bonusBox = document.getElementById('missions-bonus');
+        if (bonusBox) {
+            const faltam = Math.max(0, list.length - done);
+            bonusBox.classList.toggle('done', !!missions.bonusClaimed);
+            bonusBox.innerHTML = missions.bonusClaimed
+                ? `<b>🎁 Bônus diário recebido!</b><small>+${dailyBonusText()} por completar as ${list.length} missões.</small>`
+                : `<b>🎁 Bônus diário: faltam ${faltam} ${faltam === 1 ? 'missão' : 'missões'}</b><small>Complete as ${list.length} para ganhar +${dailyBonusText()} automaticamente.</small>`;
         }
         if (badge) {
             badge.textContent = String(pending);

@@ -13,6 +13,7 @@ import { AWAKENING } from '../core/awaken.js';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const RARITY = { normal: 'Comum', comum: 'Comum', rare: 'Raro', epic: 'Épico', legendary: 'Lendário' };
 const rarityKey = (r) => { const v = String(r || 'normal').toLowerCase(); return v === 'comum' ? 'normal' : v; };
+const uniq = (arr) => [...new Set(arr)];   // ficha antiga pode ter efeito repetido — não duplicar na tela
 
 const bar = (label, val, max, cls, text) =>
     `<div class="inf-stat"><span>${label}</span><div class="inf-bar"><i class="${cls}" style="width:${Math.max(0, Math.min(100, val / max * 100))}%"></i></div><b>${text ?? val}</b></div>`;
@@ -30,7 +31,7 @@ function charHtml(c, live) {
             <div class="inf-skill-head"><span class="inf-n">${awDef ? '✦' : i + 1}</span><b>${esc(s.name)}</b><span class="inf-cost">⚡ ${esc(skillCost(s))}</span></div>
             <div class="inf-badges">${awDef ? `<span>✦ Desperta: ${esc(awDef.name)}</span>` : ''}${skillBadges(s).map(b => `<span>${esc(b)}</span>`).join('')}${skillLocked(s) ? '<span>🔒 Bloqueada</span>' : ''}</div>
             ${s.desc ? `<p class="inf-desc">${esc(s.desc)}</p>` : ''}
-            <ul>${describeSkill(s, c.atk).map(l => `<li>${esc(l)}</li>`).join('')}</ul>
+            <ul>${uniq(describeSkill(s, c.atk)).map(l => `<li>${esc(l)}</li>`).join('')}</ul>
         </div>`;
     }).join('');
     const mech = (c.mechanics || []).map(d => `<li>${esc(describeMechanic(d))}</li>`).join('');

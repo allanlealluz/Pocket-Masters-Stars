@@ -11,7 +11,6 @@ import { imgSrc } from '../ui/img.js';
 import { showCharInfo } from '../ui/ui-info.js';
 import { buildRaidEnemy, baseDefenseEntries, lootCoins } from '../modes/raid-run.js';
 import { threatLevel, formatThreat, isTooWeak, TOO_WEAK_MSG } from '../core/threat.js';
-import { applyAwake } from '../core/awaken.js';
 import { WORLDS, STARTER_AUX, worldAuxIds } from '../data/story-data.js';
 import { DOMINATION_WORLDS, getTerritory } from '../data/domination-data.js';
 

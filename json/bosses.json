@@ -283,7 +283,7 @@
           {
             "type": "haste",
             "target": "self",
-            "duration": 4
+            "duration": 6
           }
         ],
         "desc": "A cada 22s cura 8 e ganha pressa por 4s."
@@ -311,7 +311,7 @@
           {
             "type": "vulnerable",
             "target": "enemy",
-            "duration": 3
+            "duration": 6
           }
         ]
       },
@@ -332,13 +332,24 @@
           {
             "type": "haste",
             "target": "self",
-            "duration": 4
+            "duration": 6
           }
         ]
       },
       {
+        "name": "Investida da Luz",
+        "cost": 38,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 5,
+        "critMult": 1,
+        "aoe": true,
+        "effects": []
+      },
+      {
         "name": "Julgamento da Luz",
-        "cost": 60,
+        "cost": 40,
         "type": "dmg",
         "mult": 1.2,
         "hits": 1,
