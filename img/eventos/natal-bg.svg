@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" preserveAspectRatio="xMidYMax slice">
+  <defs>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#08182e"/>
+      <stop offset=".55" stop-color="#123a52"/>
+      <stop offset="1" stop-color="#0b2a24"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#s)"/>
+  <g fill="#dff9ff" opacity=".75">
+    <circle cx="60" cy="50" r="3"/><circle cx="170" cy="90" r="2"/><circle cx="280" cy="40" r="3"/>
+    <circle cx="410" cy="110" r="2"/><circle cx="520" cy="60" r="3"/><circle cx="650" cy="100" r="2"/>
+    <circle cx="770" cy="44" r="3"/><circle cx="890" cy="120" r="2"/><circle cx="120" cy="190" r="2"/>
+    <circle cx="350" cy="200" r="2"/><circle cx="600" cy="180" r="2"/><circle cx="840" cy="220" r="2"/>
+  </g>
+  <g fill="#0b3229" opacity=".9">
+    <path d="M0 420l70-150 70 150zM120 420l54-120 54 120zM760 420l66-150 66 150zM860 420l50-115 50 115z"/>
+  </g>
+  <path d="M0 420h960v120H0z" fill="#0a2b25"/>
+  <path d="M0 420h960v16H0z" fill="#bff3e0" opacity=".5"/>
+  <g transform="translate(430 236)">
+    <rect x="40" y="124" width="22" height="52" fill="#4a2b17"/>
+    <path d="M51 0 10 78h26L0 128h102L66 78h26z" fill="#197148"/>
+    <rect x="45" y="16" width="12" height="12" fill="#ffd166"/>
+    <rect x="26" y="72" width="12" height="12" fill="#ef476f"/>
+  </g>
+  <g transform="translate(150 386)" fill="#c0392b">
+    <rect width="50" height="40"/><rect x="-6" y="-8" width="62" height="10" fill="#e74c3c"/>
+    <rect x="20" y="-8" width="10" height="48" fill="#ffe066"/>
+  </g>
+  <g transform="translate(760 390)" fill="#2980b9">
+    <rect width="44" height="36"/><rect x="-5" y="-8" width="54" height="10" fill="#3498db"/>
+    <rect x="17" y="-8" width="10" height="44" fill="#ffe066"/>
+  </g>
+</svg>

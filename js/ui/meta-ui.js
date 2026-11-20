@@ -1,7 +1,8 @@
 // js/meta-ui.js — peças de interface compartilhadas por historia.html, loja.html, colecao.html e treinador.html
-import { getProfile } from '../core/save.js';
+import { getProfile, DIMENSIONAL_CRYSTAL } from '../core/save.js';
 import { rarityKey, RARITY_LABEL } from '../core/progression.js';
 import { imgSrc } from './img.js';
+import { activeSeasonalEvents } from '../data/seasonal-events.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -12,11 +13,15 @@ const userName = () => { try { return localStorage.getItem('pocketUsername') || 
 // Os modos ficam no hub "Minha Conta" (conta.html); a batalha fica no hub "Batalha" (batalha.html).
 export function topbar(active) {
     const name = userName();
+    const current = activeSeasonalEvents()[0];
+    const eventIcon = current?.icon || '📅';
     return `<button class="tab" onclick="(window.history.length > 1 ? window.history.back() : window.location.href='index.html')" title="Voltar para a página anterior">← Voltar</button>
         <a class="tab on" href="index.html">🏠 Início</a>
         <a class="tab${active === 'dominacao' ? ' on' : ''}" href="pages/dominacao.html" title="Dominação (🗺️)" aria-label="Dominação">🗺️</a>
+        <a class="tab${active === 'eventos' ? ' on' : ''}" href="pages/eventos.html" title="Eventos atuais (${esc(current?.name || ' agenda')})" aria-label="Eventos atuais">${eventIcon}</a>
         <span class="coins" id="coins">🪙 ${getProfile().coins}</span>
         <span class="coins stardust" id="stardust" title="Poeira estelar: ganha 1 por personagem repetido">✨ ${getProfile().stardust || 0}</span>
+        <span class="coins" id="crystals" title="${DIMENSIONAL_CRYSTAL.name}: moeda exclusiva dos eventos">${DIMENSIONAL_CRYSTAL.icon} ${getProfile().dimensionalCrystals || 0}</span>
         ${name ? `<span style="color:var(--dim);font-size:.85rem" title="Conta logada">👤 ${esc(name)}</span>
         <a class="tab" id="topbar-controls" href="pages/controles.html?back=${encodeURIComponent(location.href)}" title="Controles do teclado  (⚙️)" aria-label="Controles do teclado" style="font-size:1.1rem;padding:5px 8px;line-height:1">⚙️</a>` : ''}
         <a class="tab" href="#" data-logout title="Sair da conta">🚪 Sair</a>`;
@@ -26,6 +31,8 @@ export const refreshCoins = () => {
     if (el) el.textContent = `🪙 ${getProfile().coins}`;
     const st = document.getElementById('stardust');
     if (st) st.textContent = `✨ ${getProfile().stardust || 0}`;
+    const cr = document.getElementById('crystals');
+    if (cr) cr.textContent = `${DIMENSIONAL_CRYSTAL.icon} ${getProfile().dimensionalCrystals || 0}`;
 };
 
 // Carta de personagem. opts: { lv, locked, sel, pts }

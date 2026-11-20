@@ -49,6 +49,14 @@ export const ARENA_BGS = {
         glow: 'rgba(241,196,78,.30)'
     },
 
+    // ---------- eventos sazonais ----------
+    // Fundo do Natal: img/eventos/natal-bg.png — 960x540 (exportado do SVG com xMidYMax slice).
+    'evento-natal': {
+        name: 'Vila do Natal', img: 'img/eventos/natal-bg.png',
+        sky: '#08182e', mid: '#123a52', floor: '#1d5a55', ground: '#08201c', bottom: '#040d10',
+        glow: 'rgba(120,255,205,.35)'
+    },
+
     // ---------- Modo História: 1 por mundo ----------
     // (quando cada arco tiver o seu, é só declarar area-... e apontar no arco em story-data.js)
     // Cada mundo aponta direto para o arquivo que existe em img/fundos (evita request 404 e

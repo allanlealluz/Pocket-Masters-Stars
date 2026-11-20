@@ -13,8 +13,9 @@ export function availableOdds(chest, catalog, origem = 'baul') {
 }
 
 // rand: função que devolve 0 <= x < 1 (troque nos testes)
-export function rollChest(chest, catalog, rand = Math.random) {
-    const odds = availableOdds(chest, catalog, 'baul');
+// origem: 'baul' (padrão) ou 'evento' — baús de evento usam a marcação de obtenção correspondente.
+export function rollChest(chest, catalog, rand = Math.random, origem = 'baul') {
+    const odds = availableOdds(chest, catalog, origem);
     if (!odds.length) throw new Error(`O baú "${chest.id}" não tem personagens possíveis no catálogo.`);
 
     let r = rand() * 100, pick = odds[odds.length - 1];
@@ -22,7 +23,7 @@ export function rollChest(chest, catalog, rand = Math.random) {
         r -= o.pct;
         if (r <= 0) { pick = o; break; }
     }
-    const pool = personagensPor(catalog, 'baul').filter(c => rarityKey(c.rarity) === pick.rarity);
+    const pool = personagensPor(catalog, origem).filter(c => rarityKey(c.rarity) === pick.rarity);
     if (!pool.length) throw new Error(`O baú "${chest.id}" não tem personagens elegíveis na raridade ${pick.rarity}.`);
     return pool[Math.floor(rand() * pool.length)];
 }

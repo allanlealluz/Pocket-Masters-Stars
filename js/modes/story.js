@@ -7,10 +7,16 @@ import { stageBgId } from '../data/arena-bg.js';
 import { AI_LEVELS, rarityAllowed } from '../core/ai-levels.js';
 import { getCharacters } from '../data/catalog.js';
 import { personagensPor } from '../core/acquisition.js';
+import { getSeasonalEvent, buildSeasonalStages } from '../data/seasonal-events.js';
+import { setSeasonalStage, seasonalOver } from './seasonal.js';
 
 // NOW (sessionStorage): { worldId, n } ou { worldId, n, chapter: 2, event }.
 // O Capítulo 2 guarda o progresso dentro do MESMO pocketStory (em `ch2`), então a nuvem continua
 // sincronizando tudo junto; saves antigos, sem `ch2`, viram Capítulo 1 vazio sem migração.
+
+// Catálogo usado na última preparação de luta. O evento usa esta lista para sortear
+// personagens criados no Criador como prêmio de chefe (sem lista fixa no evento).
+let LAST_CHAR_CATALOG = [];
 
 // ----- progresso das fases (salvo no navegador) -----
 const read = () => {
@@ -64,7 +70,7 @@ export function resetProgress() {
 // Às vezes troca UMA tropa da fase por um personagem do banco cujo "world" é o deste mundo.
 // A raridade respeita a dificuldade da fase (mesmo filtro da IA). O chefe nunca sai da frente.
 function withWorldChars(world, stage, catalog, ids = stage.enemies) {
-    if (stage.kind || stage.n < WORLD_CHAR_MIN_STAGE) return ids;              // evento tem time próprio
+    if (stage.seasonalId || stage.kind || stage.n < WORLD_CHAR_MIN_STAGE) return ids;  // evento tem time próprio
     if (OVERRIDES[stage.id]?.enemies) return ids;                              // fase montada à mão: não mexe
     const chance = stage.boss ? WORLD_CHAR_CHANCE.boss : WORLD_CHAR_CHANCE.normal;
     if (Math.random() >= chance) return ids;
@@ -94,7 +100,20 @@ export function clearCurrentStage() {
 // { world, stage, chapter } ou null quando NÃO está no Modo História. Em evento, stage.kind = 'ambush' | 'miniboss'.
 export function getCurrentStage() {
     try {
-        const { worldId, n, event, chapter = 1, bossId, bossName } = JSON.parse(sessionStorage.getItem(NOW));
+        const current = JSON.parse(sessionStorage.getItem(NOW));
+        if (!current) return null;
+
+        // Evento sazonal: mundo/fases/chefes próprios, sem entrar na lista de mundos dos capítulos.
+        if (current.seasonalId) {
+            const ev = getSeasonalEvent(current.seasonalId);
+            if (!ev) return null;
+            const stages = buildSeasonalStages(ev);
+            const stage = stages[Number(current.n) - 1];
+            if (!stage) return null;
+            return { world: ev.world, stage, chapter: 1, seasonal: ev };
+        }
+
+        const { worldId, n, event, chapter = 1, bossId, bossName } = current;
         const world = WORLDS.find(w => w.id === worldId);
         if (!world) return null;
         const base = event ? eventStage(event) : buildStages(world, chapter)[n - 1];
@@ -155,7 +174,8 @@ function battleEnemies(world, stage, catalog, ids = stage.enemies) {
 export function getStageSetup(auxCatalog = [], charCatalog = []) {
     const cur = getCurrentStage();
     if (!cur) return null;
-    const { world, stage: rawStage, chapter } = cur;
+    LAST_CHAR_CATALOG = Array.isArray(charCatalog) ? charCatalog : [];
+    const { world, stage: rawStage, chapter, seasonal } = cur;
     // evento: se a página recarregou no meio da luta, conta como fuga e volta ao mapa
     if (rawStage.kind && !beginEvent(rawStage.id)) { location.replace('pages/historia.html'); return null; }
 
@@ -168,7 +188,8 @@ export function getStageSetup(auxCatalog = [], charCatalog = []) {
             setCurrentStage(world.id, stage.n, chapter, r);   // o mesmo chefe até o fim da partida
         }
     }
-    const g = globalStage(world.id, stage.n, chapter);
+    // Evento: `enemyG` controla só a força dos inimigos; prêmios seguem em stage.n.
+    const g = seasonal ? (stage.enemyG ?? stage.n) : globalStage(world.id, stage.n, chapter);
     const bonusPts = stage.bonusPts || 0;
     return {
         enemyIds: stage.enemies,
@@ -180,8 +201,8 @@ export function getStageSetup(auxCatalog = [], charCatalog = []) {
             }
             ids = battleEnemies(world, stage, catalog, ids);
             const team = buildEnemyTeam(catalog, withWorldChars(world, stage, catalog, ids), g, stage.boss, stage.extra || {}, bonusPts);
-            // Capítulo 2: os chefes são personagens do próprio mundo com vida bem mais alta.
-            if (chapter === 2 && stage.boss && stage.hpMult > 1 && team[0]) {
+            // Capítulo 2 e eventos sazonais: chefes com vida reforçada.
+            if ((chapter === 2 || seasonal) && stage.boss && stage.hpMult > 1 && team[0]) {
                 const boss = team[0];
                 boss.maxHp = Math.max(1, Math.round(boss.maxHp * stage.hpMult));
                 boss.hp = boss.maxHp;
@@ -192,7 +213,8 @@ export function getStageSetup(auxCatalog = [], charCatalog = []) {
         auxId: pickEnemyAux(world, stage, auxCatalog),
         level: stage.level,
         bg: stageBgId(world, stage),
-        title: `${chapter === 2 ? 'Cap. 2 · ' : ''}${world.name} - ${stage.name}`
+        title: seasonal ? `${seasonal.icon} ${seasonal.name} - ${stage.name}`
+            : `${chapter === 2 ? 'Cap. 2 · ' : ''}${world.name} - ${stage.name}`
     };
 }
 // ----- fim da partida (use no showGameOver) -----
@@ -231,7 +253,7 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
     const cur = getCurrentStage();
     if (!cur) return null;
 
-    const { world, stage, chapter } = cur;
+    const { world, stage, chapter, seasonal } = cur;
     const key = `${stage.id}-${isWinner}`;
     if (given && given.key === key) return given.html;
 
@@ -241,6 +263,14 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
 
     // Treinador: toda vitória (fase comum, repetida ou evento) aproxima da volta de quem está treinando
     const trained = isWinner ? tickTraining() : [];
+
+    // ----- evento sazonal (Natal etc.): mapa, chefes e baú próprios -----
+    if (seasonal) {
+        const html = seasonalOver({ win: isWinner, event: seasonal, stage, ids, trained,
+            btn: btnStyle || undefined, catalog: LAST_CHAR_CATALOG });
+        given = { key, html };
+        return html;
+    }
 
     // ----- luta de EVENTO (emboscada / minichefe): regras próprias em events.js -----
     if (stage.kind) {
@@ -317,7 +347,8 @@ if (typeof window !== 'undefined') {
     window.storyNext = () => {
         const cur = getCurrentStage();
         if (!cur) return;
-        setCurrentStage(cur.world.id, cur.stage.n + 1, cur.chapter);
+        if (cur.seasonal) setSeasonalStage(cur.seasonal, cur.stage.n + 1);
+        else setCurrentStage(cur.world.id, cur.stage.n + 1, cur.chapter);
         location.replace('pages/seletor.html?modo=historia');
     };
 }

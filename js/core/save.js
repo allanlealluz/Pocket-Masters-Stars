@@ -1,5 +1,5 @@
 // Formato salvo:
-// { v: 1, coins: 0, baseDone: false, aux: ["<id do auxiliar ganho>"],
+// { v: 1, coins: 0, dimensionalCrystals: 0, baseDone: false, aux: ["<id do auxiliar ganho>"],
 //   training: [{ id, from, levels, winsLeft, cost }],
 //   chars: { "<id>": { r: "normal", lv: 1, xp: 0, spent: { vida: 0, atq: 0, esq: 0, crit: 0 } } } }
 //
@@ -7,7 +7,7 @@
 // avisado pelo gancho abaixo a cada gravação.
 import { rarityKey, maxLevel, xpToNext, freePoints, isCommon, STATS, atCap } from './progression.js';
 import { rollChest } from './chests.js';
-import { podeObter } from './acquisition.js';
+import { podeObter, personagensPor } from './acquisition.js';
 import { STARTER_AUX, WORLDS } from '../data/story-data.js';
 import { TRAINER, trainingCost, maxLevels, trainingWins } from './trainer.js';
 import { AWAKENINGS, AWAKENING, awakePrice, isAwakenable, maxLevelFor } from './awaken.js';
@@ -16,6 +16,8 @@ export const PROFILE_KEY = 'pocketProfile';
 export const STORY_KEY = 'pocketStory';   // progresso das fases (usado por story.js)
 export const EVENTS_KEY = 'pocketEvents'; // evento pendente / cooldown (usado por events.js; só neste aparelho)
 export const START_COINS = 0;
+// Moeda exclusiva dos eventos sazonais. Não se converte em moedas nem em poeira estelar.
+export const DIMENSIONAL_CRYSTAL = { key: 'dimensionalCrystals', name: 'Cristal Dimensional', icon: '💎' };
 
 // ----- gancho de sincronização (registrado pelo cloud.js) -----
 let changeHook = null;
@@ -93,6 +95,7 @@ const emptySpent = () => ({ vida: 0, atq: 0, esq: 0, crit: 0 });
 const emptyProfile = () => ({ v: 1, coins: START_COINS, baseDone: false, chars: {}, aux: [], training: [],
     base: emptyBase(),
     stardust: 0,                       // poeira estelar: ganha 1 por personagem repetido vindo de baú/prêmio
+    dimensionalCrystals: 0,            // Cristal Dimensional: exclusivo dos eventos sazonais
     skins: [],                          // ids de skins que você comprou
     activeSkins: {},                    // { "<charId>": "<skinId>" } — skin ativa por personagem
     missions: null,                     // missões diárias: { date, list: [...] }
@@ -103,6 +106,7 @@ const emptyProfile = () => ({ v: 1, coins: START_COINS, baseDone: false, chars: 
 // Normaliza skins/poeira de perfis antigos (antes desse sistema existir).
 function normalizeSkins(d) {
     d.stardust = Math.max(0, Math.floor(Number(d.stardust) || 0));
+    d.dimensionalCrystals = Math.max(0, Math.floor(Number(d.dimensionalCrystals) || 0));
     d.skins = Array.isArray(d.skins) ? [...new Set(d.skins.filter(x => typeof x === 'string' && x))] : [];
     d.activeSkins = (d.activeSkins && typeof d.activeSkins === 'object') ? Object.fromEntries(Object.entries(d.activeSkins).filter(([, v]) => typeof v === 'string' && v)) : {};
 }
@@ -360,18 +364,41 @@ export function spendCoins(n) {
     return true;
 }
 
-// Compra e abre um baú. Repetido devolve parte das moedas (dupRefund = fração do preço).
-// Retorna { ok:false, reason:'coins' } ou { ok:true, char, isNew, refund }
-export function buyChest(chest, catalog, dupRefund = 0.4, rand = Math.random) {
-    if (!spendCoins(chest.price)) return { ok: false, reason: 'coins' };
-    const char = rollChest(chest, catalog, rand);
+// Cristal Dimensional: moeda dos eventos. Nunca é conversível nas outras moedas.
+export function addDimensionalCrystals(n) {
+    const p = getProfile();
+    p.dimensionalCrystals = (Number(p.dimensionalCrystals) || 0) + Math.max(0, Math.floor(Number(n) || 0));
+    return save(p).dimensionalCrystals;
+}
+export function spendDimensionalCrystals(n) {
+    const p = getProfile();
+    const cost = Math.max(0, Math.floor(Number(n) || 0));
+    if ((Number(p.dimensionalCrystals) || 0) < cost) return false;
+    p.dimensionalCrystals -= cost;
+    save(p);
+    return true;
+}
+
+// Compra e abre um baú. Repetido devolve parte da moeda usada (dupRefund = fração do preço).
+// `origem` permite baús de evento ('evento') sem deixar esses personagens caírem na loja normal.
+// `currency`: 'coins' (padrão) ou 'cristal' (Cristal Dimensional, dos eventos).
+// Retorna { ok:false, reason:'coins' | 'crystals' | 'empty' } ou { ok:true, char, isNew, refund }
+export function buyChest(chest, catalog, dupRefund = 0.4, rand = Math.random, origem = 'baul', currency = 'coins') {
+    const eligible = personagensPor(catalog, origem);
+    if (!eligible.length) return { ok: false, reason: 'empty' };
+    const isCrystal = currency === 'cristal';
+    const spend = isCrystal ? spendDimensionalCrystals : spendCoins;
+    const refundTo = isCrystal ? addDimensionalCrystals : addCoins;
+    if (!spend(chest.price)) return { ok: false, reason: isCrystal ? 'crystals' : 'coins' };
+    const char = rollChest(chest, eligible, rand, origem);
     const isNew = grantChar(char);
     const refund = isNew ? 0 : Math.round(chest.price * dupRefund);
-    if (refund) addCoins(refund);
-    const stardust = isNew ? 0 : 1;                      // repetido: +1 poeira estelar (além das moedas)
+    if (refund) refundTo(refund);
+    // Poeira estelar só nos baús normais; no evento, repetido devolve Cristal Dimensional.
+    const stardust = (!isCrystal && !isNew) ? 1 : 0;
     if (stardust) { const p = getProfile(); p.stardust = Math.max(0, Math.floor(Number(p.stardust) || 0) + 1); save(p);
         import('./missions.js').then(m => m.updateMissionProgress('stardust')).catch(() => {}); }
-    return { ok: true, char, isNew, refund, stardust };
+    return { ok: true, char, isNew, refund, stardust, currency };
 }
 
 // ---------- skins (poeira estelar) ----------

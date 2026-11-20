@@ -33,7 +33,7 @@ Para o teste mais rápido, use "Batalha → Contra a IA"; depois teste a sala on
         rng.js types.js wild.js form.js
     js/core/                regras e progressão (balance, progression, save, chests, acquisition, trainer, ai-levels)
     js/data/                catálogo e infraestrutura (catalog, db, firebase, cloud, npcs, story-data, arena-bg)
-    js/modes/               modos de jogo com persistência (story, events, coliseu*, boss-hunt*)
+    js/modes/               modos de jogo com persistência (story, events, seasonal, coliseu*, boss-hunt*)
     js/ui/                  desenho da tela (ui, stage, hud, skills, info, topbar...)
     CSS/  img/  json/       estilos, imagens e dados
     test/                   testes sem navegador (node test/<nome>.test.mjs)
@@ -47,6 +47,37 @@ A ficha pode ter `obtencao: ['baul', 'evento', 'historia', 'coliseu', 'base']`.
 Sem o campo, o personagem mantém o comportamento antigo (baú, evento e time inicial);
 `historia` e `coliseu` só entram quando marcados. O criador mostra essa opção em
 "Como pode ser obtido".
+
+### Eventos sazonais
+
+`pages/eventos.html` (ícone na topbar e botão 🎄 no menu inicial) lista os eventos ativos
+pela data do aparelho e abre o detalhe com mapa, fases, chefes e baú próprios. O Natal
+vive em `js/data/seasonal-events.js` e ocupa a janela `20/12` a `06/01`, atravessando o
+Ano Novo. Fora da janela, `?preview=natal` abre apenas a vitrine (mapa, chefes e prêmios);
+as fases e o baú ficam bloqueados até a data de abertura.
+
+O progresso fica em `pocketStory.eventos.<id>` (sincroniza junto com a conta, sem nova
+regra Firestore) e nunca toca os mundos do Capítulo 1/2. As fases reaproveitam o motor
+do Modo História via `seasonalId`, com fundo, HP de chefe e recompensas próprios.
+
+A dificuldade é média e progressiva: fases 1–2 tranquilas (IA fácil), 3–7 normais e 8–10
+difíceis, com os dois chefes reforçados. Início acessível para quem está começando,
+1º chefe já exige atenção e chefe final dá trabalho mesmo para um time forte. A força dos
+inimigos usa uma escala própria (`enemyG`), separada das recompensas, que continuam em `1..10`.
+Os personagens exclusivos são cadastrados no próprio Criador: marque **Evento** e escolha
+o evento em **Evento específico**. A ficha sai com `obtencao: ['evento']` e `eventId`,
+então não aparece em baú normal, time inicial, História nem Coliseu. O baú e os prêmios
+de chefe leem esse pool dinamicamente — não existe lista de personagens embutida no
+evento, e o banco continua sendo a fonte principal do catálogo (o JSON local só entra
+se o banco falhar por completo).
+
+Toda a economia do evento usa **Cristal Dimensional** (`💎`, `dimensionalCrystals` no
+perfil): fases, chefes, repetidos e o Baú de Presentes. Moedas e poeira estelar não são
+gastas nem ganhas no evento; o saldo sincroniza junto com a conta, sem nova regra Firestore.
+
+O fundo do Natal fica em `img/eventos/natal-bg.svg` (`960x540`,
+`preserveAspectRatio="xMidYMax slice"`), registrado como `evento-natal` em
+`js/data/arena-bg.js`.
 
 ### Convenção das páginas
 

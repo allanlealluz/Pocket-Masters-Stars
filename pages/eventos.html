@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <base href="../">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eventos - Pocket Masters</title>
+    <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
+    <link rel="stylesheet" href="CSS/meta.css">
+    <link rel="stylesheet" href="CSS/eventos.css">
+</head>
+<body>
+<main>
+    <nav class="topbar" id="top"></nav>
+    <div id="view"><p class="msg">Carregando eventos…</p></div>
+</main>
+
+<div class="event-modal" id="modal" hidden><div class="panel" id="panel"></div></div>
+
+<script type="module">
+    import { topbar, refreshCoins, esc } from './js/ui/meta-ui.js';
+    import { requireLogin } from './js/data/cloud.js';
+    import { getCharacters } from './js/data/catalog.js';
+    import { getProfile, DIMENSIONAL_CRYSTAL } from './js/core/save.js';
+    import { RARITY_LABEL, rarityKey } from './js/core/progression.js';
+    import { activeSeasonalEvents, upcomingSeasonalEvents, getSeasonalEvent,
+             buildSeasonalStages } from './js/data/seasonal-events.js';
+    import { seasonalCleared, seasonalStageUnlocked, resetSeasonal } from './js/core/seasonal-progress.js';
+    import { setSeasonalStage, seasonalPool, seasonalOdds, buySeasonalChest } from './js/modes/seasonal.js';
+    import { clearCurrentStage } from './js/modes/story.js';
+
+    const $ = (id) => document.getElementById(id);
+    const params = new URLSearchParams(location.search);
+    const previewId = params.get('preview');
+    // ?preview=natal abre a vitrine do evento. Fora da janela ela é só visual:
+    // mapa e prêmios aparecem, mas fases e baú continuam travados.
+    const detailId = params.get('evento') || previewId;
+    const now = new Date();
+    const active = activeSeasonalEvents(now);
+    const activeIds = new Set(active.map(e => e.id));
+    const ev = detailId ? getSeasonalEvent(detailId) : null;
+    const playable = !!ev && activeIds.has(ev.id);
+    let catalog = [];
+
+    const dateLabel = (ev) => {
+        const fmt = (md) => { const [m, d] = md.split('-').map(Number); return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`; };
+        return `${fmt(ev.start)} a ${fmt(ev.end)}`;
+    };
+    const setTop = () => { $('top').innerHTML = topbar('eventos'); };
+
+    function cardHtml(item, kind) {
+        const e = item.ev || item;
+        const badge = kind === 'active'
+            ? `<span class="event-badge">● ATIVO AGORA</span>`
+            : `<span class="event-badge soon">ABRE EM ${item.days ?? '—'} DIA(S)</span>`;
+        const preview = activeIds.has(e.id) ? '' : `?preview=${encodeURIComponent(e.id)}`;
+        return `<button class="event-card" data-id="${esc(e.id)}" data-preview="${preview ? '1' : ''}">
+            <img src="${esc(e.image)}" alt="">
+            <div class="info">${badge}
+                <h2 style="margin-top:8px">${e.icon} ${esc(e.name)}</h2>
+                <small>${esc(e.tagline)} · ${dateLabel(e)}</small>
+            </div>
+        </button>`;
+    }
+
+    function renderList() {
+        $('view').innerHTML = `<h1>🎁 Eventos Atuais</h1>
+            <p class="sub">Eventos sazonais têm mapa, fases, chefes e baús próprios. Eles entram e saem pela data do aparelho sem mexer no seu progresso do Modo História.</p>
+            <div class="event-grid">
+                ${active.length ? active.map(e => cardHtml(e, 'active')).join('') : '<p class="msg">Nenhum evento ativo no momento.</p>'}
+                ${upcomingSeasonalEvents(now).map(e => cardHtml(e, 'soon')).join('')}
+            </div>`;
+        $('view').querySelectorAll('.event-card').forEach(b => b.onclick = () => {
+            const id = b.dataset.id;
+            const q = new URLSearchParams();
+            if (activeIds.has(id) || b.dataset.preview === '1') q.set('evento', id);
+            if (b.dataset.preview === '1') q.set('preview', id);
+            location.href = `pages/eventos.html${q.toString() ? '?' + q : ''}`;
+        });
+    }
+
+    function stageHtml(ev, stages, cleared) {
+        const arcs = ev.world.arcs.map((arc, a) => {
+            const items = stages.slice(a * 5, a * 5 + 5).map(s => {
+                const unlocked = seasonalStageUnlocked(ev.id, s.n);
+                const cls = ['stage', s.boss && 'boss', s.n <= cleared && 'done', s.n === cleared + 1 && 'next'].filter(Boolean).join(' ');
+                const disabled = !playable || !unlocked;
+                const title = !playable ? 'Evento fora do período' : (!unlocked ? 'Vencer a fase anterior' : s.name);
+                return `<button class="${cls}" data-n="${s.n}" title="${esc(title)}" ${disabled ? 'disabled' : ''}>
+                    ${s.boss ? '👑' : s.n}<small>${s.boss ? esc(s.name) : esc(arc.name)}</small>
+                </button>`;
+            }).join('');
+            return `<h3 class="arc">Arco ${a + 1} · ${esc(arc.name)}</h3><div class="stage-grid">${items}</div>`;
+        }).join('');
+        return arcs;
+    }
+
+    function rewardHtml(ev) {
+        const list = seasonalPool(ev, catalog);
+        if (!list.length) return `<p class="msg">Nenhum personagem deste evento foi cadastrado no Criador ainda.</p>`;
+        return `<div class="reward-row">${list.map(c => `<div class="reward">
+            ${c.image ? `<img src="${esc(c.image)}" alt="">` : '<div style="font-size:2.4rem">🎁</div>'}
+            <div>${esc(c.name)}<br><small>${RARITY_LABEL[rarityKey(c.rarity)] || ''}</small></div>
+        </div>`).join('')}</div>`;
+    }
+
+    function renderDetail() {
+        const cleared = seasonalCleared(ev.id);
+        const stages = buildSeasonalStages(ev, catalog);
+        const odds = seasonalOdds(ev, catalog);
+        const pool = seasonalPool(ev, catalog);
+        const crystals = getProfile().dimensionalCrystals || 0;
+        const chestHint = !playable ? ' (fora do período)'
+            : !pool.length ? ' (sem personagens)'
+            : crystals < ev.chest.price ? ' (sem cristais)' : '';
+        const badge = playable
+            ? '<span class="event-badge">● ATIVO AGORA</span>'
+            : previewId === ev.id
+                ? '<span class="event-badge preview">PRÉVIA · fora do período</span>'
+                : '<span class="event-badge soon">EM BREVE · ' + dateLabel(ev) + '</span>';
+        const lockNote = playable ? '' : `<p class="msg" style="border-left:3px solid #a29bfe;padding-left:12px">🔒 Só vitrine: você pode ver o mapa e os prêmios, mas as lutas e o baú abrem em ${dateLabel(ev)}.</p>`;
+
+        $('view').innerHTML = `<div class="event-hero">
+                <img class="banner" src="${esc(ev.image)}" alt="${esc(ev.name)}">
+                <div class="hero-copy">${badge}<h2>${ev.icon} ${esc(ev.name)}</h2><p>${esc(ev.desc)}</p></div>
+            </div>
+            <div class="event-toolbar">
+                <button class="link" id="back">← Todos os eventos</button>
+                <span style="color:var(--dim);font-size:.85rem">Progresso: ${cleared}/${ev.stages} fases · ${dateLabel(ev)}</span>
+                <span id="crystal-balance" style="color:#a29bfe;font-size:.85rem">${DIMENSIONAL_CRYSTAL.icon} ${getProfile().dimensionalCrystals || 0} ${DIMENSIONAL_CRYSTAL.name}</span>
+                <button class="link" id="reset-ev" style="margin-left:auto">Zerar progresso do evento</button>
+            </div>
+            <div class="lore" style="--c:${ev.color}">${esc(ev.world.desc)}</div>
+            ${lockNote}
+            ${stageHtml(ev, stages, cleared)}
+            <div class="event-section">
+                <h3>🎁 ${esc(ev.chest.name)} — personagens exclusivos</h3>
+                <p style="margin:0;color:#c9c9d3;font-size:.88rem">Só saem aqui e nos chefes deste evento. Não aparecem na loja, no time inicial nem nos baús normais.</p>
+                ${rewardHtml(ev)}
+                ${odds.length ? `<ul class="odds">${odds.map(o => `<li><b>${RARITY_LABEL[o.rarity] || o.rarity}</b><span>${o.pct.toFixed(o.pct % 1 ? 1 : 0)}%</span></li>`).join('')}</ul>`
+                    : `<p class="msg">Personagens do evento ainda não estão no catálogo. Crie as fichas no Criador, marque <b>Evento</b> e selecione <b>${esc(ev.name)}</b> em “Evento específico”.</p>`}
+                <button class="primary" id="buy" ${playable && pool.length && crystals >= ev.chest.price ? '' : 'disabled'}>
+                    Abrir baú · ${DIMENSIONAL_CRYSTAL.icon} ${ev.chest.price}${chestHint}
+                </button>
+            </div>`;
+
+        $('back').onclick = () => location.href = 'pages/eventos.html';
+        $('reset-ev').onclick = () => {
+            if (confirm('Zerar só o progresso deste evento? Modo História, Coleção e moedas ficam intactos.')) {
+                resetSeasonal(ev.id); renderDetail();
+            }
+        };
+        $('view').querySelectorAll('.stage:not(:disabled)').forEach(b => b.onclick = () => {
+            setSeasonalStage(ev, Number(b.dataset.n));
+            location.href = 'pages/seletor.html?modo=historia';
+        });
+        $('buy').onclick = () => {
+            const r = buySeasonalChest(ev, catalog);
+            if (!r.ok) {
+                alert(r.reason === 'crystals' ? `${DIMENSIONAL_CRYSTAL.name} insuficiente(s).`
+                    : r.reason === 'empty' ? 'Nenhum personagem deste evento foi cadastrado no Criador ainda.'
+                    : 'Não foi possível abrir o baú.');
+                return;
+            }
+            refreshCoins();
+            const c = r.char;
+            $('panel').innerHTML = `<div style="color:var(--ok);font-weight:800">${r.isNew ? '✨ NOVO PERSONAGEM!' : 'Já era seu'}</div>
+                <img class="big" src="${esc(c.image || '')}" alt="">
+                <h2>${esc(c.name)}</h2>
+                <small style="color:var(--dim)">${RARITY_LABEL[rarityKey(c.rarity)] || ''}</small>
+                <p style="color:var(--gold)">${r.isNew ? 'Adicionado à sua coleção.' : `+${r.refund} ${DIMENSIONAL_CRYSTAL.icon} (reembolso em Cristal Dimensional)`}</p>
+                <div class="actions"><button class="primary" id="close">Fechar</button></div>`;
+            $('modal').hidden = false;
+            $('close').onclick = () => { $('modal').hidden = true; renderDetail(); };
+        };
+    }
+
+    async function loadCatalog() {
+        // O banco é a fonte do catálogo. As fichas de evento são criadas no Criador e gravadas
+        // lá com `eventId` + `obtencao: ['evento']`; não existe lista fixa nem fallback de personagens.
+        try { return (await getCharacters()).list || []; }
+        catch (e) { console.warn('[eventos] catálogo indisponível', e); return []; }
+    }
+
+    await requireLogin();
+    clearCurrentStage();
+    setTop();
+    catalog = await loadCatalog();
+    if (ev) renderDetail(); else renderList();
+</script>
+</body>
+</html>
