@@ -53,9 +53,14 @@ body { height: 100dvh; }
 .f-name { display: flex; justify-content: space-between; gap: 6px; font-size: .72rem; font-weight: 800; white-space: nowrap; }
 .f-name span { overflow: hidden; text-overflow: ellipsis; }
 .f-name small { color: #ff9d9d; }
-.f-hp { height: 7px; margin-top: 3px; background: #111; border-radius: 4px; overflow: hidden; }
+.f-hp { position: relative; height: 7px; margin-top: 3px; background: #111; border-radius: 4px; overflow: hidden; }
 .f-hp i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff4d4d, #ff8a65); transition: width .25s; }
 .f-hp i.low { background: #ff1744; animation: blink .6s infinite alternate; }
+/* ferida: o trecho hachurado é a vida máxima que foi cortada (o enchimento para antes dele) */
+.f-hp.wounded::after { content: '🩸'; position: absolute; top: 0; bottom: 0; right: 0; width: var(--wound, 0%);
+    display: grid; place-items: center; font-size: 6px; line-height: 1;
+    background: repeating-linear-gradient(135deg, rgba(0,0,0,.78) 0 2px, rgba(255,80,80,.5) 2px 4px);
+    border-left: 1px solid #ff5e57; }
 @keyframes blink { to { opacity: .45; } }
 
 /* selo de vantagem de tipo: 👍 verde = vantagem, 👎 vermelho = desvantagem, nada = neutro */
@@ -142,6 +147,11 @@ body { height: 100dvh; }
 .hp-track { position: relative; height: 14px; background: #111; border: 1px solid #333; border-radius: 5px; overflow: hidden; }
 .hp-fill { height: 100%; background: linear-gradient(90deg, #c0392b, #e74c3c); transition: width .2s; }
 .hp-track span { position: absolute; inset: 0; display: grid; place-items: center; font-size: .65rem; font-weight: 900; text-shadow: 0 1px 2px #000; }
+/* ferida: "barrinhas" diagonais marcam o pedaço da barra que a vida máxima perdeu */
+.hp-wound { position: absolute; top: 0; bottom: 0; right: 0; pointer-events: none;
+    background: repeating-linear-gradient(135deg, rgba(0,0,0,.72) 0 3px, rgba(255,94,87,.42) 3px 6px);
+    border-left: 2px solid #ff5e57; box-shadow: inset 0 0 10px rgba(255,60,60,.35); }
+.hp-track.wounded .hp-fill { border-right: 1px solid rgba(255,255,255,.5); }
 
 /* ================= BARRA DE ENERGIA ================= */
 .energy { margin-top: 7px; padding-bottom: 2px; }

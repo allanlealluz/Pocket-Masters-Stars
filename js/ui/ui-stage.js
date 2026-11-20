@@ -3,6 +3,7 @@
 import { state } from '../game/state.js';
 import { imgSrc } from './img.js';
 import { typeMult, typesOf } from '../engine/types.js';
+import { woundPct } from './ui-wound.js';
 
 const mem = {};   // memória por lado: quem estava em campo, HP e energia no frame anterior
 const STATUS_CLS = ['stunned', 'shield', 'haste', 'focus', 'efficiency', 'cursed', 'guard', 'vulnerable', 'counter', 'intangible', 'bulwark', 'protector', 'protectorInverse', 'flames'];
@@ -96,12 +97,24 @@ function updateFighter(stage, role, key, otherKey) {
     }
 
     // ----- PLACA (nome + HP) -----
+    // A barra representa o máximo ORIGINAL: o trecho hachurado é a vida máxima cortada pela ferida.
+    // Os números continuam sendo os reais (hp/maxHp já ferido); só o desenho muda.
+    const wound = woundPct(c.name);
     const pct = Math.max(0, c.hp / (c.maxHp || 1));
     f.querySelector('.f-name span').textContent = c.name;
     f.querySelector('.f-name small').textContent = `${Math.ceil(c.hp)}/${c.maxHp}`;
-    const bar = f.querySelector('.f-hp i');
-    bar.style.width = `${pct * 100}%`;
+    const track = f.querySelector('.f-hp');
+    const bar = track.querySelector('i');
+    bar.style.width = `${pct * (1 - wound) * 100}%`;
     bar.classList.toggle('low', pct <= 0.25);
+    track.classList.toggle('wounded', wound > 0);
+    if (wound > 0) {
+        track.style.setProperty('--wound', `${wound * 100}%`);
+        track.title = `🩸 Ferida: vida máxima -${Math.round(wound * 100)}% (trecho hachurado cortado)`;
+    } else {
+        track.style.removeProperty('--wound');
+        track.removeAttribute('title');
+    }
 
     // ----- REAÇÕES: ui-juice.js cuida de dano, cura, skills, impactos e combos -----
     // Aqui só guardamos o que precisa para a próxima comparação; os efeitos usam o próprio snapshot.

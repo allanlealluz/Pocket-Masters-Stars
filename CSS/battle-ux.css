@@ -73,10 +73,14 @@ body::after {
 /* ============ RESERVAS COM HP (novo slot) ============ */
 .team-slot { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; }
 .hp-mini {
-    display: block; width: 100%; height: 4px; border-radius: 2px;
+    position: relative; display: block; width: 100%; height: 4px; border-radius: 2px;
     background: rgba(255, 255, 255, .12); overflow: hidden;
 }
 .hp-mini b { display: block; height: 100%; background: linear-gradient(90deg, #ff5e57, #ffa502); transition: width .2s; }
+/* ferida: hachura no fim da mini-barra do reserva mostra o teto de HP cortado */
+.hp-mini.wounded::after { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: var(--wound, 0%);
+    background: repeating-linear-gradient(135deg, rgba(0,0,0,.8) 0 2px, rgba(255,94,87,.5) 2px 4px);
+    border-left: 1px solid #ff5e57; }
 .team-slot .team-icon.active + .hp-mini b { background: linear-gradient(90deg, #00d2d3, #7ffcfc); }
 .team-icon { transition: transform .18s, box-shadow .18s; }
 .team-icon.active { border-color: #00d2d3 !important; box-shadow: 0 0 12px rgba(0, 210, 211, .65), 0 0 2px #00d2d3; }

@@ -6,6 +6,7 @@ import { renderCues } from './ui-cues.js';
 import { renderArena } from './ui-arena.js';
 import { showCharInfo } from './ui-info.js';
 import { renderJuice, resetJuice, victoryFlourish } from './ui-juice.js';
+import { trackWounds, resetWound } from './ui-wound.js';
 
 export { renderBoxes };
 
@@ -13,7 +14,8 @@ let wasRunning = false;
 
 export function render() {
     if (!state.running) { wasRunning = false; return; }
-    if (!wasRunning) { resetJuice(); wasRunning = true; }   // nova partida: limpa efeitos da anterior
+    if (!wasRunning) { resetJuice(); resetWound(); wasRunning = true; }   // nova partida: limpa efeitos da anterior
+    trackWounds();                                // lê os logs da foto e guarda a ferida de cada lutador
     const me = ctx.myRole === 'host' ? 'p1' : 'p2';
     const foe = me === 'p1' ? 'p2' : 'p1';
 

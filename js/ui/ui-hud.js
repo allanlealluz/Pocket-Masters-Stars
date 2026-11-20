@@ -4,17 +4,22 @@ import { energyBar } from './ui-energy.js';
 import { skillsGrid, auxPanel, summonPanel } from './ui-skills.js';
 import { ph, tagSpan } from './ui-util.js';
 import { imgSrc } from './img.js';
+import { woundPct } from './ui-wound.js';
 
 function rosterHtml(p, key, mine) {
     return p.team.map((c, i) => {
         const canSwitch = mine && i !== p.activeIdx && c.hp > 0;
         const cooling = canSwitch && p.switchCooldown > 0;
-        const hpPct = Math.max(0, Math.min(100, c.maxHp > 0 ? (c.hp / c.maxHp) * 100 : 0));
+        const wound = woundPct(c.name);
+        const hpPct = Math.max(0, Math.min(100, c.maxHp > 0 ? (c.hp / c.maxHp) * 100 : 0)) * (1 - wound);
         const cl = `team-icon ${i === p.activeIdx ? 'active' : ''} ${c.hp <= 0 ? 'dead' : ''}`;
         const click = canSwitch ? `onmousedown="switchChar('${key}', ${i})" ontouchstart="switchChar('${key}', ${i})" oncontextmenu="showInfo('${key}', ${i}); return false;"`
             : !mine ? `onclick="showInfo('${key}', ${i})"` : '';   // reserva do inimigo: toque para ver quem é
         const style = cooling ? 'filter:brightness(.4); cursor:wait;' : canSwitch ? 'cursor:pointer;' : '';
-        return `<span class="team-slot"><img src="${imgSrc(c)}" class="${cl}" style="${style}" ${click} title="${c.name} · ${Math.ceil(c.hp)}/${c.maxHp} HP"><i class="hp-mini"><b style="width:${hpPct}%"></b></i></span>`;
+        const title = `${c.name} · ${Math.ceil(c.hp)}/${c.maxHp} HP${wound ? ` · 🩸 máx -${Math.round(wound * 100)}%` : ''}`;
+        const mini = `hp-mini${wound ? ' wounded' : ''}`;
+        const miniStyle = wound ? ` style="--wound:${(wound * 100).toFixed(1)}%"` : '';
+        return `<span class="team-slot"><img src="${imgSrc(c)}" class="${cl}" style="${style}" ${click} title="${title}"><i class="${mini}"${miniStyle}><b style="width:${hpPct}%"></b></i></span>`;
     }).join('');
 }
 
@@ -36,6 +41,8 @@ function statusTags(p, c) {
         [steals.length > 0, '#1dd1a1', steals.map(s => `${s.mode === 'copy' ? '📋CÓPIA' : '🌀ROUBO'} ${Math.max(0, Math.ceil((s.left || 0) / 1000))}s`).join(' · ')],
         [st.channel, '#c58cff', '🟣CANALIZANDO'], [st.buffBlock, '#ff7675', '🚫SEM BUFFS'], [st.switchBlock, '#ff7675', '⛓️SEM TROCA']
     ].forEach(([on, col, txt]) => { if (on) h += tagSpan(col, txt); });
+    const wound = woundPct(c.name);
+    if (wound > 0) h += tagSpan('#ff5e57', `🩸FERIDA -${Math.round(wound * 100)}%`);
     return h;
 }
 
@@ -68,7 +75,10 @@ export function renderHud(elId, key, mine) {
     if (!el || !c) return;
 
     const tags = [c.role, ...(c.types || [])].map(t => `<span class="tag">${t.toUpperCase()}</span>`).join('');
-    const hpPct = Math.max(0, (c.hp / c.maxHp) * 100);
+    const wound = woundPct(c.name);
+    // O preenchimento usa o máximo ORIGINAL como referência: o trecho cortado fica hachurado no fim.
+    const hpPct = Math.max(0, (c.hp / c.maxHp) * 100) * (1 - wound);
+    const woundTitle = wound ? ` title="🩸 Ferida: vida máxima -${Math.round(wound * 100)}% (trecho hachurado cortado)"` : '';
 
     const html = `
         <div class="hud-top">
@@ -80,8 +90,9 @@ export function renderHud(elId, key, mine) {
             </div>
         </div>
         <div class="hud-name"><b>${c.name}</b><button class="info-btn" onclick="showInfo('${key}', ${p.activeIdx})" title="Ver detalhes">ℹ️</button>${p.phases?.length ? '<span class="tag boss">👹 CHEFE</span>' : ''}${phaseTags(p)}${tags}${statusTags(p, c)}</div>
-        <div class="hp-track">
+        <div class="hp-track${wound ? ' wounded' : ''}"${woundTitle}>
             <div class="hp-fill ${c.isToxic ? 'toxic-bar' : ''}" style="width:${hpPct}%; ${c.isToxic ? ph(2000) : ''}"></div>
+            ${wound ? `<div class="hp-wound" style="left:${(1 - wound) * 100}%"></div>` : ''}
             <span>${Math.ceil(c.hp)} / ${c.maxHp}</span>
         </div>
         ${wardPanel(p)}
