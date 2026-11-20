@@ -20,6 +20,9 @@ function screen(win, btn) {
             + (r.cycleBonus ? `<p style="margin:0;color:#ffeaa7;font-size:.9rem">🎖️ Inclui +${r.cycleBonus} 🪙 de bônus por concluir o ciclo</p>` : '')
             + (r.weak?.length ? `<p style="margin:0;color:#55efc4;font-size:.9rem">⭐ +50% de XP (${r.weakXp}) para ${r.weak.map(id => esc(r.names[id])).join(', ')}: estavam bem abaixo da média do time (nível efetivo por raridade)</p>` : '')
             + (r.champion && !r.cycleClear ? `<p style="margin:0;color:#ffeaa7;font-size:1.05rem">👑 Campeão derrotado!</p>` : '')
+            + (r.char ? (r.char.isNew
+                ? `<p style="margin:0;color:#55efc4;font-size:1.05rem">🌟 ${esc(r.char.name)} se juntou a você!</p>`
+                : `<p style="margin:0;color:#a29bfe;font-size:.95rem">✨ +1 poeira estelar (${esc(r.char.name)} já era seu).</p>`) : '')
             + r.ups.map(u => `<p style="margin:0;color:#55efc4">⬆️ ${esc(r.names[u.id] || u.id)} subiu para o nível ${u.to}! +${u.to - u.from} ponto(s) para distribuir</p>`).join('');
     } else {
         body = `<p style="margin:0;color:#ff9d9d">Sem recompensa desta vez. A rodada continua na luta ${r.nextFight}.</p>`;

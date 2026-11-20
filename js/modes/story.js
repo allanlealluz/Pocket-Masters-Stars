@@ -1,10 +1,12 @@
-import { STORY_KEY, addCoins, addXp, addStardust, grantAux, tickTraining, ownedAuxIds } from '../core/save.js';
+import { STORY_KEY, addCoins, addXp, addStardust, grantAux, grantChar, owns, tickTraining, ownedAuxIds } from '../core/save.js';
 import { globalStage, coinsFor, xpFor, buildEnemyTeam, enemyPoints } from '../core/progression.js';
 import { NOW_KEY as NOW, eventStage, beginEvent, rollEvent, eventCardHtml, eventOver } from './events.js';
 import { WORLDS, buildStages, STAGES_PER_WORLD, UNLOCK_WORLDS_IN_ORDER, CHAPTER2,
          OVERRIDES, worldChars, resolveChapter2Boss, WORLD_CHAR_CHANCE, WORLD_CHAR_MIN_STAGE } from '../data/story-data.js';
 import { stageBgId } from '../data/arena-bg.js';
 import { AI_LEVELS, rarityAllowed } from '../core/ai-levels.js';
+import { getCharacters } from '../data/catalog.js';
+import { personagensPor } from '../core/acquisition.js';
 
 // NOW (sessionStorage): { worldId, n } ou { worldId, n, chapter: 2, event }.
 // O Capítulo 2 guarda o progresso dentro do MESMO pocketStory (em `ch2`), então a nuvem continua
@@ -16,6 +18,16 @@ const read = () => {
 };
 const write = (d) => localStorage.setItem(STORY_KEY, JSON.stringify(d));
 const progressOf = (d, chapter) => (chapter === 2 ? (d[CHAPTER2.key] || {}) : d);
+
+// Catálogo para o prêmio de chefe. Só personagens marcados como 'historia' entram (fichas antigas não).
+let CHAR_CATALOG = [];
+if (typeof window !== 'undefined') getCharacters().then(r => { CHAR_CATALOG = r.list; }).catch(() => {});
+function pickBossReward(world) {
+    const pool = personagensPor(CHAR_CATALOG, 'historia').filter(c => !owns(c.id));
+    const sameWorld = pool.filter(c => c.world === world.id);
+    const list = sameWorld.length ? sameWorld : pool;
+    return list.length ? list[Math.floor(Math.random() * list.length)] : null;
+}
 
 // Só abre quando os 6 mundos do Capítulo 1 estão 20/20. Depois disso, TODOS os mundos do Cap. 2 abrem.
 export const chapterUnlocked = (chapter = 2) =>
@@ -239,6 +251,7 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
 
     let reward = '';
     let ev = null;
+    let newChar = null, charDust = 0;
 
     if (isWinner) {
         const replay = stage.n <= clearedOf(world.id, chapter);  // antes de registrar a vitória
@@ -258,9 +271,19 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
             dust = stage.stardust || CHAPTER2.stardustPerBoss;
             addStardust(dust);
         }
+        // Chefes também podem dar um personagem marcado como 'historia' (1ª vitória).
+        if (stage.boss && !replay) {
+            const c = pickBossReward(world);
+            if (c) {
+                if (grantChar(c)) newChar = c;
+                else { charDust = 1; addStardust(1); }
+            }
+        }
 
         reward = `<p style="margin:0;color:#f1c40f;font-size:1.1rem">+${coins} 🪙 · +${xp} XP${replay ? ' (fase repetida)' : ''}</p>`
             + (dust ? `<p style="margin:0;color:#a29bfe;font-size:1.05rem">✨ +${dust} poeira estelar!</p>` : '')
+            + (newChar ? `<p style="margin:0;color:#55efc4;font-size:1.05rem">🌟 Novo personagem: <b>${esc(newChar.name)}</b>!</p>` : '')
+            + (charDust ? `<p style="margin:0;color:#a29bfe;font-size:.95rem">✨ +1 poeira estelar (personagem de chefe repetido).</p>` : '')
             + newAux.map(id => `<p style="margin:0;color:#ffeaa7;font-size:1.05rem">🎁 Novo artefato: <b>${esc(auxLabel(id))}</b>!</p>`).join('')
             + ups.map(u => `<p style="margin:0;color:#55efc4">⬆️ ${esc(names[u.id] || u.id)} subiu para o nível ${u.to}! +${u.to - u.from} ponto(s) para distribuir</p>`).join('')
             + (trained.length ? `<p style="margin:0;color:#74b9ff">🏋️ Um treino terminou! Busque no Treinador.</p>` : '');

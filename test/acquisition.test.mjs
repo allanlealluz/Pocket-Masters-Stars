@@ -1,0 +1,62 @@
+// node test/acquisition.test.mjs — personagens podem ser exclusivos de um método de obtenção.
+import assert from 'node:assert/strict';
+import { obtencaoDe, podeObter, personagensPor, SOURCES } from '../js/core/acquisition.js';
+import { availableOdds, rollChest } from '../js/core/chests.js';
+
+const char = (id, rarity = 'normal', extra = {}) => ({ id, name: id, rarity, ...extra });
+const t = (name, fn) => { fn(); console.log('ok -', name); };
+
+t('ficha antiga mantém baú, evento e time inicial; novos métodos ficam de fora', () => {
+    const c = char('legado');
+    assert.deepEqual(obtencaoDe(c), ['baul', 'evento', 'base']);
+    assert.equal(podeObter(c, 'baul'), true);
+    assert.equal(podeObter(c, 'evento'), true);
+    assert.equal(podeObter(c, 'base'), true);
+    assert.equal(podeObter(c, 'historia'), false);
+    assert.equal(podeObter(c, 'coliseu'), false);
+});
+
+t('lista explícita permite só os métodos marcados', () => {
+    const c = char('exclusivo', 'legendary', { obtencao: ['evento', 'coliseu'] });
+    assert.deepEqual(obtencaoDe(c), ['evento', 'coliseu']);
+    assert.equal(podeObter(c, 'baul'), false);
+    assert.equal(podeObter(c, 'evento'), true);
+    assert.equal(podeObter(c, 'coliseu'), true);
+    assert.equal(podeObter(c, 'historia'), false);
+    assert.equal(podeObter(c, 'base'), false);
+});
+
+t('objeto de booleans também é aceito (fichas escritas à mão)', () => {
+    const c = char('objeto', 'rare', { obtencao: { baul: false, historia: true } });
+    assert.equal(podeObter(c, 'baul'), false);
+    assert.equal(podeObter(c, 'evento'), true);   // padrão legado
+    assert.equal(podeObter(c, 'historia'), true);
+    assert.equal(podeObter(c, 'coliseu'), false);
+});
+
+t('personagensPor filtra pelo método pedido', () => {
+    const list = [char('a'), char('b', 'normal', { obtencao: ['coliseu'] }), char('c', 'normal', { obtencao: ['baul', 'coliseu'] })];
+    assert.deepEqual(personagensPor(list, 'baul').map(c => c.id), ['a', 'c']);
+    assert.deepEqual(personagensPor(list, 'coliseu').map(c => c.id), ['b', 'c']);
+});
+
+t('baú ignora quem tem obtenção sem baú (inclusive nas odds)', () => {
+    const normal = char('normal');
+    const legendario = char('exclusivo', 'legendary', { obtencao: ['evento'] });
+    const odds = availableOdds({ id: 'teste', odds: { normal: 80, legendary: 20 } }, [normal, legendario]);
+    assert.deepEqual(odds.map(o => [o.rarity, o.pct]), [['normal', 100]]);
+    for (let i = 0; i < 20; i++) assert.equal(rollChest({ id: 'teste', odds: { normal: 100 } }, [normal, legendario]).id, 'normal');
+});
+
+t('baú sem nenhum personagem elegível avisa em vez de dar undefined', () => {
+    const soEvento = char('so_evento', 'normal', { obtencao: ['evento'] });
+    assert.throws(() => rollChest({ id: 'vazio', odds: { normal: 100 } }, [soEvento]), /não tem personagens possíveis/);
+});
+
+t('todas as origens conhecidas têm rótulo na interface', () => {
+    assert.deepEqual(SOURCES.map(s => s.key), ['baul', 'evento', 'historia', 'coliseu', 'base']);
+    assert.ok(SOURCES.every(s => s.label && s.label.length > 2));
+});
+
+console.log('acquisition ok');
+process.exit(0);

@@ -31,7 +31,7 @@ Para o teste mais rápido, use "Batalha → Contra a IA"; depois teste a sala on
         describe.js         textos automáticos do que cada skill/efeito faz
         arena.js            dinâmicas de arena e campeões do Coliseu
         rng.js types.js wild.js form.js
-    js/core/                regras e progressão (balance, progression, save, chests, trainer, ai-levels)
+    js/core/                regras e progressão (balance, progression, save, chests, acquisition, trainer, ai-levels)
     js/data/                catálogo e infraestrutura (catalog, db, firebase, cloud, npcs, story-data, arena-bg)
     js/modes/               modos de jogo com persistência (story, events, coliseu*, boss-hunt*)
     js/ui/                  desenho da tela (ui, stage, hud, skills, info, topbar...)
@@ -40,6 +40,13 @@ Para o teste mais rápido, use "Batalha → Contra a IA"; depois teste a sala on
     tools/                  scripts de manutenção (gerar NPCs, aplicar patches antigos)
     docs/                   MIGRACAO.md
     archive/                backups .bak e arquivos antigos que não são usados pelo jogo
+
+### Obtenção de personagens
+
+A ficha pode ter `obtencao: ['baul', 'evento', 'historia', 'coliseu', 'base']`.
+Sem o campo, o personagem mantém o comportamento antigo (baú, evento e time inicial);
+`historia` e `coliseu` só entram quando marcados. O criador mostra essa opção em
+"Como pode ser obtido".
 
 ### Convenção das páginas
 

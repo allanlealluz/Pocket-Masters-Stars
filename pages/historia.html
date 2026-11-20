@@ -50,6 +50,7 @@
     import { WORLDS, buildStages, STAGES_PER_WORLD, CHAPTER2 } from './js/data/story-data.js';
     import { getProfile, chooseBase, resetAll } from './js/core/save.js';
     import { isCommon } from './js/core/progression.js';
+    import { podeObter } from './js/core/acquisition.js';
     import { clearedOf, worldUnlocked, stageUnlocked, chapterUnlocked, setCurrentStage, clearCurrentStage } from './js/modes/story.js';
     import { pendingEvent, resolveAbandoned, takeMessage, eventCardHtml } from './js/modes/events.js';
     import { AI_LEVELS } from './js/core/ai-levels.js';
@@ -70,13 +71,13 @@
         setTop();
         $('back').hidden = true;
         $('title').textContent = 'Escolha seu time base';
-        $('sub').textContent = 'Antes de começar, escolha 3 personagens comuns. Eles serão o seu time inicial: ganham XP lutando e você distribui os pontos. Outros personagens vêm dos baús. Toque em ℹ️ para ver o que cada um faz.';
+        $('sub').textContent = 'Antes de começar, escolha 3 personagens comuns. Eles serão o seu time inicial: ganham XP lutando e você distribui os pontos. Outros personagens vêm de baús, eventos, chefes e do Coliseu. Toque em ℹ️ para ver o que cada um faz.';
         $('foot').innerHTML = '';
         $('view').innerHTML = '<p class="msg">Carregando personagens…</p>';
 
         let commons;
         try {
-            commons = (await getCharacters()).list.filter(isCommon);
+            commons = (await getCharacters()).list.filter(c => isCommon(c) && podeObter(c, 'base'));
             if (commons.length < 3) throw new Error('Menos de 3 personagens comuns no catálogo.');
         } catch (e) {
             console.error(e);

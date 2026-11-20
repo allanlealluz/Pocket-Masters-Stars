@@ -7,6 +7,7 @@
 // avisado pelo gancho abaixo a cada gravação.
 import { rarityKey, maxLevel, xpToNext, freePoints, isCommon, STATS, atCap } from './progression.js';
 import { rollChest } from './chests.js';
+import { podeObter } from './acquisition.js';
 import { STARTER_AUX, WORLDS } from '../data/story-data.js';
 import { TRAINER, trainingCost, maxLevels, trainingWins } from './trainer.js';
 import { AWAKENINGS, AWAKENING, awakePrice, isAwakenable, maxLevelFor } from './awaken.js';
@@ -190,7 +191,8 @@ export function grantChar(char) {
 export function chooseBase(chars) {
     const p = getProfile();
     if (p.baseDone) throw new Error('O time base já foi escolhido.');
-    if (chars.length !== 3 || !chars.every(isCommon)) throw new Error('Escolha exatamente 3 personagens comuns.');
+    if (chars.length !== 3 || !chars.every(isCommon) || !chars.every(c => podeObter(c, 'base')))
+        throw new Error('Escolha exatamente 3 personagens comuns disponíveis como time inicial.');
     chars.forEach(c => { p.chars[c.id] = { r: rarityKey(c.rarity), lv: 1, xp: 0, spent: emptySpent() }; });
     p.baseDone = true;
     return save(p);

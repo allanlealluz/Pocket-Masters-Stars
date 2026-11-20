@@ -6,6 +6,7 @@ import { describeEffect } from '../engine/describe.js';
 import { WILD_MULT } from '../engine/wild.js';
 import { STEAL_DURATION, COPY_COST_MULT, skillCost } from '../engine/steal.js';
 import { WORLDS } from '../data/story-data.js';
+import { SOURCES, obtencaoDe } from '../core/acquisition.js';
 import { uploadToImgbb } from '../data/imgbb.js';
 
 const $ = (id) => document.getElementById(id);
@@ -376,6 +377,11 @@ $('funcao1').innerHTML = $('selectFuncao2').innerHTML = opts(FUNCOES);
 $('selectElemento').innerHTML = opts(ELEMENTOS);
 $('mundo').innerHTML = '<option value="">— Sem mundo —</option>'
     + WORLDS.map(w => `<option value="${w.id}">${w.icon} ${w.name}</option>`).join('');
+// Marcas de obtenção: o padrão mantém o comportamento antigo (baú/evento/time inicial).
+const OBT_BOX = (key) => $(`obtencao`).querySelector(`[data-obt="${key}"]`);
+const obtencaoSelecionada = () => SOURCES.filter(s => OBT_BOX(s.key)?.checked).map(s => s.key);
+const setObtencao = (keys) => SOURCES.forEach(s => { const el = OBT_BOX(s.key); if (el) el.checked = keys.includes(s.key); });
+$('obtencao').innerHTML = SOURCES.map(s => `<label class="chk"><input type="checkbox" data-obt="${s.key}" ${obtencaoDe(null).includes(s.key) ? 'checked' : ''}> ${s.label}</label>`).join('');
 $('stats').innerHTML = STATS.map(([k, lbl, cls]) => `
     <div class="col stat-box ${cls}">
         <div class="stat-header"><label>${lbl} (Pts x${PER_PT[k]})</label><span id="r_${k}" class="stat-val" style="color:var(--${cls})"></span></div>
@@ -664,6 +670,8 @@ function buildChar() {
     if (!finalId) throw new Error('O nome precisa ter letras ou números.');
     const dupla = $('tipoEspec').value === 'Dupla';
     const s = statsFinal();
+    const obtencao = obtencaoSelecionada();
+    if (!obtencao.length) throw new Error('Selecione pelo menos uma forma de obtenção.');
     return {
         id: finalId, name: nome, rarity: RULES[$('raridade').value].db, level: num('nivel') || 1,
         role: $('funcao1').value, types: [dupla ? $('selectFuncao2').value : $('selectElemento').value],
@@ -671,6 +679,7 @@ function buildChar() {
         hp: s.vida, maxHp: s.vida, atk: s.atq, crit: s.crit, eva: s.esq,
         skills: [0, 1, 2].map(buildSkill),
                 ...($('mundo').value ? { world: $('mundo').value } : {}),
+        obtencao,
         pontos: pts(), criadoEm: Date.now()
     };
 }
@@ -679,6 +688,7 @@ function fichaTexto(c) {
     const dupla = $('tipoEspec').value === 'Dupla';
     const de = { all: 'qualquer lutador', allies: 'seus aliados', foes: 'os inimigos' };
     const mundo = WORLDS.find(w => w.id === c.world);              // usado no cabeçalho da ficha
+    const obt = obtencaoDe(c).map(k => SOURCES.find(s => s.key === k)?.label).filter(Boolean).join(', ');
     const sk = c.skills.map(s => {
         const wild = s.wild ? `\n🎲 Coringa: usa uma skill sorteada (${de[s.wild.from] || 'qualquer lutador'}, custo até ${Math.floor(s.cost * WILD_MULT)}${s.wild.order === 'cycle' ? ', em sequência fixa' : ''})` : '';
         const copy = s.steal?.mode === 'copy';
@@ -692,6 +702,7 @@ Nome: ${c.name}
 Função: ${c.role}
 ${mundo ? `Mundo: ${mundo.icon} ${mundo.name}\n` : ''}Função: ${c.role}
 ${dupla ? 'Função Secundária' : 'Elemento'}: ${c.types[0]}
+Obtido por: ${obt}
 
 Vida: ${c.hp}
 Ataque: ${c.atk}
@@ -984,6 +995,7 @@ async function preencherPersonagem(c) {
     $('nivel').value = c.level ?? 1;
     atualizarRegras();
     $('mundo').value = c.world || '';
+    setObtencao(obtencaoDe(c));
     $('imagem').value = c.image || '';
     // função / elemento
     const tipos = Array.isArray(c.types) ? c.types : [c.types].filter(Boolean);

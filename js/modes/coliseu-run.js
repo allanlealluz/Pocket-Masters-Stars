@@ -2,7 +2,8 @@
 // montagem da luta a partir do catálogo e pagamento das recompensas.
 // O progresso fica em profile.coliseu; o localStorage é cache e o js/cloud.js envia para a nuvem (via notifyChange).
 //   fight = luta dentro do ciclo (1-50) · cycle = ciclos já concluídos (0 = primeiro) · bestFight = melhor luta "corrida"
-import { getProfile, PROFILE_KEY, notifyChange, addCoins, addXp } from '../core/save.js';
+import { getProfile, PROFILE_KEY, notifyChange, addCoins, addXp, grantChar, addStardust } from '../core/save.js';
+import { personagensPor } from '../core/acquisition.js';
 import { applyProgress } from '../core/progression.js';
 import { withNpcs } from '../data/npcs.js';
 import { makeRng } from '../engine/rng.js';
@@ -57,9 +58,15 @@ export async function buildColiseuMatch({ team, catalog, seed }) {
     const owned = getProfile().chars, run = getRun();
     const mine = team.map(m => applyProgress(catalog.find(x => x.id === m.id) || m, owned[m.id]));
     const m = coliseuMatch({ team: mine, pool, champions, fight: run.fight, cycle: run.cycle, rng: makeRng(seed), lastRule: run.lastRule });
+    // Campeão vencido pela 1ª vez pode dar um personagem MARCADO como exclusivo do Coliseu.
+    // Fichas antigas não entram aqui (ver acquisition.js), então o drop atual não muda.
+    const firstChampion = !!m.champion && !run.champions.includes(m.champion.id);
+    const rewardPool = firstChampion ? personagensPor(catalog, 'coliseu').filter(c => !owned[c.id]) : [];
+    const reward = rewardPool.length ? rewardPool[Math.floor(Math.random() * rewardPool.length)] : null;
     sessionStorage.setItem(NOW, JSON.stringify({
         fight: run.fight, cycle: run.cycle, champion: m.champion ? { id: m.champion.id, name: m.champion.name } : null, rule: m.arena.rule,
-        avgLv: m.avgLv, team: mine.map(c => ({ id: c.id, name: c.name, level: c.level || 1, rarity: c.rarity }))
+        avgLv: m.avgLv, team: mine.map(c => ({ id: c.id, name: c.name, level: c.level || 1, rarity: c.rarity })),
+        reward: reward ? { id: reward.id, name: reward.name, rarity: reward.rarity } : null
     }));
     return m;
 }
@@ -86,7 +93,14 @@ export function settleMatch(win) {
             run.lastRule = null;
             out.cycleClear = true;
         } else run.fight = now.fight + 1;
-        if (now.champion && !run.champions.includes(now.champion.id)) run.champions.push(now.champion.id);
+        if (now.champion && !run.champions.includes(now.champion.id)) {
+            run.champions.push(now.champion.id);
+            if (now.reward) {
+                const isNew = grantChar(now.reward);
+                out.char = { ...now.reward, isNew };
+                if (!isNew) { addStardust(1); out.dupDust = 1; }
+            }
+        }
     } else {
         run.losses++;
         if (RESET_ON_LOSS) run.fight = 1;
