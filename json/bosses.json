@@ -317,7 +317,7 @@
       },
       {
         "name": "Prece de Ganesha",
-        "cost": 30,
+        "cost": 25,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -338,7 +338,7 @@
       },
       {
         "name": "Investida da Luz",
-        "cost": 38,
+        "cost": 30,
         "type": "dmg",
         "mult": 0.9,
         "hits": 1,

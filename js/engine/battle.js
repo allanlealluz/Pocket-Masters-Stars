@@ -275,7 +275,7 @@ export class Battle {
 
     // ---------- DROPS ----------
     spawnDrop(side, kind) { spawnDrop(this, side, kind); }
-    rollDrops(side, crit) { rollDrops(this, side, crit); }
+    rollDrops(side, crits) { rollDrops(this, side, crits); }
 
     // ---------- TEMPO ----------
     tick(dt) {

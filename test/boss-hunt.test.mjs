@@ -282,6 +282,23 @@ test('boneco de buff aumenta o atributo enquanto vive e some no fim', () => {
     assert.equal(b.player('a').stat('atk'), base, 'buff some quando o boneco expira');
 });
 
+test('boneco de buff não recria o modifier a cada tick (o tempo do buff avança)', () => {
+    const A = F('Gerador', 100, 5, [S('Pollo', 10, 'buff', 0, 0, [
+        { type: 'summon', target: 'self', mode: 'buff', name: 'Gerador', icon: '🔧', duration: 5, buff: { stats: { atk: 3 } } }
+    ])]);
+    const b = new Battle([A], [F('Herói', 100, 1, [S('Golpe', 10, 'dmg', 1, 1)])]);
+    fill(b, 'a'); b.useSkill('a', 0);
+    const buff = () => b.player('a').mods.find(m => m.tag === 'buff');
+    const first = buff();
+    assert.ok(first, 'buff foi concedido');
+    const leftAtStart = first.left;                  // captura o número: first e current são o MESMO objeto
+    assert.ok(leftAtStart <= 5000 && leftAtStart > 4900, 'começa com a duração cheia');
+    run(b, 1500);
+    const current = buff();
+    assert.equal(current, first, 'é o MESMO modifier, não um novo a cada tick');
+    assert.ok(current.left < leftAtStart - 1000, 'o relógio do buff avançou');
+});
+
 test('vários bonecos convivem ao mesmo tempo', () => {
     const A = F('Quarto do Condor', 100, 5, [S('Arsenal', 10, 'buff', 0, 0, [
         { type: 'summon', target: 'self', mode: 'volley', name: 'Drone', icon: '🛸', atkPercent: 10, duration: 5, every: 2, attacks: 2 },

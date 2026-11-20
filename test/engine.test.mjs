@@ -286,6 +286,38 @@ test('caixas: crítico garante drop e o dono consegue pegar', () => {
     assert.ok(b.claimDrop('a', b.drops.find(d => d.owner === 'a').id));
 });
 
+test('caixas por crítico: cada golpe crítico gera uma caixa, até 3 por ataque', () => {
+    const boxes = (hits) => {
+        const b = new Battle(
+            [F('A', 'X', 'Y', 10000, 10, 50, 0, [S('hit', 10, 'dmg', .1, hits)])],
+            [dummy('B', [], { hp: 10000 })]
+        );
+        b.rng.chance = (p) => p > 0 && p < 1;   // crítico em todo golpe; eva 0 não vira dodge
+        fill(b, 'a'); b.useSkill('a', 0);
+        return b.drops.filter(d => d.kind === 'box').length;
+    };
+    assert.equal(boxes(1), 1);
+    assert.equal(boxes(2), 2);
+    assert.equal(boxes(3), 3);
+    assert.equal(boxes(5), 3, 'teto de 3 caixas por ataque');
+});
+
+test('baterias: só aparecem com auxiliar que ainda precisa de carga', () => {
+    const roll = (aux) => {
+        const b = new Battle([F('A', 'X', 'Y', 100, 10, 0, 0, [S('hit', 10, 'dmg', .1, 1)])], [dummy('B', [])], { auxA: aux });
+        b.rng.chance = (p) => p > 0 && p < 1;   // força caixa/bateria; eva 0 não vira dodge
+        fill(b, 'a'); b.useSkill('a', 0);
+        return b.drops.filter(d => d.kind === 'battery').length;
+    };
+    assert.equal(roll(null), 0, 'sem auxiliar não gera bateria');
+    assert.equal(roll(AUXES[0]), 1, 'com auxiliar com carga pendente gera bateria');
+    const b = new Battle([F('A', 'X', 'Y', 100, 10, 0, 0, [S('hit', 10, 'dmg', .1, 1)])], [dummy('B', [])], { auxA: AUXES[0] });
+    b.player('a').aux.charge = 100; b.player('a').aux.active = false;
+    b.rng.chance = (p) => p > 0 && p < 1;
+    fill(b, 'a'); b.useSkill('a', 0);
+    assert.equal(b.drops.filter(d => d.kind === 'battery').length, 0, 'auxiliar caro e inativo não gera bateria');
+});
+
 test('determinismo: mesma semente, mesma partida', () => {
     const play = (seed) => {
         const b = new Battle(CHARS.slice(0, 3), CHARS.slice(3, 6), { seed, auxA: AUXES[0], auxB: AUXES[1] });

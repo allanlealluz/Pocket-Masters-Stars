@@ -35,7 +35,7 @@ export function resolveSkill(b, side, skill) {
     }
 
     // ---- dano ----
-    const ctx = { skill, attacker: A, defender: hostile, dealt: 0, firstDealt: 0, crit: false, recoil: 0, backlashList: [],
+    const ctx = { skill, attacker: A, defender: hostile, dealt: 0, firstDealt: 0, crit: false, crits: 0, recoil: 0, backlashList: [],
         backlash(amount, source) { if (amount > 0) this.backlashList.push({ amount, source }); } };
     const attackerFront = A.fighter, front = hostile.fighter;
     const targets = charmed ? (skill.aoe ? A.team.filter(f => f.alive) : [A.fighter]) : (skill.aoe ? D.team.filter(f => f.alive) : [front]);
@@ -72,7 +72,7 @@ export function resolveSkill(b, side, skill) {
         for (const m of [...A.mods]) m.onAttack?.(ctx, m, A, b);      // roubo de vida do auxiliar
         for (const m of [...D.mods]) m.onAttacked?.(ctx, m, D, b);    // eventos/reflexo/contra-ataque do auxiliar
     }
-    b.rollDrops(side, ctx.crit);
+    b.rollDrops(side, ctx.crits);
 
     b.checkDeaths(D);
     if (b.winner) return;
@@ -122,7 +122,7 @@ function strike(b, ctx, target, nTargets) {
         * (nTargets > 1 ? 0.5 : 1) * (crit ? (b.arena?.critMult ?? CRIT_MULT) : 1)
         + A.sum('stats', 'atk') / hits;                       // buff/nerf de ataque dividido entre os golpes
     const hit = { amount: Math.max(1, Math.floor(raw)), crit, blocked: false, attacker: A, defender: D, target, skill, ctx, typeMult: tm };
-    if (crit) ctx.crit = true;
+    if (crit) { ctx.crit = true; ctx.crits++; }
 
     // 3) entrega (interrupção, defesas dos modificadores do alvo, aplicação)
     b.deliver(hit);

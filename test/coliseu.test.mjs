@@ -6,7 +6,7 @@ import { AI } from '../js/engine/ai.js';
 import { RULES, MECH } from '../js/engine/arena.js';
 import { makeRng } from '../js/engine/rng.js';
 import { coliseuMatch, buildOpponents, pickRule, rewardsFor, isChampionFight, championFor, avgLevel,
-    CHAMPION_EVERY, championHpMult } from '../js/modes/coliseu.js';
+    CHAMPION_EVERY, championHpMult, CHAMPION_LEVEL_BONUS } from '../js/modes/coliseu.js';
 import { rarityKey } from '../js/core/progression.js';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url), 'utf8'));
@@ -25,7 +25,7 @@ test('campeões: regra e mecânica existem, ficha completa', () => {
     assert.ok(CHAMPS.length >= 5);
     for (const c of CHAMPS) {
         assert.ok(RULES[c.rule], `${c.id}: regra ${c.rule}`);
-        assert.ok(MECH[c.mech], `${c.id}: mecânica ${c.mech}`);
+        assert.ok(MECH[c.mech] || (Array.isArray(c.mechanics) && c.mechanics.length), `${c.id}: mecânica ${c.mech || 'mechanics[]'}`);
         assert.ok(c.desc && c.icon && c.image, `${c.id}: desc/icon/image`);
         assert.equal(c.skills.length, 3);
     }
@@ -133,7 +133,8 @@ test('ceifador: frenesi abaixo de 50% de vida; rouba vida', () => {
 
 test('hidra: nasce uma cabeça que revida', () => {
     const { b } = champBattle(by('camp_hidra'));
-    run(b, 4200); const sm = b.player('b').mods.find(m => m.key === 'summon');
+    run(b, 11000); // a mecânica nasce a primeira cabeça aos 10s
+    const sm = b.player('b').mods.find(m => m.tag === 'summon');
     assert.ok(sm && sm.data.mode === 'retaliate');
 });
 
@@ -189,7 +190,7 @@ test('luta normal: dinâmica sorteada (sem repetir a anterior); campeão a cada 
             assert.equal(m.arena.rule, m.champion.rule); assert.equal(m.arena.champion.id, m.champion.id);
             const base = m.champion.maxHp;
             assert.ok(m.teamB[0].maxHp > base * championHpMult(3) * 0.99, 'vida do campeão');
-            assert.ok(m.teamB[0].level >= avgLevel(myTeam) + 2);
+            assert.ok(m.teamB[0].level >= avgLevel(myTeam) + CHAMPION_LEVEL_BONUS);
         } else {
             assert.equal(m.teamB.length, 3); assert.notEqual(m.arena.rule, 'crit'); assert.ok(RULES[m.arena.rule]);
             assert.equal(m.arena.champion, null);

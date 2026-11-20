@@ -91,6 +91,10 @@ defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
     };
     const grantBuff = (P) => {
         if (!buffSpec) return;
+        // O onTick chama isto a cada tick para reaplicar o buff se o lutador da frente cair.
+        // Se o modifier ainda está vivo, NÃO recriar: senão o tempo nunca avança e hooks
+        // internos (contadores, onAttack, onTick do buff) reiniciam 30x por segundo.
+        if (buffMod && P.mods.includes(buffMod)) return;
         buffMod = give(P, {
             ...buffSpec, key: `summonBuff:${seq}`, tag: 'buff', replace: true, durationMs: dur,
             data: { summon: d.name }

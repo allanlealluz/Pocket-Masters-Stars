@@ -3,6 +3,7 @@ import { normalize, runEffects } from './effects.js';
 import { BATTERY_CHARGE } from './auxiliares.js';
 
 const BOX_CHANCE = 1 / 5, BATTERY_CHANCE = 0.25, DROP_MS = 4000;
+const MAX_CRIT_BOXES = 3;   // cada golpe crítico garante uma caixa, até 3 por ataque
 
 // O que uma caixa pode trazer. Os efeitos usam o MESMO registro das skills (effects.js) — buff para você, ou maldição para o rival.
 // "good" = bom para quem abriu · "bad" = ruim para o rival · "battery" = carrega o auxiliar (ou dá energia se não tiver)
@@ -48,9 +49,15 @@ export function spawnDrop(b, side, kind) {
     b.emit('drop', { side, kind });
 }
 
-// Chamado depois de toda skill de dano: crítico garante caixa; bateria só se o auxiliar ainda precisa.
-export function rollDrops(b, side, crit) {
-    if (crit || b.rng.chance(b.arena?.boxChance ?? BOX_CHANCE)) spawnDrop(b, side, 'box');
+// Chamado depois de toda skill de dano: cada crítico garante uma caixa (até 3 por ataque);
+// sem crítico, a caixa vem pela chance normal. Bateria só se o auxiliar ainda precisar.
+export function rollDrops(b, side, crits = 0) {
+    const n = Math.max(0, Math.min(MAX_CRIT_BOXES, Number(crits) || 0));
+    if (n > 0) {
+        for (let i = 0; i < n; i++) spawnDrop(b, side, 'box');
+    } else if (b.rng.chance(b.arena?.boxChance ?? BOX_CHANCE)) {
+        spawnDrop(b, side, 'box');
+    }
     const aux = b.player(side).aux;
     if (aux && (aux.active || aux.charge < 100) && b.rng.chance(BATTERY_CHANCE)) spawnDrop(b, side, 'battery');
 }
