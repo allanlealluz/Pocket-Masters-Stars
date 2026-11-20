@@ -6,6 +6,7 @@ import { AI } from '../engine/ai.js';
 import { attachForms } from '../engine/form.js';
 import { toLegacyState } from './view-state.js';
 import { render, showGameOver } from '../ui/ui.js';
+import { preloadSkins, effectiveList } from '../ui/skin.js';
 import { getCharacters, getAux, resolveTeam, resolveAux } from '../data/catalog.js';
 import { withNpcs } from '../data/npcs.js';
 import { applyProgress } from '../core/progression.js';
@@ -157,8 +158,10 @@ async function startPvp(d) {
             if (auxB2) auxB2 = { ...auxB2, charge: 100 };
         }
     }
+    await preloadSkins();                                           // skins ativas na luta (o catálogo com skin do seletor não vem na sessionStorage)
     const all = cat ? await withNpcs(cat.chars) : [...teamA, ...teamB];
     try {
+        teamA = effectiveList(teamA);                               // só o SEU time: skin é sua, não do adversário
         teamA = attachForms(teamA, all);
         teamB = attachForms(teamB, all);
     } catch (e) { console.error(e); return alert('Ficha inválida: ' + e.message); }
@@ -198,6 +201,7 @@ export async function startAIMatch() {
     try {
         const [c, a] = await Promise.all([getCharacters(), getAux()]);          // mesmo catálogo do seletor: banco primeiro
         if (story) story = storySetup(a.list);
+        await preloadSkins();                                                   // skins ativas na luta (modos História/Raid/etc. remontam o time pelo catálogo cru)
         const seed = Date.now();
         let teamA, auxA, teamB, auxB, lvl, arena = null, bg = null, boss = null;
 
@@ -327,6 +331,7 @@ export async function startAIMatch() {
         }
 
         const all = story ? await withNpcs(c.list) : c.list;
+        teamA = effectiveList(teamA);       // skin ativa também nos modos que remontam o time (História, Raid, Coliseu, Dominação, Boss Hunt, IA)
         teamA = attachForms(teamA, all);
         teamB = attachForms(teamB, all);
         statics = { a: { team: teamA }, b: { team: teamB }, boss };

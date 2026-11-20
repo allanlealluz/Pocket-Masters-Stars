@@ -12,24 +12,23 @@ export async function preloadSkins() {
     return cache;
 }
 
-const byId = (id) => (cache || []).find(s => s.id === id) || null;
-
 // { name, image } do personagem com a skin ativa (se houver) — senão o do personagem.
 // Skins só aparecem em personagens que você possui; nos alheios fica o padrão.
-export function skinnedFields(c) {
+// `skins`/`profile` são injetáveis para testar sem rede/localStorage; na aplicação usam o cache e o perfil reais.
+export function skinnedFields(c, skins = cache, profile = getProfile()) {
     if (!c?.id) return { name: c?.name, image: c?.image };
-    const p = getProfile();
-    if (!p.chars?.[c.id]) return { name: c?.name, image: c?.image };
-    const skinId = p.activeSkins?.[c.id];
-    const s = skinId ? byId(skinId) : null;
+    if (!profile?.chars?.[c.id]) return { name: c?.name, image: c?.image };
+    const skinId = profile.activeSkins?.[c.id];
+    const s = skinId ? (skins || []).find(x => x.id === skinId) : null;
     return { name: s?.name || c.name, image: s?.image || c.image };
 }
 
 // Nova versão do personagem com skin aplicada (para exibição; o id e os atributos continuam os mesmos).
-export function effectiveChar(c) {
+export function effectiveChar(c, skins = cache, profile = getProfile()) {
     if (!c) return c;
-    const { name, image } = skinnedFields(c);
+    const { name, image } = skinnedFields(c, skins, profile);
     return (name === c.name && image === c.image) ? c : { ...c, name, image };
 }
 
-export const effectiveList = (list) => (list || []).map(effectiveChar);
+export const effectiveList = (list, skins = cache, profile = getProfile()) =>
+    (list || []).map(c => effectiveChar(c, skins, profile));
