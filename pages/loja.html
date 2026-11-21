@@ -17,6 +17,20 @@
         .odds li { display: flex; justify-content: space-between; padding: 2px 6px; }
         .odds b { color: var(--rc); }
         .chest .primary { width: 100%; padding: 11px; }
+        .pool-btn { width: 100%; margin-top: 8px; padding: 8px; background: transparent; border: 1px solid var(--border); border-radius: 8px; color: var(--dim); cursor: pointer; font-size: .82rem; }
+        .pool-btn:hover { color: var(--gold); border-color: var(--gold); }
+        .panel.pool-panel { max-width: 560px; }
+        .pool-group { margin-top: 16px; text-align: left; }
+        .pool-group h3 { display: flex; justify-content: space-between; font-size: .9rem; margin: 0 0 6px; color: var(--gold); }
+        .pool-group h3 span { color: var(--rc); font-variant-numeric: tabular-nums; }
+        .pool-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+        .pool-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px; background: #1c1c24; border: 1px solid var(--border); border-radius: 8px; font-size: .78rem; }
+        .pool-item img, .pool-item .ph { width: 34px; height: 34px; flex: none; border-radius: 6px; background: #333; object-fit: cover; image-rendering: pixelated; }
+        .pool-item .ph { display: grid; place-items: center; font-size: 1.2rem; }
+        .pool-item > div { min-width: 0; }
+        .pool-item b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .pool-item small { color: var(--dim); }
+        .pool-item.owned { opacity: .6; }
         .new { color: var(--ok); font-weight: 800; letter-spacing: 1px; }
         .dup { color: var(--dim); }
         @keyframes pop { from { transform: scale(.6) rotate(-4deg); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -35,8 +49,8 @@
 
 <script type="module">
     import { getCharacters } from './js/data/catalog.js';
-    import { getProfile, buyChest } from './js/core/save.js';
-    import { availableOdds } from './js/core/chests.js';
+    import { getProfile, buyChest, owns } from './js/core/save.js';
+    import { availableOdds, chestPool } from './js/core/chests.js';
     import { RARITY_LABEL, rarityKey } from './js/core/progression.js';
     import { topbar, refreshCoins, esc } from './js/ui/meta-ui.js';
     import { requireLogin } from './js/data/cloud.js';
@@ -58,9 +72,43 @@
                 <div class="price">🪙 ${c.price}</div>
                 <ul class="odds">${odds.map(o => `<li class="r-${o.rarity}"><b>${RARITY_LABEL[o.rarity]}</b><span>${o.pct.toFixed(o.pct % 1 ? 1 : 0)}%</span></li>`).join('')}</ul>
                 <button class="primary" data-id="${esc(c.id)}" ${coins >= c.price ? '' : 'disabled'}>${coins >= c.price ? 'Abrir baú' : 'Faltam ' + (c.price - coins) + ' 🪙'}</button>
+                <button class="pool-btn" data-pool="${esc(c.id)}">👀 Ver personagens possíveis</button>
             </div>`;
         }).join('') + `</div>`;
         $('view').querySelectorAll('button[data-id]').forEach(b => b.onclick = () => open(b.dataset.id));
+        $('view').querySelectorAll('button[data-pool]').forEach(b => b.onclick = () => showPool(b.dataset.pool));
+    }
+
+    // Vitrine: mostra a pool real do baú (a mesma de buyChest/rollChest), agrupada por raridade.
+    function showPool(id) {
+        const chest = cfg.chests.find(c => c.id === id);
+        if (!chest) return;
+        const pool = chestPool(chest, catalog);
+        const odds = availableOdds(chest, catalog);
+        const groups = ['normal', 'rare', 'epic', 'legendary'].map(rk => {
+            const list = pool.filter(c => rarityKey(c.rarity) === rk);
+            const o = odds.find(x => x.rarity === rk);
+            if (!list.length || !o) return '';
+            return `<div class="pool-group">
+                <h3>${RARITY_LABEL[rk] || rk}<span>${o.pct.toFixed(o.pct % 1 ? 1 : 0)}%</span></h3>
+                <div class="pool-grid">${list.map(c => {
+                    const mine = owns(c.id);
+                    return `<div class="pool-item ${mine ? 'owned' : ''}" title="${esc(c.name)}">
+                        ${c.image ? `<img src="${esc(c.image)}" alt="" onerror="this.style.visibility='hidden'">` : '<div class="ph">🎴</div>'}
+                        <div><b>${esc(c.name)}</b><small>${mine ? 'você já tem' : esc(c.role || '')}</small></div>
+                    </div>`;
+                }).join('')}</div>
+            </div>`;
+        }).join('');
+        const p = $('panel');
+        p.className = 'panel reveal pool-panel';
+        p.innerHTML = `<h2>${esc(chest.icon)} ${esc(chest.name)}</h2>
+            <p style="color:var(--dim);font-size:.85rem;margin:4px 0 0">${pool.length} personagem(ns) possível(is). Repetidos continuam podendo sair e devolvem parte das moedas.</p>
+            ${groups || '<p class="msg">Nenhum personagem elegível para este baú.</p>'}
+            <div class="actions"><button class="primary" id="close-pool">Fechar</button></div>`;
+        $('modal').hidden = false;
+        $('close-pool').focus();
+        $('close-pool').onclick = () => { $('modal').hidden = true; };
     }
 
     function open(id) {

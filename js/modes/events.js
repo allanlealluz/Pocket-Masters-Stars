@@ -11,7 +11,7 @@ import { worldCharIds, STAGES_PER_WORLD, CHAPTER2 } from '../data/story-data.js'
 import { getProfile, spendCoins, addCoins, addXp, grantChar, owns } from '../core/save.js';
 import { globalStage, coinsFor, xpFor, rarityKey } from '../core/progression.js';
 import { getCharacters } from '../data/catalog.js';
-import { personagensPor } from '../core/acquisition.js';
+import { personagensDeEventoGenerico } from '../core/acquisition.js';
 
 export const NOW_KEY = 'pocketStageNow';     // mesma chave que o story.js usa para "fase atual"
 const KEY = 'pocketEvents';                  // { pending, cooldown, msg }
@@ -76,7 +76,7 @@ const newId = () => `evt-${Date.now().toString(36)}`;
 
 // chances de um personagem aparecer como inimigo na emboscada
 function ambCharDetails(world, stage) {
-    const pool = worldCharIds(world.id, personagensPor(CATALOG, 'evento')).filter(id => !owns(id))
+    const pool = worldCharIds(world.id, personagensDeEventoGenerico(CATALOG)).filter(id => !owns(id))
         .map(id => CATALOG.find(c => c.id === id)).filter(Boolean);
     if (!pool.length) return null;
     const leg = pool.filter(c => rarityKey(c.rarity) === 'legendary');
@@ -118,7 +118,7 @@ function makeAmbush(world, stage) {
 
 function makeMiniboss(world, stage) {
     // personagens cujo campo "world" (ou a lista reserva) é este mundo e que o jogador ainda não tem
-    const pool = worldCharIds(world.id, personagensPor(CATALOG, 'evento')).filter(id => !owns(id)).map(id => CATALOG.find(c => c.id === id)).filter(Boolean);
+    const pool = worldCharIds(world.id, personagensDeEventoGenerico(CATALOG)).filter(id => !owns(id)).map(id => CATALOG.find(c => c.id === id)).filter(Boolean);
     if (!pool.length) return null;                       // mundo sem personagens cadastrados ou catálogo ainda carregando
     const c = pick(pool), rk = rarityKey(c.rarity), mobs = arcOf(world, stage.n, stage).mobs;
     return {

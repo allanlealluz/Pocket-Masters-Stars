@@ -1,6 +1,6 @@
 // node test/acquisition.test.mjs — personagens podem ser exclusivos de um método de obtenção.
 import assert from 'node:assert/strict';
-import { obtencaoDe, podeObter, personagensPor, SOURCES } from '../js/core/acquisition.js';
+import { obtencaoDe, podeObter, personagensPor, personagensDeEventoGenerico, SOURCES } from '../js/core/acquisition.js';
 import { availableOdds, rollChest } from '../js/core/chests.js';
 
 const char = (id, rarity = 'normal', extra = {}) => ({ id, name: id, rarity, ...extra });
@@ -38,6 +38,23 @@ t('personagensPor filtra pelo método pedido', () => {
     const list = [char('a'), char('b', 'normal', { obtencao: ['coliseu'] }), char('c', 'normal', { obtencao: ['baul', 'coliseu'] })];
     assert.deepEqual(personagensPor(list, 'baul').map(c => c.id), ['a', 'c']);
     assert.deepEqual(personagensPor(list, 'coliseu').map(c => c.id), ['b', 'c']);
+});
+
+t('pool de evento genérico (emboscada/minichefe) deixa de fora fichas com eventId', () => {
+    const legado = char('legado');
+    const livre = char('evento_livre', 'rare', { obtencao: ['evento'] });
+    const semEvento = char('evento_vazio', 'normal', { obtencao: ['evento'], eventId: '' });
+    const natal = char('char_natal', 'epic', { obtencao: ['evento'], eventId: 'natal' });
+    const outra = char('char_outra', 'rare', { obtencao: ['evento'], eventId: 'outra' });
+    const soBaú = char('so_bau', 'normal', { obtencao: ['baul'] });
+    const list = [legado, livre, semEvento, natal, outra, soBaú];
+
+    assert.deepEqual(personagensPor(list, 'evento').map(c => c.id),
+        ['legado', 'evento_livre', 'evento_vazio', 'char_natal', 'char_outra']);
+    assert.deepEqual(personagensDeEventoGenerico(list).map(c => c.id),
+        ['legado', 'evento_livre', 'evento_vazio']);
+    // As fichas sazonais continuam existindo para o baú do próprio evento.
+    assert.equal(personagensPor(list, 'evento').includes(natal), true);
 });
 
 t('baú ignora quem tem obtenção sem baú (inclusive nas odds)', () => {

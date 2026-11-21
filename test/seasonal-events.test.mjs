@@ -21,6 +21,7 @@ const { markSeasonalCleared, seasonalCleared, seasonalBossPaid } = await import(
 const { setSeasonalStage, seasonalPool, seasonalOdds, buySeasonalChest } = await import('../js/modes/seasonal.js');
 const { getCurrentStage, getStageSetup, storyGameOver } = await import('../js/modes/story.js');
 const { availableOdds, rollChest } = await import('../js/core/chests.js');
+const { personagensDeEventoGenerico } = await import('../js/core/acquisition.js');
 const { coinsFor, enemyPoints } = await import('../js/core/progression.js');
 
 const ev = SEASONAL_EVENTS.find(e => e.id === 'natal');
@@ -108,6 +109,18 @@ t('pool vem do Criador: nada embutido, nada de baú/time inicial/história/colis
     assert.equal(CHARS.some(c => String(c.id).startsWith('char_natal_')), false);
     assert.deepEqual(seasonalPool(ev, MIXED).map(c => c.id), EVENT_IDS);
     assert.deepEqual(seasonalPool(ev, []), []);
+});
+
+t('emboscada/minichefe não rouba personagens exclusivos do evento sazonal', () => {
+    const exclusivos = seasonalPool(ev, MIXED).map(c => c.id);
+    const genericos = personagensDeEventoGenerico(MIXED).map(c => c.id);
+    assert.deepEqual(exclusivos, EVENT_IDS);
+    assert.equal(genericos.some(id => exclusivos.includes(id)), false);
+    assert.equal(genericos.includes('char_natal_sem_marca'), false);
+    assert.equal(genericos.includes('char_outro_evento'), false);
+    const js = fs.readFileSync(new URL('../js/modes/events.js', import.meta.url), 'utf8');
+    assert.match(js, /personagensDeEventoGenerico\(CATALOG\)/);
+    assert.doesNotMatch(js, /personagensPor\(CATALOG,\s*'evento'\)/);
 });
 
 t('chances e sorteio usam só a raridade dos personagens do evento', () => {

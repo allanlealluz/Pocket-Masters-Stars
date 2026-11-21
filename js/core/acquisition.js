@@ -29,3 +29,7 @@ export function obtencaoDe(c) {
 
 export const podeObter = (c, origem) => obtencaoDe(c).includes(origem);
 export const personagensPor = (list, origem) => (Array.isArray(list) ? list : []).filter(c => podeObter(c, origem));
+
+// Eventos aleatórios da História (emboscada/minichefe) também usam a marcação "evento", mas não
+// podem sortear fichas amarradas a um evento sazonal: `eventId` é exclusivo daquele evento.
+export const personagensDeEventoGenerico = (list) => personagensPor(list, 'evento').filter(c => !c?.eventId);

@@ -12,6 +12,14 @@ export function availableOdds(chest, catalog, origem = 'baul') {
     return entries.map(([rarity, w]) => ({ rarity, pct: (w / total) * 100 }));
 }
 
+// Personagens que este baú pode entregar. É exatamente o conjunto usado por rollChest():
+// só entra quem tem a marcação da origem e cuja raridade tem chance maior que zero no baú.
+// A vitrine da loja usa esta função para mostrar a pool sem sortear nada.
+export function chestPool(chest, catalog, origem = 'baul') {
+    const rarities = new Set(availableOdds(chest, catalog, origem).map(o => o.rarity));
+    return personagensPor(catalog, origem).filter(c => rarities.has(rarityKey(c.rarity)));
+}
+
 // rand: função que devolve 0 <= x < 1 (troque nos testes)
 // origem: 'baul' (padrão) ou 'evento' — baús de evento usam a marcação de obtenção correspondente.
 export function rollChest(chest, catalog, rand = Math.random, origem = 'baul') {

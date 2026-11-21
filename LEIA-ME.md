@@ -48,6 +48,11 @@ Sem o campo, o personagem mantém o comportamento antigo (baú, evento e time in
 `historia` e `coliseu` só entram quando marcados. O criador mostra essa opção em
 "Como pode ser obtido".
 
+Na Loja, o botão **👀 Ver personagens possíveis** abre a vitrine de cada baú: mostra os
+personagens separados por raridade com a respectiva chance, quem você já tem e a observação
+de que repetidos continuam caindo. A lista vem de `chestPool()` em `js/core/chests.js`, a
+mesma elegibilidade usada por `buyChest()`/`rollChest()` — a vitrine nunca altera o drop.
+
 ### Despertares por natureza da habilidade
 
 Os despertares de **papel** e de **elemento** agora respeitam a natureza da habilidade. Cada um
@@ -170,10 +175,12 @@ difíceis, com os dois chefes reforçados. Início acessível para quem está co
 inimigos usa uma escala própria (`enemyG`), separada das recompensas, que continuam em `1..10`.
 Os personagens exclusivos são cadastrados no próprio Criador: marque **Evento** e escolha
 o evento em **Evento específico**. A ficha sai com `obtencao: ['evento']` e `eventId`,
-então não aparece em baú normal, time inicial, História nem Coliseu. O baú e os prêmios
-de chefe leem esse pool dinamicamente — não existe lista de personagens embutida no
-evento, e o banco continua sendo a fonte principal do catálogo (o JSON local só entra
-se o banco falhar por completo).
+então não aparece em baú normal, time inicial, História nem Coliseu. A emboscada e o
+minichefe da História usam `personagensDeEventoGenerico()` (`js/core/acquisition.js`),
+que descarta qualquer ficha com `eventId`: o personagem só pode cair no baú/prêmios do
+próprio evento. O baú e os prêmios de chefe leem esse pool dinamicamente — não existe
+lista de personagens embutida no evento, e o banco continua sendo a fonte principal do
+catálogo (o JSON local só entra se o banco falhar por completo).
 
 Toda a economia do evento usa **Cristal Dimensional** (`💎`, `dimensionalCrystals` no
 perfil): fases, chefes, repetidos e o Baú de Presentes. Moedas e poeira estelar não são
