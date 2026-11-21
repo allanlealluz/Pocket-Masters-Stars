@@ -9,6 +9,15 @@ defineEffect('stat', { target: 'self', apply({ b, dst, ef }) {
     grant(b, dst, { durationMs: ms(ef), tag: v > 0 ? 'buff' : 'debuff', stats: { [ef.stat]: v } });
 } });
 
+// Mesmo atributo, mas em PORCENTAGEM do valor base em vez de um número fixo.
+// Vive em mult.atk / mult.crit / mult.eva e multiplica os bônus já existentes.
+defineEffect('stat_pct', { target: 'self', apply({ b, dst, ef }) {
+    const v = Number(ef.value) || 0;
+    if (!v) return;
+    const stat = ['atk', 'crit', 'eva'].includes(ef.stat) ? ef.stat : 'atk';
+    grant(b, dst, { durationMs: ms(ef), tag: v > 0 ? 'buff' : 'debuff', mult: { [stat]: 1 + v / 100 } });
+} });
+
 defineEffect('weak', { target: 'enemy', apply({ dst, ef }) {                    // -ATK fixo
     give(dst, { key: 'weak', durationMs: ms(ef, 1), tag: 'debuff', stats: { atk: -Math.abs(Number(ef.value ?? 10)) } });
 } });

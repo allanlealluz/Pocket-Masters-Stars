@@ -74,7 +74,7 @@ export const skillNature = (s) => {
     if (SKILL_NATURES.includes(t)) return t;
     if ((Number(s?.mult) || 0) > 0) return 'dmg';
     const fx = s?.effects || [];
-    if (fx.some(e => e && /^(heal|heal_max|heal_team|regen)$/.test(String(e.type)))) return 'heal';
+    if (fx.some(e => e && /^(heal|heal_max|heal_scaled|heal_target_max|heal_team|regen)$/.test(String(e.type)))) return 'heal';
     if (fx.some(e => e && e.target === 'enemy')) return 'debuff';
     return 'buff';
 };

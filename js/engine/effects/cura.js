@@ -17,6 +17,39 @@ defineEffect('heal_max', { target: 'self', apply({ b, src, dst, ef }) {
     b.heal(dst, f, Math.max(1, Math.floor(healer.maxHp * (Number(ef.value) || 25) / 100)), 'desperta');
 } });
 
+// "heal_target_max": o inverso — cada cura é uma fração da VIDA MÁXIMA DE QUEM RECEBE.
+// `team: true` aplica a cada aliado vivo (cada um usando a própria máxima), igual a heal_team.
+defineEffect('heal_target_max', { target: 'self', apply({ b, dst, ef }) {
+    const pct = Math.max(0, Number(ef.value) || 0);
+    if (!pct) return;
+    const targets = ef.team ? dst.team.filter(f => f.alive) : [dst.fighter];
+    for (const f of targets) {
+        if (!f?.alive) continue;
+        b.heal(dst, f, Math.max(1, Math.floor(f.maxHp * pct / 100)), 'cura máxima');
+    }
+} });
+
+// Cartão único do Criador: escolhe a BASE da cura em vez de espalhar a regra em 3 efeitos.
+//   base 'atk'    -> ATK de quem usa (respeita buffs percentuais de ATK)
+//   base 'self'   -> vida máxima de quem usa
+//   base 'target' -> vida máxima de quem recebe
+// `value` é um HP fixo extra. `team: true` aplica a cada aliado vivo (cada um com a própria base).
+defineEffect('heal_scaled', { target: 'self', apply({ b, src, dst, ef }) {
+    const pct = Math.max(0, Number(ef.percent) || 0);
+    const flat = Math.max(0, Number(ef.value) || 0);
+    if (!pct && !flat) return;
+    const base = ['atk', 'self', 'target'].includes(ef.base) ? ef.base : 'atk';
+    const targets = ef.team ? dst.team.filter(f => f.alive) : [dst.fighter];
+    for (const f of targets) {
+        if (!f?.alive) continue;
+        const baseValue = base === 'atk' ? src.fighter.atk * src.mult('atk')
+            : base === 'self' ? src.fighter.maxHp
+            : f.maxHp;
+        const amount = Math.floor(baseValue * pct / 100) + flat;
+        if (amount > 0) b.heal(dst, f, amount, 'cura escalada');
+    }
+} });
+
 defineEffect('heal_team', { target: 'self', apply({ b, dst, ef }) {
     dst.team.forEach(f => { if (f.alive) b.heal(dst, f, Number(ef.value) || 0); });
 } });

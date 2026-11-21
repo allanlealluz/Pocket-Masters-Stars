@@ -192,9 +192,14 @@ export class AI {
     // back = dano que VOLTA para quem bateu (postura de contra-ataque do alvo devolve 70% do golpe).
     dmgOf(A, D, s) {
         const f = A.fighter, t = D.fighter, hits = s.hits || 1;
-        const eva = (s.unavoidable || A.has('sureHit') || D.has('stunned')) ? 0 : evaChance(t.eva + D.sum('stats', 'eva'));
+        const eva = (s.unavoidable || A.has('sureHit') || D.has('stunned')) ? 0
+            : evaChance((t.eva + D.sum('stats', 'eva')) * D.mult('eva'));
         const bruto = s.bruto === true;
-        const graze = bruto ? Math.max(0, f.atk * clamp(Number(s.brutoAtk) || 0, 0, 1)) : 0;
+        const atk = f.atk * A.mult('atk');
+        const graze = bruto ? Math.max(0, atk * clamp(Number(s.brutoAtk) || 0, 0, 1)) : 0;
+        const hpScale = clamp(Number(s.hpScale) || 0, 0, 1);
+        const evaScale = clamp(Number(s.evaScale) || 0, 0, 1);
+        const evasion = (A.stat('eva') || 0) * A.mult('eva');
         const crit = bruto ? 0 : critChance((A.stat('crit') + (s.critBonus || 0)) * (s.critMult || 1) * A.mult('crit'));
         const targets = s.aoe ? D.team.filter(x => x.alive) : [t];
         const shield = D.mods.some(m => m.key === 'shield');
@@ -216,9 +221,12 @@ export class AI {
         for (const tg of targets) {
             const tm = typeMult(typesOf(f), typesOf(tg));
             const vg = s.vengeance > 0 ? Math.max(0, f.maxHp - f.hp) * s.vengeance : 0;   // 🔥 vingança: vida que EU perdi
+            let core = atk * s.mult;                                                       // mesma regra do strike(): maior base vence
+            if (hpScale > 0) core = Math.max(core, f.maxHp * hpScale);
+            if (evaScale > 0) core = Math.max(core, evasion * evaScale);
             const grazeDmg = graze * tm * A.mult('dealt') * D.mult('taken') * spread;
             const raw = Math.max(1, Math.floor(
-                (f.atk * s.mult + vg) * tm * A.mult('dealt') * D.mult('taken') * spread
+                (core + vg) * tm * A.mult('dealt') * D.mult('taken') * spread
                 + grazeDmg + A.sum('stats', 'atk') / hits));
             const per = counter ? Math.max(1, Math.floor(raw * 0.3)) : Math.max(1, Math.floor(raw * cut));
             const grazePer = grazeDmg ? Math.max(1, Math.floor(grazeDmg * cut)) : 0;
@@ -376,6 +384,24 @@ export class AI {
                 if (S.foeHit * 2 >= c.hp) v += amt;                              // está no alcance de um golpe: curar vale mais
                 return hpR >= L.healBelow ? v * 0.4 : v;
             }
+            case 'heal_max':
+            case 'heal_target_max':
+            case 'heal_scaled': {
+                const pct = ef.type === 'heal_scaled' ? Math.max(0, Number(ef.percent) || 0) / 100
+                    : Math.max(0, Number(ef.value) || 0) / 100;
+                const flat = ef.type === 'heal_scaled' ? Math.max(0, Number(ef.value) || 0) : 0;
+                const base = ef.type === 'heal_scaled' ? ef.base : 'target';
+                const per = (f) => {
+                    const b = base === 'atk' ? c.atk : base === 'self' ? c.maxHp : f.maxHp;
+                    return Math.floor(b * pct) + flat;
+                };
+                const amt = ef.team ? P.team.reduce((a, x) => a + (x.alive ? Math.min(per(x), x.maxHp - x.hp) : 0), 0)
+                    : Math.min(per(c), c.maxHp - c.hp);
+                const hpR = c.hp / c.maxHp;
+                let v = amt * (1 + (1 - hpR) * 1.5);
+                if (S.foeHit * 2 >= c.hp) v += amt;
+                return hpR >= L.healBelow ? v * 0.4 : v;
+            }
             case 'heal_team': {
                 const per = Number(ef.value) || 0;
                 return P.team.reduce((a, x) => a + (x.alive ? Math.min(per, x.maxHp - x.hp) : 0), 0);
@@ -392,8 +418,13 @@ export class AI {
                 if (self) return v > 0 && !noBuff ? Math.min(v, 100 - P.energy) * S.myDpe : 0;
                 return v < 0 ? Math.min(F.energy, -v) * S.foeDpe : 0;           // tirar energia dele também vale
             }
+            case 'stat_pct':
             case 'stat': {
-                const val = Number(ef.value) || 0, stat = ef.stat;
+                const stat = ef.stat;
+                // Buff percentual é avaliado como o ganho FIXO equivalente no atributo base.
+                const pct = ef.type === 'stat_pct' ? (Number(ef.value) || 0) / 100 : 0;
+                const baseF = self ? c : t;
+                const val = pct ? (baseF[stat] || 0) * pct : (Number(ef.value) || 0);
                 if (self && val > 0) {
                     if (noBuff) return 0;
                     const have = P.sum('stats', stat) >= val * 0.9 ? 0.1 : 1;     // já tem esse buff
@@ -520,8 +551,13 @@ export class AI {
             return fresh < 0.3;
         }
         switch (ef.type) {
-            case 'heal': return c.hp >= c.maxHp;
+            case 'heal':
+            case 'heal_max': return c.hp >= c.maxHp;
             case 'heal_team': return P.team.every(x => !x.alive || x.hp >= x.maxHp);
+            case 'heal_scaled':
+            case 'heal_target_max': return ef.team
+                ? P.team.every(x => !x.alive || x.hp >= x.maxHp)
+                : c.hp >= c.maxHp;
             case 'cleanse': return !P.mods.some(m => m.tag === 'debuff') && !P.team.some(x => x.toxic);
             case 'dispel': return !F.mods.some(m => m.tag === 'buff');
             case 'energy': return !self && Number(ef.value) < 0 ? F.energy < 5 : false;

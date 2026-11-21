@@ -53,11 +53,19 @@ export function describeEffect(raw) {
     switch (e.type) {
         case 'heal':         return `Cura ${e.value || 0} HP${e.atkPercent ? ` + ${e.atkPercent}% do ATK` : ''}`;
         case 'heal_max':     return `Cura ${e.value || 25}% da vida máxima de quem usou a habilidade`;
+        case 'heal_target_max': return `Cura ${e.value || 25}% da vida máxima de ${e.team ? 'cada aliado vivo' : 'quem recebe a cura'}`;
+        case 'heal_scaled': {
+            const base = { atk: 'do ATK de quem usa', self: 'da vida máxima de quem usa', target: 'da vida máxima de quem recebe' }[e.base] || 'do ATK de quem usa';
+            const who = e.team ? ' em cada aliado vivo' : '';
+            const flat = e.value ? ` + ${e.value} HP fixos` : '';
+            return `Cura ${e.percent || 0}% ${base}${flat}${who}`;
+        }
         case 'heal_team':    return `Cura ${e.value} HP de cada aliado vivo`;
         case 'revive':      return `🔥 RENASCIMENTO: uma vez por batalha, se você cair você volta com ${e.value || 30}% da vida máxima (barra zerada, sem a forma). É um buff — o Dispel inimigo pode REMOVER a marca antes de você cair`;
         case 'regen':        return `🌿 Regeneração${dur(e, 10)}: cura ${e.value || 0} HP de cada aliado vivo a cada ${e.every || 2}s (continua mesmo se o lutador da frente cair)`;
         case 'energy':       return `${e.value >= 0 ? 'Ganha' : 'Perde'} ${Math.abs(e.value)} de energia ${who === 'em si' ? '' : 'do inimigo'}`.trim();
         case 'stat':         return `${e.value > 0 ? '+' : ''}${e.value} de ${STAT[e.stat]} ${who}${d || ' por 5s'}`;
+        case 'stat_pct':     return `${e.value > 0 ? '+' : ''}${e.value}% de ${STAT[e.stat]} ${who}${d || ' por 5s'} (multiplica o atributo base)`;
         case 'weak':         return `Fraqueza${d || ' por 1s'}: ataques do inimigo causam -${Math.abs(e.value ?? 10)} de dano`;
         case 'stun':         return `⛔ Atordoa o inimigo${dur(e, 1)}: não usa skill, não esquiva e não recupera energia`;
         case 'curse':        return `☠️ Maldição${d || ' por 5s'}: energia do inimigo regenera pela metade`;
@@ -188,6 +196,8 @@ export function describeSkill(s, atk) {
         const per = atk ? ` (≈ ${Math.max(1, Math.floor(atk * s.mult))} por golpe, sem crítico/tipo)` : '';
         lines.push(`Dano: ${hits > 1 ? `${hits} golpes de ` : ''}${Math.round(s.mult * 100)}% do ATK${per}`);
         if (s.missingHp > 0) lines.push(`⚖️ JUÍZO: cada golpe causa +${Math.round(s.missingHp * 100)}% da vida que o alvo já perdeu como dano extra (contra chefes, 30% de eficiência)`);
+        if (s.hpScale > 0) lines.push(`🩸 VIDA MÁXIMA: o dano da habilidade é ${Math.round(s.hpScale * 100)}% da SUA vida máxima (só substitui o ATK se for maior)`);
+        if (s.evaScale > 0) lines.push(`🌀 ESQUIVA: o dano da habilidade é ${Math.round(s.evaScale * 100)}% da SUA esquiva (só substitui o ATK se for maior)`);
         if (s.aoe) lines.push('🌪️ EM ÁREA: atinge TODA a equipe inimiga (com mais de um alvo, cada um leva metade do dano)');
         if (s.unavoidable) lines.push('🎯 INESQUIVÁVEL: o golpe sempre acerta, mesmo contra quem tem muita esquiva');
         if (s.bruto) lines.push(`💪 BRUTO: não critica nem gera caixinhas, mas soma ${Math.round((s.brutoAtk || 0) * 100)}% do ATK ao dano — e mesmo se o alvo esquivar, essa parte ainda acerta`);
@@ -228,6 +238,8 @@ export function skillBadges(s) {
     if (s.unavoidable && s.mult > 0) b.push('🎯 Inesquivável');
     if (s.bruto && s.mult > 0) b.push('💪 Bruto');
     if (s.missingHp > 0 && s.mult > 0) b.push('⚖️ Juízo');
+    if (s.hpScale > 0 && s.mult > 0) b.push('🩸 Vida máx.');
+    if (s.evaScale > 0 && s.mult > 0) b.push('🌀 Esquiva');
     if (s.vengeance > 0) b.push(dealsDamage(s) ? '🔥 Vingança' : '⚠️ Vingança inativa');
     if (s.channel) b.push('🟣 Roxa');
     if (s.chargeRequired) b.push(`⏳ ${s.chargeRequired} cargas`);

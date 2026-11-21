@@ -17,7 +17,7 @@ export function resolveSkill(b, side, skill) {
 
     // ---- cura e skills sem dano (buff/debuff/boneco): só efeitos ----
     if (skill.type === 'heal' || !(skill.mult > 0)) {
-        if (skill.type === 'heal' && skill.mult > 0) b.heal(A, A.fighter, Math.floor(A.fighter.atk * skill.mult) * (skill.hits || 1));
+        if (skill.type === 'heal' && skill.mult > 0) b.heal(A, A.fighter, Math.floor(A.fighter.atk * A.mult('atk') * skill.mult) * (skill.hits || 1));
         runEffects(b, A, hostile, effects, { skill });
         return;
     }
@@ -102,14 +102,21 @@ function strike(b, ctx, target, nTargets) {
     // uma fração do ATK ao dano. Se o alvo esquivar, só essa parte ainda encosta.
     const bruto = skill.bruto === true;
     const brutoPct = bruto ? Math.max(0, Math.min(1, Number(skill.brutoAtk) || 0)) : 0;
-    const brutoAtk = brutoPct > 0 ? A.fighter.atk * brutoPct : 0;
+    const atk = A.fighter.atk * A.mult('atk');
+    const brutoAtk = brutoPct > 0 ? atk * brutoPct : 0;
+    // Escalonamento por atributo: a VIDA MÁXIMA e a ESQUIVA são BASES ALTERNATIVAS de dano.
+    // A maior base vence — elas nunca somam com o ATK, senão virariam multiplicadores escondidos.
+    const hpScale = Math.max(0, Math.min(1, Number(skill.hpScale) || 0));
+    const evaScale = Math.max(0, Math.min(1, Number(skill.evaScale) || 0));
+    const evasion = (A.stat('eva') || 0) * A.mult('eva');
 
     // Predador: a habilidade roubada/copiada calcula a vantagem de tipo com o papel/tipos do dono original.
     const atkTypes = skill.castRole ? [skill.castRole, ...(skill.castTypes || [])] : typesOf(A.fighter);
     const tm = typeMult(atkTypes, typesOf(target));
 
     // 1) esquiva (atordoado não esquiva; acerto garantido ignora). A chance tem teto (EVA_CAP): nunca é 100%.
-    const eva = (skill.unavoidable || A.has('sureHit') || D.has('stunned')) ? 0 : evaChance(target.eva + D.sum('stats', 'eva'));
+    const eva = (skill.unavoidable || A.has('sureHit') || D.has('stunned')) ? 0
+        : evaChance((target.eva + D.sum('stats', 'eva')) * D.mult('eva'));
     if (b.rng.chance(eva)) {
         b.emit('dodge', { side: D.side, name: target.name });
         if (!brutoAtk) return null;
@@ -131,14 +138,18 @@ function strike(b, ctx, target, nTargets) {
     // Bruto pula a rolagem: nunca crita e, por isso, nunca entra no ctx.crits que gera caixas.
     const crit = bruto ? false : b.rng.chance(critChance((A.stat('crit') + (skill.critBonus || 0)) * (skill.critMult || 1) * A.mult('crit')));
     const hits = skill.hits || 1;
-    // base = ATK × mult + (vida que o alvo JÁ perdeu × missingHp) + (vida que VOCÊ perdeu × vengeance).
-    // O extra entra antes de tipo/crítico/buffs, então vantagem de tipo e crítico também valem para ele.
+    // Base da habilidade = a MAIOR entre ATK × mult, % da SUA vida máxima e % da SUA esquiva.
+    // Só os bônus explícitos (bruto, juízo, vingança) entram somando depois dessa escolha.
+    // Tudo isso entra antes de tipo/crítico/buffs, então vantagem de tipo e crítico valem para a base escolhida.
     // Em skill de vários golpes, cada golpe vê a vida do momento (juízo: alvo; vingança: você).
     // JUÍZO CONTRA CHEFE: 30% de eficiência — a barra gigante de um chefe tornaria o finalizador destrutivo demais no modo PvE.
     // (Vingança não muda: depende da SUA vida, não escala com o chefe).
     const bossTarget = target.boss === true || target.tier === 'boss';
     const missingHpFactor = bossTarget ? 0.3 : 1;
-    const base = A.fighter.atk * skill.mult + brutoAtk
+    let base = atk * skill.mult;
+    if (hpScale > 0) base = Math.max(base, A.fighter.maxHp * hpScale);
+    if (evaScale > 0) base = Math.max(base, evasion * evaScale);
+    base += brutoAtk
         + (skill.missingHp > 0 ? Math.max(0, target.maxHp - target.hp) * skill.missingHp * missingHpFactor : 0)
         + (skill.vengeance > 0 ? Math.max(0, A.fighter.maxHp - A.fighter.hp) * skill.vengeance : 0);
     const raw = base * A.mult('dealt') * tm * D.mult('taken')

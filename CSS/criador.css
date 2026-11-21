@@ -34,6 +34,7 @@ button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:wait}
 .fx-box button{width:auto;padding:8px 12px;margin-top:0;font-size:.9em}
 .fx-box button.ghost{background:#444;padding:4px 9px}
 .fx-box button.del{background:#8b2f2f;padding:4px 9px}
+.fx-inline{width:auto!important;padding:6px 10px!important;margin:4px 0 0!important;font-size:.85em!important;display:inline-block}
 .fx-card{background:#333;border-left:4px solid var(--accent);border-radius:6px;padding:10px;margin-top:8px}
 .fx-card.self-dmg{border-left-color:#ff7675}
 .fxlist{box-sizing:border-box;flex:1 1 100%;display:flex;flex-direction:column}

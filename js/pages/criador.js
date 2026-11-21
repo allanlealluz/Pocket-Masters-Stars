@@ -32,16 +32,29 @@ const TGE = S('target', 'Alvo', [['self', 'Em si'], ['enemy', 'No inimigo']], 'e
 
 const A = (key, label, def = '') => ({ key, label, t: 'area', def });
 
+const CURA_BASE = [['atk', 'ATK de quem usa'], ['self', 'Vida máxima de quem usa'], ['target', 'Vida máxima de quem recebe']];
 const FX = {
-    heal:         { g: 'Cura e energia', icon: '💚', label: 'Cura', target: 'self', any: ['value', 'atkPercent'],
+    heal_scaled:  { g: 'Cura e energia', icon: '💚', label: 'Cura escalada (ATK / vida sua / vida do alvo)', target: 'self',
+                    hint: 'Um cartão para os três tipos de cura: escolha a BASE, a porcentagem e, se quiser, um HP fixo extra. "Equipe inteira" usa a base de cada aliado (no ATK, usa o ATK de quem lança).',
+                    p: [S('base', 'Base da cura', CURA_BASE, 'atk'),
+                        N('percent', '% da base', 25, { req: true, nz: true }),
+                        N('value', '+ HP fixo extra', 0),
+                        C('team', 'Curar a equipe inteira')] },
+    heal:         { g: 'Cura e energia', icon: '💚', label: 'Cura (legado)', target: 'self', legacy: true, any: ['value', 'atkPercent'],
                     p: [N('value', 'HP curados', 10), N('atkPercent', '+ % do ATK', '')] },
-    heal_team:    { g: 'Cura e energia', icon: '💞', label: 'Cura da equipe', target: 'self', p: [N('value', 'HP por aliado vivo', 10, { req: true })] },
+    heal_team:    { g: 'Cura e energia', icon: '💞', label: 'Cura da equipe (legado)', target: 'self', legacy: true, p: [N('value', 'HP por aliado vivo', 10, { req: true })] },
+    heal_max:     { g: 'Cura e energia', icon: '💚', label: 'Cura em % da vida máxima de quem usa (legado)', target: 'self', legacy: true,
+                    p: [N('value', '% da vida máxima', 25, { req: true })] },
+    heal_target_max: { g: 'Cura e energia', icon: '💞', label: 'Cura em % da vida máxima de quem recebe (legado)', target: 'self', legacy: true,
+                    p: [N('value', '% da vida máxima', 25, { req: true }), C('team', 'Cura a equipe inteira (cada um pela própria máxima)')] },
     regen:        { g: 'Cura e energia', icon: '🌿', label: 'Regeneração (cura contínua da equipe)', target: 'self',
                     p: [N('value', 'HP por pulso', 4, { req: true }), N('every', 'A cada (s)', 2), DUR(10)] },
     energy:       { g: 'Cura e energia', icon: '⚡', label: 'Energia (negativo tira)', target: 'self', p: [TG, N('value', 'Quantidade', 10, { req: true, nz: true })] },
 
     stat:         { g: 'Atributos e buffs', icon: '📊', label: 'Alterar atributo (buff/nerf)', target: 'self',
                     p: [S('stat', 'Atributo', [['atk', 'Ataque'], ['crit', 'Crítico'], ['eva', 'Esquiva']], 'atk'), N('value', 'Valor (negativo = nerf)', 3, { req: true, nz: true }), DUR(5), TG] },
+    stat_pct:     { g: 'Atributos e buffs', icon: '📈', label: 'Alterar atributo em % (multiplica o base)', target: 'self',
+                    p: [S('stat', 'Atributo', [['atk', 'Ataque'], ['crit', 'Crítico'], ['eva', 'Esquiva']], 'atk'), N('value', 'Variação % (negativo = nerf)', 20, { req: true, nz: true }), DUR(5), TG] },
     haste:        { g: 'Atributos e buffs', icon: '⚡', label: 'Pressa (energia 2x)', target: 'self', p: [DUR(5)] },
     focus:        { g: 'Atributos e buffs', icon: '🎯', label: 'Foco (acertos garantidos)', target: 'self', p: [DUR(4)] },
     efficiency:   { g: 'Atributos e buffs', icon: '⚡', label: 'Eficiência (custo reduzido da equipe)', target: 'self', p: [DUR(6), N('value', 'Redução (%)', 25, { req: true })] },
@@ -163,7 +176,7 @@ const FX = {
     box:          { g: 'Especiais', icon: '🎁', label: 'Caixa surpresa', target: 'self', p: [N('count', 'Quantidade', 1)] }
 };
 const GROUPS = [...new Set(Object.values(FX).map(d => d.g))];
-const FX_OPTIONS = GROUPS.map(g => `<optgroup label="${g}">${Object.entries(FX).filter(([, d]) => d.g === g).map(([k, d]) => `<option value="${k}">${d.icon} ${d.label}</option>`).join('')}</optgroup>`).join('');
+const FX_OPTIONS = GROUPS.map(g => `<optgroup label="${g}">${Object.entries(FX).filter(([, d]) => d.g === g && !d.legacy).map(([k, d]) => `<option value="${k}">${d.icon} ${d.label}</option>`).join('')}</optgroup>`).join('');
 
 function parseJsonField(label, raw) {
     if (raw == null || String(raw).trim() === '') return null;
@@ -410,6 +423,7 @@ $('skills').innerHTML = SK_TITLES.map((t, i) => `
             <input type="number" id="s${i}_custo" placeholder="Custo (energia)" min="1" max="100" style="flex:2">
             <select id="s${i}_tipo" style="flex:2"><option value="dmg">Dano</option><option value="heal">Cura</option><option value="buff">Buff</option><option value="debuff">Debuff</option></select>
         </div>
+        <p class="fx-form-banner" id="s${i}_typehint" style="display:none"></p>
         <div class="row2">
             <label class="chk"><input type="checkbox" id="s${i}_wild"> 🎲 Skill coringa (magia caótica)</label>
             <select id="s${i}_wfrom" title="De quem pode sair a skill sorteada"><option value="all">Sorteia de: todos</option><option value="allies">Sorteia de: aliados</option><option value="foes">Sorteia de: inimigos</option></select>
@@ -438,6 +452,10 @@ $('skills').innerHTML = SK_TITLES.map((t, i) => `
                 <input type="number" id="s${i}_vengeance" placeholder="Vingança: % da SUA vida perdida (ex: 60)" min="1">
             </div>
             <div class="row2">
+                <input type="number" id="s${i}_hpscale" placeholder="Dano base: % da SUA vida máxima (ex: 20)" min="1" max="100" title="Se maior que o ATK, passa a ser o dano da habilidade; nunca soma com ele">
+                <input type="number" id="s${i}_evascale" placeholder="Dano base: % da SUA esquiva (ex: 20)" min="1" max="100" title="20% de 70 esquiva = 14 de dano; substitui o ATK só se for maior">
+            </div>
+            <div class="row2">
                 <label class="chk"><input type="checkbox" id="s${i}_roxa"> Skill roxa (canaliza)</label>
                 <input type="number" id="s${i}_cmult" placeholder="Velocidade da roxa (padrão 3)" step="0.5" min="0.5">
                 <input type="number" id="s${i}_recoil" placeholder="Recuo: % do dano que você sofre" min="1">
@@ -447,6 +465,13 @@ $('skills').innerHTML = SK_TITLES.map((t, i) => `
                 <label class="chk"><input type="checkbox" id="s${i}_bruto" title="Não critica, não gera caixas e acrescenta dano fixo baseado no ATK"> 💪 Bruto (sem crítico/caixa)</label>
                 <input type="number" id="s${i}_brutoAtk" placeholder="Bruto: % do ATK extra (ex: 25)" min="1" max="100" step="1" value="25">
             </div>
+        </div>
+        <div id="s${i}_heal" style="display:none">
+            <p class="fx-form-banner" style="margin-bottom:6px">
+                💚 <b>Cura escalada</b>: escolha a base no efeito abaixo — <b>ATK</b> (de quem usa),
+                <b>vida máxima de quem usa</b> ou <b>vida máxima de quem recebe</b>.
+                <button type="button" class="fx-inline" data-healadd="${i}">+ Adicionar cura escalada</button>
+            </p>
         </div>
         <textarea id="s${i}_desc" placeholder="Descrição (efeito/dano)"></textarea>
         <div class="fx-box">
@@ -488,7 +513,17 @@ SK_TITLES.forEach((_, i) => {
         const special = wild || steal;
         $(`s${i}_box`).classList.toggle('is-wild', wild);
         $(`s${i}_box`).classList.toggle('is-steal', steal);
-        $(`s${i}_dmg`).style.display = !special && $(`s${i}_tipo`).value === 'dmg' ? '' : 'none';
+        const tipo = $(`s${i}_tipo`).value;
+        $(`s${i}_dmg`).style.display = !special && tipo === 'dmg' ? '' : 'none';
+        $(`s${i}_heal`).style.display = !special && tipo === 'heal' ? '' : 'none';
+        const hint = $(`s${i}_typehint`);
+        hint.style.display = special ? 'none' : '';
+        hint.textContent = ({
+            dmg: '⚔️ Dano: ATK × multiplicador é o padrão. Vida máxima/esquiva são BASES ALTERNATIVAS — a maior vence, nunca soma. Efeitos de cura/dreno continuam abaixo.',
+            heal: '💚 Cura: adicione o efeito "Cura escalada" e escolha a base — ATK, vida máxima sua ou vida máxima de quem recebe. HP fixo é opcional.',
+            buff: '📈 Buff: use os efeitos de atributo/buff abaixo. Nenhum golpe será rolado.',
+            debuff: '📉 Debuff: use os efeitos de controle/nerf abaixo. Nenhum golpe será rolado.'
+        })[tipo] || '';
         $(`s${i}_tipo`).style.display = special ? 'none' : '';
         $(`s${i}_wfrom`).style.display = $(`s${i}_word`).style.display = wild ? '' : 'none';
         $(`s${i}_stmode`).style.display = $(`s${i}_stfrom`).style.display = $(`s${i}_stpick`).style.display = $(`s${i}_stdur`).style.display = steal ? '' : 'none';
@@ -505,6 +540,14 @@ SK_TITLES.forEach((_, i) => {
 });
 
 $('skills').addEventListener('click', (ev) => {
+    // ---- atalho da habilidade de cura ----
+    const healBtn = ev.target.closest('button[data-healadd]');
+    if (healBtn) {
+        const i = +healBtn.dataset.healadd;
+        fx[i].push(newFx('heal_scaled'));
+        drawFx(i);
+        return;
+    }
     // ---- efeitos aninhados (fxlist): efeitos da hab trocada / efeitos periódicos da forma ----
     const nb = ev.target.closest('button[data-nxadd],button[data-nxdel],button[data-nxmv]');
     if (nb) {
@@ -674,6 +717,8 @@ function buildSkill(i) {
         const dr = parseInt(n('drain')); if (dr > 0) s.drainEnergy = dr;
         const ms = parseFloat(n('missing')); if (ms > 0) s.missingHp = ms / 100;          // 40 -> 0.4
         const vg = parseFloat(n('vengeance')); if (vg > 0) s.vengeance = vg / 100;        // 60 -> 0.6
+        const hs = parseFloat(n('hpscale')); if (hs > 0) s.hpScale = Math.min(1, hs / 100); // 20% da vida máxima
+        const es = parseFloat(n('evascale')); if (es > 0) s.evaScale = Math.min(1, es / 100); // 20% da esquiva final
         const rc = parseInt(n('recoil')); if (rc > 0) s.recoil = rc;
         if ($(`s${i}_bruto`).checked) {
             const pct = Math.max(1, Math.min(100, parseInt(n('brutoAtk')) || 0));
@@ -725,7 +770,8 @@ function fichaTexto(c) {
         const steal = s.steal ? `\n${copy ? '📋 Cópia' : '🌀 Roubo'}: pega ${s.steal.pick === 'choice' ? 'a skill que você escolher' : s.steal.pick === 'strongest' ? 'a mais forte' : 'a mais barata'} ${de[s.steal.from] || 'dos inimigos'} e coloca no lugar desta habilidade por ${s.steal.duration || STEAL_DURATION}s${copy ? ` (o dono continua usando a dele; a skill copiada custa ${Math.round(COPY_COST_MULT * 100)}% do custo)` : ' (o dono fica sem usar a dele)'}` : '';
         const inev = s.unavoidable ? '\n🎯 Inesquivável: o golpe sempre acerta' : '';
         const bruto = s.bruto ? `\n💪 Bruto: não critica nem gera caixas; +${Math.round((s.brutoAtk || 0) * 100)}% do ATK por golpe (essa parte acerta mesmo se o alvo esquivar)` : '';
-        return `\n${s.name}:\nEfeito/dano: ${s.desc}${wild}${steal}${inev}${bruto}${s.effects.length ? '\n' + s.effects.map(e => '• ' + describeEffect(e)).join('\n') : ''}\nGasta: ${skillCost(s)} de barra${copy ? ` (a skill copiada custa ${Math.round(COPY_COST_MULT * 100)}% do custo original)` : ''}`;
+        const escala = `${s.hpScale > 0 ? `\n🩸 Dano base: ${Math.round(s.hpScale * 100)}% da sua vida máxima (substitui o ATK se for maior)` : ''}${s.evaScale > 0 ? `\n🌀 Dano base: ${Math.round(s.evaScale * 100)}% da sua esquiva (substitui o ATK se for maior)` : ''}`;
+        return `\n${s.name}:\nEfeito/dano: ${s.desc}${wild}${steal}${inev}${bruto}${escala}${s.effects.length ? '\n' + s.effects.map(e => '• ' + describeEffect(e)).join('\n') : ''}\nGasta: ${skillCost(s)} de barra${copy ? ` (a skill copiada custa ${Math.round(COPY_COST_MULT * 100)}% do custo original)` : ''}`;
     }).join('\n');
     return `Raridade: ${$('raridade').value}
 Nível: ${c.level}
@@ -990,6 +1036,8 @@ function fillSkill(i, s) {
         set('carga', s.chargeRequired ?? ''); set('drain', s.drainEnergy ?? '');
         set('missing', s.missingHp != null ? Math.round(s.missingHp * 100) : '');
         set('vengeance', s.vengeance != null ? Math.round(s.vengeance * 100) : '');
+        set('hpscale', s.hpScale != null ? Math.round(s.hpScale * 100) : '');
+        set('evascale', s.evaScale != null ? Math.round(s.evaScale * 100) : '');
         $('s' + i + '_roxa').checked = !!s.channel; set('cmult', s.channelMult ?? '');
         set('recoil', s.recoil ?? '');
         $('s' + i + '_inev').checked = !!s.unavoidable;

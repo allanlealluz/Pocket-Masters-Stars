@@ -36,12 +36,20 @@ export function normalize(raw) {
     const def = EFFECTS[e.type];
     if (!def) throw new Error(`Efeito desconhecido: "${raw.type}${raw.status ? ':' + raw.status : ''}"`);
 
-    if (e.type === 'stat') {
+    if (e.type === 'stat' || e.type === 'stat_pct') {
         e.stat = STAT_ALIAS[String(e.stat).toLowerCase()] || e.stat;
-        if (!['atk', 'crit', 'eva'].includes(e.stat)) throw new Error(`Atributo inválido em efeito "stat": "${raw.stat}"`);
+        if (!['atk', 'crit', 'eva'].includes(e.stat)) throw new Error(`Atributo inválido em efeito "${e.type}": "${raw.stat}"`);
         e.value = Number(e.value ?? 0);
     }
-    e.target = TARGET_ALIAS[e.target] || e.target || (e.type === 'stat' && e.value < 0 ? 'enemy' : def.target);
+    e.target = TARGET_ALIAS[e.target] || e.target
+        || ((e.type === 'stat' || e.type === 'stat_pct') && e.value < 0 ? 'enemy' : def.target);
+    if (e.type === 'heal_scaled') {
+        e.base = ['atk', 'self', 'target'].includes(e.base) ? e.base : 'atk';
+        e.percent = Math.max(0, Number(e.percent) || 0);
+        e.value = Math.max(0, Number(e.value) || 0);
+        e.team = !!e.team;
+        e.target = 'self';                                  // cura sempre sai de quem usa a skill
+    }
     if (e.duration > 100) e.duration /= 1000;               // dado antigo em ms -> segundos
     def.prep?.(e, raw);
     return e;

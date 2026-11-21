@@ -105,6 +105,46 @@ golpe bruto ainda causa dano na esquiva.
 As fichas já existentes (`json/personagens.json`) **não** foram marcadas com essas opções:
 elas continuam como estão. Para usar as mecânicas, edite/crie o personagem no Criador.
 
+### Habilidades escaladas por atributo
+
+Além do ATK, uma habilidade pode usar a **vida máxima** ou a **esquiva** de quem a lança
+como base de dano. No Criador, os campos ficam ao lado de Vingança, na ficha da skill:
+
+- `hpScale` — "Dano base: % da SUA vida máxima" (0 a 100%). `20` vira `0.2`: a habilidade
+  causa 20% da vida máxima de quem ataca. É a vida de **quem bate**, não a do alvo; para
+  dano baseado na vida perdida do alvo existe o Juízo (`missingHp`).
+- `evaScale` — "Dano base: % da SUA esquiva" (0 a 100%). Usa a **esquiva final** (inclui
+  buffs): 20% de 70 esquiva = 14 de dano. Não é "2 por ponto", para não explodir o dano
+  de quem investiu muito em esquiva.
+
+**Importante:** as duas escalas são **bases alternativas**, não bônus. A maior entre
+`ATK × mult`, `vidaMáx × hpScale` e `esquiva × evaScale` vira a base do golpe; elas nunca
+somam com o ATK. Assim, com 90 de vida e `hpScale: 0.2`, o dano é 18 — e não 10 + 18.
+Só os extras explícitos entram somando depois: Bruto, Juízo e Vingança. A IA (`dmgOf`)
+usa a mesma regra, e as descrições automáticas mostram os selos `🩸 Vida máx.` e `🌀 Esquiva`.
+
+Para cura, o Criador (e o Criador de Artefatos) tem um **cartão único**, `heal_scaled`,
+com a base escolhida num campo:
+
+- `base: 'atk'` — % do ATK de quem usa (respeita buffs percentuais de ATK);
+- `base: 'self'` — % da vida máxima de quem usa;
+- `base: 'target'` — % da vida máxima de quem recebe.
+
+O cartão também aceita `+ HP fixo extra` e `team: true` (cada aliado vivo é curado pela
+própria base; no modo ATK, continua valendo o ATK de quem lança). Os efeitos antigos
+`heal`, `heal_team`, `heal_max` e `heal_target_max` continuam sendo lidos de fichas
+salvas, mas não aparecem mais no menu "Adicionar efeito" — use o cartão único.
+
+Para buffs em porcentagem, o efeito `stat_pct` (`atk`, `crit` ou `eva`) multiplica o
+atributo base por `1 + valor/100` durante a duração, usando os mesmos `mult` que a
+Resistência a crítico e os outros modifiers já usam. O `stat` continua existindo para
+buff/nerf em valor fixo. A IA avalia o ganho percentual como o ganho fixo equivalente no
+atributo, e a descrição deixa claro que o multiplicador é sobre o base.
+
+Nenhuma ficha de `json/personagens.json` foi alterada: as escalas e os efeitos novos só
+entram quando você os configura no Criador. `node test/stat-scaling.test.mjs` cobre o
+motor, a IA, a normalização, as descrições e a presença dos campos no Criador.
+
 ### Reação a crítico
 
 O motor tem um hook `onCrit` que avisa **todos** os modificadores das duas equipes quando
@@ -212,6 +252,10 @@ Se o PowerShell bloquear o `npm`, rode direto:
     node test/bruto.test.mjs
     node test/crit-react.test.mjs
     node test/awaken.test.mjs
+    node test/stat-scaling.test.mjs
+    node test/acquisition.test.mjs
+    node test/chest-pool.test.mjs
+    node test/seasonal-events.test.mjs
 
 ## Dados
 

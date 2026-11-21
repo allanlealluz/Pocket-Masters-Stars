@@ -30,10 +30,21 @@ const C = (key, label) => ({ key, label, t: 'chk', def: false });
 const DUR = (def) => N('duration', 'Duração (s)', def, { req: true });
 const TG = S('target', 'Alvo', [['self', 'Em si'], ['enemy', 'No inimigo']], 'self');
 
+const CURA_BASE = [['atk', 'ATK de quem usa'], ['self', 'Vida máxima de quem usa'], ['target', 'Vida máxima de quem recebe']];
 const FX = {
-    heal:         { g: 'Cura e energia', icon: '💚', label: 'Cura', target: 'self', any: ['value', 'atkPercent'],
+    heal_scaled:  { g: 'Cura e energia', icon: '💚', label: 'Cura escalada (ATK / vida sua / vida do alvo)', target: 'self',
+                    hint: 'Escolha a BASE da cura e a porcentagem. "Equipe inteira" usa a base de cada aliado (no ATK, o ATK de quem lança o artefato).',
+                    p: [S('base', 'Base da cura', CURA_BASE, 'atk'),
+                        N('percent', '% da base', 25, { req: true, nz: true }),
+                        N('value', '+ HP fixo extra', 0),
+                        C('team', 'Curar a equipe inteira')] },
+    heal:         { g: 'Cura e energia', icon: '💚', label: 'Cura (legado)', target: 'self', legacy: true, any: ['value', 'atkPercent'],
                     p: [N('value', 'HP curados', 10), N('atkPercent', '+ % do ATK', '')] },
-    heal_team:    { g: 'Cura e energia', icon: '💞', label: 'Cura da equipe', target: 'self', p: [N('value', 'HP por aliado vivo', 10, { req: true })] },
+    heal_team:    { g: 'Cura e energia', icon: '💞', label: 'Cura da equipe (legado)', target: 'self', legacy: true, p: [N('value', 'HP por aliado vivo', 10, { req: true })] },
+    heal_max:     { g: 'Cura e energia', icon: '💚', label: 'Cura em % da vida máxima de quem usa (legado)', target: 'self', legacy: true,
+                    p: [N('value', '% da vida máxima', 25, { req: true })] },
+    heal_target_max: { g: 'Cura e energia', icon: '💞', label: 'Cura em % da vida máxima de quem recebe (legado)', target: 'self', legacy: true,
+                    p: [N('value', '% da vida máxima', 25, { req: true }), C('team', 'Cura a equipe inteira (cada um pela própria máxima)')] },
     regen:        { g: 'Cura e energia', icon: '🌿', label: 'Regeneração (cura contínua da equipe)', target: 'self',
                     p: [N('value', 'HP por pulso', 4, { req: true }), N('every', 'A cada (s)', 2), DUR(10)] },
     energy:       { g: 'Cura e energia', icon: '⚡', label: 'Energia (negativo tira)', target: 'self', p: [TG, N('value', 'Quantidade', 10, { req: true, nz: true })] },
@@ -52,6 +63,8 @@ const FX = {
 
     stat:         { g: 'Atributos e buffs', icon: '📊', label: 'Alterar atributo (buff/nerf)', target: 'self',
                     p: [S('stat', 'Atributo', [['atk', 'Ataque'], ['crit', 'Crítico'], ['eva', 'Esquiva']], 'atk'), N('value', 'Valor (negativo = nerf)', 3, { req: true, nz: true }), DUR(5), TG] },
+    stat_pct:     { g: 'Atributos e buffs', icon: '📈', label: 'Alterar atributo em % (multiplica o base)', target: 'self',
+                    p: [S('stat', 'Atributo', [['atk', 'Ataque'], ['crit', 'Crítico'], ['eva', 'Esquiva']], 'atk'), N('value', 'Variação % (negativo = nerf)', 20, { req: true, nz: true }), DUR(5), TG] },
     haste:        { g: 'Atributos e buffs', icon: '⚡', label: 'Pressa (energia 2x)', target: 'self', p: [DUR(5)] },
     shield:       { g: 'Atributos e buffs', icon: '🔰', label: 'Escudo (bloqueia 1 golpe)', target: 'self', p: [DUR(5)] },
     guard:        { g: 'Atributos e buffs', icon: '🛡️', label: 'Guarda (reduz dano)', target: 'self', p: [DUR(5), N('value', 'Fração recebida (0 a 1; vazio = 0,5)', '')] },
@@ -94,7 +107,7 @@ const FX = {
     box:          { g: 'Especiais', icon: '🎁', label: 'Caixa surpresa', target: 'self', p: [N('count', 'Quantidade', 1)] }
 };
 const GROUPS = [...new Set(Object.values(FX).map(d => d.g))];
-const FX_OPTIONS = GROUPS.map(g => `<optgroup label="${g}">${Object.entries(FX).filter(([, d]) => d.g === g).map(([k, d]) => `<option value="${k}">${d.icon} ${d.label}</option>`).join('')}</optgroup>`).join('');
+const FX_OPTIONS = GROUPS.map(g => `<optgroup label="${g}">${Object.entries(FX).filter(([, d]) => d.g === g && !d.legacy).map(([k, d]) => `<option value="${k}">${d.icon} ${d.label}</option>`).join('')}</optgroup>`).join('');
 const EVENTS = [['owner_attacked', 'Quando você é atacado'], ['any_crit', 'Quando ALGUÉM crita (qualquer lutador)']];
 const CRIT_TARGETS = [['critter', 'Em quem criticou'], ['victim', 'Em quem levou o crítico'], ['owner', 'No dono do artefato']];
 const CRIT_WHENS = [['any', 'Qualquer crítico da luta'], ['dealt', 'Só quando você crita'], ['taken', 'Só quando você leva um crítico']];
@@ -136,7 +149,7 @@ function descOf(x) {
 }
 
 // referência: texto automático de cada efeito com os valores iniciais
-$('ref').innerHTML = GROUPS.map(g => `<h3>${g}</h3><ul>${Object.entries(FX).filter(([, d]) => d.g === g).map(([k, d]) => {
+$('ref').innerHTML = GROUPS.map(g => `<h3>${g}</h3><ul>${Object.entries(FX).filter(([, d]) => d.g === g && !d.legacy).map(([k, d]) => {
     let t; try { t = describeEffect(toEffect(k, defaults(k))); } catch { t = ''; }
     return `<li><b>${d.icon} ${d.label}</b><br><small>${esc(t)}</small></li>`;
 }).join('')}</ul>`).join('');
