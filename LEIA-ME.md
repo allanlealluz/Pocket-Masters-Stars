@@ -48,6 +48,37 @@ Sem o campo, o personagem mantém o comportamento antigo (baú, evento e time in
 `historia` e `coliseu` só entram quando marcados. O criador mostra essa opção em
 "Como pode ser obtido".
 
+### Despertares por natureza da habilidade
+
+Os despertares de **papel** e de **elemento** agora respeitam a natureza da habilidade. Cada um
+declara `natures: [...]` com `dmg`, `heal`, `buff` e/ou `debuff` e só entra no pool quando a
+natureza bate. `skillNature()` em `js/core/awaken.js` lê o `type` do JSON/Criador e, se ele
+faltar, infere pelo multiplicador e pelos efeitos.
+
+Isso corrige a incoerência antiga de textos como "Ao acertar..." em habilidade de cura, buff ou
+debuff — casos em que o motor (`resolveSkill`) aplica os efeitos direto, sem golpe, esquiva ou
+crítico. Todos os despertares de papel/elemento passaram a dizer "Ao usar", e os efeitos que só
+fazem sentido com golpe ficaram restritos a `natures: ['dmg']`.
+
+Todos os 6 papéis e todos os 9 elementos cobrem as quatro naturezas. Exemplos novos:
+
+- papéis: `heroi_escudo_impacto`, `heroi_gravame`, `magico_raio`, `magico_ampulo`,
+  `magico_bencao`, `selvagem_fervura`, `fofo_beijo`, `fofo_tristeza`, `lutador_respiro`,
+  `mecanico_reparo`;
+- elementos: `agua_onda`, `fogo_calor`, `eletrico_pulso`, `planta_casca`, `vento_brisa`,
+  `terra_seiva`, `trevas_sombra`, `trevas_veu`, `luz_julgamento`, `luz_anatema`, `neutro_eco`.
+
+A regra vale em três pontos:
+
+- `awakePool()` / `awakeCandidates()` — filtro usado pelo seletor do Personalizar e pelo
+  `maxbuild` (montagem automática).
+- `applyAwake()` — revalida o pool ao carregar o save; a Vingança de saves antigos continua
+  valendo e é avisada como "Vingança inativa" na ficha quando a habilidade não causa dano.
+- `startAwaken(id, slot, awakeningId, cost, skill, char)` — validação opcional no salvamento.
+  Sem `skill`/`char`, mantém o comportamento antigo (só valida o id e o custo).
+
+No seletor, cada opção mostra a natureza entre colchetes, por exemplo `🌊 Onda Impactante [Dano]`.
+
 ### Golpe bruto e resistência a crítico
 
 No Criador, a habilidade de dano tem a opção **💪 Bruto (sem crítico/caixa)** com um campo
@@ -110,6 +141,17 @@ oculta o campo *Alvo* do efeito quando o evento é `any_crit`.
 Os avisos na arena são `💢 REAÇÃO!` (pop), `💢 REAGIU AO CRÍTICO!` (tag) e a linha de log.
 Nenhum artefato pronto foi adicionado em `json/auxiliares.json`: monte o seu no Criador.
 
+### Ajustes nos chefes da Caçada
+
+- **Mandragora** — mecânica `armor` com `reduction: 30` e `suspendedBy: 'engulf'`. A pele de
+  cascalho reduz 30% de todo o dano recebido, mas some enquanto a goela está aberta. Somado ao
+  `takenMult: 2` da engolhida, ela passa a levar o dano **cheio dobrado** durante os 8s e volta
+  aos 30% de redução quando a arena respira. A mecânica `armor` é genérica: `suspendedBy` aceita
+  qualquer tipo de mecânica que exponha `data.active === true`.
+- **Rei Demônio** — `crit_react` com `cooldown: 6` e `effectsTarget: 'critter'`. Quando alguém
+  crita nele, a Coroa Sanguínea causa 20% do ATK em **área** na equipe e drena 15% do ATK,
+  curando 50% do dreno. É dano direto (sem crítico), então não há reação em cascata.
+
 ### Eventos sazonais
 
 `pages/eventos.html` (ícone na topbar e botão 🎄 no menu inicial) lista os eventos ativos
@@ -160,6 +202,9 @@ Se o PowerShell bloquear o `npm`, rode direto:
     node test/wild.test.mjs
     node test/view-state.test.mjs
     node test/arena-bg.test.mjs
+    node test/bruto.test.mjs
+    node test/crit-react.test.mjs
+    node test/awaken.test.mjs
 
 ## Dados
 

@@ -19,7 +19,10 @@ export function awakePicksCount() {
 function skillRow(ch, skill, slot, current) {
     const pool = awakePool(skill, ch);
     const options = pool
-        .map(a => `<option value="${esc(a.id)}"${a.id === current ? ' selected' : ''}>${esc(a.icon)} ${esc(a.name)}</option>`)
+        .map(a => {
+            const tag = a.natures ? ` [${a.natures.map(typeLabel).join('/')}]` : '';
+            return `<option value="${esc(a.id)}"${a.id === current ? ' selected' : ''}>${esc(a.icon)} ${esc(a.name)}${esc(tag)}</option>`;
+        })
         .join('');
     return `<div class="awake-pick">
         <span class="awake-skill">

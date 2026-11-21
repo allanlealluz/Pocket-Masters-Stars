@@ -10,7 +10,7 @@ globalThis.sessionStorage = { getItem: () => null, setItem: () => {}, removeItem
 const { Battle } = await import('../js/engine/battle.js');
 const { applyProgress } = await import('../js/core/progression.js');
 const { startAwaken, resetAwaken, getProfile } = await import('../js/core/save.js');
-const { applyAwake, awakePrice, awakeRefundFor, awakePool, isAwakenable, AWAKENINGS } = await import('../js/core/awaken.js');
+const { applyAwake, awakePrice, awakeRefundFor, awakePool, isAwakenable, AWAKENINGS, skillNature, SKILL_NATURES } = await import('../js/core/awaken.js');
 const { copiedCost } = await import('../js/engine/steal.js');
 
 const S = (name, cost, type, mult, hits, effects = [], extra = {}) => ({ name, cost, type, mult, hits, critBonus: 0, critMult: 1, effects, ...extra });
@@ -39,11 +39,13 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
     const atk = awakePool(c.skills[0], c).map(a => a.id);
     assert.ok(atk.includes('golpe_pesado'), 'ataque low cost: golpe pesado está disponível');
     assert.ok(atk.includes('lutador_punho'), 'papel lutador aparece na pool de ataque');
-    assert.ok(atk.includes('terra_pedra'), 'elemento terra aparece na pool de ataque');
+    assert.ok(atk.includes('terra_impacto'), 'elemento terra de ataque aparece na pool de dano');
+    assert.ok(!atk.includes('terra_pedra'), 'Pele de Pedra é defesa: não aparece em ataque');
 
     const def = awakePool(c.skills[1], c).map(a => a.id);
     assert.ok(def.includes('solidez'), 'ataque vi os despertares de buff');
     assert.ok(def.includes('lutador_punho'), 'papel lutador aparece na pool de buff');
+    assert.ok(def.includes('terra_pedra'), 'Pele de Pedra aparece na pool de buff');
 
     const chg = c.skills[0]; chg.cost = 60;
     const hi = awakePool(chg, c).map(a => a.id);
@@ -140,6 +142,90 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
         assert.ok(b.player('a').fighter.skills.length === 3);
     }
     console.log('ok - nenhum despertar estoura no motor');
+}
+
+// --- 10) natureza da habilidade: o tipo manda, com inferência se o tipo estiver ausente ---
+{
+    assert.equal(skillNature(S('Ataque', 10, 'dmg', 1, 1)), 'dmg');
+    assert.equal(skillNature(S('Cura', 10, 'heal', 0, 0, [{ type: 'heal', value: 8 }])), 'heal');
+    assert.equal(skillNature(S('Buff', 10, 'buff', 0, 0, [{ type: 'stat', stat: 'atk', value: 3 }])), 'buff');
+    assert.equal(skillNature(S('Debuff', 10, 'debuff', 0, 0, [{ type: 'toxic', value: 2 }])), 'debuff');
+    assert.equal(skillNature({ effects: [{ type: 'heal', value: 5 }] }), 'heal', 'sem type: infere pela cura');
+    assert.equal(skillNature({ mult: 1 }), 'dmg', 'sem type: infere pelo multiplicador');
+    assert.equal(skillNature({}), 'buff', 'sem type e sem efeito: cai em buff');
+    console.log('ok - natureza da habilidade');
+}
+
+// --- 11) todo despertar de papel/elemento declara natureza e cobre as 4 ---
+{
+    const groups = new Map();
+    for (const a of AWAKENINGS) {
+        if (a.kind !== 'role' && a.kind !== 'element') continue;
+        assert.ok(Array.isArray(a.natures) && a.natures.length, `${a.id} precisa declarar natures`);
+        for (const n of a.natures) assert.ok(SKILL_NATURES.includes(n), `${a.id}: natureza inválida ${n}`);
+        const key = a.kind === 'role' ? `role:${a.role}` : `element:${a.element}`;
+        if (!groups.has(key)) groups.set(key, new Set());
+        for (const n of a.natures) groups.get(key).add(n);
+    }
+    for (const [key, nats] of groups) {
+        for (const n of SKILL_NATURES) assert.ok(nats.has(n), `${key} não tem despertar de ${n}`);
+    }
+    console.log('ok - papel/elemento declaram natureza e cobrem cura, buff, debuff e ataque');
+}
+
+// --- 12) o pool separa cura/buff/debuff/ataque também dentro do papel e do elemento ---
+{
+    const c = fighter();                                     // Lutador / Terra
+    const heal = awakePool(c.skills[2], c).map(a => a.id);    // slot 2 é cura
+    assert.ok(heal.includes('lutador_respiro'), 'cura do lutador vê Fôlego de Guerra');
+    assert.ok(heal.includes('terra_seiva'), 'cura do elemento terra vê Seiva Mineral');
+    assert.ok(!heal.includes('lutador_crit'), 'cura não vê Golpe Decisivo (só dano)');
+    assert.ok(!heal.includes('terra_impacto'), 'cura não vê Terremoto (só dano)');
+
+    const debuff = awakePool(S('Mofo', 20, 'debuff', 0, 0, [{ type: 'toxic', value: 2 }]), c).map(a => a.id);
+    assert.ok(debuff.includes('lutador_desarme'), 'debuff do lutador vê Clinch Implacável');
+    assert.ok(debuff.includes('terra_fraqueza'), 'debuff da terra vê Fissura');
+    assert.ok(!debuff.includes('terra_seiva'), 'debuff não vê cura');
+
+    const buff = awakePool(c.skills[1], c).map(a => a.id);
+    assert.ok(buff.includes('terra_pedra') && !buff.includes('terra_impacto'));
+    console.log('ok - pool por natureza dentro de papel e elemento');
+}
+
+// --- 13) applyAwake respeita a natureza; Vingança de save antigo continua valendo ---
+{
+    const atk = S('Soco', 10, 'dmg', 1, 1);
+    const cur = S('Cura', 25, 'heal', 0, 0, [{ type: 'heal', value: 8, target: 'self' }]);
+    const c = () => F('Teste', 'Lutador', ['Terra'], 100, 10, 0, 0, [atk, cur]);
+
+    const incoerente = applyAwake({ awake: { '0': 'terra_pedra', '1': 'lutador_crit' } }, c());
+    assert.ok(!incoerente.skills[0].awake, 'Pele de Pedra não entra em ataque');
+    assert.ok(!incoerente.skills[1].awake, 'Golpe Decisivo não entra em cura');
+
+    const coerente = applyAwake({ awake: { '0': 'terra_impacto', '1': 'terra_seiva' } }, c());
+    assert.equal(coerente.skills[0].awake, 'terra_impacto');
+    assert.equal(coerente.skills[1].awake, 'terra_seiva');
+
+    const legado = applyAwake({ awake: { '1': 'lutador_vingador' } }, c());
+    assert.equal(legado.skills[1].vengeance, 0.15, 'Vingança de save antigo permanece (avisada na ficha)');
+    console.log('ok - aplicação coerente e exceção de save antigo');
+}
+
+// --- 14) startAwaken também barra despertar incoerente quando recebe a skill ---
+{
+    const c = fighter();
+    const cur = c.skills[2];                                      // cura
+    const prepare = (awake = {}) => store.set('pocketProfile', JSON.stringify(profile(15, awake, {})));
+
+    prepare();
+    assert.equal(startAwaken('teste', 0, 'terra_seiva', 25, cur, c).ok, true, 'cura aceita despertar de cura');
+
+    prepare();
+    assert.equal(startAwaken('teste', 0, 'terra_impacto', 25, cur, c).reason, 'nature', 'cura barra despertar de ataque');
+
+    prepare();
+    assert.equal(startAwaken('teste', 0, 'terra_impacto', 25).ok, true, 'sem skill, mantém o comportamento antigo');
+    console.log('ok - startAwaken valida a natureza quando recebe a skill');
 }
 
 console.log('\nDespertar: tudo ok');

@@ -573,7 +573,7 @@
     ],
     "image": "img/bosses/boss_rei_demonio.svg",
     "icon": "👑",
-    "desc": "O Rei Demônio de Azaroth. Entra em postura púrpura onde devolve o golpe com parada morta, drena almas dos que batem nele e semeia o campo com Imps famintos.",
+    "desc": "O Rei Demônio de Azaroth. Entra em postura púrpura onde devolve o golpe com parada morta, drena almas dos que batem nele e semeia o campo com Imps famintos. Critá-lo desperta a Coroa Sanguínea: dano em área e dreno de vida.",
     "lore": "Cada coroa tem um preço. Cada preço tem um sangue. Quando o Trono de Azaroth arde, é porque ele sentou de novo.",
     "phases": [
       0.5
@@ -655,6 +655,28 @@
           }
         ],
         "desc": "A cada 20s invoca um Imp que revida 3 golpes."
+      },
+      {
+        "type": "crit_react",
+        "banner": "👑 COROA SANGUÍNEA",
+        "cooldown": 6,
+        "effectsTarget": "critter",
+        "effects": [
+          {
+            "type": "damage",
+            "target": "enemy",
+            "atkPercent": 20,
+            "aoe": true,
+            "source": "👑 Coroa Sanguínea"
+          },
+          {
+            "type": "drain",
+            "target": "enemy",
+            "atkPercent": 15,
+            "percent": 50
+          }
+        ],
+        "desc": "Quando alguém crita nele, a coroa revolve o campo: 20% do ATK de dano em área na sua equipe e um dreno de 15% do ATK que cura 50% do causado (no máximo a cada 6s)."
       },
       {
         "type": "phase",
@@ -761,7 +783,7 @@
     ],
     "image": "img/bosses/boss_mandragora.svg",
     "icon": "🐍",
-    "desc": "A serpente-raiz de Tellus. Um cascalho vivo de escamas e veneno ácido. De vez em quando ela abre a goela e engole a equipe: tudo fica vermelho, todo mundo sangra — mas ela recebe o dobro de dano enquanto a goela está aberta. E de vez em quando cospe ácido na retaguarda, queimando a fileira de trás com veneno sem tocar em quem está na frente.",
+    "desc": "A serpente-raiz de Tellus. Um cascalho vivo de escamas e veneno ácido: a pele reduz 30% do dano, mas quando ela abre a goela e engole a equipe essa proteção cai — tudo fica vermelho, todo mundo sangra e ela recebe o dobro de dano. E de vez em quando cospe ácido na retaguarda, queimando a fileira de trás com veneno sem tocar em quem está na frente.",
     "lore": "Nasceu do fundo do pântano quando o mundo ainda era um ovo. As raízes sussurram mandamentos antigos; quem pisa nelas nunca mais sai.",
     "phases": [
       0.66,
@@ -797,6 +819,13 @@
         "desc": "Enquanto está acima de 80% de vida, o chefe não usa skills e causa menos dano — ela desperta quando sente o seu sangue."
       },
       {
+        "type": "armor",
+        "reduction": 30,
+        "suspendedBy": "engulf",
+        "banner": "🪨 PELE DE CASCALHO",
+        "desc": "Pele de cascalho: reduz 30% de todo o dano recebido. Enquanto a goela está aberta, ela perde essa proteção (e ainda leva o dobro)."
+      },
+      {
         "type": "engulf",
         "every": 28,
         "first": 12,
@@ -805,7 +834,7 @@
         "takenMult": 2,
         "banner": "🟥 GOELA ABAIXO",
         "endBanner": "🟥 A TERRA ENGOLE DE VOLTA",
-        "desc": "A cada 28s engole a equipe por 8s: a arena fica vermelha, todo mundo leva 3 de dano por segundo e ela recebe 2x de dano enquanto durar."
+        "desc": "A cada 28s engole a equipe por 8s: a arena fica vermelha, todo mundo leva 3 de dano por segundo, ela perde a Pele de Cascalho e recebe 2x de dano enquanto durar."
       },
       {
         "type": "acidSpit",

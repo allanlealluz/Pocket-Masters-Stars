@@ -10,7 +10,7 @@ import { rollChest } from './chests.js';
 import { podeObter, personagensPor } from './acquisition.js';
 import { STARTER_AUX, WORLDS } from '../data/story-data.js';
 import { TRAINER, trainingCost, maxLevels, trainingWins } from './trainer.js';
-import { AWAKENINGS, AWAKENING, awakePrice, isAwakenable, maxLevelFor } from './awaken.js';
+import { AWAKENINGS, AWAKENING, awakePool, awakePrice, isAwakenable, maxLevelFor } from './awaken.js';
 
 export const PROFILE_KEY = 'pocketProfile';
 export const STORY_KEY = 'pocketStory';   // progresso das fases (usado por story.js)
@@ -503,9 +503,11 @@ export function startTraining(id, levels) {
 }
 
 // ---------- DESPERTAR: o Treinador também acorda uma habilidade (uma vez por slot, para sempre) ----------
-// Devolve { ok:true, price } ou { ok:false, reason: 'owned' | 'max' | 'slot' | 'unknown' | 'busy' | 'coins' | 'cost' }
-// price vem do custo de energia da habilidade (o catálogo é quem sabe disso)
-export function startAwaken(id, slot, awakeningId, skillCost) {
+// Devolve { ok:true, price } ou { ok:false, reason: 'owned' | 'max' | 'slot' | 'unknown' | 'nature' | 'busy' | 'coins' | 'cost' }
+// price vem do custo de energia da habilidade (o catálogo é quem sabe disso).
+// `skill`/`char` são opcionais: quando informados, a natureza da habilidade também é validada
+// (o mesmo pool usado pelo seletor e pelo maxbuild). Sem eles, vale só o id + o custo, como antes.
+export function startAwaken(id, slot, awakeningId, skillCost, skill = null, char = null) {
     const p = getProfile(), e = p.chars[id];
     if (!e) return { ok: false, reason: 'owned' };
     if (!isAwakenable(e)) return { ok: false, reason: 'max' };   // só personagens no nível máximo
@@ -514,6 +516,9 @@ export function startAwaken(id, slot, awakeningId, skillCost) {
     if (!AWAKENING(awakeningId)) return { ok: false, reason: 'unknown' };
     const cost = Number(skillCost);
     if (!Number.isFinite(cost) || cost < 0) return { ok: false, reason: 'cost' };
+    if (skill && char && !awakePool({ ...skill, cost }, char).some(a => a.id === awakeningId)) {
+        return { ok: false, reason: 'nature' };
+    }
     const price = awakePrice(cost);
     if (p.coins < price) return { ok: false, reason: 'coins' };
     e.awake ??= {};

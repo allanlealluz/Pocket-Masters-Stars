@@ -2,6 +2,7 @@
 // Mecânica de chefe "crit_react" (reage ao crítico) e evento de artefato "any_crit"
 // (crítico de QUALQUER lutador dispara um efeito). Ambos usam o hook onCrit do motor.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { Battle } from '../js/engine/battle.js';
 import { describeMechanic } from '../js/engine/mechanics.js';
 import { Modifier } from '../js/engine/modifiers.js';
@@ -15,6 +16,8 @@ const F = (id, name, o = {}) => ({
     hp: o.hp ?? 100, maxHp: o.hp ?? 100, atk: o.atk ?? 10, crit: o.crit ?? 0, eva: o.eva ?? 0,
     skills: o.skills || [S('Golpe', 20, 'dmg', 1, 1)], ...o
 });
+const BOSSES = JSON.parse(readFileSync(new URL('../json/bosses.json', import.meta.url), 'utf8'));
+const bossData = (id) => BOSSES.find(x => x.id === id);
 const yes = (b) => { b.rng = { chance: p => p > 0, next: () => 0.5, pick: a => a[0] }; return b; };
 const no = (b) => { b.rng = { chance: () => false, next: () => 0.5, pick: a => a[0] }; return b; };
 const fill = (b) => { b.player('a').energy = 100; b.player('b').energy = 100; };
@@ -209,6 +212,57 @@ t("artefato when:'taken' dispara só quando o DONO leva um crítico", () => {
     const donoCrita = prepare(critter(), F('b', 'Inimigo', { atk: 10 }));
     donoCrita.useSkill('a', 0);
     assert.equal(donoCrita.player('b').fighter.hp, 85, 'inimigo levou só o crítico: o dono não levou nada');
+});
+
+t('Mandragora: armadura de 30% some enquanto a engolhida está ativa', () => {
+    const data = bossData('boss_mandragora');
+    const armor = data.mechanics.find(m => m.type === 'armor');
+    assert.equal(armor.reduction, 30);
+    assert.equal(armor.suspendedBy, 'engulf');
+    assert.equal(data.mechanics.some(m => m.type === 'engulf'), true);
+
+    const b = no(new Battle([F('a', 'Herói', { atk: 10 })],
+        [F('boss', 'Mandragora', { hp: 200, mechanics: [armor] })]));
+    fill(b); b.useSkill('a', 0);
+    assert.equal(b.player('b').fighter.hp, 193, '10 de dano virou 7 com a pele');
+
+    b.player('b').addMod(new Modifier({ key: 'teste:engulf', data: { mech: 'engulf', active: true } }));
+    b.useSkill('a', 0);
+    assert.equal(b.player('b').fighter.hp, 183, 'goela aberta: 10 cheio, sem redução');
+});
+
+t('Mandragora: a engolhida real desliga a armadura e ela volta ao terminar', () => {
+    const data = bossData('boss_mandragora');
+    const b = no(new Battle([F('a', 'Herói', { atk: 10 })],
+        [F('boss', 'Mandragora', { hp: 300, maxHp: 500, mechanics: data.mechanics })]));
+    fill(b);
+    const engulf = () => b.player('b').mods.some(m => m.data?.mech === 'engulf' && m.data.active);
+
+    b.tick(12000);                                  // first: 12s
+    assert.equal(engulf(), true);
+    let hp = b.player('b').fighter.hp; b.useSkill('a', 0);
+    assert.equal(hp - b.player('b').fighter.hp, 20, '2x do engolhida, sem armadura');
+
+    b.tick(8000);                                   // duration: 8s
+    assert.equal(engulf(), false);
+    hp = b.player('b').fighter.hp; b.useSkill('a', 0);
+    assert.equal(hp - b.player('b').fighter.hp, 7, 'armadura de 30% voltou');
+});
+
+t('Rei Demônio: crítico nele causa dano em área e drena vida', () => {
+    const data = bossData('boss_rei_demonio');
+    const react = data.mechanics.find(m => m.type === 'crit_react');
+    assert.ok(react, 'o chefe tem a reação a crítico');
+    assert.equal(react.effectsTarget, 'critter');
+    assert.equal(react.effects.some(e => e.type === 'damage' && e.aoe), true);
+    assert.equal(react.effects.some(e => e.type === 'drain'), true);
+
+    const boss = F('boss', 'Rei Demônio', { hp: 180, maxHp: 200, atk: 10, mechanics: [react] });
+    const b = yes(new Battle([critter()], [boss]));
+    const evs = EVENTS(b); fill(b); b.useSkill('a', 0);
+    assert.equal(b.player('b').fighter.hp, 166, 'levou 15 do crítico, curou 1 do dreno');
+    assert.equal(b.player('a').fighter.hp, 97, 'levou 2 de área + 1 de dreno');
+    assert.equal(evs.filter(e => e.type === 'critReact').length, 1);
 });
 
 t('descrição automática da mecânica', () => {
