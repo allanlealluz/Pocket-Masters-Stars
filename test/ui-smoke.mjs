@@ -33,10 +33,8 @@ for (let i = 0; i < 60 && !document.getElementById('gameover'); i++) {        //
 }
 window.showInfo('p1', 0);
 const modal = document.getElementById('info-modal');
-console.log('tela de info:', !!modal, '|', modal?.querySelector('h2')?.textContent, '| habilidades:', modal?.querySelectorAll('.inf-skill').length, '| abas:', modal?.querySelectorAll('.inf-tabs button').length);
+console.log('tela de info:', !!modal, '|', modal?.querySelector('h2')?.textContent, '| habilidades:', modal?.querySelectorAll('.inf-skill').length, '| abas:', modal?.querySelectorAll('.inf-tabs').length);
 if (!modal || modal.querySelectorAll('.inf-skill').length !== 3) { console.error('tela de info falhou'); process.exit(1); }
-modal.querySelectorAll('.inf-tabs button')[1].click();
-console.log('aba 2:', modal.querySelector('h2').textContent);
 modal.querySelector('.inf-close').click();
 console.log('cues já exibidos na arena? banner/tags criados:', (document.querySelectorAll('.skill-banner, .f-cue').length >= 0));
 const txt = (id) => document.getElementById(id).textContent.replace(/\s+/g, ' ').slice(0, 160);

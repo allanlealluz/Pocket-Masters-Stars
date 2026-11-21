@@ -107,21 +107,22 @@ elas continuam como estão. Para usar as mecânicas, edite/crie o personagem no 
 
 ### Habilidades escaladas por atributo
 
-Além do ATK, uma habilidade pode usar a **vida máxima** ou a **esquiva** de quem a lança
-como base de dano. No Criador, os campos ficam ao lado de Vingança, na ficha da skill:
+Além do ATK, uma habilidade pode ganhar **dano extra** da **vida máxima** ou da **esquiva**
+de quem a lança. No Criador, os campos ficam ao lado de Vingança, na ficha da skill:
 
-- `hpScale` — "Dano base: % da SUA vida máxima" (0 a 100%). `20` vira `0.2`: a habilidade
-  causa 20% da vida máxima de quem ataca. É a vida de **quem bate**, não a do alvo; para
+- `hpScale` — "Dano extra: % da SUA vida máxima" (0 a 10%). `5` vira `0.05`: cada golpe
+  soma 5% da vida máxima de quem ataca. É a vida de **quem bate**, não a do alvo; para
   dano baseado na vida perdida do alvo existe o Juízo (`missingHp`).
-- `evaScale` — "Dano base: % da SUA esquiva" (0 a 100%). Usa a **esquiva final** (inclui
-  buffs): 20% de 70 esquiva = 14 de dano. Não é "2 por ponto", para não explodir o dano
+- `evaScale` — "Dano extra: % da SUA esquiva" (0 a 10%). Usa a **esquiva final** (inclui
+  buffs): 5% de 60 esquiva = 3 de dano. Não é "2 por ponto", para não explodir o dano
   de quem investiu muito em esquiva.
 
-**Importante:** as duas escalas são **bases alternativas**, não bônus. A maior entre
-`ATK × mult`, `vidaMáx × hpScale` e `esquiva × evaScale` vira a base do golpe; elas nunca
-somam com o ATK. Assim, com 90 de vida e `hpScale: 0.2`, o dano é 18 — e não 10 + 18.
-Só os extras explícitos entram somando depois: Bruto, Juízo e Vingança. A IA (`dmgOf`)
-usa a mesma regra, e as descrições automáticas mostram os selos `🩸 Vida máx.` e `🌀 Esquiva`.
+A base do golpe é `ATK × mult + vidaMáx × hpScale + esquiva × evaScale`, mais os extras
+explícitos (Bruto, Juízo e Vingança). O teto de 10% em cada escala mantém o ATK como eixo:
+com 10 de ATK, `mult: 0.2` e `hpScale: 0.05` numa ficha de 30 de vida, o dano é
+`2 + 1,5 = 3,5` — um reforço, não um multiplicador escondido. Valores antigos de save
+acima de 10% são automaticamente limitados a 10%. A IA (`dmgOf`) usa a mesma regra, e as
+descrições automáticas mostram os selos `🩸 Vida máx.` e `🌀 Esquiva`.
 
 Para cura, o Criador (e o Criador de Artefatos) tem um **cartão único**, `heal_scaled`,
 com a base escolhida num campo:

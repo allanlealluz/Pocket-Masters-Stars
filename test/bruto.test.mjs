@@ -114,7 +114,7 @@ t('a IA entende bruto e resistência a crítico', () => {
 
 t('descrição e Criador expõem as duas opções', () => {
     const sk = describeSkill(S('Pancada', 20, 'dmg', 1, 1, [], { bruto: true, brutoAtk: 0.25 }), 10);
-    assert.ok(sk.some(x => /BRUTO.*não critica nem gera caixinhas.*25% do ATK.*esquivar/.test(x)));
+    assert.ok(sk.some(x => /BRUTO: \+25% do ATK, não critica e acerta mesmo se o alvo esquivar/.test(x)));
     assert.ok(skillBadges(S('Pancada', 20, 'dmg', 1, 1, [], { bruto: true, brutoAtk: 0.25 })).includes('💪 Bruto'));
     assert.match(describeEffect({ type: 'crit_resist', value: 75, duration: 6 }), /75% menos dano.*Ataques normais não mudam/);
 

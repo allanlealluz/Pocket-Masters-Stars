@@ -6,13 +6,6 @@
 .inf-card { position: relative; width: 100%; max-width: 480px; max-height: 94vh; display: flex; flex-direction: column;
     background: #14161d; border: 1px solid #323238; border-radius: 14px; box-shadow: 0 10px 40px #000; color: #e1e1e6; font-family: 'Segoe UI', Roboto, sans-serif; }
 .inf-close { position: absolute; top: 8px; right: 8px; z-index: 2; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #2a2d38; color: #fff; font-size: 1rem; cursor: pointer; }
-.inf-tabs { display: flex; gap: 6px; padding: 8px 48px 0 10px; }
-.inf-tabs:empty { display: none; }
-.inf-tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px; font-size: .62rem; color: #8b8b99;
-    background: #1c1e26; border: 2px solid transparent; border-radius: 8px; cursor: pointer; overflow: hidden; }
-.inf-tabs button img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; background: #222; }
-.inf-tabs button span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.inf-tabs button.on { border-color: #00d2d3; color: #fff; }
 .inf-body { padding: 12px 14px 14px; overflow-y: auto; }
 .inf-note { padding: 6px 12px 10px; font-size: .7rem; color: #f1c40f; text-align: center; }
 .inf-banner { margin: 8px 10px 0; padding: 8px 10px; font-size: .75rem; line-height: 1.4; color: #cfcfdd; background: #1c1e26; border: 1px solid #2c2f3a; border-left: 3px solid #f1c40f; border-radius: 8px; }

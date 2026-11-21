@@ -452,8 +452,8 @@ $('skills').innerHTML = SK_TITLES.map((t, i) => `
                 <input type="number" id="s${i}_vengeance" placeholder="Vingança: % da SUA vida perdida (ex: 60)" min="1">
             </div>
             <div class="row2">
-                <input type="number" id="s${i}_hpscale" placeholder="Dano base: % da SUA vida máxima (ex: 20)" min="1" max="100" title="Se maior que o ATK, passa a ser o dano da habilidade; nunca soma com ele">
-                <input type="number" id="s${i}_evascale" placeholder="Dano base: % da SUA esquiva (ex: 20)" min="1" max="100" title="20% de 70 esquiva = 14 de dano; substitui o ATK só se for maior">
+                <input type="number" id="s${i}_hpscale" placeholder="Dano extra: % da SUA vida máxima (ex: 5)" min="0" max="10" step="0.5" title="Soma ao dano do ATK. Teto de 10% — 5% de 30 de vida = 1,5 de dano extra">
+                <input type="number" id="s${i}_evascale" placeholder="Dano extra: % da SUA esquiva (ex: 5)" min="0" max="10" step="0.5" title="Soma ao dano do ATK. Usa a esquiva final, com buffs; teto de 10%">
             </div>
             <div class="row2">
                 <label class="chk"><input type="checkbox" id="s${i}_roxa"> Skill roxa (canaliza)</label>
@@ -519,7 +519,7 @@ SK_TITLES.forEach((_, i) => {
         const hint = $(`s${i}_typehint`);
         hint.style.display = special ? 'none' : '';
         hint.textContent = ({
-            dmg: '⚔️ Dano: ATK × multiplicador é o padrão. Vida máxima/esquiva são BASES ALTERNATIVAS — a maior vence, nunca soma. Efeitos de cura/dreno continuam abaixo.',
+            dmg: '⚔️ Dano: a base é ATK × multiplicador. Vida máxima/esquiva são BÔNUS PEQUENOS que somam (até 10% cada). Efeitos de cura/dreno continuam abaixo.',
             heal: '💚 Cura: adicione o efeito "Cura escalada" e escolha a base — ATK, vida máxima sua ou vida máxima de quem recebe. HP fixo é opcional.',
             buff: '📈 Buff: use os efeitos de atributo/buff abaixo. Nenhum golpe será rolado.',
             debuff: '📉 Debuff: use os efeitos de controle/nerf abaixo. Nenhum golpe será rolado.'
@@ -717,8 +717,8 @@ function buildSkill(i) {
         const dr = parseInt(n('drain')); if (dr > 0) s.drainEnergy = dr;
         const ms = parseFloat(n('missing')); if (ms > 0) s.missingHp = ms / 100;          // 40 -> 0.4
         const vg = parseFloat(n('vengeance')); if (vg > 0) s.vengeance = vg / 100;        // 60 -> 0.6
-        const hs = parseFloat(n('hpscale')); if (hs > 0) s.hpScale = Math.min(1, hs / 100); // 20% da vida máxima
-        const es = parseFloat(n('evascale')); if (es > 0) s.evaScale = Math.min(1, es / 100); // 20% da esquiva final
+        const hs = parseFloat(n('hpscale')); if (hs > 0) s.hpScale = Math.min(0.1, hs / 100); // 5% da vida máxima
+        const es = parseFloat(n('evascale')); if (es > 0) s.evaScale = Math.min(0.1, es / 100); // 5% da esquiva final
         const rc = parseInt(n('recoil')); if (rc > 0) s.recoil = rc;
         if ($(`s${i}_bruto`).checked) {
             const pct = Math.max(1, Math.min(100, parseInt(n('brutoAtk')) || 0));
@@ -770,7 +770,7 @@ function fichaTexto(c) {
         const steal = s.steal ? `\n${copy ? '📋 Cópia' : '🌀 Roubo'}: pega ${s.steal.pick === 'choice' ? 'a skill que você escolher' : s.steal.pick === 'strongest' ? 'a mais forte' : 'a mais barata'} ${de[s.steal.from] || 'dos inimigos'} e coloca no lugar desta habilidade por ${s.steal.duration || STEAL_DURATION}s${copy ? ` (o dono continua usando a dele; a skill copiada custa ${Math.round(COPY_COST_MULT * 100)}% do custo)` : ' (o dono fica sem usar a dele)'}` : '';
         const inev = s.unavoidable ? '\n🎯 Inesquivável: o golpe sempre acerta' : '';
         const bruto = s.bruto ? `\n💪 Bruto: não critica nem gera caixas; +${Math.round((s.brutoAtk || 0) * 100)}% do ATK por golpe (essa parte acerta mesmo se o alvo esquivar)` : '';
-        const escala = `${s.hpScale > 0 ? `\n🩸 Dano base: ${Math.round(s.hpScale * 100)}% da sua vida máxima (substitui o ATK se for maior)` : ''}${s.evaScale > 0 ? `\n🌀 Dano base: ${Math.round(s.evaScale * 100)}% da sua esquiva (substitui o ATK se for maior)` : ''}`;
+        const escala = `${s.hpScale > 0 ? `\n🩸 Dano extra: +${Math.round(s.hpScale * 100)}% da sua vida máxima por golpe` : ''}${s.evaScale > 0 ? `\n🌀 Dano extra: +${Math.round(s.evaScale * 100)}% da sua esquiva por golpe` : ''}`;
         return `\n${s.name}:\nEfeito/dano: ${s.desc}${wild}${steal}${inev}${bruto}${escala}${s.effects.length ? '\n' + s.effects.map(e => '• ' + describeEffect(e)).join('\n') : ''}\nGasta: ${skillCost(s)} de barra${copy ? ` (a skill copiada custa ${Math.round(COPY_COST_MULT * 100)}% do custo original)` : ''}`;
     }).join('\n');
     return `Raridade: ${$('raridade').value}
@@ -1036,8 +1036,8 @@ function fillSkill(i, s) {
         set('carga', s.chargeRequired ?? ''); set('drain', s.drainEnergy ?? '');
         set('missing', s.missingHp != null ? Math.round(s.missingHp * 100) : '');
         set('vengeance', s.vengeance != null ? Math.round(s.vengeance * 100) : '');
-        set('hpscale', s.hpScale != null ? Math.round(s.hpScale * 100) : '');
-        set('evascale', s.evaScale != null ? Math.round(s.evaScale * 100) : '');
+        set('hpscale', s.hpScale != null ? Math.min(10, Math.round(s.hpScale * 100)) : '');
+        set('evascale', s.evaScale != null ? Math.min(10, Math.round(s.evaScale * 100)) : '');
         $('s' + i + '_roxa').checked = !!s.channel; set('cmult', s.channelMult ?? '');
         set('recoil', s.recoil ?? '');
         $('s' + i + '_inev').checked = !!s.unavoidable;

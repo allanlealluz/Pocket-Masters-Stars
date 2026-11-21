@@ -12,6 +12,8 @@ export const TYPE_LABEL = {
 };
 const key = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 export const typeLabel = (s) => TYPE_LABEL[key(s)] || String(s);
+const clamp01 = (v) => Math.max(0, Math.min(1, Number(v) || 0));
+const num = (v) => (Math.round((Number(v) || 0) * 100) / 100).toString().replace('.', ',');
 // Vingança só soma dano em habilidade que causa dano (o despertar é filtrado por isso no Treinador).
 const dealsDamage = (s) => (Number(s?.mult) || 0) > 0 && String(s?.type || '').toLowerCase() !== 'heal';
 
@@ -171,8 +173,11 @@ case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades do
     }
 }
 
-// Linhas explicando a skill. `atk` (opcional) mostra o dano aproximado por golpe.
-export function describeSkill(s, atk) {
+// Linhas explicando a skill. O 2º argumento pode ser o ATK (como antes) ou a ficha inteira:
+// com a ficha, a linha "Dano por golpe" mostra ATK + bônus + bruto já como o motor lê (inteiro).
+export function describeSkill(s, atkOrFighter) {
+    const f = atkOrFighter && typeof atkOrFighter === 'object' ? atkOrFighter : null;
+    const atk = f ? f.atk : atkOrFighter;
     const lines = [];
     const steal = stealCfg(s);
     if (steal) {
@@ -193,14 +198,29 @@ export function describeSkill(s, atk) {
     }
     if (s.mult > 0 && s.type !== 'heal') {
         const hits = s.hits || 1;
-        const per = atk ? ` (≈ ${Math.max(1, Math.floor(atk * s.mult))} por golpe, sem crítico/tipo)` : '';
+        const hpPct = Math.round(clamp01(Math.min(0.1, s.hpScale)) * 100);
+        const evaPct = Math.round(clamp01(Math.min(0.1, s.evaScale)) * 100);
+        const brutoPct = Math.round(clamp01(s.brutoAtk) * 100);
+        const atkPart = (Number(atk) || 0) * s.mult;
+        const hpPart = f ? (Number(f.maxHp ?? f.hp) || 0) * hpPct / 100 : 0;
+        const evaPart = f ? (Number(f.eva) || 0) * evaPct / 100 : 0;
+        const brutoPart = f && s.bruto ? (Number(atk) || 0) * brutoPct / 100 : 0;
+        const per = f ? '' : atk ? ` (≈ ${Math.max(1, Math.floor(atk * s.mult))} por golpe, sem crítico/tipo)` : '';
         lines.push(`Dano: ${hits > 1 ? `${hits} golpes de ` : ''}${Math.round(s.mult * 100)}% do ATK${per}`);
-        if (s.missingHp > 0) lines.push(`⚖️ JUÍZO: cada golpe causa +${Math.round(s.missingHp * 100)}% da vida que o alvo já perdeu como dano extra (contra chefes, 30% de eficiência)`);
-        if (s.hpScale > 0) lines.push(`🩸 VIDA MÁXIMA: o dano da habilidade é ${Math.round(s.hpScale * 100)}% da SUA vida máxima (só substitui o ATK se for maior)`);
-        if (s.evaScale > 0) lines.push(`🌀 ESQUIVA: o dano da habilidade é ${Math.round(s.evaScale * 100)}% da SUA esquiva (só substitui o ATK se for maior)`);
+        if (f) {
+            const final = Math.max(1, Math.floor(atkPart + hpPart + evaPart + brutoPart));
+            const terms = [`${num(atkPart)} (ATK)`];
+            if (hpPart > 0) terms.push(`${num(hpPart)} (vida)`);
+            if (evaPart > 0) terms.push(`${num(evaPart)} (esquiva)`);
+            if (brutoPart > 0) terms.push(`${num(brutoPart)} (bruto)`);
+            lines.push(`💥 Dano por golpe: ${terms.length > 1 ? `${terms.join(' + ')} → ` : ''}${final}`);
+        }
+        if (s.missingHp > 0) lines.push(`⚖️ JUÍZO: +${Math.round(s.missingHp * 100)}% da vida perdida do alvo (30% contra chefes)`);
+        if (s.hpScale > 0) lines.push(`🩸 VIDA MÁXIMA: +${hpPct}% da sua vida máxima`);
+        if (s.evaScale > 0) lines.push(`🌀 ESQUIVA: +${evaPct}% da sua esquiva final`);
         if (s.aoe) lines.push('🌪️ EM ÁREA: atinge TODA a equipe inimiga (com mais de um alvo, cada um leva metade do dano)');
         if (s.unavoidable) lines.push('🎯 INESQUIVÁVEL: o golpe sempre acerta, mesmo contra quem tem muita esquiva');
-        if (s.bruto) lines.push(`💪 BRUTO: não critica nem gera caixinhas, mas soma ${Math.round((s.brutoAtk || 0) * 100)}% do ATK ao dano — e mesmo se o alvo esquivar, essa parte ainda acerta`);
+        if (s.bruto) lines.push(`💪 BRUTO: +${brutoPct}% do ATK, não critica e acerta mesmo se o alvo esquivar`);
         if (s.critBonus) lines.push(`🎯 +${s.critBonus}% de chance de crítico`);
         if (s.recoil) lines.push(`Você sofre ${s.recoil}% do dano causado`);
     } else if (s.type === 'heal' && s.mult > 0) lines.push(`Cura ${Math.round(s.mult * 100)}% do ATK`);
@@ -222,7 +242,7 @@ export function describeSkill(s, atk) {
             lines.push(`   ↳ slot ${Number(slot) + 1} "${sk.name}":`);
             describeSkill(
                 { ...sk, effects: sk.effects || [] },
-                atk
+                f || atk
             ).forEach(l => lines.push(`      • ${l}`));
         }
     }
