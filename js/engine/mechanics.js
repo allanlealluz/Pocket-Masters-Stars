@@ -6,6 +6,7 @@
 //   pulse   a cada N segundos roda efeitos (qualquer efeito do effects.js: summon, shield, stat, dispel...)
 //   aura    enquanto ele está em campo, o INIMIGO recebe flags/atributos (ex.: não recebe buffs)
 //   enrage  depois de X segundos de luta, o ATK dele sobe aos poucos (evita empate com escudo/contra-ataque)
+//   crit_react quando um crítico acontece na luta (nele, por padrão), dispara reflexo/efeitos/banner
 //
 // Imunidade: "immune": ["stunned"] bloqueia qualquer modificador que carregue essa flag.
 // Flags úteis: stunned, shocked, energyLock, noSwitch, noBuffs.
@@ -271,6 +272,45 @@ defineMechanic('weakness', { build(d, i, f) {
     return { self, announceOnInstall: false };
 } });
 
+// ---------- REAÇÃO A CRÍTICO: "ao levar crítico, ele faz alguma coisa" ----------
+// "when": "taken" (padrão) reage quando o DONO leva o crítico; "dealt" quando ele crita;
+// "any" reage a QUALQUER crítico da luta, independente de quem levou dano.
+// order 20: roda depois de guarda (10) e crit_resist (15), então reflect/cura usam o dano já reduzido.
+// Efeitos são quaisquer efeitos do effects.js (stat, heal, shield, summon, energy...).
+defineMechanic('crit_react', { build(d, i, f) {
+    const effects = (d.effects || []).map(normalize);
+    const reflect = Math.max(0, Math.min(2, Number(d.reflect) || 0));
+    const hpBelow = d.hpBelow != null ? Number(d.hpBelow) : null;
+    const max = Number(d.max) > 0 ? Number(d.max) : Infinity;
+    const cooldown = sec(d.cooldown, 0);
+    const when = d.when === 'dealt' || d.when === 'any' ? d.when : 'taken';
+    const dealt = when === 'dealt';
+    let n = 0, last = -Infinity;
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', order: 20, data: { mech: 'crit_react' },
+        onCrit(e, m, owner, b) {
+            if (b.winner || !f.alive || owner.fighter !== f || e.hit?.direct) return;
+            if (when === 'taken' && e.defender !== owner) return;
+            if (when === 'dealt' && e.attacker !== owner) return;
+            if (d.onlyUnresisted && e.hit?.critResisted) return;
+            if (hpBelow != null && f.hp / f.maxHp > hpBelow) return;
+            if (n >= max || b.time - last < cooldown) return;
+            n++; last = b.time;
+            if (reflect > 0 && when === 'taken' && e.attacker && e.hit)
+                e.hit.reflect = (e.hit.reflect || 0) + Math.max(1, Math.floor(e.amount * reflect));
+            if (effects.length) {
+                // effectsTarget manda no destino, não o "target" de cada efeito (forceTarget).
+                const who = d.effectsTarget === 'self' ? owner
+                    : d.effectsTarget === 'critter' ? e.attacker
+                    : d.effectsTarget === 'victim' ? e.defender
+                    : (dealt ? e.defender : e.attacker) || b.foe(owner.side);
+                runEffects(b, owner, who, effects, { forceTarget: 'foe' });
+            }
+            b.emit('critReact', { side: owner.side, name: f.name, by: e.attacker?.fighter?.name || '', amount: e.amount });
+            if (d.banner) announce(b, owner, d, '💢 REAÇÃO AO CRÍTICO');
+        } });
+    return { self };
+} });
+
 // ---------- FREIO: causa menos dano a uma afinidade (ex.: Fofo) ----------
 defineMechanic('dampen', { build(d, i, f) {
     const role = String(d.role || '').toLowerCase();
@@ -354,6 +394,15 @@ export function describeMechanic(d) {
         }
         case 'pulse':
             return `${d.banner ? d.banner + ': ' : '⏱️ '}a cada ${d.every || 15}s — ${(d.effects || []).map(describeEffect).join(' · ')}`;
+        case 'crit_react': {
+            const bits = [];
+            if (d.reflect) bits.push(`devolve ${Math.round(d.reflect * 100)}% do dano do crítico`);
+            for (const ef of (d.effects || [])) bits.push(describeEffect(ef));
+            const when = d.when === 'dealt' ? 'quando ele crita'
+                : d.when === 'any' ? 'quando QUALQUER lutador crita' : 'quando leva um crítico';
+            const limit = d.max ? ` (até ${d.max}x)` : d.cooldown ? ` (a cada ${d.cooldown}s)` : '';
+            return `${d.banner || '💢 Reação'}: ${when}${d.hpBelow ? ` abaixo de ${Math.round(Number(d.hpBelow) * 100)}% de vida` : ''} — ${bits.join(' · ') || 'reage'}${limit}`;
+        }
         case 'aura': {
             const bits = [];
             if ((d.foeFlags || []).includes('noBuffs')) bits.push('você não consegue receber buffs');

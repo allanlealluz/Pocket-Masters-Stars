@@ -51,15 +51,17 @@ export function normalize(raw) {
 // skipFoe: o alvo caiu durante a skill, então o que era "contra o inimigo" não vale para quem entrou no lugar.
 // Efeitos que a UI anuncia ("POSE DE CONTRA-ATAQUE", "ATORDOADO"...). Buff barrado por noBuffs não é anunciado.
 // skill: a habilidade que invocou estes efeitos (o Controle lê o custo dela para o teto de energia do charme).
-const ANNOUNCE = new Set(['stun', 'curse', 'vulnerable', 'nobuffs', 'noswitch', 'weak', 'haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'energylock', 'flames', 'controle', 'focus', 'efficiency']);
-const BUFF_TYPES = new Set(['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency']);
+const ANNOUNCE = new Set(['stun', 'curse', 'vulnerable', 'nobuffs', 'noswitch', 'weak', 'haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'energylock', 'flames', 'controle', 'focus', 'efficiency']);
+const BUFF_TYPES = new Set(['haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency']);
 
-export function runEffects(b, src, foe, effects = [], { skipDamageMods = false, skipFoe = false, skill, aux } = {}) {
+// forceTarget: quando o GATILHO define o alvo (ex.: reação a crítico), ele tem prioridade sobre o
+// "target" gravado no efeito — senão um efeito com alvo "self/enemy" overrida o alvo escolhido no gatilho.
+export function runEffects(b, src, foe, effects = [], { skipDamageMods = false, skipFoe = false, skill, aux, forceTarget = null } = {}) {
     for (const ef of effects) {
         if (b.winner) return;
         const def = EFFECTS[ef.type];
         if (skipDamageMods && def.damageMod) continue;
-        const dst = ef.target === 'self' ? src : foe;
+        const dst = forceTarget === 'foe' ? foe : forceTarget === 'self' ? src : (ef.target === 'self' ? src : foe);
         if (skipFoe && dst !== src) continue;
         // Intangível: efeitos hostis não acertam (dispel ainda pode remover o buff, como contra-jogada)
         if (dst !== src && dst.has('intangible') && ef.type !== 'dispel') {

@@ -1,7 +1,7 @@
 // js/engine/narrator.js — transforma eventos do motor em linhas de log. O motor só emite fatos; o texto mora aqui.
 const C = { dmg: '#ff7675', heal: '#55efc4', buff: '#f6b93b', dim: '#aaa' };
 const STATUS_TXT = {
-    counter: '⚔️ entrou em POSE DE CONTRA-ATAQUE', shield: '🔰 ergueu um ESCUDO', guard: '🛡️ ergueu a GUARDA (dano pela metade)', haste: '⚡ está com PRESSA',
+    counter: '⚔️ entrou em POSE DE CONTRA-ATAQUE', shield: '🔰 ergueu um ESCUDO', guard: '🛡️ ergueu a GUARDA (dano pela metade)', crit_resist: '🛡️ ativou RESISTÊNCIA A CRÍTICO (só corta dano de crítico)', haste: '⚡ está com PRESSA',
     stun: '⛔ foi ATORDOADO', curse: '☠️ foi AMALDIÇOADO', vulnerable: '💔 ficou VULNERÁVEL', weak: '📉 ficou com FRAQUEZA',
     nobuffs: '🚫 não pode receber buffs', noswitch: '⛓️ não pode trocar de lutador',
     intangible: '👻 ficou INTANGÍVEL', bulwark: '🧱 assumiu a POSTURA DE MURALHA',
@@ -11,7 +11,7 @@ const STATUS_TXT = {
     healBlocked: '🚫 NÃO conseguiu se curar (chamas)'
 };
 const TAG_TXT = {
-    counter: '⚔️ POSE DE CONTRA-ATAQUE', shield: '🔰 ESCUDO', guard: '🛡️ GUARDA', haste: '⚡ PRESSA', stun: '⛔ ATORDOADO', curse: '☠️ MALDIÇÃO',
+    counter: '⚔️ POSE DE CONTRA-ATAQUE', shield: '🔰 ESCUDO', guard: '🛡️ GUARDA', crit_resist: '🛡️ RESIST. CRÍTICO', haste: '⚡ PRESSA', stun: '⛔ ATORDOADO', curse: '☠️ MALDIÇÃO',
     vulnerable: '💔 VULNERÁVEL', weak: '📉 FRAQUEZA', nobuffs: '🚫 SEM BUFFS', noswitch: '⛓️ SEM TROCA', intangible: '👻 INTANGÍVEL',
     bulwark: '🧱 MURALHA', protector: '🛡️ PROTETOR', protector_inverse: '🪞 REFLEXÃO', energylock: '⏳ BARRA TRAVADA', flames: '🔥 CHAMAS', healBlocked: '🚫 SEM CURA', controle: '😵 CONTROLE MENTAL',
     focus: '🎯 FOCO', efficiency: '⚡ EFICIÊNCIA'};
@@ -23,13 +23,15 @@ const T = {
     skill:       (e) => e.wild ? [`🎲 ${e.name} usou ${e.wild} e saiu ${e.skill} (de ${e.from})!`, C.buff] : [e.aoe ? `🌪️ ${e.name} usou ${e.skill} atacando TODA A EQUIPE!` : `⚔️ ${e.name} usou ${e.skill}!`, C.buff],
     skillSteal:  (e) => [e.mode === 'copy' ? `📋 ${e.name} COPIOU ${e.skill} de ${e.from}! (${e.duration}s)` : `🌀 ${e.name} ROUBOU ${e.skill} de ${e.from}! (${e.duration}s)`, C.buff],
     skillReturn: (e) => [`↩️ ${e.name} devolveu ${e.skill} e recuperou ${e.back}.`, C.dim],
-    status:      (e) => [`${e.name}: ${STATUS_TXT[e.kind] || e.kind}${e.duration ? ` (${e.duration}s)` : ''}`, ['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency'].includes(e.kind) ? C.buff : C.dmg],    countered:   (e) => [`⚔️ ${e.name} CONTRA-ATACOU! Recebeu ${e.taken} e devolveu ${e.reflected}!`, C.buff],
+    status:      (e) => [`${e.name}: ${STATUS_TXT[e.kind] || e.kind}${e.duration ? ` (${e.duration}s)` : ''}`, ['haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency'].includes(e.kind) ? C.buff : C.dmg],    countered:   (e) => [`⚔️ ${e.name} CONTRA-ATACOU! Recebeu ${e.taken} e devolveu ${e.reflected}!`, C.buff],
     cast:        (e) => [`🟣 ${e.name} começa a canalizar ${e.skill}...`, C.buff],
     release:     (e) => [`🟣 ${e.name} libera ${e.skill}!`, C.buff],
     charging:    (e) => [`⏳ ${e.name} está carregando a habilidade... (${e.n}/${e.of})`, C.buff],
     fullCharge:  (e) => [`🔥 CARGA MÁXIMA! ${e.name} disparou a habilidade!`, C.dmg],
     interrupted: (e) => [`💢 ${e.skill} foi INTERROMPIDA (${e.why})!`, C.dmg],
     dodge:       (e) => [`💨 ${e.name} ESQUIVOU!`, C.dim],
+    graze:       (e) => [`💥 ${e.name} ainda levou ${e.amount} do impacto bruto!`, C.dmg],
+    critReact:   (e) => [`💢 ${e.name} reagiu ao crítico de ${e.by || 'alguém'}!`, C.buff],
     blocked:     (e) => [`🛡️ O escudo protegeu ${e.name} e quebrou!`, C.heal],
     damage:      (e) => [`${e.crit ? '💥 CRÍTICO! ' : ''}${e.source ? e.source + ': ' : ''}${e.name} sofreu ${e.amount} de dano!${e.eff > 1 ? ' (Efetivo 🔥)' : e.eff < 1 ? ' (Pouco Efetivo 🛡️)' : ''}`, e.eff > 1 ? C.buff : C.dmg],
     heal:        (e) => e.amount > 0 ? [`${e.name} recuperou ${e.amount} HP!`, C.heal] : null,
@@ -97,8 +99,10 @@ export function cueOf(e) {
             ? [{ side: e.side, kind: 'banner', text: `📋 ${e.skill}`, sub: `COPIADA DE ${String(e.from).toUpperCase()} · ${e.duration}s`, tone: 'buff' }, tag(e.side, '📋 HABILIDADE COPIADA', 'good')]
             : [{ side: e.side, kind: 'banner', text: `🌀 ${e.skill}`, sub: `ROUBADA DE ${String(e.from).toUpperCase()} · ${e.duration}s`, tone: 'buff' }, tag(e.side, '🌀 HABILIDADE ROUBADA', 'good')];
         case 'skillReturn': return [tag(e.side, e.mode === 'copy' ? '↩️ CÓPIA ACABOU' : '↩️ ROUBO ACABOU', 'info')];
-        case 'status':      return TAG_TXT[e.kind] ? [tag(e.side, TAG_TXT[e.kind], ['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency'].includes(e.kind) ? 'good' : 'bad')] : [];        case 'countered':   return [tag(e.side, '⚔️ CONTRA-ATACOU!', 'good')];
+        case 'status':      return TAG_TXT[e.kind] ? [tag(e.side, TAG_TXT[e.kind], ['haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency'].includes(e.kind) ? 'good' : 'bad')] : [];        case 'countered':   return [tag(e.side, '⚔️ CONTRA-ATACOU!', 'good')];
         case 'dodge':       return [tag(e.side, '💨 ESQUIVOU!', 'info')];
+        case 'graze':       return [tag(e.side, `💥 ${e.amount}`, 'bad')];
+        case 'critReact':   return [tag(e.side, '💢 REAGIU AO CRÍTICO!', 'good')];
         case 'blocked':     return [tag(e.side, '🛡️ BLOQUEOU!', 'good')];
         case 'interrupted': return [tag(e.side, '💢 INTERROMPIDA!', 'bad')];
         case 'freeze':      return [tag(e.side, '❄️ ENERGIA CONGELADA', 'bad')];

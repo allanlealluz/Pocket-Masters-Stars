@@ -31,10 +31,10 @@ const isDamage = (s) => s.type !== 'heal' && s.mult > 0;
 // efeito hostil -> flag que o alvo pode ter como imunidade ("immune:stunned" nos chefes)
 const IMMUNE_FLAG = { stun: 'stunned', shock: 'shocked', nobuffs: 'noBuffs', noswitch: 'noSwitch' };
 // duração padrão do motor quando a ficha não informa (effects.js)
-const DEF_DUR = { stun: 1, weak: 1, counter: 1, regen: 10, bulwark: 8, shock: 5, intangible: 5, protector: 6, protector_inverse: 5 };
+const DEF_DUR = { stun: 1, weak: 1, counter: 1, regen: 10, bulwark: 8, shock: 5, intangible: 5, protector: 6, protector_inverse: 5, crit_resist: 6 };
 // efeitos que o motor guarda com chave própria (renovar não empilha: só estende a duração)
-const KEYED = new Set(['stun', 'curse', 'vulnerable', 'weak', 'nobuffs', 'noswitch', 'haste', 'shield', 'guard', 'counter', 'bulwark', 'regen', 'shock', 'summon', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency']);
-const BUFF_FX = new Set(['haste', 'shield', 'guard', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency']);const IDLE = 0.5;            // abaixo disto (em HP equivalente) a melhor jogada não compensa: espera
+const KEYED = new Set(['stun', 'curse', 'vulnerable', 'weak', 'nobuffs', 'noswitch', 'haste', 'shield', 'guard', 'crit_resist', 'counter', 'bulwark', 'regen', 'shock', 'summon', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency']);
+const BUFF_FX = new Set(['haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency']);const IDLE = 0.5;            // abaixo disto (em HP equivalente) a melhor jogada não compensa: espera
 const REPEAT_KEEP = 0.4;     // cada repetição seguida da mesma skill de efeito multiplica a nota por isto
 const REPEAT_WINDOW = 12000; // ms
 // roubo/cópia: ajustes de valor dos alvos (multiplicadores sobre o valor da skill)
@@ -193,7 +193,9 @@ export class AI {
     dmgOf(A, D, s) {
         const f = A.fighter, t = D.fighter, hits = s.hits || 1;
         const eva = (s.unavoidable || A.has('sureHit') || D.has('stunned')) ? 0 : evaChance(t.eva + D.sum('stats', 'eva'));
-        const crit = critChance((A.stat('crit') + (s.critBonus || 0)) * (s.critMult || 1) * A.mult('crit'));
+        const bruto = s.bruto === true;
+        const graze = bruto ? Math.max(0, f.atk * clamp(Number(s.brutoAtk) || 0, 0, 1)) : 0;
+        const crit = bruto ? 0 : critChance((A.stat('crit') + (s.critBonus || 0)) * (s.critMult || 1) * A.mult('crit'));
         const targets = s.aoe ? D.team.filter(x => x.alive) : [t];
         const shield = D.mods.some(m => m.key === 'shield');
         const counter = D.has('counterStance');
@@ -205,19 +207,26 @@ export class AI {
         const protCut = prot ? (1 - (prot.data?.share ?? 0.5) * (1 - (prot.data?.reduce ?? 0.3))) : 1;
         const invCut = inv ? (1 - (inv.data?.share ?? 1)) : 1;
         const cut = (D.mods.some(m => m.key === 'guard') ? 0.5 : 1) * bwCut * protCut * invCut;
+        // Resistência a crítico do defensor: o crítico rende menos, então a IA não supervaloriza a skill crítica.
+        const resist = D.mods.find(m => m.key === 'crit_resist');
+        const critKeep = resist ? 1 - clamp(Number(resist.data?.cut ?? 75), 0, 95) / 100 : 1;
+        const critFactor = 1 + 0.5 * crit * critKeep;
+        const spread = targets.length > 1 ? 0.5 : 1;
         let exp = 0, kill = false, back = 0;
         for (const tg of targets) {
             const tm = typeMult(typesOf(f), typesOf(tg));
             const vg = s.vengeance > 0 ? Math.max(0, f.maxHp - f.hp) * s.vengeance : 0;   // 🔥 vingança: vida que EU perdi
+            const grazeDmg = graze * tm * A.mult('dealt') * D.mult('taken') * spread;
             const raw = Math.max(1, Math.floor(
-                (f.atk * s.mult + vg) * tm * A.mult('dealt') * D.mult('taken') * (targets.length > 1 ? 0.5 : 1)
-                + A.sum('stats', 'atk') / hits));
+                (f.atk * s.mult + vg) * tm * A.mult('dealt') * D.mult('taken') * spread
+                + grazeDmg + A.sum('stats', 'atk') / hits));
             const per = counter ? Math.max(1, Math.floor(raw * 0.3)) : Math.max(1, Math.floor(raw * cut));
+            const grazePer = grazeDmg ? Math.max(1, Math.floor(grazeDmg * cut)) : 0;
             let n = hits * (1 - eva);
             if (shield && tg === t) n = Math.max(0, n - (1 - eva));         // o escudo come o 1º golpe
-            const e = per * n * (1 + 0.5 * crit);
+            const e = per * n * critFactor + grazePer * hits * eva;          // o bruto ainda arranha quando esquiva
             exp += Math.min(e, tg.hp);                                       // dano além da vida dele é desperdício
-            if (counter) back += (raw - per) * n * (1 + 0.5 * crit);
+            if (counter) back += (raw - per) * n * critFactor;
             if (tg === t && e >= tg.hp) kill = true;
         }
         return { exp, kill, hitAny: 1 - Math.pow(eva, hits), back };
@@ -427,6 +436,10 @@ export class AI {
             case 'focus': return noBuff ? 0 : 0.8 * S.myRate * S.myDpe * fresh(P, 'focus');
             case 'efficiency': return noBuff ? 0 : 0.7 * d * S.myRate * S.myDpe * fresh(P, 'efficiency');            case 'shield': return noBuff ? 0 : risk * S.foeHit * def * fresh(P, 'shield');
             case 'guard': return noBuff ? 0 : 0.5 * foeSec * d * risk * def * fresh(P, 'guard');
+            case 'crit_resist': {                              // crítico rende ~50% de dano extra; cortar 75% disso é o valor real
+                const cut = clamp(Number(ef.value ?? 75), 0, 95) / 100;
+                return noBuff ? 0 : 0.5 * cut * foeSec * d * risk * def * fresh(P, 'crit_resist');
+            }
             case 'counter': return noBuff ? 0 : 0.8 * risk * S.foeHit * def * fresh(P, 'counter');
             case 'bulwark': {
                 if (noBuff) return 0;

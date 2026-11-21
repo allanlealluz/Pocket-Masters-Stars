@@ -95,7 +95,9 @@ const FX = {
 };
 const GROUPS = [...new Set(Object.values(FX).map(d => d.g))];
 const FX_OPTIONS = GROUPS.map(g => `<optgroup label="${g}">${Object.entries(FX).filter(([, d]) => d.g === g).map(([k, d]) => `<option value="${k}">${d.icon} ${d.label}</option>`).join('')}</optgroup>`).join('');
-const EVENTS = [['owner_attacked', 'Quando você é atacado']];
+const EVENTS = [['owner_attacked', 'Quando você é atacado'], ['any_crit', 'Quando ALGUÉM crita (qualquer lutador)']];
+const CRIT_TARGETS = [['critter', 'Em quem criticou'], ['victim', 'Em quem levou o crítico'], ['owner', 'No dono do artefato']];
+const CRIT_WHENS = [['any', 'Qualquer crítico da luta'], ['dealt', 'Só quando você crita'], ['taken', 'Só quando você leva um crítico']];
 
 // vals (campos) -> efeito no formato do motor
 function toEffect(type, vals) {
@@ -114,7 +116,7 @@ function toEffect(type, vals) {
     return e;
 }
 const defaults = (type) => Object.fromEntries(FX[type].p.map(p => [p.key, p.def]));
-const newFx = (type) => ({ type, vals: defaults(type), nth: '', event: 'owner_attacked' });
+const newFx = (type) => ({ type, vals: defaults(type), nth: '', event: 'owner_attacked', critTarget: 'critter', when: 'any' });
 const isSelfDmg = (x) => x.type === 'damage' && x.vals.target === 'self';
 
 function descOf(x) {
@@ -122,6 +124,13 @@ function descOf(x) {
         const e = toEffect(x.type, x.vals);
         let t = describeEffect(e);
         if (isSelfDmg(x)) t = `💢 Dano em você mesmo: ${e.atkPercent || 0}% do SEU ATK${e.value ? ` + ${e.value}` : ''}${e.aoe ? ' em TODA a sua equipe' : ''}. Passa por escudo e guarda.`;
+        if (x.event === 'any_crit') {
+            const alvo = x.critTarget === 'victim' ? 'quem levou o crítico'
+                : x.critTarget === 'owner' ? 'você (dono do artefato)' : 'quem criticou';
+            const gatilho = x.when === 'dealt' ? 'Quando VOCÊ critar'
+                : x.when === 'taken' ? 'Quando VOCÊ levar um crítico' : 'Quando ALGUÉM criticar';
+            t = `💥 ${gatilho}: ${t} — alvo forçado: ${alvo}.`;
+        }
         return t;
     } catch (err) { return '⚠️ ' + err.message; }
 }
@@ -149,13 +158,18 @@ function draw(list) {
     cards.innerHTML = lists[list].length ? lists[list].map((x, j) => {
         const d = FX[x.type];
         const extra = [];
-        if (list === 'onEvent') extra.push(`<label class="pm">Evento<select data-fx="${list}:${j}:event">${EVENTS.map(([k, l]) => `<option value="${k}" ${k === x.event ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`);
+        if (list === 'onEvent') {
+            extra.push(`<label class="pm">Evento<select data-fx="${list}:${j}:event">${EVENTS.map(([k, l]) => `<option value="${k}" ${k === x.event ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`);
+            if (x.event === 'any_crit') extra.push(`<div class="fx-form-banner">Escolha QUANDO dispara e DEPOIS quem recebe o efeito. O "alvo" do efeito é ignorado aqui.</div>`
+                + `<label class="pm">Gatilho<select data-fx="${list}:${j}:when">${CRIT_WHENS.map(([k, l]) => `<option value="${k}" ${k === x.when ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`
+                + `<label class="pm">Mirar<select data-fx="${list}:${j}:critTarget">${CRIT_TARGETS.map(([k, l]) => `<option value="${k}" ${k === x.critTarget ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`);
+        }
         if (list === 'onTick') extra.push(`<label class="pm">Só a cada N pulsos (vazio = todo pulso)<input type="number" min="2" data-fx="${list}:${j}:nth" value="${esc(x.nth)}"></label>`);
         return `<div class="fx-card ${isSelfDmg(x) ? 'self-dmg' : ''}">
             <div class="fx-head"><b>${d.icon} ${d.label}</b>
                 <span><button type="button" class="ghost" data-mv="${list}:${j}:-1" title="Subir">↑</button><button type="button" class="ghost" data-mv="${list}:${j}:1" title="Descer">↓</button><button type="button" class="del" data-del="${list}:${j}" title="Remover">✕</button></span></div>
             ${d.hint ? `<div class="fx-form-banner">${esc(d.hint)}</div>` : ''}
-            ${d.p.length || extra.length ? `<div class="fx-params">${extra.join('')}${d.p.map(p => paramHtml(list, j, p, x.vals[p.key])).join('')}</div>` : ''}
+            ${d.p.length || extra.length ? `<div class="fx-params">${extra.join('')}${d.p.filter(p => x.event !== 'any_crit' || p.key !== 'target').map(p => paramHtml(list, j, p, x.vals[p.key])).join('')}</div>` : ''}
             <div class="fx-desc" id="d_${list}_${j}">${esc(descOf(x))}</div>
         </div>`;
     }).join('') : `<p class="fx-empty">Nenhum efeito ainda.</p>`;
@@ -187,9 +201,10 @@ function onField(ev) {
     if (!k) return;
     const [l, j, key] = k.split(':'), x = lists[l][+j];
     const v = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value;
-    if (key === 'nth' || key === 'event') x[key] = v; else x.vals[key] = v;
+    if (key === 'nth' || key === 'event' || key === 'critTarget' || key === 'when') x[key] = v; else x.vals[key] = v;
     $(`d_${l}_${j}`).textContent = descOf(x);
-    if (key === 'target') draw(l);                       // troca a cor do cartão (dano em si)
+    // "event" e "target" precisam redesenhar: um mostra/esconde o Mirar, o outro troca a cor do cartão.
+    if (key === 'target' || key === 'event') draw(l);
 }
 document.addEventListener('input', onField);
 document.addEventListener('change', onField);
@@ -207,7 +222,13 @@ function efeitos(list) {
             const e = toEffect(x.type, x.vals);
             normalize(e);                                  // o motor valida antes de salvar
             if (list === 'onTick' && Number(x.nth) > 1) e.nth = Number(x.nth);
-            if (list === 'onEvent') e.event = x.event;
+            if (list === 'onEvent') {
+                e.event = x.event;
+                if (e.event === 'any_crit') {
+                    e.critTarget = x.critTarget || 'critter';
+                    e.when = x.when || 'any';
+                }
+            }
             return e;
         } catch (err) { throw new Error(`${NOMES[list]}, efeito #${j + 1} (${FX[x.type].label}): ${err.message}`); }
     });
@@ -387,7 +408,8 @@ function lerEfeitos(list, arr, pulados) {
             if (!d) throw new Error('sem cartão');
             const vals = {};
             for (const p of d.p) vals[p.key] = p.t === 'chk' ? !!n[p.key] : (n[p.key] ?? (p.key === 'target' ? d.target : ''));
-            lists[list].push({ type: n.type, vals, nth: raw.nth ?? '', event: raw.event || 'owner_attacked' });
+            lists[list].push({ type: n.type, vals, nth: raw.nth ?? '', event: raw.event || 'owner_attacked',
+                critTarget: raw.critTarget || 'critter', when: raw.when || 'any' });
         } catch { pulados.push(`${NOMES[list]}: ${raw.type}${raw.status ? ':' + raw.status : ''}`); }
     }
 }

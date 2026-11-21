@@ -72,7 +72,7 @@ export function resolveSkill(b, side, skill) {
         for (const m of [...A.mods]) m.onAttack?.(ctx, m, A, b);      // roubo de vida do auxiliar
         for (const m of [...D.mods]) m.onAttacked?.(ctx, m, D, b);    // eventos/reflexo/contra-ataque do auxiliar
     }
-    b.rollDrops(side, ctx.crits);
+    b.rollDrops(side, ctx.crits, !!skill.bruto);   // bruto não gera caixa: nem por crítico, nem pela chance normal
 
     b.checkDeaths(D);
     if (b.winner) return;
@@ -98,16 +98,39 @@ export function resolveSkill(b, side, skill) {
 function strike(b, ctx, target, nTargets) {
     const { skill, attacker: A, defender: D } = ctx;
 
-    // 1) esquiva (atordoado não esquiva; acerto garantido ignora). A chance tem teto (EVA_CAP): nunca é 100%.
-    const eva = (skill.unavoidable || A.has('sureHit') || D.has('stunned')) ? 0 : evaChance(target.eva + D.sum('stats', 'eva'));
-    if (b.rng.chance(eva)) { b.emit('dodge', { side: D.side, name: target.name }); return null; }
+    // GOLPE BRUTO: opção por habilidade. Não rola crítico, não gera caixa e acrescenta
+    // uma fração do ATK ao dano. Se o alvo esquivar, só essa parte ainda encosta.
+    const bruto = skill.bruto === true;
+    const brutoPct = bruto ? Math.max(0, Math.min(1, Number(skill.brutoAtk) || 0)) : 0;
+    const brutoAtk = brutoPct > 0 ? A.fighter.atk * brutoPct : 0;
 
-    // 2) dano. A chance de crítico também tem teto (CRIT_CAP), contando bônus da skill, buffs e multiplicadores.
-    const crit = b.rng.chance(critChance((A.stat('crit') + (skill.critBonus || 0)) * (skill.critMult || 1) * A.mult('crit')));
-    const hits = skill.hits || 1;
     // Predador: a habilidade roubada/copiada calcula a vantagem de tipo com o papel/tipos do dono original.
     const atkTypes = skill.castRole ? [skill.castRole, ...(skill.castTypes || [])] : typesOf(A.fighter);
     const tm = typeMult(atkTypes, typesOf(target));
+
+    // 1) esquiva (atordoado não esquiva; acerto garantido ignora). A chance tem teto (EVA_CAP): nunca é 100%.
+    const eva = (skill.unavoidable || A.has('sureHit') || D.has('stunned')) ? 0 : evaChance(target.eva + D.sum('stats', 'eva'));
+    if (b.rng.chance(eva)) {
+        b.emit('dodge', { side: D.side, name: target.name });
+        if (!brutoAtk) return null;
+        // O bruto não liga para acertar o "ponto fraco": a massa do golpe ainda alcança o alvo.
+        const grazeRaw = brutoAtk * A.mult('dealt') * tm * D.mult('taken') * (nTargets > 1 ? 0.5 : 1);
+        const graze = { amount: Math.max(1, Math.floor(grazeRaw)), crit: false, graze: true,
+            attacker: A, defender: D, target, skill, ctx, typeMult: tm };
+        b.deliver(graze);
+        if (graze.dealt > 0) {
+            ctx.dealt += graze.dealt;
+            if (!ctx.firstDealt && !graze.countered) ctx.firstDealt = graze.dealt;
+            if (skill.recoil) ctx.recoil += Math.floor(graze.dealt * skill.recoil / 100);
+        }
+        b.emit('graze', { side: D.side, name: target.name, amount: graze.dealt || 0 });
+        return graze;
+    }
+
+    // 2) dano. A chance de crítico também tem teto (CRIT_CAP), contando bônus da skill, buffs e multiplicadores.
+    // Bruto pula a rolagem: nunca crita e, por isso, nunca entra no ctx.crits que gera caixas.
+    const crit = bruto ? false : b.rng.chance(critChance((A.stat('crit') + (skill.critBonus || 0)) * (skill.critMult || 1) * A.mult('crit')));
+    const hits = skill.hits || 1;
     // base = ATK × mult + (vida que o alvo JÁ perdeu × missingHp) + (vida que VOCÊ perdeu × vengeance).
     // O extra entra antes de tipo/crítico/buffs, então vantagem de tipo e crítico também valem para ele.
     // Em skill de vários golpes, cada golpe vê a vida do momento (juízo: alvo; vingança: você).
@@ -115,13 +138,13 @@ function strike(b, ctx, target, nTargets) {
     // (Vingança não muda: depende da SUA vida, não escala com o chefe).
     const bossTarget = target.boss === true || target.tier === 'boss';
     const missingHpFactor = bossTarget ? 0.3 : 1;
-    const base = A.fighter.atk * skill.mult
+    const base = A.fighter.atk * skill.mult + brutoAtk
         + (skill.missingHp > 0 ? Math.max(0, target.maxHp - target.hp) * skill.missingHp * missingHpFactor : 0)
         + (skill.vengeance > 0 ? Math.max(0, A.fighter.maxHp - A.fighter.hp) * skill.vengeance : 0);
     const raw = base * A.mult('dealt') * tm * D.mult('taken')
         * (nTargets > 1 ? 0.5 : 1) * (crit ? (b.arena?.critMult ?? CRIT_MULT) : 1)
         + A.sum('stats', 'atk') / hits;                       // buff/nerf de ataque dividido entre os golpes
-    const hit = { amount: Math.max(1, Math.floor(raw)), crit, blocked: false, attacker: A, defender: D, target, skill, ctx, typeMult: tm };
+    const hit = { amount: Math.max(1, Math.floor(raw)), crit, graze: false, blocked: false, attacker: A, defender: D, target, skill, ctx, typeMult: tm };
     if (crit) { ctx.crit = true; ctx.crits++; }
 
     // 3) entrega (interrupção, defesas dos modificadores do alvo, aplicação)

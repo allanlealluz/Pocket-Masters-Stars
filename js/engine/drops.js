@@ -51,12 +51,15 @@ export function spawnDrop(b, side, kind) {
 
 // Chamado depois de toda skill de dano: cada crítico garante uma caixa (até 3 por ataque);
 // sem crítico, a caixa vem pela chance normal. Bateria só se o auxiliar ainda precisar.
-export function rollDrops(b, side, crits = 0) {
+// noBoxes = golpe BRUTO: corta as duas fontes de caixa, mas deixa a bateria do auxiliar.
+export function rollDrops(b, side, crits = 0, noBoxes = false) {
     const n = Math.max(0, Math.min(MAX_CRIT_BOXES, Number(crits) || 0));
-    if (n > 0) {
-        for (let i = 0; i < n; i++) spawnDrop(b, side, 'box');
-    } else if (b.rng.chance(b.arena?.boxChance ?? BOX_CHANCE)) {
-        spawnDrop(b, side, 'box');
+    if (!noBoxes) {
+        if (n > 0) {
+            for (let i = 0; i < n; i++) spawnDrop(b, side, 'box');
+        } else if (b.rng.chance(b.arena?.boxChance ?? BOX_CHANCE)) {
+            spawnDrop(b, side, 'box');
+        }
     }
     const aux = b.player(side).aux;
     if (aux && (aux.active || aux.charge < 100) && b.rng.chance(BATTERY_CHANCE)) spawnDrop(b, side, 'battery');

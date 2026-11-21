@@ -214,11 +214,27 @@ export class Battle {
         }
     }
 
+    // Um crítico em QUALQUER lado avisa todos os modificadores das duas equipes.
+    // É o gancho comum da mecânica de chefe "crit_react" e do evento de artefato "any_crit".
+    // Cópia da lista: uma reação pode adicionar/remover mods enquanto os outros reagem.
+    notifyCrit(defender, f, amount, info) {
+        const e = { side: defender.side, name: f.name, amount, attacker: info.attacker || null,
+            defender, target: f, source: info.source || null, hit: info };
+        for (const side of ['a', 'b']) {
+            const P = this.players[side];
+            for (const m of [...P.mods]) {
+                if (this.winner) break;
+                m.onCrit?.(e, m, P, this);
+            }
+        }
+    }
+
     damageFighter(P, f, amount, info = {}) {
         const was = f.hp > 0;
         f.hp = Math.max(0, f.hp - amount);
         this.emit('damage', { side: P.side, name: f.name, amount, crit: !!info.crit, source: info.source || null, eff: info.typeMult });
         if (was && f.hp <= 0) { f.toxic = null; this.emit('down', { side: P.side, name: f.name }); }
+        if (info.crit) this.notifyCrit(P, f, amount, info);
         return amount;
     }
 
@@ -276,7 +292,7 @@ export class Battle {
 
     // ---------- DROPS ----------
     spawnDrop(side, kind) { spawnDrop(this, side, kind); }
-    rollDrops(side, crits) { rollDrops(this, side, crits); }
+    rollDrops(side, crits, noBoxes = false) { rollDrops(this, side, crits, noBoxes); }
 
     // ---------- TEMPO ----------
     tick(dt) {

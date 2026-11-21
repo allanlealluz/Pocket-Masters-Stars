@@ -42,6 +42,20 @@ defineEffect('guard', { target: 'self', apply({ b, dst, ef }) {                 
         onIncoming(hit) { hit.amount = Math.max(1, Math.floor(hit.amount * keep)); hit.guarded = true; } });
 } });
 
+// Resistência a crítico: corta X% do dano SÓ se o golpe for crítico (padrão 75% => leva 25%).
+// Mexe no dano, não na chance: o RNG e a critChance() continuam iguais. Dano normal passa direto.
+defineEffect('crit_resist', { target: 'self', apply({ b, dst, ef }) {
+    const cut = Math.max(0, Math.min(95, Number(ef.value ?? 75)));
+    if (!cut) return;
+    const keep = 1 - cut / 100;
+    grant(b, dst, { key: 'crit_resist', durationMs: ms(ef, 6), tag: 'buff', order: 15, data: { cut },
+        onIncoming(hit) {
+            if (!hit.crit || hit.critResisted || hit.amount <= 0) return;
+            hit.amount = Math.max(1, Math.floor(hit.amount * keep));
+            hit.critResisted = true;
+        } });
+} });
+
 // Postura de contra-ataque: não usa skills, regen/4, leva 30% do golpe e devolve o resto; cada golpe dá energia (value).
 defineEffect('counter', { target: 'self', apply({ b, dst, ef }) {
     const gain = Number(ef.value ?? 10);

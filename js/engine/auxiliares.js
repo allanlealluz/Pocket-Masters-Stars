@@ -47,12 +47,30 @@ export class Aux {
 
         const rp = n('reflectPercent'), cp = n('counterPercent'), lp = n('lifestealPercent');
         const events = this.def.onEvent.filter(e => e.event === 'owner_attacked');
+        const critEvents = this.def.onEvent.filter(e => e.event === 'any_crit');
         const hooks = {};
         if (rp || cp || events.length) hooks.onAttacked = (ctx, m, owner, b) => {
             if (ctx.dealt <= 0) return;
             if (events.length) runEffects(b, owner, ctx.attacker, events);
             if (cp > 0 && ctx.firstDealt > 0) ctx.backlash(Math.max(1, Math.floor(ctx.firstDealt * cp / 100)), '🗡️ contra-ataque');
             if (rp > 0) ctx.backlash(Math.max(1, Math.floor(ctx.dealt * rp / 100)), '🪞 reflexo');
+        };
+        // EVENTO DE CRÍTICO: "when" decide o GATILHO e "critTarget" decide o DESTINO.
+        //   when: 'any'    → qualquer crítico da luta (padrão)
+        //         'dealt'  → só quando o DONO do artefato crita
+        //         'taken'  → só quando o DONO leva um crítico
+        //   critTarget: 'critter' (padrão), 'victim' ou 'owner'.
+        // forceTarget faz esse alvo valer mesmo que o efeito tenha sido salvo com target 'self'/'enemy'.
+        // O dano gerado aqui é direto (sem crítico), então não há recursão.
+        if (critEvents.length) hooks.onCrit = (e, m, owner, b) => {
+            for (const ef of critEvents) {
+                const when = ef.when || 'any';
+                if (when === 'dealt' && e.attacker !== owner) continue;
+                if (when === 'taken' && e.defender !== owner) continue;
+                const who = ef.critTarget === 'victim' ? e.defender
+                    : ef.critTarget === 'owner' ? owner : e.attacker;
+                if (who) runEffects(b, owner, who, [ef], { aux: this, forceTarget: 'foe' });
+            }
         };
         if (lp) hooks.onAttack = (ctx, m, owner, b) => {
             if (ctx.dealt > 0 && owner.fighter.alive) b.heal(owner, owner.fighter, Math.max(1, Math.floor(ctx.dealt * lp / 100)), 'roubo de vida');

@@ -48,7 +48,7 @@ function side(S, statics) {
         mods: [], consumables: [],
         status: {
             stunned: flag('stunned'), cursed: has('curse'), vulnerable: has('vulnerable'), weak: has('weak') ? 1 : 0,
-            shield: has('shield'), haste: has('haste'), guard: has('guard'), counter: has('counter'),
+            shield: has('shield'), haste: has('haste'), guard: has('guard'), critResist: has('crit_resist'), counter: has('counter'),
             focus: has('focus'), efficiency: has('efficiency'),
             regen: has('regen'), intangible: has('intangible'),
             bulwark: bw ? { stacks: bw.data?.stacks || 0, max: bw.data?.max || 0, reduce: bw.data?.reduce || 0, dmg: bw.data?.dmg || 0 } : null,

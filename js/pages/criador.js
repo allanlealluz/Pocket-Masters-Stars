@@ -47,6 +47,9 @@ const FX = {
     efficiency:   { g: 'Atributos e buffs', icon: '⚡', label: 'Eficiência (custo reduzido da equipe)', target: 'self', p: [DUR(6), N('value', 'Redução (%)', 25, { req: true })] },
     shield:       { g: 'Atributos e buffs', icon: '🔰', label: 'Escudo (bloqueia 1 golpe)', target: 'self', p: [DUR(5)] },
     guard:        { g: 'Atributos e buffs', icon: '🛡️', label: 'Guarda (reduz dano)', target: 'self', p: [DUR(5), N('value', 'Fração recebida (0 a 1; vazio = 0,5)', '')] },
+    crit_resist:  { g: 'Atributos e buffs', icon: '🛡️', label: 'Resistência a crítico (só corta dano de crítico)', target: 'self',
+                    hint: 'Enquanto durar, um ataque CRÍTICO causa 75% menos dano (padrão). Ataques normais continuam causando dano cheio.',
+                    p: [DUR(6), N('value', 'Redução do dano crítico (%)', 75, { req: true })] },
     counter:      { g: 'Atributos e buffs', icon: '⚔️', label: 'Pose de contra-ataque', target: 'self', p: [DUR(2), N('value', 'Energia por golpe', 10), N('reflectAtk', 'Fração do ATK somada à reflexão (0 a 2)', 0.4, { placeholder: 'Ex.: 0.4' })] },
     bulwark:      { g: 'Atributos e buffs', icon: '🧱', label: 'Postura de muralha (acúmulos)',
                     hint: 'Cada golpe recebido acumula 1 carga. As cargas dão resistência e/ou dano extra; o golpe que gera a carga já recebe o bônus.',
@@ -129,7 +132,9 @@ const FX = {
                           N('swap_mult', 'Multiplicador (dano ou cura)', '', { placeholder: 'Ex.: 0.5' }),
                           N('swap_hits', 'Golpes/hits', '', { placeholder: 'Ex.: 5' }),
                           N('swap_critBonus', 'Bônus de crítico (%)', '', { placeholder: 'Ex.: 10' }),
-                          C('swap_aoe', 'Em área (atinge toda a equipe inimiga)'),
+                          C('swap_bruto', 'Bruto (sem crítico/caixa, com dano extra no ATK)'),
+                           N('swap_brutoAtk', 'Bruto: % do ATK extra', 25, { placeholder: 'Ex.: 25' }),
+                           C('swap_aoe', 'Em área (atinge toda a equipe inimiga)'),
                           X('swap_desc', 'Descrição', '', { placeholder: 'Ex.: Rajada feroz de múltiplos golpes' }),
                           { key: 'swap_effects', label: 'Efeitos da nova habilidade', t: 'fxlist', def: [] },
                           { key: '__group_advanced', label: 'Avançado (opcional)', group: true },
@@ -256,6 +261,10 @@ function toEffect(type, vals) {
                 desc: String(vals.swap_desc || '').trim()
             };
             if (dmg && vals.swap_aoe) sk.aoe = true;
+            if (dmg && vals.swap_bruto) {
+                sk.bruto = true;
+                sk.brutoAtk = Math.max(0.01, Math.min(1, (Number(vals.swap_brutoAtk) || 25) / 100));
+            }
             skills[slot] = sk;
         }
         const extra = parseJsonField('Avançado: substituir skills por slot em JSON', vals.skillsJson);
@@ -433,6 +442,10 @@ $('skills').innerHTML = SK_TITLES.map((t, i) => `
                 <input type="number" id="s${i}_cmult" placeholder="Velocidade da roxa (padrão 3)" step="0.5" min="0.5">
                 <input type="number" id="s${i}_recoil" placeholder="Recuo: % do dano que você sofre" min="1">
                 <label class="chk"><input type="checkbox" id="s${i}_inev"> 🎯 Inesquivável</label>
+            </div>
+            <div class="row2">
+                <label class="chk"><input type="checkbox" id="s${i}_bruto" title="Não critica, não gera caixas e acrescenta dano fixo baseado no ATK"> 💪 Bruto (sem crítico/caixa)</label>
+                <input type="number" id="s${i}_brutoAtk" placeholder="Bruto: % do ATK extra (ex: 25)" min="1" max="100" step="1" value="25">
             </div>
         </div>
         <textarea id="s${i}_desc" placeholder="Descrição (efeito/dano)"></textarea>
@@ -662,6 +675,12 @@ function buildSkill(i) {
         const ms = parseFloat(n('missing')); if (ms > 0) s.missingHp = ms / 100;          // 40 -> 0.4
         const vg = parseFloat(n('vengeance')); if (vg > 0) s.vengeance = vg / 100;        // 60 -> 0.6
         const rc = parseInt(n('recoil')); if (rc > 0) s.recoil = rc;
+        if ($(`s${i}_bruto`).checked) {
+            const pct = Math.max(1, Math.min(100, parseInt(n('brutoAtk')) || 0));
+            if (!pct) throw new Error(`Habilidade ${i + 1}: o golpe bruto precisa de um % de ATK extra (ex.: 25).`);
+            s.bruto = true;
+            s.brutoAtk = pct / 100;                       // 25 -> 0.25 (fração do ATK somada a cada golpe)
+        }
         if ($(`s${i}_roxa`).checked) { s.channel = true; s.channelMult = parseFloat(n('cmult')) || 3; }
     }
     return s;
@@ -705,7 +724,8 @@ function fichaTexto(c) {
         const copy = s.steal?.mode === 'copy';
         const steal = s.steal ? `\n${copy ? '📋 Cópia' : '🌀 Roubo'}: pega ${s.steal.pick === 'choice' ? 'a skill que você escolher' : s.steal.pick === 'strongest' ? 'a mais forte' : 'a mais barata'} ${de[s.steal.from] || 'dos inimigos'} e coloca no lugar desta habilidade por ${s.steal.duration || STEAL_DURATION}s${copy ? ` (o dono continua usando a dele; a skill copiada custa ${Math.round(COPY_COST_MULT * 100)}% do custo)` : ' (o dono fica sem usar a dele)'}` : '';
         const inev = s.unavoidable ? '\n🎯 Inesquivável: o golpe sempre acerta' : '';
-        return `\n${s.name}:\nEfeito/dano: ${s.desc}${wild}${steal}${inev}${s.effects.length ? '\n' + s.effects.map(e => '• ' + describeEffect(e)).join('\n') : ''}\nGasta: ${skillCost(s)} de barra${copy ? ` (a skill copiada custa ${Math.round(COPY_COST_MULT * 100)}% do custo original)` : ''}`;
+        const bruto = s.bruto ? `\n💪 Bruto: não critica nem gera caixas; +${Math.round((s.brutoAtk || 0) * 100)}% do ATK por golpe (essa parte acerta mesmo se o alvo esquivar)` : '';
+        return `\n${s.name}:\nEfeito/dano: ${s.desc}${wild}${steal}${inev}${bruto}${s.effects.length ? '\n' + s.effects.map(e => '• ' + describeEffect(e)).join('\n') : ''}\nGasta: ${skillCost(s)} de barra${copy ? ` (a skill copiada custa ${Math.round(COPY_COST_MULT * 100)}% do custo original)` : ''}`;
     }).join('\n');
     return `Raridade: ${$('raridade').value}
 Nível: ${c.level}
@@ -919,6 +939,8 @@ function fxFromEffectRaw(raw) {
                 vals.swap_mult = s.mult ?? '';
                 vals.swap_hits = s.hits ?? '';
                 vals.swap_critBonus = s.critBonus ?? 0;
+                vals.swap_bruto = !!s.bruto;
+                vals.swap_brutoAtk = s.brutoAtk != null ? Math.round(s.brutoAtk * 100) : 25;
                 vals.swap_aoe = !!s.aoe;
                 vals.swap_desc = s.desc || '';
                 vals.swap_effects = (s.effects || []).map(fxFromEffectRaw).filter(Boolean);
@@ -971,6 +993,8 @@ function fillSkill(i, s) {
         $('s' + i + '_roxa').checked = !!s.channel; set('cmult', s.channelMult ?? '');
         set('recoil', s.recoil ?? '');
         $('s' + i + '_inev').checked = !!s.unavoidable;
+        $('s' + i + '_bruto').checked = !!s.bruto;
+        set('brutoAtk', s.brutoAtk != null ? Math.round(s.brutoAtk * 100) : 25);
     }
     set('desc', s.desc ?? '');
     // efeitos: tentativa; transformação parcial é descartada com aviso

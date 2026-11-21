@@ -48,6 +48,68 @@ Sem o campo, o personagem mantém o comportamento antigo (baú, evento e time in
 `historia` e `coliseu` só entram quando marcados. O criador mostra essa opção em
 "Como pode ser obtido".
 
+### Golpe bruto e resistência a crítico
+
+No Criador, a habilidade de dano tem a opção **💪 Bruto (sem crítico/caixa)** com um campo
+`% do ATK extra` (padrão 25). A ficha sai com `bruto: true` e `brutoAtk: 0.25`. Esse golpe:
+
+- não rola crítico e, por isso, não gera a caixa garantida por crítico — nem a caixa normal
+  de 20% (a bateria do auxiliar continua);
+- soma a fração do ATK a **cada golpe que acerta**;
+- se o alvo esquivar, ainda causa **só essa fração** (massas como Gladus/Jack-x não ligam
+  para acertar o "ponto fraco"). O aviso visual é `💥 <dano>`.
+
+A **Resistência a crítico** é o efeito `crit_resist` (padrão: corta **75%** do dano **só se o
+golpe for crítico**; ataques normais não mudam). Fica em `js/engine/effects/stats.js`, aparece
+no catálogo de efeitos do Criador e combina com posturas defensivas — a *Pose de Contra-Ataque*
+do Gladus é o lugar natural. Ela altera o dano, nunca a chance de crítico, então o RNG e o
+`critChance()` continuam intactos. A IA (`ai.js`) já desconta a resistência e já sabe que um
+golpe bruto ainda causa dano na esquiva.
+
+As fichas já existentes (`json/personagens.json`) **não** foram marcadas com essas opções:
+elas continuam como estão. Para usar as mecânicas, edite/crie o personagem no Criador.
+
+### Reação a crítico
+
+O motor tem um hook `onCrit` que avisa **todos** os modificadores das duas equipes quando
+um crítico acontece em qualquer lugar da luta (`damageFighter` → `notifyCrit`). Ele não mexe
+em RNG nem em chance: só observa o fato. Duas coisas usam esse gancho:
+
+- **Mecânica de chefe `crit_react`** — declarada em `mechanics` no JSON do chefe, ao lado de
+  `phase`/`pulse`/`enrage`. `when` escolhe o gatilho: `taken` (padrão, reage quando o chefe
+  **leva** o crítico), `dealt` (quando ele crita) ou `any` (**qualquer** crítico da luta,
+  independente de quem levou dano). Aceita `reflect` (fração do dano devolvida, só em `taken`),
+  `effects` (qualquer efeito do `effects.js`), `banner`, `hpBelow`, `max`, `cooldown`,
+  `onlyUnresisted` e `effectsTarget`:
+
+      { "type": "crit_react", "banner": "💢 SANGUE FERVENDO",
+        "reflect": 0.3, "hpBelow": 0.5, "max": 2, "effectsTarget": "self",
+        "effects": [{ "type": "heal", "value": 10 }] }
+
+  Roda com `order: 20`, depois de guarda (10) e `crit_resist` (15): reflexo e cura usam o dano
+  **já reduzido**, então quem investiu em resistência não é punido por isso. Golpes brutos nunca
+  critam e, portanto, **não disparam** a reação. Com `when: 'any'`, use `effectsTarget: 'critter'`
+  para mirar sempre **quem criticou**, mesmo que o dano tenha ido para outro lutador.
+
+- **Evento de artefato `any_crit`** — no Criador de Artefatos, em *Quando acontecer algo*,
+  escolha *Quando ALGUÉM crita*. Dois campos independentes:
+  - **Gatilho (`when`)**: `any` (padrão, qualquer crítico da luta), `dealt` (só quando o
+    **dono crita**) ou `taken` (só quando o **dono leva** um crítico).
+  - **Mirar (`critTarget`)**: `critter` (padrão, quem criticou), `victim` (quem levou o crítico)
+    ou `owner` (o dono do artefato).
+
+  São coisas diferentes: o gatilho decide *se* a reação acontece; o Mirar decide *quem* recebe o
+  efeito. Com `dealt` + `critter`, se o dono criticar, o efeito volta para ele. O dano gerado é
+  direto (sem crítico), então não há recursão.
+
+**Quem manda no alvo é o gatilho, não o efeito.** `runEffects()` recebe `forceTarget: 'foe'` e
+usa o alvo escolhido por `effectsTarget` / `critTarget`, ignorando o `target` salvo em cada
+efeito (inclusive `damage` com alvo "inimigo" ou `heal` com alvo "você"). Por isso o Criador
+oculta o campo *Alvo* do efeito quando o evento é `any_crit`.
+
+Os avisos na arena são `💢 REAÇÃO!` (pop), `💢 REAGIU AO CRÍTICO!` (tag) e a linha de log.
+Nenhum artefato pronto foi adicionado em `json/auxiliares.json`: monte o seu no Criador.
+
 ### Eventos sazonais
 
 `pages/eventos.html` (ícone na topbar e botão 🎄 no menu inicial) lista os eventos ativos
@@ -75,9 +137,8 @@ Toda a economia do evento usa **Cristal Dimensional** (`💎`, `dimensionalCryst
 perfil): fases, chefes, repetidos e o Baú de Presentes. Moedas e poeira estelar não são
 gastas nem ganhas no evento; o saldo sincroniza junto com a conta, sem nova regra Firestore.
 
-O fundo do Natal fica em `img/eventos/natal-bg.svg` (`960x540`,
-`preserveAspectRatio="xMidYMax slice"`), registrado como `evento-natal` em
-`js/data/arena-bg.js`.
+A capa do Natal fica em `img/eventos/natal.jpg` (640×260) e o fundo da arena em
+`img/eventos/natal-bg.png` (960×540), registrado como `evento-natal` em `js/data/arena-bg.js`.
 
 ### Convenção das páginas
 
