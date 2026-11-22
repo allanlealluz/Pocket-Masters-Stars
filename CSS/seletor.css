@@ -82,6 +82,31 @@
     position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: #f1c40f;
     border: 2px solid #222; box-shadow: 0 0 6px #f1c40f;
 }
+.char-card.is-fatigued {
+    border-color: #7f8c8d !important;
+    background: rgba(55, 55, 60, 0.92) !important;
+    cursor: not-allowed;
+    box-shadow: 0 4px 12px rgba(0,0,0,.35), inset 0 0 0 1px rgba(127,140,141,.25);
+}
+.char-card.is-fatigued:hover {
+    transform: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,.35), inset 0 0 0 1px rgba(127,140,141,.25);
+}
+.char-card.is-fatigued img { filter: grayscale(1) brightness(0.72); opacity: 0.85; }
+.char-card.is-fatigued h3,
+.char-card.is-fatigued .role,
+.char-card.is-fatigued .types { color: #b0b0b0 !important; -webkit-text-fill-color: #b0b0b0; }
+.fatigue-badge {
+    position: absolute; top: 6px; left: 6px; z-index: 5;
+    background: rgba(40, 40, 45, 0.95); color: #f1c40f;
+    border: 1px solid #7f8c8d; border-radius: 999px;
+    padding: 2px 7px; font-size: .68rem; font-weight: 800; line-height: 1.2;
+    box-shadow: 0 2px 6px rgba(0,0,0,.35);
+}
+.fatigue-note {
+    margin-top: 6px; font-size: .68rem; font-weight: 800; color: #95a5a6;
+    letter-spacing: .2px;
+}
 
 .aux-section {
     width: 100%; max-width: 900px; margin: 8px auto; padding: 8px 12px;

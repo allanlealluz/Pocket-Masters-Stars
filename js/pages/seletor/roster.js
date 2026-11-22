@@ -34,10 +34,13 @@ function ownedCharacters(list) {
         .filter(c => {
             if (!profile.chars[c.id]) return false;
             if (locked.has(c.id)) return false;
-            if (fatigueBlocked && (profile.raidFatigue?.[c.id] || null) === today) return false;
             return true;
         })
-        .map(c => applyProgress(c, profile.chars[c.id]));
+        .map(c => {
+            const out = applyProgress(c, profile.chars[c.id]);
+            out.__fatigued = fatigueBlocked && (profile.raidFatigue?.[c.id] || null) === today;
+            return out;
+        });
 }
 
 export function scopedCatalog() {
@@ -65,26 +68,42 @@ export function renderCharacters() {
     if (!roster) return;
     roster.innerHTML = '';
 
+    const hasFatigued = state.allCharacters.some(c => c.__fatigued);
+    if (hasFatigued) {
+        const note = document.createElement('p');
+        note.style.cssText = 'width:100%;margin:0 0 8px;padding:10px 12px;border-radius:10px;background:rgba(127,140,141,.18);border:1px solid rgba(127,140,141,.45);color:#ecf0f1;font-weight:700;text-align:center';
+        note.textContent = '😴 Personagens em cinza estão cansados e só voltam a participar de raids/Coliseu amanhã.';
+        roster.appendChild(note);
+    }
+
     if (state.flags.owned && !state.allCharacters.length) {
-        roster.innerHTML = "<p style='color:#f1c40f; text-align:center;'>Nenhum personagem disponível no momento. Personagens no Treinador, guardando a Fortaleza, em guarnição de Dominação ou cansados (raids/Coliseu) não podem ser usados. <a href='pages/fortaleza.html' style='color:#00d2d3; text-decoration:underline;'>Abrir Fortaleza</a></p>";
+        roster.innerHTML = "<p style='color:#f1c40f; text-align:center;'>Nenhum personagem disponível no momento. Personagens no Treinador, guardando a Fortaleza ou em guarnição de Dominação não podem ser usados. Personagens cansados aparecem marcados em cinza. <a href='pages/fortaleza.html' style='color:#00d2d3; text-decoration:underline;'>Abrir Fortaleza</a></p>";
         return;
     }
 
     const profile = getProfile();
     for (const char of state.allCharacters) {
+        const fatigued = !!char.__fatigued;
         const card = document.createElement('div');
-        card.className = `char-card rarity-${rarityClass(char.rarity)}`;
+        card.className = `char-card rarity-${rarityClass(char.rarity)}${fatigued ? ' is-fatigued' : ''}`;
         card.id = `card-${char.id}`;
-        card.onclick = () => toggleSelect(char.id);
+        if (fatigued) {
+            card.title = `${char.name} está cansado e só pode participar de raids/Coliseu novamente amanhã.`;
+            card.setAttribute('aria-disabled', 'true');
+        } else {
+            card.onclick = () => toggleSelect(char.id);
+        }
 
         card.innerHTML = `
             <div class="check-mark">✓</div>
+            ${fatigued ? '<div class="fatigue-badge">😴 Cansado</div>' : ''}
             <button class="card-info" title="Ver detalhes">ℹ️</button>
             <img src="${imgSrc(char)}" alt="${esc(char.name)}">
             <h3>${esc(char.name)}</h3>
             <div class="role">${esc(char.role)}</div>
             <div class="types">${esc((char.types || []).join(' / '))}</div>
             ${state.flags.owned ? `<div class="role" style="color:#00d2d3;font-weight:bold">Nv ${char.level}${freePoints(profile.chars[char.id]) > 0 ? ' · ⭐' : ''}</div>` : ''}
+            ${fatigued ? '<div class="fatigue-note">Volta amanhã</div>' : ''}
         `;
         card.querySelector('.card-info').onclick = (event) => {
             event.stopPropagation();
