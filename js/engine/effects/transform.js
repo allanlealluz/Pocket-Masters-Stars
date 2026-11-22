@@ -15,8 +15,13 @@ const normalizeSkillEntries = (skills) => {
     if (Array.isArray(skills)) return skills.map(one);
     return Object.fromEntries(Object.entries(skills).map(([slot, s]) => [slot, one(s)]).filter(([, s]) => s));
 };
+// Copia a FICHA BASE de quem está na frente, não o corpo transformado dela. Sem isso, um lutador
+// transformado (total) tem atk/vida já escalados; copiá-lo e aplicar applyProgress de novo soma os
+// pontos outra vez. Dois transformadores de frente trocando forma acumulavam status sem limite.
 function cloneAlt(f) {
-    return JSON.parse(JSON.stringify(f, (k, v) => (k === 'form' || k === 'toxic' || k === 'charges' ? undefined : v)));
+    const base = f.form?.base || null;                 // KEYS salvos ao entrar na forma (atk, maxHp, skills...)
+    const clean = base ? { ...f, ...base } : f;
+    return JSON.parse(JSON.stringify(clean, (k, v) => (k === 'form' || k === 'toxic' || k === 'charges' ? undefined : v)));
 }
 // "escolha": acha o personagem pelo id pedido pela UI, priorizando o lado indicado em { side } (ou qualquer um se não vier).
 function resolveTransformChoice(b, src, pick) {

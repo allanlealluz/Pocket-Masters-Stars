@@ -146,4 +146,23 @@ const t = (name, fn) => { fn(); console.log('ok -', name); };
     console.log('ok - chefe: metade da vida e sem mecânicas');
 }
 
+// --- 8) dois transformadores de frente: copiar a forma do outro não pode somar pontos de novo ---
+{
+    const mirrorSkill = () => S('Forma', 0, 'buff', 0, 0, [fx('transform', { duration: 10, intoMode: 'front' })]);
+    const me = applyProgress(F('mm', 'Espelho A', 'Lutador', 'Neutro', 30, 10, 0, 0, [mirrorSkill()]), { lv: 9, spent: {} });
+    const foe = applyProgress(F('ff', 'Espelho B', 'Lutador', 'Neutro', 40, 20, 0, 0, [mirrorSkill()]), { lv: 3, spent: {} });
+    const b = new Battle([me], [foe]);
+    const turn = (side) => { b.player(side).energy = 100; b.useSkill(side, 0); };
+    const snap = () => ['a', 'b'].map(s => {
+        const f = b.player(s).fighter;
+        return [f.name, f.atk, f.maxHp];
+    });
+
+    turn('a'); turn('b');
+    const first = snap();                       // A virou B; B virou A (já transformado)
+    for (let i = 0; i < 4; i++) { turn('a'); turn('b'); }
+    assert.deepEqual(snap(), first, 'os status subiram a cada troca de forma');
+    console.log('ok - transformação de frente não acumula status entre transformadores');
+}
+
 console.log('\nTransformação total: tudo ok');
