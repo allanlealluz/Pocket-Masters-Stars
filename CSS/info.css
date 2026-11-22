@@ -46,6 +46,16 @@
 .inf-skill ul { margin: 4px 0 0; padding-left: 16px; font-size: .75rem; line-height: 1.45; color: #c8cbd6; }
 .inf-desc { margin: 4px 0; font-size: .78rem; color: #aab; font-style: italic; }
 
+/* vários lutadores na mesma janela (guardiões de uma base rival): lado a lado, sem abas */
+#info-modal.inf-wide .inf-card { max-width: min(1080px, 96vw); }
+#info-modal.inf-wide .inf-body { overflow-x: auto; }
+#info-modal.inf-wide .inf-top h2 { font-size: 1.05rem; }
+#info-modal.inf-wide .inf-top img { width: 64px; height: 64px; }
+.inf-team { display: flex; gap: 12px; align-items: flex-start; }
+.inf-member { flex: 1 1 0; min-width: 250px; padding: 0 8px; }
+.inf-member + .inf-member { border-left: 1px dashed #3a3a52; }
+.inf-member-label { margin: 0 0 6px; font-size: .72rem; font-weight: 800; letter-spacing: .4px; color: #f1c40f; }
+
 /* botão ℹ️ */
 .info-btn { margin: 0 2px; padding: 0 5px; font-size: .8rem; line-height: 1.4; background: #2a2d38; color: #fff; border: 1px solid #444; border-radius: 6px; cursor: pointer; }
 .card-info { position: absolute; top: -8px; left: -8px; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 0; background: #2a2d38;

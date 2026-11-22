@@ -63,10 +63,11 @@ function charHtml(c, live) {
 function close() { document.getElementById('info-modal')?.remove(); document.removeEventListener('keydown', onKey); }
 function onKey(e) { if (e.key === 'Escape') close(); }
 
-function open(innerFn, { note = '', banner = '', action = null } = {}) {
+function open(innerFn, { note = '', banner = '', action = null, wide = false } = {}) {
     close();
     const ov = document.createElement('div');
     ov.id = 'info-modal';
+    if (wide) ov.classList.add('inf-wide');
     ov.onclick = (e) => { if (e.target === ov) close(); };
     ov.innerHTML = `<div class="inf-card"><button class="inf-close" aria-label="Fechar">✕</button>${banner ? `<div class="inf-banner">${banner}</div>` : ''}<div class="inf-body"></div>${action ? '<div class="inf-actions"></div>' : ''}${note ? `<div class="inf-note">${note}</div>` : ''}</div>`;
     ov.querySelector('.inf-close').onclick = close;
@@ -91,6 +92,22 @@ export function showCharInfo(list, idx = 0, { live = false, banner = '', action 
     open(() => charHtml(team[idx], live), {
         banner,
         action,
+        note: live ? '⏱️ A batalha continua enquanto você lê.' : ''
+    });
+}
+
+// Vários lutadores de uma vez (guardiões de uma base rival, por exemplo), também sem abas:
+// as fichas ficam lado a lado numa janela larga. Cada membro ganha um rótulo quando há mais de um.
+export function showTeamInfo(list, { live = false, banner = '', action = null, label = 'Defensor' } = {}) {
+    const team = Array.isArray(list) ? list : [list];
+    open(() => `<div class="inf-team">${team.map((c, i) => `
+        <div class="inf-member">
+            ${team.length > 1 ? `<div class="inf-member-label">${esc(label)} ${i + 1}/${team.length}</div>` : ''}
+            ${charHtml(c, live)}
+        </div>`).join('')}</div>`, {
+        banner,
+        action,
+        wide: true,
         note: live ? '⏱️ A batalha continua enquanto você lê.' : ''
     });
 }

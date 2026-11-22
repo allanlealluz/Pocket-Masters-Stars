@@ -8,7 +8,7 @@ import { getCharacters, getAux, getNpcs } from '../data/catalog.js';
 import { applyProgress, RARITY_LABEL, rarityKey } from '../core/progression.js';
 import { imgSrc } from '../ui/img.js';
 // Missions moved to conta.html
-import { showCharInfo } from '../ui/ui-info.js';
+import { showCharInfo, showTeamInfo } from '../ui/ui-info.js';
 import { buildRaidEnemy, baseDefenseEntries, lootCoins } from '../modes/raid-run.js';
 import { threatLevel, formatThreat, isTooWeak, TOO_WEAK_MSG } from '../core/threat.js';
 import { WORLDS, STARTER_AUX, worldAuxIds } from '../data/story-data.js';
@@ -314,7 +314,7 @@ function renderTargets(list, emptyMsg) {
         const weak = isTooWeak(defThreat.total, myThreat().total);
         const banner = `🏰 Base de <b>${esc(t.username || 'Sem nome')}</b> — ${loot.length ? `se vencer, você leva ${loot.join(' + ')}.` : 'sem loot no momento.'}${defTxt}`
             + `<br>⚡ Ameaça: ${defThreat.total} (${defThreat.label})${weak ? ` · <b style="color:#ff7675">${esc(TOO_WEAK_MSG)}</b>` : ''}`;
-        showCharInfo(views, 0, {
+        showTeamInfo(views, {
             banner,
             action: { label: weak ? '🚫 Muito fraca' : '⚔️ Atacar esta base', onClick: () => attackTarget(t) }
         });
