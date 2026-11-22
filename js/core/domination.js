@@ -199,6 +199,45 @@ export function removeFromGarrison(charId, territoryId = null) {
     return changed;
 }
 
+export function hasAgiotaProtection(worldId = null) {
+    const d = activeDomination();
+    if (!d) return false;
+    if (worldId && d.worldId !== worldId) return false;
+    return Number(d.protectionUntil) > Date.now() && (!d.protectedWorldId || d.protectedWorldId === d.worldId);
+}
+
+export function agiotaOffer() {
+    const d = activeDomination();
+    if (!d) return null;
+    const world = getDominationWorld(d.worldId);
+    const territories = Object.values(d.territories || {}).filter(t => t?.conquered).length;
+    const base = 400 + territories * 180;
+    return {
+        worldId: d.worldId,
+        worldName: world?.name || d.worldId,
+        price: base,
+        durationMs: 24 * 60 * 60 * 1000,
+        protectedUntil: Number(d.protectionUntil) || 0,
+        active: hasAgiotaProtection(d.worldId),
+    };
+}
+
+export function buyAgiotaProtection() {
+    const p = getProfile();
+    const d = p.domination;
+    if (!d) return { ok: false, reason: 'no_domination' };
+    const offer = agiotaOffer();
+    if (!offer) return { ok: false, reason: 'no_domination' };
+    if ((p.coins || 0) < offer.price) return { ok: false, reason: 'coins', price: offer.price };
+    p.coins -= offer.price;
+    const now = Date.now();
+    const current = Math.max(now, Number(d.protectionUntil) || 0);
+    d.protectionUntil = current + offer.durationMs;
+    d.protectedWorldId = d.worldId;
+    saveProfile(p);
+    return { ok: true, price: offer.price, until: d.protectionUntil };
+}
+
 // Resumo de disponibilidade para UI/seleção
 export function charStatus(id) {
     if (isTraining(id)) return 'training';

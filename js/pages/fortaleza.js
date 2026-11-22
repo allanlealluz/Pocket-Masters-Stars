@@ -366,12 +366,14 @@ function renderRaidLog() {
         ? log.map(r => {
             const aux = r.auxId ? (auxCache.get(r.auxId)?.name || r.auxId) : '';
             const time = r.at ? new Date(r.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
-            const place = r.territoryId ? (getTerritory('azaroth', r.territoryId)?.name || r.territoryId) : null;
+            const place = r.territoryName || (r.territoryId ? (getTerritory(getProfile().domination?.worldId || 'azaroth', r.territoryId)?.name || r.territoryId) : null);
             const outcome = r.outcome || (r.win ? 'win' : 'loss');
             const action = outcome === 'win'
                 ? (place ? ` conquistou ${esc(place)} — você perdeu o território` : ' venceu a invasão')
                 : outcome === 'npc_defended'
-                    ? ' atacou sua base (NPC) — você defendeu'
+                    ? (place ? ` atacou ${esc(place)} (NPC) — você defendeu` : ' atacou sua base (NPC) — você defendeu')
+                : outcome === 'npc_territory_lost'
+                    ? ` tomou ${esc(place || 'um território')} (NPC) — território perdido`
                 : outcome === 'npc_loss'
                     ? ' atacou sua base (NPC) — você perdeu'
                 : outcome === 'fled'

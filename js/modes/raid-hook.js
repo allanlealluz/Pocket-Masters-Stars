@@ -10,8 +10,9 @@ const fmt = (n) => Number(n).toLocaleString('pt-BR');
 
 function screenNpc(win, btn) {
     let result = null;
+    let raid = null;
     try {
-        const raid = JSON.parse(sessionStorage.getItem('pocketNpcRaid') || 'null');
+        raid = JSON.parse(sessionStorage.getItem('pocketNpcRaid') || 'null');
         const { applyNpcRaidResult } = requireNpcRaidSync();
         const { getProfile } = requireSaveSync();
         if (raid && applyNpcRaidResult && getProfile) {
@@ -19,15 +20,20 @@ function screenNpc(win, btn) {
             sessionStorage.removeItem('pocketNpcRaid');
         }
     } catch (e) { console.warn('[raid-hook] npc settle falhou', e); }
-    const head = `<p style="margin:0;color:#ccc">🛡️ Defesa da Fortaleza contra invasores NPC</p>`;
+    const isTerritory = raid?.kind === 'npc_territory';
+    const place = isTerritory ? (raid.territoryName || raid.territoryId || 'território') : 'Fortaleza';
+    const head = `<p style="margin:0;color:#ccc">🛡️ Defesa ${isTerritory ? `de ${esc(place)}` : 'da Fortaleza'} contra invasores NPC</p>`;
     const body = win
-        ? `<p style="margin:0;font-size:1.5rem;color:#2ecc71">🏆 Você defendeu sua base!</p>
-           <p style="margin:0;color:#9a9ab0;font-size:.9rem">Os invasores foram repelidos e seu cofre está seguro.</p>`
-        : `<p style="margin:0;color:#ff9d9d">Os invasores NPC romperam sua defesa.</p>
-           <p style="margin:0;color:#f1c40f;font-size:1.1rem">Eles saquearam ${fmt(result?.coins || 0)} 🪙 do cofre.</p>`;
+        ? `<p style="margin:0;font-size:1.5rem;color:#2ecc71">🏆 Você defendeu ${isTerritory ? esc(place) : 'sua base'}!</p>
+           <p style="margin:0;color:#9a9ab0;font-size:.9rem">Os invasores foram repelidos.</p>`
+        : isTerritory
+            ? `<p style="margin:0;color:#ff9d9d">Os invasores NPC tomaram ${esc(place)}.</p>
+               <p style="margin:0;color:#f1c40f;font-size:1.1rem">O território foi perdido.</p>`
+            : `<p style="margin:0;color:#ff9d9d">Os invasores NPC romperam sua defesa.</p>
+               <p style="margin:0;color:#f1c40f;font-size:1.1rem">Eles saquearam ${fmt(result?.coins || 0)} 🪙 do cofre.</p>`;
     return `${head}${body}
         <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
-            <button onclick="location.replace('pages/fortaleza.html')" style="${btn}">🏰 Voltar à Fortaleza</button>
+            <button onclick="location.replace('${isTerritory ? 'pages/dominacao.html' : 'pages/fortaleza.html'}')" style="${btn}">${isTerritory ? '🗺️ Voltar à Dominação' : '🏰 Voltar à Fortaleza'}</button>
         </div>`;
 }
 
@@ -43,7 +49,7 @@ async function preloadNpcRaid() {
     try { _npcRaidMod = await import('./npc-raid.js'); } catch (e) { console.warn('[raid-hook] npc-raid preload', e); }
     try { _saveMod = await import('../core/save.js'); } catch (e) { console.warn('[raid-hook] save preload', e); }
 }
-if (isRaid() && (getRaidTarget()?.kind === 'npc' || getRaidTarget()?.npcRaid)) preloadNpcRaid();
+if (isRaid() && (['npc', 'npc_territory'].includes(getRaidTarget()?.kind) || getRaidTarget()?.npcRaid)) preloadNpcRaid();
 
 function screen(win, btn) {
     const r = settleRaid(win);
@@ -67,7 +73,7 @@ async function handle(overlay) {
     const win = /VENCEU/i.test(overlay.textContent);
     const btn = overlay.querySelector('button')?.getAttribute('style') || '';
     const target = getRaidTarget();
-    const npcRaid = target?.kind === 'npc' || target?.npcRaid;
+    const npcRaid = ['npc', 'npc_territory'].includes(target?.kind) || target?.npcRaid;
     let html = '';
     if (npcRaid) {
         await preloadNpcRaid();

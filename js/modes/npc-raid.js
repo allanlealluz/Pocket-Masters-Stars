@@ -3,7 +3,8 @@
 import { getProfile, saveProfile } from '../core/save.js';
 import { baseDefenseEntries, lootCoins } from './raid-run.js';
 import { threatLevel } from '../core/threat.js';
-import { getDominationWorld } from '../data/domination-data.js';
+import { getDominationWorld, getTerritory } from '../data/domination-data.js';
+import { hasAgiotaProtection } from '../core/domination.js';
 
 const NPC_RAID_MIN_MS = 8 * 60 * 60 * 1000;   // janela mínima entre ataques
 export const NPC_RAID_AUTO_MS = 90 * 1000;      // online e ignorado: auto-simula
@@ -43,33 +44,51 @@ function slimNpcTeam(team = []) {
     }));
 }
 
+function conqueredTerritories(profile) {
+    const d = profile?.domination;
+    if (!d?.worldId) return [];
+    return Object.entries(d.territories || {})
+        .filter(([, t]) => t?.conquered)
+        .map(([id, t]) => ({ id, ...t, name: getTerritory(d.worldId, id)?.name || id, worldId: d.worldId }));
+}
+
 export function buildNpcRaid(profile, catalog = [], opts = {}) {
     const worldId = pickWorldId(profile);
     const seed = (opts.seed ?? (Date.now() ^ (profile?.coins || 0))) >>> 0;
     const rng = rand(seed);
     const diff = difficultyFor(profile);
-    const target = { uid: 'npc', username: 'Invasores NPC', worldId, guards: profile?.base?.guards?.map(id => {
-        const e = profile?.chars?.[id]; return e ? { id, lv: e.lv, spent: e.spent, awake: e.awake } : null;
-    }).filter(Boolean) || [] };
-    // Usa a mesma base de NPCs do mundo, mas como atacantes; escala pela defesa e dominação.
-    const defGuards = target.guards.length ? target.guards : baseDefenseEntries({ worldId, vault: profile?.base?.vault || 0 }, catalog);
+    const territories = conqueredTerritories(profile);
+    const targetTerritory = !opts.forceBase && territories.length && rng() < 0.45 ? territories[Math.floor(rng() * territories.length)] : null;
+
+    const isTerritory = !!targetTerritory;
+    const guards = isTerritory
+        ? (targetTerritory.garrison || []).map(id => { const e = profile?.chars?.[id]; return e ? { id, lv: e.lv, spent: e.spent, awake: e.awake } : null; }).filter(Boolean)
+        : (profile?.base?.guards || []).map(id => { const e = profile?.chars?.[id]; return e ? { id, lv: e.lv, spent: e.spent, awake: e.awake } : null; }).filter(Boolean);
+
+    const defenseTarget = isTerritory
+        ? { worldId, guards, domination: { conquered: territories.map(t => t.id) } }
+        : { worldId, vault: profile?.base?.vault || 0, guards };
+    const defGuards = guards.length ? guards : baseDefenseEntries(defenseTarget, catalog);
     const defThreat = threatLevel(defGuards, catalog).total || 1;
     const baseAtkLevel = Math.max(3, Math.min(45, Math.round(((defGuards[0]?.lv || 5) * (0.9 + rng() * 0.25) + diff.levelBonus) * diff.levelMul)));
     const atkTarget = { worldId, vault: Math.round(defThreat * 20), domination: { conquered: [] }, uid: 'npc-' + seed };
     let attackers = baseDefenseEntries(atkTarget, catalog).map(e => ({ ...e, lv: baseAtkLevel }));
-    if (!attackers.length) attackers = defGuards.map(g => ({ ...g, lv: baseAtkLevel }));
-    // Todos mestre: em 100% conquista, reforça como "bonecos fortes" com níveis extras.
+    if (!attackers.length) attackers = (defGuards.length ? defGuards : [{ id: 'npc', lv: baseAtkLevel }]).map(g => ({ ...g, lv: baseAtkLevel }));
     if (diff.tier === 'mestre') attackers = attackers.map((g, i) => ({ ...g, lv: Math.min(60, baseAtkLevel + (i === 0 ? 6 : 3)) }));
     if (diff.tier === 'dificil') attackers = attackers.map((g, i) => ({ ...g, lv: Math.min(50, baseAtkLevel + (i === 0 ? 3 : 1)) }));
     const atkGuards = attackers.slice(0, 3);
     const atkThreat = threatLevel(atkGuards, catalog).total || 1;
-    const ratio = defThreat / Math.max(1, atkThreat); // >1 favorece defensor
+    const ratio = defThreat / Math.max(1, atkThreat);
     const winChance = Math.max(0.12, Math.min(0.88, 0.35 + ratio * 0.25 - diff.winPenalty));
+
     return {
         id: `npcraid_${Date.now()}_${seed.toString(36)}`,
         at: Date.now(),
         createdAt: Date.now(),
+        kind: isTerritory ? 'npc_territory' : 'npc_base',
         worldId,
+        territoryId: targetTerritory?.id || null,
+        territoryName: targetTerritory?.name || null,
         attackers: atkGuards,
         attackerTeam: slimNpcTeam(atkGuards.map(g => (catalog || []).find(c => c.id === g.id) ? { ...(catalog || []).find(c => c.id === g.id), level: g.lv } : { id: g.id, name: g.id, level: g.lv })),
         defThreat, atkThreat, winChance,
@@ -88,6 +107,7 @@ export function simulateNpcRaid(profile, raid) {
 export function applyNpcRaidResult(profile, raid, defenderWon, { simulated = false, auto = false } = {}) {
     const p = profile;
     const b = p.base;
+    const isTerritory = raid?.kind === 'npc_territory' && !!raid?.territoryId;
     const entry = {
         at: Date.now(),
         who: 'Invasores NPC',
@@ -95,6 +115,8 @@ export function applyNpcRaidResult(profile, raid, defenderWon, { simulated = fal
         simulated: !!simulated,
         auto: !!auto,
         worldId: raid?.worldId || null,
+        territoryId: isTerritory ? raid.territoryId : null,
+        territoryName: isTerritory ? (raid.territoryName || raid.territoryId) : null,
         difficulty: raid?.difficulty || 'moderado',
         team: Array.isArray(raid?.attackerTeam) ? raid.attackerTeam : [],
         outcome: defenderWon ? 'npc_defended' : 'npc_loss',
@@ -102,23 +124,35 @@ export function applyNpcRaidResult(profile, raid, defenderWon, { simulated = fal
         coins: 0,
         auxId: null
     };
+
     if (!defenderWon) {
-        const loss = lootCoins(b.vault);
-        const taken = Math.min(b.vault, loss);
-        b.vault -= taken;
-        entry.coins = taken;
+        if (isTerritory && p.domination?.territories?.[raid.territoryId]) {
+            delete p.domination.territories[raid.territoryId];
+            entry.outcome = 'npc_territory_lost';
+            entry.win = true;
+        } else {
+            const loss = lootCoins(b.vault);
+            const taken = Math.min(b.vault, loss);
+            b.vault -= taken;
+            entry.coins = taken;
+            entry.outcome = 'npc_loss';
+        }
     }
+
     b.raidLog = [entry, ...(b.raidLog || [])].slice(0, NPC_RAID_CAP_LOG);
     b.lastNpcRaidAt = Math.max(Number(b.lastNpcRaidAt) || 0, Date.now());
     b.pendingNpcRaid = null;
     saveProfile(p);
-    return { defenderWon, coins: entry.coins, entry };
+    return { defenderWon, coins: entry.coins, entry, territoryLost: entry.outcome === 'npc_territory_lost' ? raid.territoryId : null };
 }
 
 export function maybeCreatePendingNpcRaid(catalog = []) {
     const p = getProfile();
     const b = p.base;
     const now = Date.now();
+
+    // Proteção do agiota: não gera novas invasões NPC enquanto ativa.
+    const protectedByAgiota = hasAgiotaProtection(p?.domination?.worldId);
 
     // Se havia invasão pendente antiga, simula automaticamente (offline/catch-up ou ignorada).
     if (b.pendingNpcRaid) {
@@ -142,6 +176,7 @@ export function maybeCreatePendingNpcRaid(catalog = []) {
             const seed = (now ^ (p.coins || 0) ^ i * 2654435761) >>> 0;
             const r = rand(seed);
             if (r() > NPC_RAID_CHANCE) continue;
+            if (protectedByAgiota) continue;
             const raid = buildNpcRaid(getProfile(), catalog, { seed });
             raid.auto = true;
             raid.createdAt = last + (i + 1) * NPC_RAID_MIN_MS;
@@ -150,7 +185,10 @@ export function maybeCreatePendingNpcRaid(catalog = []) {
             simulated++;
         }
         if (simulated > 0) return getProfile().base.pendingNpcRaid;
+        if (protectedByAgiota) { b.lastNpcRaidAt = now; saveProfile(p); return null; }
     }
+
+    if (protectedByAgiota) { b.lastNpcRaidAt = now; saveProfile(p); return null; }
 
     const r = rand(now ^ (p.coins || 0));
     if (r() > NPC_RAID_CHANCE) { b.lastNpcRaidAt = now; saveProfile(p); return null; }

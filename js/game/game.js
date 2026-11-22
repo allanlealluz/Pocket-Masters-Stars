@@ -246,7 +246,7 @@ export async function startAIMatch() {
             if (garrisoned) throw new Error(`${garrisoned.name} está defendendo um território na Dominação.`);
             const fatigued = myLocalTeam.find(m => isRaidFatigued(m.id));
             if (fatigued) throw new Error(`${fatigued.name} está cansado e só pode participar de raids/Coliseu/Dominação novamente amanhã.`);
-            const npcRaid = target.kind === 'npc' || target.npcRaid;
+            const npcRaid = target.kind === 'npc' || target.kind === 'npc_territory' || target.npcRaid;
             const enemy = buildRaidEnemy(target, c.list);
             if (!enemy.length) throw new Error(npcRaid ? 'Não foi possível montar os invasores NPC agora.' : 'Não foi possível montar a defesa deste alvo agora.');
             // Seu time: catálogo + nível/pontos salvos no perfil (mesmo padrão do Coliseu/Boss Hunt —
@@ -260,7 +260,9 @@ export async function startAIMatch() {
                 auxB = null;
                 lvl = AI_LEVELS[4];
                 bg = target.worldId ? `world-${target.worldId}` : (target.bg || null);
-                document.title = '🛡️ Defesa da Fortaleza: Invasores NPC';
+                document.title = target.kind === 'npc_territory'
+                    ? `🛡️ Defesa: ${target.territoryName || target.territoryId}`
+                    : '🛡️ Defesa da Fortaleza: Invasores NPC';
             } else {
                 // A defesa usa 1 artefato desprotegido: o escolhido pelo dono ou um sorteado.
                 // A Fortaleza já fixou isso em startRaidRun ao mandar o jogador para o seletor.

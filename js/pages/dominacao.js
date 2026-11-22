@@ -8,7 +8,7 @@ import { DOMINATION_WORLDS, DOMINATION_WORLD_ORDER, TERRITORY_TYPES, territoryIn
 import {
     activeDomination, startDomination, abandonDomination, switchDominationWorld, isConquered,
     requirementsMet, pendingIncome, collectAll, collectTerritory,
-    addToGarrison, removeFromGarrison, storyWorldCleared
+    addToGarrison, removeFromGarrison, storyWorldCleared, agiotaOffer, buyAgiotaProtection
 } from '../core/domination.js';
 import { buildTerritoryDefense } from '../modes/domination-run.js';
 import { baseDefenseEntries } from '../modes/raid-run.js';
@@ -172,8 +172,24 @@ function render() {
     $('stat-income').textContent = `Renda/dia: ${fmt(perDay)} 🪙`;
     $('stat-pending').textContent = `Pendente: ${fmt(pending)} 🪙`;
 
+    renderAgiota(dom);
     renderMap(world);
     renderPanel(world);
+}
+
+function renderAgiota(dom) {
+    const status = $('agiota-status');
+    const btn = $('btn-agiota');
+    if (!status || !btn) return;
+    const offer = agiotaOffer();
+    if (!offer) { status.textContent = 'Sem dominação ativa.'; btn.disabled = true; return; }
+    const active = offer.active;
+    const until = offer.protectedUntil ? new Date(offer.protectedUntil).toLocaleString('pt-BR') : '';
+    status.innerHTML = active
+        ? `✅ Proteção ativa em <b>${esc(offer.worldName)}</b> até <b>${esc(until)}</b>. Ataques NPC não serão gerados enquanto durar.`
+        : `Sem proteção. Pague <b>${fmt(offer.price)} 🪙</b> por 24h para não ser atacado por NPCs em <b>${esc(offer.worldName)}</b>.`;
+    btn.disabled = false;
+    btn.textContent = active ? `Renovar (+24h) — ${fmt(offer.price)} 🪙` : `Pagar proteção — ${fmt(offer.price)} 🪙`;
 }
 
 function renderWorldPicker() {
@@ -536,6 +552,17 @@ async function boot() {
         import('../data/base-public.js')
             .then(bp => bp.syncMyBase?.())
             .catch(e => console.warn('[dominação] falha ao publicar abandono', e));
+    });
+
+    $('btn-agiota')?.addEventListener('click', () => {
+        const r = buyAgiotaProtection();
+        if (!r.ok) {
+            const msg = { no_domination: 'Você não tem dominação ativa.', coins: `Moedas insuficientes (${fmt(r.price)} 🪙).` };
+            toast(msg[r.reason] || 'Não foi possível pagar o agiota.');
+            return;
+        }
+        toast(`🕴️ Proteção comprada por ${fmt(r.price)} 🪙. NPCs não vão atacar até ${new Date(r.until).toLocaleString('pt-BR')}.`);
+        render();
     });
 
     $('btn-rivals')?.addEventListener('click', async () => {

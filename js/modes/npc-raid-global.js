@@ -46,14 +46,16 @@ function renderBanner(raid) {
         ${esc(c.name || '???')} Nv${Math.max(1, Number(c.level || 1))}
     </span>`).join('');
     const diff = raid.difficultyLabel || 'Moderado';
+    const isTerritory = raid.kind === 'npc_territory' && !!raid.territoryId;
+    const targetLabel = isTerritory ? `Território ${raid.territoryName || raid.territoryId}` : 'Fortaleza';
     const wrap = document.createElement('div');
     wrap.id = 'npc-raid-banner';
     wrap.style.cssText = `position:fixed;${battle ? 'top:8px;left:8px;right:8px;max-width:520px;' : 'right:16px;bottom:16px;max-width:420px;'}z-index:10000;background:rgba(26,26,36,.96);border:1px solid rgba(241,196,15,.45);box-shadow:0 10px 30px rgba(0,0,0,.45);border-radius:12px;padding:${battle ? '8px 10px' : '12px'};color:#eee;font-family:inherit;backdrop-filter:blur(4px);`;
     wrap.innerHTML = `
         <div style="display:flex;gap:8px;align-items:flex-start;justify-content:space-between;">
             <div style="min-width:0">
-                <div style="font-weight:700;font-size:${battle ? '.85rem' : '.95rem'};color:#f1c40f">⚔️ Fortaleza sob ataque NPC</div>
-                <div style="font-size:${battle ? '.72rem' : '.8rem'};color:#bbb;margin-top:2px">Dificuldade: <b>${esc(diff)}</b>${raid.auto ? ' · auto' : ''}. ${battle ? 'Defenda após a luta ou simule.' : 'Defenda agora ou deixe simular.'}</div>
+                <div style="font-weight:700;font-size:${battle ? '.85rem' : '.95rem'};color:#f1c40f">⚔️ ${esc(targetLabel)} sob ataque NPC</div>
+                <div style="font-size:${battle ? '.72rem' : '.8rem'};color:#bbb;margin-top:2px">Dificuldade: <b>${esc(diff)}</b>${isTerritory ? ' · se perder, o território é tomado' : ''}. ${battle ? 'Defenda após a luta ou simule.' : 'Defenda agora ou deixe simular.'}</div>
                 ${battle ? '' : `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${teamHtml || ''}</div>`}
             </div>
             <button id="npc-raid-banner-close" style="background:none;border:none;color:#999;font-size:1rem;cursor:pointer;line-height:1">✕</button>
@@ -70,7 +72,10 @@ function renderBanner(raid) {
         const p = getProfile();
         const r = simulateNpcRaid(p, raid);
         removeBanner();
-        toast(r.defenderWon ? '🛡️ Invasão NPC repelida (simulada).' : `⚠️ Invasão NPC: ${fmt(r.coins)} 🪙 saqueado(s) do cofre.`);
+        const msg = r.defenderWon
+            ? '🛡️ Invasão NPC repelida (simulada).'
+            : (r.territoryLost ? `⚠️ Invasão NPC: você perdeu o território ${raid.territoryName || raid.territoryId}.` : `⚠️ Invasão NPC: ${fmt(r.coins)} 🪙 saqueado(s) do cofre.`);
+        toast(msg);
         if (isFortalezaPage()) setTimeout(() => location.reload(), 350);
     };
     const fort = wrap.querySelector('#npc-raid-banner-fort');
@@ -80,8 +85,15 @@ function renderBanner(raid) {
         removeBanner();
         try {
             const rr = await import('./raid-run.js');
-            rr.setRaidTarget({ uid: 'npc', username: 'Invasores NPC', kind: 'npc', npcRaid: true, guards: raid.attackers, worldId: raid.worldId, vault: 0, exposed: [], defenseAux: null });
-            rr.startRaidRun({ uid: 'npc', username: 'Invasores NPC', kind: 'npc', npcRaid: true, guards: raid.attackers, worldId: raid.worldId, vault: 0, exposed: [], defenseAux: null });
+            const target = {
+                uid: 'npc', username: 'Invasores NPC',
+                kind: isTerritory ? 'npc_territory' : 'npc',
+                npcRaid: true, guards: raid.attackers, worldId: raid.worldId,
+                territoryId: raid.territoryId || null, territoryName: raid.territoryName || null,
+                vault: 0, exposed: [], defenseAux: null
+            };
+            rr.setRaidTarget(target);
+            rr.startRaidRun(target);
             sessionStorage.setItem('pocketMode', 'raid');
             sessionStorage.setItem('pocketNpcRaid', JSON.stringify(raid));
             location.href = 'pages/seletor.html?modo=raid';

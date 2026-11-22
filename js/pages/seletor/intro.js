@@ -42,12 +42,14 @@ export async function renderIntro(mode) {
     }
 
     if (mode.kind === 'raid' && state.raidTarget) {
-        if (state.raidTarget.kind === 'npc' || state.raidTarget.npcRaid) {
+        if (state.raidTarget.kind === 'npc' || state.raidTarget.kind === 'npc_territory' || state.raidTarget.npcRaid) {
             const guards = state.raidTarget.guards?.length || 0;
-            if (title) title.textContent = '🛡️ Defesa da Fortaleza: invasores NPC';
-            showInfo(`<span style="color:#ccc;font-weight:bold">${guards} invasor(es) NPC · defenda sua base com 1 a 3 lutadores</span>
-                <span style="color:#ffd700;font-weight:bold">Se vencer, sua base fica segura. Se perder ou ignorar, o cofre pode ser saqueado.</span>
-                <a href="pages/fortaleza.html" style="color:#8b8b99;font-size:.85rem">← Voltar à Fortaleza</a>
+            const isTerritory = state.raidTarget.kind === 'npc_territory';
+            const place = isTerritory ? (state.raidTarget.territoryName || state.raidTarget.territoryId) : 'Fortaleza';
+            if (title) title.textContent = isTerritory ? `🛡️ Defesa: ${place}` : '🛡️ Defesa da Fortaleza: invasores NPC';
+            showInfo(`<span style="color:#ccc;font-weight:bold">${guards} invasor(es) NPC · defenda ${isTerritory ? esc(place) : 'sua base'} com 1 a 3 lutadores</span>
+                <span style="color:#ffd700;font-weight:bold">${isTerritory ? 'Se perder, o território pode ser tomado pelos NPCs.' : 'Se vencer, sua base fica segura. Se perder ou ignorar, o cofre pode ser saqueado.'}</span>
+                <a href="${isTerritory ? 'pages/dominacao.html' : 'pages/fortaleza.html'}" style="color:#8b8b99;font-size:.85rem">← Voltar ${isTerritory ? 'à Dominação' : 'à Fortaleza'}</a>
                 <a href="pages/colecao.html" style="color:#8b8b99;font-size:.85rem">⭐ = tem pontos para distribuir (Coleção)</a>`);
             return;
         }

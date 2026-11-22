@@ -91,6 +91,8 @@ const normalizeDomination = (d) => {
         worldId: String(d.worldId),
         startedAt: Math.max(0, Number(d.startedAt) || Date.now()),
         territories: normT,
+        protectionUntil: Math.max(0, Number(d.protectionUntil) || 0),
+        protectedWorldId: typeof d.protectedWorldId === 'string' ? d.protectedWorldId : String(d.worldId),
     };
 };
 
