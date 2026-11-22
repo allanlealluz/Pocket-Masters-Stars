@@ -81,7 +81,7 @@ export function resolveSkill(b, side, skill) {
     if (ctx.recoil > 0) ctx.backlash(ctx.recoil, 'recuo');
     if (ctx.backlashList.length) {
         for (const x of ctx.backlashList) {
-            if (A.fighter === attackerFront && attackerFront.alive) b.damageFighter(A, attackerFront, x.amount, { source: x.source });
+            if (A.fighter === attackerFront && attackerFront.alive) b.damageFighter(A, attackerFront, x.amount, { source: x.source, selfDamage: true });
         }
         b.checkDeaths(A);
         if (b.winner) return;

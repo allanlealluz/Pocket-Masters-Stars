@@ -174,8 +174,8 @@ defineEffect('protector_inverse', { target: 'self', apply({ b, dst, ef }) {
         } });
 } });
 
-// Intangível: durante a duração não pode ser atingido por golpes nem por efeitos hostis.
-// Em troca, a energia regenera mais devagar (regenMult, padrão 0,5 = metade).
+// Intangível: durante a duração não pode ser atingido por golpes, dano contínuo, dano da arena
+// nem por efeitos hostis. Em troca, a energia regenera mais devagar (regenMult, padrão 0,5 = metade).
 // Ainda pode ser removido por "dispel" (é um buff) e não impede custos/dano em si mesmo.
 defineEffect('intangible', { target: 'self', apply({ b, dst, ef }) {
     const regen = ef.regenMult === undefined ? 0.5 : Math.max(0, Number(ef.regenMult) || 0);

@@ -79,7 +79,7 @@ const FX = {
                     hint: 'Enquanto ativo, parte do dano que a sua equipe sofreria é desviada para o oponente. Seu dano causado cai na mesma proporção da reflexão (ex.: 75% refletido = 25% de dano), com mínimo de 10%.',
                     p: [DUR(5), N('share', 'Fração desviada para o oponente (0 a 1)', 1, { placeholder: 'Ex.: 1' })] },
     intangible:   { g: 'Atributos e buffs', icon: '👻', label: 'Intangível (não pode ser atingido)', target: 'self',
-                    hint: 'Durante a duração, golpes e efeitos hostis passam direto. Em troca, a energia regenera mais devagar.',
+                    hint: 'Imune a TODO dano (inclusive veneno, chamas e dano da arena), efeitos hostis e interrupções. Só o Dispel remove. Em troca, a energia regenera mais devagar.',
                     p: [DUR(5), N('regenMult', 'Regen de energia (0,5 = metade)', 0.5, { placeholder: 'Ex.: 0.5' })] },
     cleanse:      { g: 'Atributos e buffs', icon: '✨', label: 'Purificar (tira seus debuffs)', target: 'self', p: [] },
 

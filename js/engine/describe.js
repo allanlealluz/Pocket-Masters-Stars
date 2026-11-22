@@ -104,7 +104,7 @@ case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades do
         }
         case 'intangible': {
             const regen = e.regenMult ?? 0.5;
-            return `👻 INTANGÍVEL${d || ' por 5s'}: não pode ser atingido por golpes nem por efeitos hostis; a energia regenera ${regen === 0 ? '0x (parada)' : `${regen}x (mais devagar)`}`;
+            return `👻 INTANGÍVEL${d || ' por 5s'}: imune a todo dano (golpes, veneno, chamas, arena) e interrupções; só o Dispel tira. A energia regenera ${regen === 0 ? '0x (parada)' : `${regen}x (mais devagar)`}`;
         }
         case 'dispel':       return '🧹 Remove todos os buffs do inimigo';
         case 'cleanse':      return Array.isArray(e.statuses) ? '✨ Remove alguns debuffs de si' : '✨ Remove todos os seus debuffs e veneno';

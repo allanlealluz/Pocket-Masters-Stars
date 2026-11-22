@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Battle } from '../js/engine/battle.js';
+import { Modifier } from '../js/engine/modifiers.js';
 import { AI } from '../js/engine/ai.js';
 import { describeSkill, describeEffect, skillBadges, matchups } from '../js/engine/describe.js';
 import { pickSource, resolveTeam, resolveAux } from '../js/data/catalog.js';
@@ -89,6 +90,63 @@ test('intangível: golpes e efeitos hostis passam, mas a energia regenera pela m
     assert.equal(b.player('a').has('intangible'), false);          // expirou
     b.player('b').energy = 100; b.useSkill('b', 0);
     assert.equal(b.player('a').fighter.hp, 95);                    // volta a levar dano
+});
+
+test('intangível: dano contínuo já aplicado para de machucar', () => {
+    const dots = [
+        fx('toxic', { value: 3, duration: 10 }),
+        fx('flames', { value: 3, every: 1, duration: 10 }),
+        fx('shock', { every: 1, damage: 3, duration: 10 })
+    ];
+    const b = new Battle(
+        [dummy('A', [S('ghost', 10, 'buff', 0, 0, [{ type: 'intangible', target: 'self', duration: 10 }])])],
+        [dummy('B', [S('dots', 10, 'debuff', 0, 0, dots)])]);
+    fill(b, 'b'); b.useSkill('b', 0);                              // veneno/chamas/choque entram ANTES
+    fill(b, 'a'); b.useSkill('a', 0);
+    run(b, 5000);
+    assert.equal(b.player('a').has('intangible'), true);
+    assert.equal(b.player('a').fighter.hp, 100);                   // nenhum pulso encosta
+    run(b, 4000);
+    assert.equal(b.player('a').fighter.hp, 100);                   // ainda intangível
+    run(b, 1500);                                                  // expira
+    b.player('b').energy = 100; b.useSkill('b', 0);                // reaplica fora da imunidade
+    run(b, 1500);
+    assert.ok(b.player('a').fighter.hp < 100);
+});
+
+test('intangível: dano da arena e dano em área na reserva também passam direto', () => {
+    const ghost = [S('ghost', 10, 'buff', 0, 0, [{ type: 'intangible', target: 'self', duration: 20 }])];
+    const arena = new Battle([dummy('A', ghost)], [dummy('B', [])], { seed: 1, arena: { rule: 'embers' } });
+    fill(arena, 'a'); arena.useSkill('a', 0);
+    run(arena, 10500);
+    assert.equal(arena.player('a').has('intangible'), true);
+    assert.equal(arena.player('a').fighter.hp, 100);               // 🔥 Chão em Brasa não encosta
+
+    const b = new Battle([dummy('Front', []), dummy('Ghost', [])], [dummy('Foe', [])], { seed: 1 });
+    const P = b.player('a');
+    const mod = new Modifier({ key: 'intangible', tag: 'buff', flags: ['intangible'], mult: { regen: 0.5 }, durationMs: 10000 });
+    mod.owner = 1;                                                 // buff pessoal do reserva
+    P.addMod(mod);
+    b.direct(b.player('b'), P, 20, { aoe: true, source: 'teste' });
+    assert.ok(P.team[0].hp < 100);                                 // da frente sem buff leva
+    assert.equal(P.team[1].hp, 100);                               // reserva intangível não leva
+});
+
+test('intangível: Dispel remove, mas custo em si mesmo continua custando vida', () => {
+    const skills = [
+        S('ghost', 10, 'buff', 0, 0, [{ type: 'intangible', target: 'self', duration: 8 }]),
+        S('cost', 10, 'buff', 0, 0, [{ type: 'damage', target: 'self', value: 5 }])
+    ];
+    const b = new Battle([dummy('A', skills)], [dummy('B', [
+        S('dispel', 10, 'debuff', 0, 0, [fx('dispel')]),
+        S('hit', 10, 'dmg', .5, 1)
+    ])]);
+    fill(b, 'a'); b.useSkill('a', 0); b.useSkill('a', 1);
+    assert.equal(b.player('a').fighter.hp, 95);                    // custo próprio não é imunizado
+    fill(b, 'b'); b.useSkill('b', 0);
+    assert.equal(b.player('a').has('intangible'), false);          // Dispel é a contra-jogada
+    b.useSkill('b', 1);
+    assert.equal(b.player('a').fighter.hp, 90);                    // volta a levar golpe
 });
 
 test('muralha: acúmulos dão resistência e dano extra, com contador visível', () => {

@@ -157,8 +157,9 @@ export class Battle {
     deliver(hit) {
         const D = hit.defender;
         // INTANGÍVEL: o golpe atravessa sem causar dano nem interromper (também não consome escudo/guarda).
-        if (D.has('intangible')) {
+        if (D.isIntangible(hit.target)) {
             hit.dealt = 0;
+            hit.amount = 0;
             hit.intangible = true;
             const first = !hit.ctx || !hit.ctx.intangibleSeen;
             if (hit.ctx) hit.ctx.intangibleSeen = true;
@@ -237,6 +238,10 @@ export class Battle {
     }
 
     damageFighter(P, f, amount, info = {}) {
+        // INTANGÍVEL: última linha de defesa do HP. Cobre tudo que não passa por deliver()
+        // (veneno, chamas, choque, arena, mecânicas de chefe, dano compartilhado...).
+        // Custos/dano em si mesmo seguem valendo (info.selfDamage); só o Dispel remove o buff.
+        if (!info.selfDamage && P.isIntangible?.(f)) return 0;
         const was = f.hp > 0;
         let newHp = f.hp - amount;
         let immortalSave = false;
@@ -281,8 +286,8 @@ export class Battle {
     }
 
     // ---------- VENENO (fica no lutador; os despertares de veneno SOMAM, a duração fica a maior) ----------
-    infect(P, f, dmg, ticks) {
-        if (!f.alive) return;
+    infect(P, f, dmg, ticks, selfDamage = false) {
+        if (!f.alive || (!selfDamage && P.isIntangible?.(f))) return;
         if (f.toxic) {
             const add = Math.max(1, Math.floor(dmg) || 1);
             f.toxic.dmg = (Number(f.toxic.dmg) || 0) + add;       // somam

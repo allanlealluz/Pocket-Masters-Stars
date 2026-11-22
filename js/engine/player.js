@@ -46,6 +46,15 @@ export class Player {
     mult(name) { return this.activeMods().reduce((a, m) => a * ((m.mult && m.mult[name]) ?? 1), 1); }
     has(flag) { return this.mods.some(m => (m.owner == null || m.owner === this.active) && ((m.flags instanceof Set ? m.flags.has(flag) : (m.flags || []).includes(flag)) || m.key === flag)); }
 
+    // Intangível é um buff PESSOAL: o modificador fica preso ao lutador que o recebeu (owner).
+    // `has('intangible')` só vê o da frente, então dano em área / na reserva precisa desta checagem
+    // por lutador para não atravessar um intangível que saiu de campo.
+    isIntangible(f = this.fighter) {
+        const owner = this.team.indexOf(f);
+        return this.mods.some(m => (m.owner == null || m.owner === owner)
+            && (m.key === 'intangible' || (m.flags instanceof Set ? m.flags.has('intangible') : (m.flags || []).includes('intangible'))));
+    }
+
     // ---- modificadores ----
     addMod(m) {
         if (m.tag === 'buff' && this.has('noBuffs')) return false;          // bloqueio de buff: UM lugar só

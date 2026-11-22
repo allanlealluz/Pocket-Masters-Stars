@@ -26,7 +26,7 @@ export const RULES = {
             const order = b.rng.chance(0.5) ? SIDES : [...SIDES].reverse();     // quem morre primeiro não é sempre o mesmo lado
             for (const s of order) {
                 const P = b.player(s);
-                if (!P.fighter.alive) continue;
+                if (!P.fighter.alive || P.isIntangible()) continue;
                 b.damageFighter(P, P.fighter, 6, { source: '🔥 Chão em brasa' });
                 b.emit('arena', { side: s, tag: '🔥 BRASA', tone: 'bad' });
             }
@@ -37,7 +37,7 @@ export const RULES = {
         every: 12000,
         pulse(b) {
             const P = b.player(randSide(b));
-            if (!P.fighter.alive) return;
+            if (!P.fighter.alive || P.isIntangible()) return;   // intangível também ignora o raio e a trava de energia
             b.interrupt(P, 'tempestade');
             EFFECTS.shock.apply({ b, dst: P, ef: { duration: 4, every: 2, lock: 1, damage: 2 } });
             b.emit('arena', { side: P.side, tag: '🌩️ RAIO', tone: 'bad' });
@@ -118,11 +118,12 @@ export const MECH = {
         const F = b.player('a');
         A.every(10000, () => {
             if (!F.fighter.alive || !F.mods.some(m => m.tag === 'buff')) return;
+            // Dispel é a contra-jogada que TIRA o intangível — esse continua valendo.
             EFFECTS.dispel.apply({ b, dst: F });
             b.emit('arena', { side: 'a', tag: '🔮 BUFFS REMOVIDOS', tone: 'bad' });
         });
         A.every(30000, () => {
-            if (!F.fighter.alive) return;
+            if (!F.fighter.alive || F.isIntangible()) return;
             EFFECTS.nobuffs.apply({ b, dst: F, ef: { duration: 8 } });
             b.emit('arena', { side: 'a', text: '🔮 O Oráculo selou os seus buffs por 8s!', tag: '🚫 SEM BUFFS', tone: 'bad' });
         }, 20000);
@@ -132,7 +133,7 @@ export const MECH = {
     tempestade(b, A) {
         A.every(12000, () => {
             const F = b.player('a');
-            if (!F.fighter.alive) return;
+            if (!F.fighter.alive || F.isIntangible()) return;
             b.interrupt(F, 'tempestade viva');
             EFFECTS.shock.apply({ b, dst: F, ef: { duration: 6, every: 2, lock: 1, damage: 2 } });
             b.emit('arena', { side: 'a', tag: '⚡ CHOQUE', tone: 'bad' });

@@ -363,7 +363,7 @@ export class AI {
 
     // Contramedida: o alvo é imune a este efeito (ex.: chefe com "immune:stunned") ou está intangível.
     blocked(ef, Q) {
-        if (ef.target !== 'self' && Q.has('intangible') && ef.type !== 'dispel') return true;
+        if (ef.target !== 'self' && Q.isIntangible() && ef.type !== 'dispel') return true;
         const flag = IMMUNE_FLAG[ef.type];
         return !!flag && Q.has(`immune:${flag}`);
     }

@@ -9,7 +9,7 @@ defineEffect('lifesteal', { target: 'self', damageMod: true, apply() {} });
 
 defineEffect('toxic', { target: 'enemy', damageMod: true,
     prep(e, raw) { e.value = typeof raw.value === 'number' ? raw.value : undefined; },   // sem value = 20% do dano causado
-    apply({ b, dst, ef }) { b.infect(dst, dst.fighter, Math.max(1, Number(ef.value) || 1), ef.duration || 5); } });
+    apply({ b, src, dst, ef }) { b.infect(dst, dst.fighter, Math.max(1, Number(ef.value) || 1), ef.duration || 5, dst === src); } });
 
 // Chamas: dano contínuo por pulso, quebra (remove) escudos na aplicação e impede CURA enquanto durar.
 defineEffect('flames', { target: 'enemy', apply({ b, src, dst, ef }) {
@@ -66,7 +66,7 @@ defineEffect('damage', { target: 'enemy', apply({ b, src, dst, ef }) {
         for (const f of targets) {
             let amount = Math.max(ef.min ?? 1, raw);
             if (ef.nonlethal) amount = Math.min(amount, Math.max(0, f.hp - 1));
-            if (amount > 0) b.damageFighter(dst, f, amount, { source: ef.source || '💢 custo' });
+            if (amount > 0) b.damageFighter(dst, f, amount, { source: ef.source || '💢 custo', selfDamage: true });
         }
         b.checkDeaths(dst);
         return;

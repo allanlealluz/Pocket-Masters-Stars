@@ -72,7 +72,7 @@ export function runEffects(b, src, foe, effects = [], { skipDamageMods = false, 
         const dst = forceTarget === 'foe' ? foe : forceTarget === 'self' ? src : (ef.target === 'self' ? src : foe);
         if (skipFoe && dst !== src) continue;
         // Intangível: efeitos hostis não acertam (dispel ainda pode remover o buff, como contra-jogada)
-        if (dst !== src && dst.has('intangible') && ef.type !== 'dispel') {
+        if (dst !== src && dst.isIntangible() && ef.type !== 'dispel') {
             b.emit('intangible', { side: dst.side, name: dst.fighter.name });
             continue;
         }
