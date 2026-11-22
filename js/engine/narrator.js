@@ -44,6 +44,8 @@ const T = {
     controleBlocked: (e) => [`😵 CONTROLE: ${e.name} não conseguiu conjurar "${e.skill}" (custo ${e.cost}E > limite de ${e.max}E)!`, C.dim],
     revive:      (e) => [`🔥 ${e.name} RENASCEU com ${e.percent}% da vida máxima!`, C.heal],
     reviveMark:  (e) => [`🔥 ${e.name} carrega a MARCA DO RENASCIMENTO (volta com ${e.percent}% da vida ao cair)!`, C.buff],
+    immortal:    (e) => [`✨ ${e.name} se recusa a cair! (Imortalidade, ficou com ${e.hp} HP)`, C.buff],
+    immortalMark:(e) => [`✨ ${e.name} ativou IMORTALIDADE por ${e.duration || 10}s (1x por batalha)!`, C.buff],
     switch:      (e) => [e.forced ? `🔄 ${e.name} entrou no lugar do aliado caído!` : `${e.name} assumiu a linha de frente!`, C.buff],
     transform:   (e) => [e.total ? `✨ ${e.from} se transformou em ${e.name}!${e.duration ? ` (${e.duration}s)` : ''}` : `✨ ${e.from} mudou de forma: ${e.name}!${e.duration ? ` (${e.duration}s)` : ''}`, C.buff],
     formEnd:     (e) => [`↩️ ${e.form || e.name} voltou ao normal (${e.name}).`, C.dim],
@@ -111,6 +113,8 @@ export function cueOf(e) {
         case 'wardBreak':   return [tag(e.side, `💥 BARRA QUEBRADA (${e.left})`, 'good')];
         case 'revive':     return [tag(e.side, '🔥 RENASCEU!', 'good')];
         case 'reviveMark': return [tag(e.side, '🔥 MARCA DO RENASCIMENTO', 'good')];
+        case 'immortal':   return [tag(e.side, '✨ IMORTAL!', 'good')];
+        case 'immortalMark': return [tag(e.side, '✨ IMORTALIDADE', 'good')];
         case 'repel':      return [tag(e.side === 'a' ? 'b' : 'a', '💨 EMPURROU!', 'good'), tag(e.side, '💨 EMPURRADO!', 'bad')];
         case 'toxic':       return e.renewed ? [] : [tag(e.side, '🦠 INFECTADO', 'bad')];
         case 'controle':    return [tag(e.side, e.pending ? '😵 CONTROLE (2s)' : '😵 CONTROLE MENTAL', 'bad')];

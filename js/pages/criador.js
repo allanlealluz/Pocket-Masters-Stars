@@ -173,6 +173,9 @@ const FX = {
     revive:       { g: 'Especiais', icon: '🔥', label: 'Renascimento (volta ao cair)', target: 'self',
                      hint: 'Marca pessoal: quando você cair, volta com a vida (uma vez por batalha). Vale para a retaguarda e para golpes que zerem o time. É um buff — o Dispel inimigo remove a marca antes da morte. Você volta com a barra zerada e sem a forma.',
                      p: [N('value', 'Vida ao voltar (% da vida máxima)', 30, { req: true, nz: true })] },
+    immortal:     { g: 'Especiais', icon: '✨', label: 'Imortalidade (1x por batalha)', target: 'self',
+                     hint: 'Uso único por batalha: por alguns segundos, seu HP não cai abaixo de 1. Você ainda toma dano e interrupção normalmente. É um buff — o Dispel inimigo pode remover.',
+                     p: [N('duration', 'Duração (s)', 10, { req: true, nz: true })] },
     box:          { g: 'Especiais', icon: '🎁', label: 'Caixa surpresa', target: 'self', p: [N('count', 'Quantidade', 1)] }
 };
 const GROUPS = [...new Set(Object.values(FX).map(d => d.g))];

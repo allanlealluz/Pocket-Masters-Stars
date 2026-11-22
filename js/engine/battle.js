@@ -35,6 +35,7 @@ export class Battle {
         this.cues = [];        // avisos rápidos para a UI (banner de skill, "CONTRA-ATAQUE!", "CRÍTICO!"...)
         this.cueSeq = 0;
         this.revived = new Set();   // lutadores que já renasceram: "1x por batalha" vale mesmo se a skill for reusada
+        this.immortalUsed = new Set(); // lutadores que já usaram Imortalidade nesta batalha (1x por batalha)
         this.on(e => { for (const c of cueOf(e)) this.pushCue(c); });
         this.on(e => {
             const l = narrate(e);
@@ -231,8 +232,19 @@ export class Battle {
 
     damageFighter(P, f, amount, info = {}) {
         const was = f.hp > 0;
-        f.hp = Math.max(0, f.hp - amount);
+        let newHp = f.hp - amount;
+        let immortalSave = false;
+        if (was && newHp <= 0) {
+            const idx = P.team.indexOf(f);
+            const hasImmortal = idx >= 0 && P.mods.some(m => m.key === 'immortal' && m.owner === idx);
+            if (hasImmortal) { newHp = 1; immortalSave = true; }
+            else newHp = 0;
+        } else {
+            newHp = Math.max(0, newHp);
+        }
+        f.hp = newHp;
         this.emit('damage', { side: P.side, name: f.name, amount, crit: !!info.crit, source: info.source || null, eff: info.typeMult });
+        if (immortalSave) this.emit('immortal', { side: P.side, name: f.name, hp: f.hp });
         if (was && f.hp <= 0) { f.toxic = null; this.emit('down', { side: P.side, name: f.name }); }
         if (info.crit) this.notifyCrit(P, f, amount, info);
         return amount;

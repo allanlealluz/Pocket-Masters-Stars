@@ -6,13 +6,13 @@ import { typeMult, typesOf } from '../engine/types.js';
 import { woundPct } from './ui-wound.js';
 
 const mem = {};   // memória por lado: quem estava em campo, HP e energia no frame anterior
-const STATUS_CLS = ['stunned', 'shield', 'haste', 'focus', 'efficiency', 'cursed', 'guard', 'critResist', 'vulnerable', 'counter', 'intangible', 'bulwark', 'protector', 'protectorInverse', 'flames'];
+const STATUS_CLS = ['stunned', 'shield', 'haste', 'focus', 'efficiency', 'cursed', 'guard', 'critResist', 'vulnerable', 'counter', 'intangible', 'bulwark', 'protector', 'protectorInverse', 'flames', 'immortal'];
 // selos fixos embaixo do nome: o que está ativo AGORA naquele lado
 const BADGES = [
     ['counter', '⚔️ CONTRA-ATAQUE', 'good'], ['shield', '🔰 ESCUDO', 'good'], ['guard', '🛡️ GUARDA', 'good'], ['critResist', '🛡️ RESIST. CRÍTICO', 'good'], ['haste', '⚡ PRESSA', 'good'],
     ['intangible', '👻 INTANGÍVEL', 'good'], ['bulwark', '🧱 MURALHA', 'good'], ['protector', '🛡️ PROTETOR', 'good'], ['protectorInverse', '🪞 REFLEXÃO', 'good'],
     ['focus', '🎯 FOCO', 'good'], ['efficiency', '⚡ EFICIÊNCIA', 'good'],
-    ['stunned', '⛔ ATORDOADO', 'bad'], ['cursed', '☠️ MALDIÇÃO', 'bad'], ['vulnerable', '💔 VULNERÁVEL', 'bad'], ['weak', '📉 FRAQUEZA', 'bad'],    ['revive', '🔥 RENASCIMENTO', 'good'],
+    ['stunned', '⛔ ATORDOADO', 'bad'], ['cursed', '☠️ MALDIÇÃO', 'bad'], ['vulnerable', '💔 VULNERÁVEL', 'bad'], ['weak', '📉 FRAQUEZA', 'bad'],    ['revive', '🔥 RENASCIMENTO', 'good'], ['immortal', '✨ IMORTAL', 'good'],
     ['controle', '😵 CONTROLE MENTAL', 'bad'],
     ['shock', '🔌 CHOQUE', 'bad'], ['buffBlock', '🚫 SEM BUFFS', 'bad'], ['switchBlock', '⛓️ SEM TROCA', 'bad'], ['flames', '🔥 CHAMAS', 'bad']
 ];

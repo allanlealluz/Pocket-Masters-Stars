@@ -104,6 +104,9 @@ const FX = {
     summon:       { g: 'Especiais', icon: '🪆', label: 'Invocar boneco', target: 'self',
                     p: [S('mode', 'Modo', [['assist', 'Ataca junto'], ['retaliate', 'Revida']], 'assist'), X('name', 'Nome', 'Boneco'), X('icon', 'Ícone', '🪆'),
                         N('atkPercent', '% do ATK por ataque', 50), DUR(15), N('attacks', 'Máx. ataques (vazio = sem limite)', '')] },
+    immortal:     { g: 'Especiais', icon: '✨', label: 'Imortalidade (1x por batalha)', target: 'self',
+                     hint: 'Uso único por batalha: por alguns segundos, seu HP não cai abaixo de 1. Você ainda toma dano e interrupção normalmente. É um buff — o Dispel inimigo pode remover.',
+                     p: [N('duration', 'Duração (s)', 10, { req: true, nz: true })] },
     box:          { g: 'Especiais', icon: '🎁', label: 'Caixa surpresa', target: 'self', p: [N('count', 'Quantidade', 1)] }
 };
 const GROUPS = [...new Set(Object.values(FX).map(d => d.g))];

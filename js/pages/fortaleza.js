@@ -250,7 +250,11 @@ async function attackTarget(t) {
     // e a vítima colapsa as duas em uma única entrada "venceu".
     try {
         const bp = await tryBasePublic();
-        if (bp) await bp.claimRaidOnVictim(t, { coins: 0, auxId: null, win: false, attempted: true });
+        if (bp) await bp.claimRaidOnVictim(t, {
+            coins: 0, auxId: null, win: false, attempted: true,
+            territoryId: t.territoryId || null, kind: t.kind === 'territory' ? 'territory' : 'base', capture: !!t.capture,
+            team: rr.raidAttackerTeam()
+        });
     } catch (e) { console.warn('[fortaleza] não consegui registrar a tentativa na base da vítima', e); }
     window.location.href = 'pages/seletor.html?modo=raid';
 }
@@ -363,10 +367,23 @@ function renderRaidLog() {
             const aux = r.auxId ? (auxCache.get(r.auxId)?.name || r.auxId) : '';
             const time = r.at ? new Date(r.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
             const place = r.territoryId ? (getTerritory('azaroth', r.territoryId)?.name || r.territoryId) : null;
-            const action = r.win
-                ? (place ? ` conquistou ${esc(place)} — você perdeu o território` : ' conquistou sua base')
-                : (place ? ` foi rebatido em ${esc(place)}` : ' foi rebatido');
-            return `<div><b>${esc(r.who || 'Invasor')}</b> — ${action}${r.coins ? ` · <b>${fmt(r.coins)} 🪙</b>` : ''}${aux ? ` · 🧰 ${esc(aux)}` : ''}${r.win && r.duplicate ? ' · 🃏 duplicata (virou 400 🪙)' : ''}${time ? ` <small style="color:#7d7d90">(${time})</small>` : ''}</div>`;
+            const outcome = r.outcome || (r.win ? 'win' : 'loss');
+            const action = outcome === 'win'
+                ? (place ? ` conquistou ${esc(place)} — você perdeu o território` : ' venceu a invasão')
+                : outcome === 'fled'
+                    ? (place ? ` fugiu/desistiu em ${esc(place)}` : ' fugiu/desistiu da invasão')
+                    : (place ? ` foi rebatido em ${esc(place)}` : ' perdeu a invasão');
+            const team = Array.isArray(r.team) ? r.team.filter(Boolean) : [];
+            const teamHtml = team.length
+                ? `<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                    <span style="color:#9a9ab0;font-size:.75rem">Time:</span>
+                    ${team.map(c => `<span style="display:inline-flex;gap:5px;align-items:center;padding:2px 6px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:.72rem;color:#ddd">
+                        <img src="${esc(imgSrc(c))}" alt="" style="width:18px;height:18px;border-radius:50%;object-fit:cover;background:#333" onerror="this.style.display='none'">
+                        ${esc(c.name || '???')}<span style="color:#8b8b99">Nv ${Math.max(1, Number(c.level || 1))}</span>
+                    </span>`).join('')}
+                   </div>`
+                : '';
+            return `<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)"><b>${esc(r.who || 'Invasor')}</b> — ${action}${r.coins ? ` · <b>${fmt(r.coins)} 🪙</b>` : ''}${aux ? ` · 🧰 ${esc(aux)}` : ''}${r.win && r.duplicate ? ' · 🃏 duplicata (virou 400 🪙)' : ''}${time ? ` <small style="color:#7d7d90">(${time})</small>` : ''}${teamHtml}</div>`;
         }).join('')
         : '<div class="empty">Nenhuma invasão registrada ainda. Publique a sua base e espere alguém tentar a sorte.</div>';
 }

@@ -118,7 +118,16 @@ export async function listDominationRivals(worldId, n = 20) {
 // A claim pode ser 1) vitória (com loot) ou 2) tentativa/perda (0 moedas, "rebatida").
 // A flag "attempted: true" marca que a claim foi escrita na hora do clique em Atacar
 // (antes do combate) — a vítima colapsa {attempt, win} do mesmo ataque numa única entrada.
-export async function claimRaidOnVictim(victim, { coins, auxId, win = true, duplicate = false, attempted = false, territoryId = null, kind = 'base', capture = false }) {
+const slimClaimTeam = (team) => (Array.isArray(team) ? team : []).slice(0, 3).map(c => ({
+    id: c?.id || null,
+    name: c?.name || '???',
+    level: Math.max(1, Math.floor(Number(c?.level ?? c?.lv ?? 1) || 1)),
+    rarity: c?.rarity || 'normal',
+    image: c?.image || '',
+    role: c?.role || ''
+})).filter(c => c.id || c.name !== '???');
+
+export async function claimRaidOnVictim(victim, { coins, auxId, win = true, duplicate = false, attempted = false, territoryId = null, kind = 'base', capture = false, team = [] }) {
     if (!victim?.uid) return false;
     const user = auth.currentUser;
     const attackerName = (localStorage.getItem(KEY_NAME) || '').trim() || (user ? 'Invasor' : 'Sem conta');
@@ -129,7 +138,8 @@ export async function claimRaidOnVictim(victim, { coins, auxId, win = true, dupl
                 coins: Math.floor(coins || 0), auxId: auxId || null,
                 win: !!win, duplicate: !!duplicate, attempted: !!attempted,
                 // Ataque a território: identifica qual vila/castelo e pede a perda para o dono.
-                territoryId: territoryId || null, kind: kind === 'territory' ? 'territory' : 'base', capture: !!capture
+                territoryId: territoryId || null, kind: kind === 'territory' ? 'territory' : 'base', capture: !!capture,
+                team: slimClaimTeam(team)
             })
         }, { merge: true });
         return true;
@@ -156,7 +166,9 @@ export async function settleMyBase() {
 
     // Ordena pela hora e COLAPSA "tentativa + vitória" do mesmo ataque em uma entrada só
     // (a claim fake de "cliquei em Atacar" some quando a pessoa ganha). Tentativas isoladas
-    // (ou lutas perdidas/travadas) ficam como "rebatida".
+    // só viram "fugiu" depois de uma janela grande; tentativas recentes ficam pendentes para
+    // não registrar fuga enquanto a luta ainda está acontecendo.
+    const PENDING_MS = 15 * 60 * 1000;
     const ordered = [...claims].sort((a, b) => (a.at || 0) - (b.at || 0));
     const groups = [];
     for (const c of ordered) {
@@ -168,12 +180,17 @@ export async function settleMyBase() {
             groups.push({ attackerUid: c.attackerUid || '', at: c.at || Date.now(), who: c.attackerName || 'Invasor', items: [c] });
         }
     }
+    const pendingClaims = [];
+    const settledItems = [];
     for (const g of groups) {
         // dentro do grupo, se existir UMA claim de vitória, ela é a verdade
-        const win = g.items.find(x => x.win !== false);
+        const win = g.items.find(x => x.win === true);
+        const loss = g.items.find(x => x.win === false && !x.attempted);
         const first = g.items[0] || {};
-        const territoryId = (win || first).territoryId || null;
-        const kind = (win || first).kind === 'territory' ? 'territory' : 'base';
+        const src = win || loss || first;
+        const territoryId = src.territoryId || null;
+        const kind = src.kind === 'territory' ? 'territory' : 'base';
+        const team = slimClaimTeam(src.team || first.team || []);
         if (win) {
             wins++;
             const cCoins = Math.max(0, Math.floor(Number(win.coins) || 0));
@@ -184,12 +201,24 @@ export async function settleMyBase() {
                 delete p.domination.territories[territoryId];
                 lostTerritories.push(getTerritory(p.domination.worldId, territoryId)?.name || territoryId);
             }
-            log.push({ at: win.at || Date.now(), who: win.attackerName || 'Invasor', win: true, coins: cCoins, auxId: win.auxId || null, duplicate: !!win.duplicate, territoryId, kind });
-        } else {
+            log.push({ at: win.at || Date.now(), who: win.attackerName || 'Invasor', win: true, outcome: 'win', coins: cCoins, auxId: win.auxId || null, duplicate: !!win.duplicate, territoryId, kind, team });
+            settledItems.push(...g.items);
+        } else if (loss) {
             fails++;
-            log.push({ at: g.at, who: g.who, win: false, coins: 0, auxId: null, territoryId, kind });
+            log.push({ at: loss.at || g.at, who: loss.attackerName || g.who, win: false, outcome: 'loss', coins: 0, auxId: null, territoryId, kind, team });
+            settledItems.push(...g.items);
+        } else {
+            // Apenas tentativa (clicou em atacar, mas não chegou resultado): espera antes de marcar fuga.
+            if (Date.now() - (g.at || 0) < PENDING_MS) {
+                pendingClaims.push(...g.items);
+            } else {
+                fails++;
+                log.push({ at: g.at, who: g.who, win: false, outcome: 'fled', coins: 0, auxId: null, territoryId, kind, team });
+                settledItems.push(...g.items);
+            }
         }
     }
+    if (!settledItems.length) return null;
     const taken = Math.min(p.base.vault, coins);
     p.base.vault -= taken;
     p.base.raidLog = [...log.reverse(), ...(p.base.raidLog || [])].slice(0, 10);   // mais recente primeiro (manter as 10 novas)
@@ -198,10 +227,10 @@ export async function settleMyBase() {
     saveProfile(p);
     // publica de novo a lista de desprotegidos (senão outro invasor tentaria roubar um item que já foi levado)
     const loc = getAuxLocations();
-    try { await setDoc(ref, { claims: [], exposed: [...loc.loose], defenseAux: loc.defenseAux }, { merge: true }); }
+    try { await setDoc(ref, { claims: pendingClaims, exposed: [...loc.loose], defenseAux: loc.defenseAux }, { merge: true }); }
     catch (e) { console.warn('[bases] não consegui limpar as claims', e); }
     notifyChange();
-    return { coins: taken, auxIds: lost, settled: claims.length, wins, fails, lostTerritories };
+    return { coins: taken, auxIds: lost, settled: settledItems.length, wins, fails, lostTerritories };
 }
 
 // ---------- assinatura em tempo real (a Fortaleza usa para pegar invasões na hora) ----------

@@ -183,6 +183,20 @@ defineEffect('intangible', { target: 'self', apply({ b, dst, ef }) {
         mult: { regen } });
 } });
 
+// Imortalidade (1x por batalha): por alguns segundos, o HP não cai abaixo de 1.
+// Ainda toma dano e interrupção normalmente. Buff removível por Dispel; noBuffs bloqueia a aplicação.
+defineEffect('immortal', { target: 'self', apply({ b, dst, ef }) {
+    if (b.immortalUsed?.has(dst.fighter)) {
+        b.emit('buffBlocked', { side: dst.side, name: dst.fighter.name });
+        return;
+    }
+    const ok = grant(b, dst, { key: 'immortal', durationMs: ms(ef, 10), tag: 'buff', replace: true });
+    if (ok) {
+        b.immortalUsed?.add(dst.fighter);
+        b.emit('immortalMark', { side: dst.side, name: dst.fighter.name, duration: ms(ef, 10) / 1000 });
+    }
+} });
+
 defineEffect('dispel', { target: 'enemy', apply({ b, dst }) {
     const n = dst.removeMods(m => m.tag === 'buff');
     b.emit('dispel', { side: dst.side, name: dst.fighter.name, count: n });

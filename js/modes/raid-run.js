@@ -88,8 +88,25 @@ export function buildRaidEnemy(target, catalog) {
     });
 }
 
+function slimTeam(team = null) {
+    const src = Array.isArray(team) ? team : (() => {
+        try { return JSON.parse(sessionStorage.getItem('myPocketTeam') || '[]'); } catch { return []; }
+    })();
+    return src.slice(0, 3).map(c => ({
+        id: c.id || null,
+        name: c.name || '???',
+        level: Math.max(1, Math.floor(Number(c.level ?? c.lv ?? 1) || 1)),
+        rarity: c.rarity || 'normal',
+        image: c.image || '',
+        role: c.role || ''
+    })).filter(c => c.id || c.name !== '???');
+}
+
+export function raidAttackerTeam() { return slimTeam(); }
+
 // ---------- chamada pelo seletor: grava a luta em andamento ----------
-export function startRaidRun(target) {
+export function startRaidRun(target, team = null) {
+    const attackerTeam = slimTeam(team);
     setRaidRun({
         at: Date.now(),
         victimUid: target.uid,
@@ -100,7 +117,8 @@ export function startRaidRun(target) {
         guards: (target.guards || []).map(g => ({ id: g.id, lv: g.lv, spent: g.spent })),
         vault: target.vault,
         exposed: [...(target.exposed || [])],
-        defenseAux: pickDefenseAux(target)   // fixado agora: a luta e o resultado usam o mesmo
+        defenseAux: pickDefenseAux(target),   // fixado agora: a luta e o resultado usam o mesmo
+        attackerTeam
     });
 }
 
@@ -141,7 +159,8 @@ export async function settleRaid(win) {
             const { claimRaidOnVictim } = await import('../data/base-public.js');
             await claimRaidOnVictim(target, {
                 coins: vaultCoins, auxId, win: true, duplicate,
-                territoryId: run.territoryId, kind: run.kind, capture: run.capture
+                territoryId: run.territoryId, kind: run.kind, capture: run.capture,
+                team: run.attackerTeam || slimTeam()
             });     // a vítima debita só o cofre
         } catch (e) { console.warn('[raid] não consegui registrar a fatura na base da vítima', e); }
     } else {
@@ -151,7 +170,8 @@ export async function settleRaid(win) {
             // até quem falha deixa um rastro: a dona da base vê a tentativa (sem loot)
             await claimRaidOnVictim(target, {
                 coins: 0, auxId: null, win: false,
-                territoryId: run.territoryId, kind: run.kind, capture: run.capture
+                territoryId: run.territoryId, kind: run.kind, capture: run.capture,
+                team: run.attackerTeam || slimTeam()
             });
         } catch (e) { console.warn('[raid] não consegui registrar a tentativa na base da vítima', e); }
     }
