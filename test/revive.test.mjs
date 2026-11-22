@@ -139,3 +139,34 @@ const collect = (b) => { const list = []; b.on(e => list.push(e)); return list; 
     assert.match(txt, /RENASCIMENTO/);
     console.log('ok - criador: revive normaliza e descreve');
 }
+
+// --- 8) dois lutadores diferentes do mesmo time podem ter marca própria ---
+// (regressão: addMod substituía a marca pessoal por "mesma key", apagando a do outro)
+{
+    const A1 = F('a1', 'Papaco', 'Lutador', 'Neutro', 100, 10, 0, 0, [S('Renascer', 0, 'buff', 0, 0, [REVIVE(30)])]);
+    const A2 = F('a2', 'Sisori', 'Lutador', 'Neutro', 100, 10, 0, 0, [S('Renascer', 0, 'buff', 0, 0, [REVIVE(30)])]);
+    const B = F('b', 'Carrasco', 'Lutador', 'Neutro', 999, 30, 0, 0, LETHAL);
+    const b = new Battle([A1, A2], [B]);
+    fill(b, 'a'); fill(b, 'b');
+    b.useSkill('a', 0); // A1 marca
+    b.switchTo('a', 1);
+    fill(b, 'a');
+    b.useSkill('a', 0); // A2 marca
+    const marks = b.player('a').mods.filter(m => m.key === 'revive');
+    assert.equal(marks.length, 2, 'as duas marcas pessoais coexistem');
+    assert.deepEqual(marks.map(m => m.owner).sort(), [0, 1]);
+
+    // mata A2 (frente), ele renasce; depois mata A1 na retaguarda com área e ele também renasce
+    b.useSkill('b', 0);
+    assert.ok(b.player('a').team[1].alive, 'A2 renasceu');
+    assert.equal(b.player('a').team[1].hp, 30);
+    // mata A1 que está na retaguarda
+    b.player('a').team[0].hp = 1;
+    const AOE = [S('Aniquilar', 10, 'dmg', 10, 1, [], { aoe: true })];
+    b.player('b').fighter.skills = AOE;
+    fill(b, 'b');
+    b.useSkill('b', 0);
+    assert.ok(b.player('a').team[0].alive, 'A1 também renasceu');
+    assert.equal(b.player('a').team[0].hp, 30);
+    console.log('ok - duas marcas de renascimento no mesmo time, uma por lutador');
+}

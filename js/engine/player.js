@@ -48,14 +48,16 @@ export class Player {
         if (m.tag === 'buff' && this.has('noBuffs')) return false;          // bloqueio de buff: UM lugar só
         const flags = m.flags instanceof Set ? [...m.flags] : (m.flags || []);
         for (const fl of flags) if (this.has(`immune:${fl}`)) return false;   // imunidade (chefes): "immune:stunned" etc.
-        // mesma chave: substitui (escopo EQUIPA só substitui escopo EQUIPA; pessoal só substitui pessoal da frente)
+        // mesma chave: substitui (escopo EQUIPA só substitui escopo EQUIPA; pessoal só substitui o MESMO lutador).
+        // O dono tem de ser resolvido ANTES da busca: o Modifier sempre chega com owner == null.
+        // Sem isso, a segunda marca de Renascimento de um companheiro apagava a do primeiro.
+        const owner = m.team ? null : (m.owner ?? this.active);
         const i = m.key ? this.mods.findIndex(x => {
             if (x.key !== m.key) return false;
             if (!!x.team !== !!m.team) return false;
-            return m.team ? true : (m.owner == null || x.owner == null || x.owner === this.active);
+            return m.team ? true : (x.owner == null || x.owner === owner);
         }) : -1;
-        if (m.team) m.owner = null;                                        // escopo EQUIPA: nunca prende a um lutador
-        else if (m.owner == null) m.owner = this.active;
+        m.owner = owner;                                                   // escopo EQUIPA: null; pessoal: índice do lutador
         if (i < 0) this.mods.push(m);
         else if (m.replace) this.mods[i] = m;
         else this.mods[i].left = Math.max(this.mods[i].left, m.left);       // mesma chave: renova
