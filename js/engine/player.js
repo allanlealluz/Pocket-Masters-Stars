@@ -21,7 +21,7 @@ export class Fighter {
 }
 
 export class Player {
-    constructor(teamData, side, auxData = null) {
+    constructor(teamData, side, auxData = null, structData = null) {
         this.side = side;
         this.team = teamData.map(d => new Fighter(d));
         this.active = 0;
@@ -31,7 +31,10 @@ export class Player {
         this.charges = 0;      // cargas de skills com chargeRequired
         this.mods = [];
         this.aux = Aux.from(auxData);
+        const structList = Array.isArray(structData) ? structData : (structData ? [structData] : []);
+        this.structs = structList.map(d => Aux.from(d)).filter(Boolean).slice(0, 2);
     }
+    get struct() { return this.structs[0] || null; }
 
     get fighter() { return this.team[this.active]; }
     get alive() { return this.team.some(f => f.alive); }

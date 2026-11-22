@@ -63,6 +63,8 @@ function side(S, statics) {
             channel: cast ? { idx: cast.idx, name: castName, from: cast.from ?? 0, target: Math.min(100, (cast.from ?? 0) + cast.need), prog: Math.min(100, cast.prog / cast.need * 100) } : null
         },
         aux: S.aux,
+        struct: S.struct || null,
+        structs: S.structs || (S.struct ? [S.struct] : []),
         summon: sm,
         summons
     };

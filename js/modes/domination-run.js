@@ -8,6 +8,7 @@ import { makeRng } from '../engine/rng.js';
 import { getTerritory, npcWorldMatches } from '../data/domination-data.js';
 import { canConquer, conquerTerritory } from '../core/domination.js';
 import { bossMatch } from './boss-hunt.js';
+import { FORTRESS_DEFENSES } from '../data/fortress-defenses.js';
 
 const NOW = 'pocketDominationNow'; // sessionStorage: conquista em andamento
 
@@ -39,6 +40,29 @@ function diffToG(diff) {
 function teamSizeFor(diff) {
     const d = Math.max(1, Number(diff) || 1);
     return d <= 1 ? 2 : 3;
+}
+
+// Defesa estrutural determinística para territórios neutros fortes da Dominação.
+// "Já vêm" com defesa em parte dos castelos/bases/cidades, para dar variedade (máx. 2).
+export function neutralTerritoryDefense(worldId, territory) {
+    const strong = ['castle', 'large_village', 'city', 'fortress'].includes(territory?.type) || !!territory?.bossFight;
+    if (!strong) return [];
+    const seedStr = `dom-def:${worldId}:${territory.id}`;
+    let h = 2166136261;
+    for (let i = 0; i < seedStr.length; i++) { h ^= seedStr.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h >>>= 0;
+    const chance = (territory.type === 'fortress' || territory.type === 'castle' || territory.type === 'city' || territory.bossFight) ? 0.75 : 0.45;
+    if ((h % 1000) / 1000 >= chance) return [];
+    const def = FORTRESS_DEFENSES[(h >>> 8) % FORTRESS_DEFENSES.length];
+    const dur = 60 + ((h >>> 16) % 41); // 60..100
+    const out = [{ id: def.id, durability: dur, maxDurability: def.maxDurability }];
+    // Fortalezas/castelos/cidades/boss podem vir com 2ª defesa
+    const chance2 = (territory.type === 'fortress' || territory.type === 'castle' || territory.bossFight) ? 0.35 : (territory.type === 'city' ? 0.2 : 0);
+    if (((h >>> 20) % 1000) / 1000 < chance2) {
+        const def2 = FORTRESS_DEFENSES[((h >>> 12) + 1) % FORTRESS_DEFENSES.length];
+        if (def2.id !== def.id) out.push({ id: def2.id, durability: 50 + ((h >>> 24) % 41), maxDurability: def2.maxDurability });
+    }
+    return out.slice(0, 2);
 }
 
 function worldPool(pool, worldId) {
@@ -95,8 +119,9 @@ export async function buildDominationMatch({ team, catalog, worldId, territoryId
         aiLevel = Math.min(4, 2 + Math.max(0, (t.difficulty || 1) - 1)); // 2..4
     }
 
-    setDominationTarget({ worldId, territoryId, name: t.name, bossFight: !!t.bossFight, at: Date.now(), result: null });
-    return { teamA, teamB, aiLevel, bg, title, boss, territory: t };
+    const structBs = neutralTerritoryDefense(worldId, t);
+    setDominationTarget({ worldId, territoryId, name: t.name, bossFight: !!t.bossFight, at: Date.now(), result: null, structBs, structB: structBs[0] || null });
+    return { teamA, teamB, aiLevel, bg, title, boss, territory: t, structBs, structB: structBs[0] || null };
 }
 
 // Paga/consolida o resultado da conquista (uma vez).

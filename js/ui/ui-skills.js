@@ -92,6 +92,22 @@ export function auxPanel(p, key, mine) {
     </div>`;
 }
 
+export function structPanel(p) {
+    const list = p.structs?.length ? p.structs : (p.struct ? [p.struct] : []);
+    if (!list.length) return '';
+    return list.map(s => {
+        const pct = Math.max(0, Math.min(100, s.charge));
+        const label = s.active ? 'ESTRUTURA ATIVA' : pct >= 100 ? 'PRONTA' : `${Math.floor(pct)}%`;
+        return `<div class="aux struct ${s.active ? 'active' : pct >= 100 ? 'ready' : ''}" title="${s.desc || ''}" style="margin-top:4px;border-color:rgba(241,196,15,.45)">
+        <div class="aux-icon">${s.icon || '🏰'}</div>
+        <div class="aux-body">
+            <div class="aux-row"><span>${s.name}</span><span>${label}</span></div>
+            <div class="aux-bar"><i style="width:${pct}%"></i></div>
+        </div>
+    </div>`;
+    }).join('');
+}
+
 const SUMMON_MODE = {
     assist: 'ataca junto', retaliate: 'revide ao ser atacado', volley: 'dispara sozinho',
     buff: 'concede buff enquanto vive', shared: 'HP compartilhado'

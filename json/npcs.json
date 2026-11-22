@@ -8057,5 +8057,2341 @@
         ]
       }
     ]
+  },
+  {
+    "id": "npc_tl_vv_velho",
+    "name": "Velho Guardião",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Vila-velha",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_tl_monitor.svg",
+    "hp": 30,
+    "maxHp": 30,
+    "atk": 8,
+    "crit": 1,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Bengalada Sombria",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "shock",
+            "target": "enemy",
+            "duration": 4,
+            "every": 2,
+            "lock": 1,
+            "damage": 1
+          }
+        ]
+      },
+      {
+        "name": "Fumaça da Lareira",
+        "cost": 30,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "flames",
+            "target": "enemy",
+            "duration": 4,
+            "every": 1,
+            "value": 1
+          }
+        ]
+      },
+      {
+        "name": "Resistência Teimosa",
+        "cost": 45,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal",
+            "target": "self",
+            "value": 10
+          },
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 2,
+            "target": "self",
+            "duration": 6
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_vv_crianca",
+    "name": "Criança Travessa",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Vila-velha",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Fofo",
+    "types": [
+      "Planta"
+    ],
+    "image": "img/npcs/npc_tl_familiar.svg",
+    "hp": 22,
+    "maxHp": 22,
+    "atk": 9,
+    "crit": 1,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Pedrada Gelada",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "freeze_half",
+            "target": "enemy"
+          }
+        ]
+      },
+      {
+        "name": "Choque Travesso",
+        "cost": 35,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "shock",
+            "target": "enemy",
+            "duration": 4,
+            "every": 2,
+            "lock": 1,
+            "damage": 1
+          }
+        ]
+      },
+      {
+        "name": "Risadinha",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": -2,
+            "target": "enemy",
+            "duration": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_vv_mulher",
+    "name": "Mulher da Vila",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Vila-velha",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_tl_estudante_veterano.svg",
+    "hp": 28,
+    "maxHp": 28,
+    "atk": 10,
+    "crit": 2,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Panela em Chamas",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "flames",
+            "target": "enemy",
+            "duration": 4,
+            "every": 1,
+            "value": 1
+          }
+        ]
+      },
+      {
+        "name": "Vassourada",
+        "cost": 35,
+        "type": "dmg",
+        "mult": 0.8,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          }
+        ]
+      },
+      {
+        "name": "Determinação",
+        "cost": 50,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 3,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "heal",
+            "target": "self",
+            "value": 8
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_des_tigre",
+    "name": "Tigre Dente-de-Sabre",
+    "npc": true,
+    "world": "tellus",
+    "arc": "O deserto",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_tl_lobo_mana.svg",
+    "hp": 34,
+    "maxHp": 34,
+    "atk": 12,
+    "crit": 3,
+    "eva": 0,
+    "skills": [
+      {
+        "name": "Mordida Cruenta",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "lifesteal",
+            "percent": 30
+          }
+        ]
+      },
+      {
+        "name": "Garras Rasgantes",
+        "cost": 35,
+        "type": "dmg",
+        "mult": 0.55,
+        "hits": 2,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "wound",
+            "target": "enemy",
+            "percent": 5
+          }
+        ]
+      },
+      {
+        "name": "Frenesi",
+        "cost": 55,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 4,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_des_cervo",
+    "name": "Cervo Selvagem",
+    "npc": true,
+    "world": "tellus",
+    "arc": "O deserto",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Vento"
+    ],
+    "image": "img/npcs/npc_tl_arqueiro_magico.svg",
+    "hp": 30,
+    "maxHp": 30,
+    "atk": 11,
+    "crit": 2,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Chifrada",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.65,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Investida Sangrenta",
+        "cost": 40,
+        "type": "dmg",
+        "mult": 0.8,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "value": 2,
+            "duration": 5
+          },
+          {
+            "type": "lifesteal",
+            "percent": 20
+          }
+        ]
+      },
+      {
+        "name": "Pisoteio",
+        "cost": 55,
+        "type": "dmg",
+        "mult": 1,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "wound",
+            "target": "enemy",
+            "percent": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_des_urso",
+    "name": "Urso do Deserto",
+    "npc": true,
+    "world": "tellus",
+    "arc": "O deserto",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/npcs/npc_tl_golem_runico.svg",
+    "hp": 44,
+    "maxHp": 44,
+    "atk": 11,
+    "crit": 1,
+    "eva": 0,
+    "skills": [
+      {
+        "name": "Patada Pesada",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.75,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Mordida Voraz",
+        "cost": 40,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "drain",
+            "target": "enemy",
+            "atkPercent": 70,
+            "percent": 40
+          }
+        ]
+      },
+      {
+        "name": "Rugido Brutal",
+        "cost": 55,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 4,
+            "target": "self",
+            "duration": 7
+          },
+          {
+            "type": "shield",
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_urso_rei",
+    "name": "Urso Rei do Deserto",
+    "npc": true,
+    "world": "tellus",
+    "arc": "O deserto",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Terra",
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_tl_golem_runico.svg",
+    "hp": 78,
+    "maxHp": 78,
+    "atk": 15,
+    "crit": 2,
+    "eva": 0,
+    "skills": [
+      {
+        "name": "Garra Esmagadora",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.8,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "wound",
+            "target": "enemy",
+            "percent": 5
+          }
+        ]
+      },
+      {
+        "name": "Mordida Sanguinária",
+        "cost": 45,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "drain",
+            "target": "enemy",
+            "atkPercent": 90,
+            "percent": 50
+          },
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "value": 3,
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Fúria do Rei",
+        "cost": 70,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 6,
+            "target": "self",
+            "duration": 8
+          },
+          {
+            "type": "heal",
+            "target": "self",
+            "value": 15
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_saq_batedor",
+    "name": "Batedor Saqueador",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Saqueadores",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Vento"
+    ],
+    "image": "img/npcs/npc_tl_arqueiro_magico.svg",
+    "hp": 26,
+    "maxHp": 26,
+    "atk": 10,
+    "crit": 3,
+    "eva": 4,
+    "skills": [
+      {
+        "name": "Faca Rápida",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.55,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Pó nos Olhos",
+        "cost": 35,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": -10,
+            "target": "enemy",
+            "duration": 5
+          },
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": 10,
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Golpe Certeiro",
+        "cost": 50,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_saq_emboscador",
+    "name": "Emboscador das Sombras",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Saqueadores",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_tl_bandido_sem_mana.svg",
+    "hp": 30,
+    "maxHp": 30,
+    "atk": 11,
+    "crit": 2,
+    "eva": 2,
+    "skills": [
+      {
+        "name": "Punhalada",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Manto de Fumaça",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "intangible",
+            "target": "self",
+            "duration": 3
+          },
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": 15,
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Ataque Traiçoeiro",
+        "cost": 55,
+        "type": "dmg",
+        "mult": 1,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_saq_mistico",
+    "name": "Místico Saqueador",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Saqueadores",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_tl_grimorio_vivo.svg",
+    "hp": 24,
+    "maxHp": 24,
+    "atk": 10,
+    "crit": 2,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Raio de Azar",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Maldição Incômoda",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 3,
+            "duration": 6
+          },
+          {
+            "type": "noswitch",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Sombra Pegajosa",
+        "cost": 55,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 6
+          },
+          {
+            "type": "energy",
+            "target": "enemy",
+            "value": -10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_mestre_saqueador",
+    "name": "Mestre dos Saqueadores",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Saqueadores",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_tl_bandido_sem_mana.svg",
+    "hp": 72,
+    "maxHp": 72,
+    "atk": 15,
+    "crit": 3,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Golpe Maldito",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Capuz da Emboscada",
+        "cost": 45,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "intangible",
+            "target": "self",
+            "duration": 3
+          },
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": 20,
+            "target": "self",
+            "duration": 6
+          }
+        ]
+      },
+      {
+        "name": "Roubo Brutal",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.1,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 8
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 5
+          },
+          {
+            "type": "steal_energy",
+            "target": "enemy",
+            "value": 15
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_claw_jovem",
+    "name": "Jovem Grimorista",
+    "npc": true,
+    "world": "tellus",
+    "arc": "ClawMoutch - Cerimônia",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_tl_aprendiz_fugitivo.svg",
+    "hp": 20,
+    "maxHp": 20,
+    "atk": 13,
+    "crit": 3,
+    "eva": 2,
+    "skills": [
+      {
+        "name": "Faísca Eufórica",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Rajada de Grimório",
+        "cost": 40,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "flames",
+            "target": "enemy",
+            "duration": 3,
+            "every": 1,
+            "value": 1
+          }
+        ]
+      },
+      {
+        "name": "Explosão de Mana",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 1.3,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_claw_cavaleiro",
+    "name": "Cavaleiro Mágico Disfarçado",
+    "npc": true,
+    "world": "tellus",
+    "arc": "ClawMoutch - Cerimônia",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Luz"
+    ],
+    "image": "img/npcs/npc_tl_cavaleiro_aprendiz.svg",
+    "hp": 38,
+    "maxHp": 38,
+    "atk": 11,
+    "crit": 2,
+    "eva": 2,
+    "skills": [
+      {
+        "name": "Lâmina Encantada",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.65,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Barreira Arcana",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "shield",
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 3,
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Julgamento Secreto",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 1,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          },
+          {
+            "type": "dispel",
+            "target": "enemy"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_claw_arcanista",
+    "name": "Arcanista da Cerimônia",
+    "npc": true,
+    "world": "tellus",
+    "arc": "ClawMoutch - Cerimônia",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Eletrico"
+    ],
+    "image": "img/npcs/npc_tl_mago_elite.svg",
+    "hp": 24,
+    "maxHp": 24,
+    "atk": 12,
+    "crit": 2,
+    "eva": 2,
+    "skills": [
+      {
+        "name": "Choque Cerimonial",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.55,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "shock",
+            "target": "enemy",
+            "duration": 4,
+            "every": 2,
+            "lock": 1,
+            "damage": 1
+          }
+        ]
+      },
+      {
+        "name": "Pressa Arcana",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": 8,
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Tempestade de Grimórios",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.8,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          },
+          {
+            "type": "energy",
+            "target": "enemy",
+            "value": -10
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl_lalatina_dustford",
+    "name": "Lalatina Dustford",
+    "npc": true,
+    "world": "tellus",
+    "arc": "ClawMoutch - Cerimônia",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Luz",
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_tl_capitao_cavaleiros.svg",
+    "hp": 74,
+    "maxHp": 74,
+    "atk": 16,
+    "crit": 3,
+    "eva": 2,
+    "skills": [
+      {
+        "name": "Lança Cerimonial",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.75,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Bênção de ClawMoutch",
+        "cost": 45,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 5,
+            "target": "self",
+            "duration": 7
+          },
+          {
+            "type": "shield",
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "heal",
+            "target": "self",
+            "value": 12
+          }
+        ]
+      },
+      {
+        "name": "Julgamento da Cerimônia",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 1.15,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 5
+          },
+          {
+            "type": "dispel",
+            "target": "enemy"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl2_treinador_rude",
+    "name": "Treinador Rude",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Treinamento",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Neutro"
+    ],
+    "image": "img/npcs/npc_tl_bandido_sem_mana.svg",
+    "hp": 46,
+    "maxHp": 46,
+    "atk": 13,
+    "crit": 4,
+    "eva": 2,
+    "skills": [
+      {
+        "name": "Soco de Treino",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Combo Pesado",
+        "cost": 40,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 3,
+        "critBonus": 15,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Grito de Disciplina",
+        "cost": 55,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 4,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl2_mercenario_vila",
+    "name": "Mercenário da Vila",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Treinamento",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/npcs/npc_tl_monitor.svg",
+    "hp": 50,
+    "maxHp": 50,
+    "atk": 12,
+    "crit": 3,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Corte Sujo",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.75,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Chute Baixo",
+        "cost": 35,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          }
+        ]
+      },
+      {
+        "name": "Instinto de Sobrevivência",
+        "cost": 50,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal",
+            "target": "self",
+            "value": 12
+          },
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 3,
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl2_lutador_mana",
+    "name": "Lutador com Mana",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Treinamento",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Vento"
+    ],
+    "image": "img/npcs/npc_tl_estudante_veterano.svg",
+    "hp": 44,
+    "maxHp": 44,
+    "atk": 14,
+    "crit": 5,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Punho Encantado",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.65,
+        "hits": 2,
+        "critBonus": 15,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Rajada de Mana",
+        "cost": 45,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "energy",
+            "target": "enemy",
+            "value": -10
+          }
+        ]
+      },
+      {
+        "name": "Foco de Combate",
+        "cost": 55,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "crit",
+            "value": 15,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl2_mulher_irritada",
+    "name": "Mulher Irritada",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Treinamento",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_tl_aprendiz_fugitivo.svg",
+    "hp": 88,
+    "maxHp": 88,
+    "atk": 16,
+    "crit": 8,
+    "eva": 2,
+    "skills": [
+      {
+        "name": "Tapas em Série",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.35,
+        "hits": 4,
+        "critBonus": 20,
+        "critMult": 2,
+        "effects": []
+      },
+      {
+        "name": "Explosão de Raiva",
+        "cost": 45,
+        "type": "dmg",
+        "mult": 0.55,
+        "hits": 3,
+        "critBonus": 25,
+        "critMult": 2,
+        "effects": []
+      },
+      {
+        "name": "Fúria Crítica",
+        "cost": 70,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 5,
+            "target": "self",
+            "duration": 7
+          },
+          {
+            "type": "stat",
+            "stat": "crit",
+            "value": 20,
+            "target": "self",
+            "duration": 7
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl2_lobo_arcano",
+    "name": "Lobo Arcano",
+    "npc": true,
+    "world": "tellus",
+    "arc": "A queda do mercúrio",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Vento"
+    ],
+    "image": "img/npcs/npc_tl_lobo_mana.svg",
+    "hp": 40,
+    "maxHp": 40,
+    "atk": 13,
+    "crit": 4,
+    "eva": 8,
+    "skills": [
+      {
+        "name": "Mordida Rápida",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Passo Fantasma",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": 15,
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Presas Arcanas",
+        "cost": 50,
+        "type": "dmg",
+        "mult": 0.8,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "lifesteal",
+            "percent": 25
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl2_corvo_feitico",
+    "name": "Corvo Feitiço",
+    "npc": true,
+    "world": "tellus",
+    "arc": "A queda do mercúrio",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_tl_familiar.svg",
+    "hp": 34,
+    "maxHp": 34,
+    "atk": 12,
+    "crit": 4,
+    "eva": 10,
+    "skills": [
+      {
+        "name": "Bicada Maldita",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.55,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Asas Ilusórias",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "intangible",
+            "target": "self",
+            "duration": 2
+          },
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": 12,
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Grito Agourento",
+        "cost": 50,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 3,
+            "duration": 5
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl2_javali_runa",
+    "name": "Javali Rúnico",
+    "npc": true,
+    "world": "tellus",
+    "arc": "A queda do mercúrio",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/npcs/npc_tl_golem_runico.svg",
+    "hp": 54,
+    "maxHp": 54,
+    "atk": 14,
+    "crit": 2,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Investida Rúnica",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.8,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          }
+        ]
+      },
+      {
+        "name": "Pele de Mana",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "shield",
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 3,
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Chifrada Selvagem",
+        "cost": 55,
+        "type": "dmg",
+        "mult": 1,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "wound",
+            "target": "enemy",
+            "percent": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl2_cap_capivara",
+    "name": "Cap, a capivara",
+    "npc": true,
+    "world": "tellus",
+    "arc": "A queda do mercúrio",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Agua",
+      "Terra"
+    ],
+    "image": "img/npcs/npc_tl_lobo_mana.svg",
+    "hp": 92,
+    "maxHp": 92,
+    "atk": 15,
+    "crit": 4,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Mordida do Pântano",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.75,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "value": 2,
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Esquiva Instintiva",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": 20,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Fúria da Capivara",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          },
+          {
+            "type": "lifesteal",
+            "percent": 20
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl2_demonio_sussurro",
+    "name": "Demônio do Sussurro",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Desespero",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_tl_grimorio_vivo.svg",
+    "hp": 42,
+    "maxHp": 42,
+    "atk": 13,
+    "crit": 3,
+    "eva": 4,
+    "skills": [
+      {
+        "name": "Sussurro Perturbador",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Medo Profundo",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 4,
+            "duration": 6
+          },
+          {
+            "type": "energy",
+            "target": "enemy",
+            "value": -10
+          }
+        ]
+      },
+      {
+        "name": "Toque Vazio",
+        "cost": 55,
+        "type": "dmg",
+        "mult": 0.85,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "lifesteal",
+            "percent": 30
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl2_demonio_garras",
+    "name": "Demônio das Garras",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Desespero",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_tl_bandido_sem_mana.svg",
+    "hp": 48,
+    "maxHp": 48,
+    "atk": 15,
+    "crit": 4,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Rasgo Demoníaco",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 2,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "value": 2,
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Pacto de Dor",
+        "cost": 45,
+        "type": "dmg",
+        "mult": 1,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "wound",
+            "target": "enemy",
+            "percent": 5
+          },
+          {
+            "type": "lifesteal",
+            "percent": 25
+          }
+        ]
+      },
+      {
+        "name": "Instinto Assassino",
+        "cost": 60,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 5,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl2_demonio_sangue",
+    "name": "Demônio de Sangue",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Desespero",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Trevas",
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_tl_mago_elite.svg",
+    "hp": 46,
+    "maxHp": 46,
+    "atk": 14,
+    "crit": 3,
+    "eva": 2,
+    "skills": [
+      {
+        "name": "Lâmina de Sangue",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.75,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "lifesteal",
+            "percent": 35
+          }
+        ]
+      },
+      {
+        "name": "Pacto Carmesim",
+        "cost": 45,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 5,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "heal",
+            "target": "self",
+            "value": 10
+          }
+        ]
+      },
+      {
+        "name": "Chuva Rubra",
+        "cost": 65,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "value": 3,
+            "duration": 5
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl2_pai_mae",
+    "name": "Pai e Mãe",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Desespero",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_tl_mago_supremo.svg",
+    "hp": 96,
+    "maxHp": 96,
+    "atk": 17,
+    "crit": 4,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Abraço Perturbador",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 6
+          },
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 3,
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Pacto do Sangue",
+        "cost": 45,
+        "type": "dmg",
+        "mult": 0.85,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "drain",
+            "target": "enemy",
+            "atkPercent": 90,
+            "percent": 45
+          },
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "value": 3,
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Desespero Familiar",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 1.1,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 5
+          },
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 8
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl2_fiel_libertacao",
+    "name": "Fiel da Libertação",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Prisão",
+    "tier": "mob",
+    "rarity": "normal",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_tl_bandido_sem_mana.svg",
+    "hp": 46,
+    "maxHp": 46,
+    "atk": 13,
+    "crit": 3,
+    "eva": 2,
+    "skills": [
+      {
+        "name": "Lança da Rebelião",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.75,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Fanatismo",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 4,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "shield",
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Golpe Libertador",
+        "cost": 55,
+        "type": "dmg",
+        "mult": 0.95,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl2_satoru",
+    "name": "Satoru",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Prisão",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Heroi",
+    "types": [
+      "Luz"
+    ],
+    "image": "img/npcs/npc_tl_cavaleiro_aprendiz.svg",
+    "hp": 52,
+    "maxHp": 52,
+    "atk": 14,
+    "crit": 3,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Corte Mágico",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.75,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Barreira do Cavaleiro",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "shield",
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 3,
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Julgamento Arcano",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 1,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_tl2_elsa",
+    "name": "Elsa",
+    "npc": true,
+    "world": "tellus",
+    "arc": "Prisão",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Agua"
+    ],
+    "image": "img/npcs/npc_tl_curandeiro_real.svg",
+    "hp": 48,
+    "maxHp": 48,
+    "atk": 13,
+    "crit": 3,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Lança de Gelo",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "freeze_half",
+            "target": "enemy"
+          }
+        ]
+      },
+      {
+        "name": "Prisão Glacial",
+        "cost": 45,
+        "type": "dmg",
+        "mult": 0.85,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 1
+          },
+          {
+            "type": "energy",
+            "target": "enemy",
+            "value": -8
+          }
+        ]
+      },
+      {
+        "name": "Bênção Fria",
+        "cost": 60,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "shield",
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "heal",
+            "target": "self",
+            "value": 12
+          }
+        ]
+      }
+    ]
   }
 ]

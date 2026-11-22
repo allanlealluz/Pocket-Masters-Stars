@@ -39,11 +39,26 @@ export const setBaseSyncHook = (fn) => { baseSyncHook = fn; };
 export const CARRY_MAX = 4;
 export const VAULT_AUX_MAX = 4;
 export const GUARD_MAX = 3;
+export const FORTRESS_DEFENSE_MAX = 2;
 
 const strList = (v) => (Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 'string' && x))] : []);
+const normalizeFortressDefense = (d) => {
+    if (!d || typeof d !== 'object' || typeof d.id !== 'string' || !d.id) return null;
+    const maxDurability = Math.max(1, Math.floor(Number(d.maxDurability) || 100));
+    const durability = Math.max(0, Math.min(maxDurability, Math.floor(Number(d.durability) ?? maxDurability)));
+    return { id: d.id, durability, maxDurability };
+};
+const normalizeFortressDefenses = (b) => {
+    if (Array.isArray(b?.fortressDefenses)) {
+        return b.fortressDefenses.map(normalizeFortressDefense).filter(Boolean).slice(0, 2);
+    }
+    const legacy = normalizeFortressDefense(b?.fortressDefense);
+    return legacy ? [legacy] : [];
+};
 const emptyBase = () => ({
     guards: [], vault: 0, lastTick: 0,
     carry: [], vaultAux: [], defenseAux: null, auxLost: [], exposed: [], auxSeeded: false,
+    fortressDefenses: [],
     raidLog: [], raids: { won: 0, lost: 0, coinsLoot: 0 },
     lastNpcRaidAt: 0, pendingNpcRaid: null
 });
@@ -57,6 +72,7 @@ const normalizeBase = (b) => ({
     auxLost: strList(b?.auxLost),
     exposed: strList(b?.exposed),                 // legado: a migração consome e esvazia
     auxSeeded: !!b?.auxSeeded,
+    fortressDefenses: normalizeFortressDefenses(b),
     raidLog: Array.isArray(b?.raidLog) ? b.raidLog.slice(0, 10) : [],
     raids: {
         won: Math.max(0, Math.floor(Number(b?.raids?.won) || 0)),
@@ -85,6 +101,7 @@ const normalizeDomination = (d) => {
             conqueredAt: Math.max(0, Number(t.conqueredAt) || 0),
             garrison: strList(t.garrison),
             lastCollect: Math.max(0, Number(t.lastCollect) || 0),
+            fortressDefenses: normalizeFortressDefenses(t),
         };
     }
     return {
@@ -645,4 +662,69 @@ export function raidLogAdd(entry) {
     const p = getProfile(), b = p.base;
     b.raidLog = [{ ...entry, at: Date.now() }, ...b.raidLog].slice(0, 10);
     save(p); return b.raidLog;
+}
+
+export function getFortressDefenses() {
+    return getProfile().base.fortressDefenses || [];
+}
+
+export function getFortressDefense() {
+    const list = getFortressDefenses();
+    return list[0] || null;
+}
+
+export function installFortressDefense(defId, maxDurability = 100) {
+    const p = getProfile();
+    const list = p.base.fortressDefenses = normalizeFortressDefenses(p.base);
+    const activeSame = list.find(d => d.id === defId && (d.durability || 0) > 0);
+    if (activeSame) return p.base.fortressDefenses;
+    const entry = normalizeFortressDefense({ id: defId, durability: maxDurability, maxDurability });
+    if (!entry) return p.base.fortressDefenses;
+    // Substitui quebrada do mesmo tipo, senão slot vazio, senão primeira quebrada, senão recusa se cheio
+    const sameBroken = list.findIndex(d => d.id === defId && (d.durability || 0) <= 0);
+    if (sameBroken >= 0) list[sameBroken] = entry;
+    else if (list.length < FORTRESS_DEFENSE_MAX) list.push(entry);
+    else {
+        const brokenIdx = list.findIndex(d => (d.durability || 0) <= 0);
+        if (brokenIdx >= 0) list[brokenIdx] = entry;
+        else return p.base.fortressDefenses;
+    }
+    p.base.fortressDefenses = normalizeFortressDefenses(p.base);
+    save(p);
+    return p.base.fortressDefenses;
+}
+
+export function repairFortressDefense(indexOrId, amount = 100) {
+    const p = getProfile();
+    const list = p.base.fortressDefenses = normalizeFortressDefenses(p.base);
+    const idx = typeof indexOrId === 'number' ? indexOrId : list.findIndex(d => d.id === indexOrId);
+    const d = list[idx];
+    if (!d) return p.base.fortressDefenses;
+    d.durability = Math.min(d.maxDurability, Math.max(0, d.durability) + Math.max(0, Math.floor(Number(amount) || 0)));
+    p.base.fortressDefenses = normalizeFortressDefenses(p.base);
+    save(p);
+    return p.base.fortressDefenses;
+}
+
+export function removeFortressDefense(indexOrId) {
+    const p = getProfile();
+    const list = p.base.fortressDefenses = normalizeFortressDefenses(p.base);
+    const idx = typeof indexOrId === 'number' ? indexOrId : list.findIndex(d => d.id === indexOrId);
+    if (idx < 0) return p.base.fortressDefenses;
+    list.splice(idx, 1);
+    p.base.fortressDefenses = normalizeFortressDefenses(p.base);
+    save(p);
+    return p.base.fortressDefenses;
+}
+
+export function damageFortressDefense(indexOrId, amount = 25) {
+    const p = getProfile();
+    const list = p.base.fortressDefenses = normalizeFortressDefenses(p.base);
+    const idx = typeof indexOrId === 'number' ? indexOrId : list.findIndex(d => d.id === indexOrId);
+    const d = list[idx];
+    if (!d) return p.base.fortressDefenses;
+    d.durability = Math.max(0, d.durability - Math.max(0, Math.floor(Number(amount) || 0)));
+    p.base.fortressDefenses = normalizeFortressDefenses(p.base);
+    save(p);
+    return p.base.fortressDefenses;
 }

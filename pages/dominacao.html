@@ -7,6 +7,7 @@
     <title>Dominação - Pocket Masters</title>
     <link rel="stylesheet" href="CSS/index.css">
     <link rel="stylesheet" href="CSS/info.css">
+    <link rel="stylesheet" href="CSS/fortress-defense.css">
     <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
     <style>
         body { overflow:auto; justify-content:flex-start; padding:20px 12px 32px; }
@@ -17,7 +18,14 @@
         .dom-title .ico { font-size:2.8rem; line-height:1; }
         .dom-title h1 { font-size:1.8rem; color:#f1c40f; margin:0; text-shadow:2px 2px 4px black; }
         .dom-title small { color:#9aa0ad; font-size:.95rem; }
-        #toast { display:none; text-align:center; color:#55efc4; font-weight:700; font-size:.95rem; padding:10px; }
+        #toast {
+  display:none; position:sticky; top:0; z-index:500;
+  text-align:center; font-weight:800; font-size:.95rem; padding:10px 14px;
+  border-radius:10px; margin:8px auto; max-width:min(560px, calc(100% - 24px));
+  background:rgba(20,20,30,.95); border:1px solid #55efc4; color:#55efc4;
+  box-shadow:0 4px 14px rgba(0,0,0,.35);
+}
+#toast.erro { border-color:#ff7675; color:#ff7675; }
         .section { width:100%; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:14px; padding:16px; margin-top:14px; }
         .section h2 { margin:0 0 8px; font-size:1.15rem; color:#ffeaa7; }
         .hint { color:#9aa0ad; font-size:.9rem; margin:0 0 10px; line-height:1.4; }

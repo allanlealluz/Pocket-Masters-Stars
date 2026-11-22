@@ -138,6 +138,9 @@ export function getCurrentStage() {
             stage.enemies = [...enemyIds];
             stage.fixedEnemies = true;
         }
+        if (stage.boss && stage.bossId) {
+            stage.enemies = [stage.bossId, ...(stage.enemies || []).slice(1).filter(id => id !== stage.bossId)];
+        }
         return { world, stage, chapter: stage.chapter || 1 };
     } catch { return null; }
 }
@@ -170,8 +173,16 @@ function battleEnemies(world, stage, catalog, ids = stage.enemies) {
         ...catalog.filter(c => c.npc).map(c => c.id),
         ...catalog.map(c => c.id)
     ];
-    for (const id of ids) {
-        let chosenId = valid.has(id) && !used.has(id) ? id : null;
+    for (let i = 0; i < ids.length; i++) {
+        const id = ids[i];
+        let chosenId = null;
+        if (i === 0 && stage.boss) {
+            const bossId = stage.bossId || id;
+            if (valid.has(bossId) && !used.has(bossId)) chosenId = bossId;
+            else if (valid.has(id) && !used.has(id)) chosenId = id;
+        } else if (valid.has(id) && !used.has(id)) {
+            chosenId = id;
+        }
         if (!chosenId) chosenId = fallback.find(x => valid.has(x) && !used.has(x));
         if (!chosenId) chosenId = catalog.find(c => !used.has(c.id))?.id;
         if (!chosenId) return ids;
@@ -193,6 +204,14 @@ export function getStageSetup(auxCatalog = [], charCatalog = []) {
     if (rawStage.kind && !beginEvent(rawStage.id)) { location.replace('pages/historia.html'); return null; }
 
     let stage = rawStage;
+    if (!stage.kind && !seasonal) {
+        const fresh = buildStages(world, chapter, charCatalog)[stage.n - 1];
+        if (fresh) {
+            const staleBoss = fresh.boss && stage.fixedEnemies && stage.enemies?.[0] !== fresh.bossId;
+            const keepIds = stage.fixedEnemies && !staleBoss && Array.isArray(stage.enemies) ? stage.enemies : fresh.enemies;
+            stage = { ...fresh, enemies: keepIds, fixedEnemies: !!stage.fixedEnemies && !staleBoss };
+        }
+    }
     if (chapter === 2 && stage.boss && !stage.fixedEnemies) {
         const r = resolveChapter2Boss(world, stage.n, charCatalog);
         if (r) {
@@ -207,12 +226,14 @@ export function getStageSetup(auxCatalog = [], charCatalog = []) {
     return {
         enemyIds: stage.enemies,
         enemyTeam: (catalog) => {
-            let ids = stage.enemies;
+            let ids = [...stage.enemies];
             if (chapter === 2 && stage.boss && !stage.fixedEnemies) {
                 const r = resolveChapter2Boss(world, stage.n, catalog);
                 if (r) ids = [r.id, ...ids.slice(1)];
             }
+            if (stage.boss && stage.bossId) ids = [stage.bossId, ...ids.slice(1).filter(id => id !== stage.bossId)];
             ids = battleEnemies(world, stage, catalog, ids);
+            if (stage.boss && stage.bossId && catalog.some(c => c.id === stage.bossId)) ids[0] = stage.bossId;
             const team = buildEnemyTeam(catalog, withWorldChars(world, stage, catalog, ids), g, stage.boss, stage.extra || {}, bonusPts);
             // Capítulo 2 e eventos sazonais: chefes com vida reforçada.
             if ((chapter === 2 || seasonal) && stage.boss && stage.hpMult > 1 && team[0]) {
@@ -242,18 +263,31 @@ export function previewStage(worldId, n, chapter = 1, charCatalog = [], auxCatal
     if (!stage) return null;
     const boss = stage.boss && chapter === 2
         ? resolveChapter2Boss(world, n, catalog) : null;
-    setCurrentStage(worldId, n, chapter, boss);
+    const bossId = (chapter === 2 && boss?.id) ? boss.id : stage.bossId;
 
-    let ids = [...stage.enemies];
-    if (chapter === 2 && stage.boss && boss) ids = [boss.id, ...ids.slice(1)];
-    ids = battleEnemies(world, stage, catalog, ids);
-    ids = withWorldChars(world, { ...stage, fixedEnemies: false }, catalog, ids);
-    setCurrentStage(worldId, n, chapter, boss, ids);            // trava o time inimigo para a luta
+    const cur = getCurrentStage();
+    const same = cur && cur.world?.id === worldId && cur.stage?.n === n && (cur.chapter || 1) === chapter && !cur.stage?.kind && !cur.seasonal;
+    let ids = null;
+    if (same && cur.stage.fixedEnemies && Array.isArray(cur.stage.enemies) && cur.stage.enemies.length) {
+        const staleBoss = stage.boss && bossId && cur.stage.enemies[0] !== bossId;
+        if (!staleBoss) ids = [...cur.stage.enemies];
+    }
 
+    if (!ids) {
+        ids = [...stage.enemies];
+        if (stage.boss && bossId) ids = [bossId, ...ids.slice(1).filter(id => id !== bossId)];
+        ids = battleEnemies(world, stage, catalog, ids);
+        if (stage.boss && bossId && catalog.some(c => c.id === bossId)) ids[0] = bossId;
+        ids = withWorldChars(world, { ...stage, fixedEnemies: false, bossId }, catalog, ids);
+        if (stage.boss && bossId) ids[0] = bossId;
+    }
+
+    setCurrentStage(worldId, n, chapter, boss, ids);            // trava o time inimigo para a luta/preview
     const setup = getStageSetup(auxCatalog, catalog);
+    const locked = getCurrentStage();
     return {
-        stage: getCurrentStage()?.stage || stage,
-        ids,
+        stage: locked?.stage || stage,
+        ids: locked?.stage?.enemies || ids,
         enemies: setup ? setup.enemyTeam(catalog) : [],
         setup
     };

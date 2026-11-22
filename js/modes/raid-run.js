@@ -118,6 +118,8 @@ export function startRaidRun(target, team = null) {
         vault: target.vault,
         exposed: [...(target.exposed || [])],
         defenseAux: pickDefenseAux(target),   // fixado agora: a luta e o resultado usam o mesmo
+        fortressDefenses: (Array.isArray(target.fortressDefenses) ? target.fortressDefenses : (target.fortressDefense ? [target.fortressDefense] : [])).filter(d => d && d.id).map(d => ({ ...d })),
+        fortressDefense: (Array.isArray(target.fortressDefenses) ? target.fortressDefenses[0] : target.fortressDefense) ? { ...(Array.isArray(target.fortressDefenses) ? target.fortressDefenses[0] : target.fortressDefense) } : null,
         attackerTeam
     });
 }

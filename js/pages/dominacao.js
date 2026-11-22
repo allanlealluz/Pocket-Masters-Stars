@@ -1,6 +1,6 @@
 // js/pages/dominacao.js — UI da Dominação (tela de mundos + mapa do mundo escolhido)
 import { requireLogin } from '../data/cloud.js';
-import { getProfile } from '../core/save.js';
+import { getProfile, saveProfile, FORTRESS_DEFENSE_MAX } from '../core/save.js';
 import { getCharacters } from '../data/catalog.js';
 import { applyProgress } from '../core/progression.js';
 import { imgSrc } from '../ui/img.js';
@@ -11,6 +11,8 @@ import {
     addToGarrison, removeFromGarrison, storyWorldCleared, agiotaOffer, buyAgiotaProtection
 } from '../core/domination.js';
 import { buildTerritoryDefense } from '../modes/domination-run.js';
+import { FORTRESS_DEFENSES, fortressDefenseById } from '../data/fortress-defenses.js';
+import { neutralTerritoryDefense } from '../modes/domination-run.js';
 import { baseDefenseEntries } from '../modes/raid-run.js';
 import { threatLevel, isTooWeak, TOO_WEAK_MSG } from '../core/threat.js';
 
@@ -25,13 +27,14 @@ let selectedRivalUid = null;
 let screen = 'worlds';                                      // 'worlds' = tela de escolha; 'world' = mapa/start
 let viewWorldId = activeDomination()?.worldId || 'azaroth';
 
-const toast = (msg) => {
+const toast = (msg, erro = false) => {
     const t = $('toast');
     if (!t) return;
     t.textContent = msg;
+    t.classList.toggle('erro', erro);
     t.style.display = 'block';
     clearTimeout(toast._tm);
-    toast._tm = setTimeout(() => { t.style.display = 'none'; }, 3500);
+    toast._tm = setTimeout(() => { t.style.display = 'none'; t.classList.remove('erro'); }, 4200);
 };
 
 function myThreat() {
@@ -114,7 +117,9 @@ async function attackRivalTerritory(rival, t, world) {
         ...rival,
         kind: 'territory', territoryId: t.id, territoryName: t.name,
         worldId: world.id, bg: `world-${world.id}`,
-        guards: garrison, defenders, exposed: [], defenseAux: null, capture: true
+        guards: garrison, defenders, exposed: [], defenseAux: null, capture: true,
+        fortressDefenses: hold?.fortressDefenses || (hold?.fortressDefense ? [hold.fortressDefense] : []),
+        fortressDefense: (hold?.fortressDefenses || (hold?.fortressDefense ? [hold.fortressDefense] : []))[0] || null
     }, `à ${t.name}`);
 }
 
@@ -426,6 +431,7 @@ function renderPanel(world) {
     }
 
     let garrisonHtml = '';
+    let structHtml = '';
     if (conquered) {
         const g = garrisonedChars(t.id);
         const gItems = g.map(id => {
@@ -447,6 +453,115 @@ function renderPanel(world) {
                 <summary style="cursor:pointer;color:#00d2d3;font-weight:700">Adicionar protetor</summary>
                 <div class="picker">${picks || '<p class="hint" style="grid-column:1/-1">Nenhum personagem disponível (livres, fora de treino/Fortaleza/guarnição).</p>'}</div>
             </details>`;
+
+        const dom = activeDomination();
+        const tState = dom?.territories?.[t.id];
+        const defs = Array.isArray(tState?.fortressDefenses) ? tState.fortressDefenses : (tState?.fortressDefense ? [tState.fortressDefense] : []);
+        const strong = ['castle', 'large_village', 'city', 'fortress'].includes(t.type) || !!t.bossFight;
+        if (strong) {
+            const slotCard = (slot) => {
+                const cur = defs[slot];
+                const curDef = cur ? fortressDefenseById(cur.id) : null;
+                if (!cur || !curDef) return `<div class="fd-empty">Slot ${slot + 1}: vazio.</div>`;
+                const broken = (cur.durability || 0) <= 0;
+                const pct = Math.max(0, Math.min(100, (cur.durability / cur.maxDurability) * 100));
+                const state = broken ? 'bad' : pct <= 35 ? 'warn' : 'ok';
+                const status = broken ? 'Quebrada' : pct <= 35 ? 'Danificada' : 'Ativa';
+                const badgeCls = broken ? 'bad' : pct <= 35 ? 'warn' : 'ok';
+                const repairAmt = Math.min(25, Math.max(0, cur.maxDurability - cur.durability));
+                const repairCost = Math.max(1, Math.floor((curDef.repairCost || 200) * 0.25));
+                return `
+                    <div class="fd-card ${broken ? 'is-broken' : 'is-active'}" style="margin-bottom:10px">
+                        <div class="fd-icon" aria-hidden="true">${esc(curDef.icon || '🏗️')}</div>
+                        <div class="fd-body">
+                            <div class="fd-title">
+                                <span>${esc(curDef.name)} <small style="color:#8b8b99;font-weight:400">Slot ${slot + 1}</small></span>
+                                <span class="fd-badge ${badgeCls}">${broken ? '⚠️' : pct <= 35 ? '🛠️' : '✅'} ${status}</span>
+                            </div>
+                            <div class="fd-desc">${esc(curDef.desc)}</div>
+                            <div class="fd-bar" role="progressbar" aria-label="Durabilidade da defesa" aria-valuemin="0" aria-valuemax="${cur.maxDurability}" aria-valuenow="${cur.durability}">
+                                <i class="${state}" style="width:${pct}%"></i>
+                            </div>
+                            <div class="fd-meta">
+                                <span>Durabilidade: <b>${cur.durability}/${cur.maxDurability}</b></span>
+                                <span>Reparo: <b>+25</b> por ${fmt(repairCost)} 🪙</span>
+                                ${broken ? '<span style="color:#ff7675">Inativa até ser reparada</span>' : ''}
+                            </div>
+                        </div>
+                        <div class="fd-actions">
+                            <button class="btn deposit" data-ter-repair="${esc(t.id)}:${slot}" ${repairAmt <= 0 ? 'disabled' : ''}>🔧 Reparar +${repairAmt} (${fmt(repairCost)} 🪙)</button>
+                            <button class="btn ghost" data-ter-remove="${esc(t.id)}:${slot}">Remover</button>
+                        </div>
+                    </div>`;
+            };
+            const curHtml = Array.from({ length: FORTRESS_DEFENSE_MAX }, (_, i) => slotCard(i)).join('');
+            const shop = FORTRESS_DEFENSES.map(def => {
+                const installed = defs.find(d => d.id === def.id);
+                const broken = installed && (installed.durability || 0) <= 0;
+                const active = installed && !broken;
+                const full = defs.length >= FORTRESS_DEFENSE_MAX && !broken;
+                const canBuy = !active && (!full || broken);
+                const label = active ? 'Instalada' : broken ? 'Reinstalar' : full ? 'Slots cheios' : 'Comprar e instalar';
+                const status = active ? '<span class="fd-badge ok">✅ Instalada</span>' : broken ? '<span class="fd-badge bad">⚠️ Quebrada</span>' : '';
+                return `<article class="fd-shop-card ${active ? 'is-installed' : ''} ${broken ? 'is-broken' : ''}">
+                    <div class="fd-shop-head">
+                        <div class="fd-shop-icon" aria-hidden="true">${esc(def.icon)}</div>
+                        <div style="min-width:0;flex:1">
+                            <div class="fd-title"><span class="fd-shop-name">${esc(def.name)}</span>${status}</div>
+                            <div class="fd-shop-desc">${esc(def.desc)}</div>
+                        </div>
+                    </div>
+                    <div class="fd-shop-stats">
+                        <span>🛡️ Durabilidade ${def.maxDurability}</span>
+                        <span>🔧 Reparo ${fmt(def.repairCost)} 🪙</span>
+                    </div>
+                    <div class="fd-shop-foot">
+                        <div class="fd-price">${fmt(def.cost)} 🪙 <small>${active ? 'em uso' : broken ? 'reinstalar' : 'instalação'}</small></div>
+                        <button class="btn ${canBuy ? 'primary' : 'ghost'}" data-ter-buy="${esc(def.id)}" data-ter-id="${esc(t.id)}" ${canBuy ? '' : 'disabled'}>${label}</button>
+                    </div>
+                </article>`;
+            }).join('');
+            structHtml = `
+                <hr style="border:none;border-top:1px solid rgba(255,255,255,.08);margin:12px 0">
+                <h4 style="margin:0 0 4px;color:#55efc4">🏗️ Defesas Estruturais (máx. ${FORTRESS_DEFENSE_MAX})</h4>
+                <p class="hint" style="margin-bottom:8px">Estruturas defendem automaticamente este território forte e precisam de reparo após danos. Compras e reparos usam o <b>cofre da Fortaleza</b>.</p>
+                ${curHtml}
+                <div class="fd-shop" style="margin-top:8px">${shop}</div>`;
+        }
+    } else if (!holders.length) {
+        const strong = ['castle', 'large_village', 'city', 'fortress'].includes(t.type) || !!t.bossFight;
+        if (strong) {
+            const nDefs = neutralTerritoryDefense(world.id, t);
+            if (nDefs.length) {
+                const cards = nDefs.map(nDef => {
+                    const def = fortressDefenseById(nDef.id);
+                    if (!def) return '';
+                    const pct = Math.max(0, Math.min(100, (nDef.durability / nDef.maxDurability) * 100));
+                    const state = pct <= 35 ? 'warn' : 'ok';
+                    const status = pct <= 35 ? 'Danificada' : 'Ativa';
+                    const badgeCls = pct <= 35 ? 'warn' : 'ok';
+                    return `<div class="fd-card is-active" style="margin-bottom:10px">
+                        <div class="fd-icon" aria-hidden="true">${esc(def.icon || '🏗️')}</div>
+                        <div class="fd-body">
+                            <div class="fd-title">
+                                <span>${esc(def.name)}</span>
+                                <span class="fd-badge ${badgeCls}">${pct <= 35 ? '🛠️' : '✅'} ${status}</span>
+                            </div>
+                            <div class="fd-desc">${esc(def.desc)}</div>
+                            <div class="fd-bar" role="progressbar" aria-label="Durabilidade da defesa" aria-valuemin="0" aria-valuemax="${nDef.maxDurability}" aria-valuenow="${nDef.durability}">
+                                <i class="${state}" style="width:${pct}%"></i>
+                            </div>
+                            <div class="fd-meta"><span>Durabilidade: <b>${nDef.durability}/${nDef.maxDurability}</b></span></div>
+                        </div>
+                    </div>`;
+                }).join('');
+                structHtml = `
+                    <hr style="border:none;border-top:1px solid rgba(255,255,255,.08);margin:12px 0">
+                    <h4 style="margin:0 0 4px;color:#55efc4">🏗️ Defesas Estruturais</h4>
+                    <p class="hint" style="margin-bottom:8px">Esta fortificação já possui defesa(s) estrutural(is) ativa(s). Elas ajudarão os defensores durante a conquista.</p>
+                    ${cards}`;
+            }
+        }
     }
 
     let rivalHtml = '';
@@ -455,9 +570,14 @@ function renderPanel(world) {
             <h4 style="margin:0 0 6px;color:#ff7675">⚑ Base(s) rival(is) aqui</h4>` + holders.map(({ rival, hold }) => {
             const protectors = hold.garrison || [];
             const names = protectors.map(g => charName(g.id)).join(', ');
+            const defs = (Array.isArray(hold.fortressDefenses) ? hold.fortressDefenses : (hold.fortressDefense ? [hold.fortressDefense] : [])).filter(d => d && d.id);
+            const defTxt = defs.length
+                ? `🏗️ ${defs.map(d => { const df = fortressDefenseById(d.id); const broken = (Number(d.durability) || 0) <= 0; const pct = d.maxDurability ? Math.round((Math.max(0, d.durability) / d.maxDurability) * 100) : 0; return `${df?.icon || '🏗️'} ${df?.name || d.id} (${broken ? 'quebrada' : pct + '%'})`; }).join(', ')}`
+                : '🏗️ Sem defesa estrutural';
             return `<div class="rival-hold">
                 <b>${esc(rival.username || 'Rival')}</b>
                 <small>${protectors.length ? `🛡️ Protetores: ${esc(names)}` : 'Sem protetores — monstros locais defendem.'}</small>
+                <small>${esc(defTxt)}</small>
                 <button class="btn danger" type="button" data-attack-territory="${esc(rival.uid)}">⚔️ Atacar ${t.bossFight ? 'castelo' : 'vila'}</button>
             </div>`;
         }).join('');
@@ -470,6 +590,7 @@ function renderPanel(world) {
         ${actions}
         ${t.rewards?.coins && !conquered ? `<p class="hint">Recompensa ao conquistar: <b>${fmt(t.rewards.coins)} 🪙</b></p>` : ''}
         ${garrisonHtml}
+        ${structHtml}
         ${rivalHtml}
     `;
 
@@ -500,6 +621,75 @@ function renderPanel(world) {
     panel.querySelectorAll('[data-attack-territory]').forEach(btn => btn.addEventListener('click', () => {
         const rival = rivals.find(x => x.uid === btn.dataset.attackTerritory);
         if (rival) attackRivalTerritory(rival, t, world);
+    }));
+
+    panel.querySelectorAll('[data-ter-buy]').forEach(btn => btn.addEventListener('click', () => {
+        const def = fortressDefenseById(btn.dataset.terBuy);
+        const tid = btn.dataset.terId;
+        if (!def || !tid) return;
+        const p = getProfile();
+        const st = p.domination?.territories?.[tid];
+        if (!st?.conquered) { toast('Território não conquistado.'); return; }
+        const list = st.fortressDefenses = Array.isArray(st.fortressDefenses) ? st.fortressDefenses : (st.fortressDefense ? [st.fortressDefense] : []);
+        if (list.find(d => d.id === def.id && (d.durability || 0) > 0)) return;
+        if (list.length >= FORTRESS_DEFENSE_MAX && !list.some(d => (d.durability || 0) <= 0 || d.id === def.id)) {
+            toast(`Você já tem ${FORTRESS_DEFENSE_MAX} defesas instaladas neste território.`, true); return;
+        }
+        if ((p.base?.vault || 0) < def.cost) { toast(`Sem dinheiro suficiente no cofre da Fortaleza. Deposite moedas no cofre (faltam ${fmt(def.cost - (p.base?.vault || 0))} 🪙).`, true); return; }
+        p.base.vault -= def.cost;
+        const entry = { id: def.id, durability: def.maxDurability, maxDurability: def.maxDurability };
+        const sameBroken = list.findIndex(d => d.id === def.id && (d.durability || 0) <= 0);
+        if (sameBroken >= 0) list[sameBroken] = entry;
+        else if (list.length < FORTRESS_DEFENSE_MAX) list.push(entry);
+        else {
+            const brokenIdx = list.findIndex(d => (d.durability || 0) <= 0);
+            if (brokenIdx >= 0) list[brokenIdx] = entry;
+            else { p.base.vault += def.cost; saveProfile(p); toast('Slots cheios.', true); return; }
+        }
+        st.fortressDefense = list[0] || null;
+        saveProfile(p);
+        toast(`🏗️ ${def.name} instalada em ${t.name}.`);
+        render();
+    }));
+
+    panel.querySelectorAll('[data-ter-repair]').forEach(btn => btn.addEventListener('click', () => {
+        const [tid, slotStr] = String(btn.dataset.terRepair || '').split(':');
+        const slot = Number(slotStr);
+        const p = getProfile();
+        const st = p.domination?.territories?.[tid];
+        if (!st) return;
+        const list = st.fortressDefenses = Array.isArray(st.fortressDefenses) ? st.fortressDefenses : (st.fortressDefense ? [st.fortressDefense] : []);
+        const d = list[slot];
+        const def = d ? fortressDefenseById(d.id) : null;
+        if (!d || !def) return;
+        const amt = Math.min(25, Math.max(0, d.maxDurability - d.durability));
+        const cost = Math.max(1, Math.floor((def.repairCost || 200) * 0.25));
+        if (amt <= 0) return;
+        if ((p.base?.vault || 0) < cost) { toast(`Sem dinheiro suficiente no cofre da Fortaleza. Deposite moedas no cofre (faltam ${fmt(cost - (p.base?.vault || 0))} 🪙).`, true); return; }
+        p.base.vault -= cost;
+        d.durability = Math.min(d.maxDurability, d.durability + amt);
+        st.fortressDefense = list[0] || null;
+        saveProfile(p);
+        toast(`🔧 ${def.name} reparada (+${amt}).`);
+        render();
+    }));
+
+    panel.querySelectorAll('[data-ter-remove]').forEach(btn => btn.addEventListener('click', () => {
+        const [tid, slotStr] = String(btn.dataset.terRemove || '').split(':');
+        const slot = Number(slotStr);
+        const p = getProfile();
+        const st = p.domination?.territories?.[tid];
+        if (!st) return;
+        const list = st.fortressDefenses = Array.isArray(st.fortressDefenses) ? st.fortressDefenses : (st.fortressDefense ? [st.fortressDefense] : []);
+        const d = list[slot];
+        if (!d) return;
+        const name = fortressDefenseById(d.id)?.name || d.id;
+        if (!confirm(`Remover ${name}? Você não recebe reembolso.`)) return;
+        list.splice(slot, 1);
+        st.fortressDefense = list[0] || null;
+        saveProfile(p);
+        toast(`🗑️ ${name} removida.`);
+        render();
     }));
 }
 

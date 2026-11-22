@@ -5,6 +5,7 @@ import { baseDefenseEntries, lootCoins } from './raid-run.js';
 import { threatLevel } from '../core/threat.js';
 import { getDominationWorld, getTerritory } from '../data/domination-data.js';
 import { hasAgiotaProtection } from '../core/domination.js';
+import { FORTRESS_DEFENSE_DAMAGE } from '../data/fortress-defenses.js';
 
 const NPC_RAID_MIN_MS = 8 * 60 * 60 * 1000;   // janela mínima entre ataques
 export const NPC_RAID_AUTO_MS = 90 * 1000;      // online e ignorado: auto-simula
@@ -136,6 +137,9 @@ export function applyNpcRaidResult(profile, raid, defenderWon, { simulated = fal
             b.vault -= taken;
             entry.coins = taken;
             entry.outcome = 'npc_loss';
+            for (const fd of (b.fortressDefenses || (b.fortressDefense ? [b.fortressDefense] : []))) {
+                fd.durability = Math.max(0, (fd.durability || 0) - (FORTRESS_DEFENSE_DAMAGE.npcLoss || 35));
+            }
         }
     }
 

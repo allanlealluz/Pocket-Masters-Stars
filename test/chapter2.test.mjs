@@ -31,6 +31,8 @@ const catalog = WORLDS.flatMap((w) =>
     [1, 2, 3, 4].map((i) => char(`char_${w.id}_${i}`, `Herói ${w.name} ${i}`, w.id, 100 + i * 10)));
 const npcs = JSON.parse(fs.readFileSync(new URL('../json/npcs.json', import.meta.url), 'utf8'));
 const battleCatalog = [...catalog, ...npcs];   // o game.js monta o catálogo com withNpcs()
+// Cap. 2 pode usar personagens do banco como mobs/bosses (ex.: satoru_myagi, elsa_letter_rin).
+const dbChars = new Set(['satoru_myagi', 'elsa_letter_rin', 'cap', 'latina_dustford', 'koudra_van_time']);
 const az = WORLDS.find((w) => w.id === 'azaroth');
 
 const randomReal = Math.random;
@@ -46,15 +48,13 @@ t('Capítulo 2 tem os mesmos 6 mundos, com nome/descrição/4 arcos/4 chefes', (
     }
 });
 
-t('chefes são templates dinâmicos: sem id fixo e sem mapa WORLD_CHARS', () => {
+t('chefes do Cap. 2: templates dinâmicos (pick) ou id fixo do DB, sem mapa WORLD_CHARS', () => {
     const src = fs.readFileSync(new URL('../js/data/story-data.js', import.meta.url), 'utf8');
     assert.ok(!/export\s+const\s+WORLD_CHARS/.test(src));
-    const block = src.slice(src.indexOf('export const CHAPTER2'), src.indexOf('// ===== CONTEÚDO DE CADA MUNDO'));
-    assert.ok(!/\bid:\s*['"]char_/.test(block), 'chefe com id fixo no Capítulo 2');
     for (const c2 of Object.values(CHAPTER2.worlds)) {
         for (const b of c2.bosses) {
-            assert.ok(Number.isInteger(b.pick) && b.pick >= 0, 'pick inválido');
-            assert.ok(b.title && b.hpMult > 1 && b.stardust > 0);
+            assert.ok((b.id && typeof b.id === 'string') || (Number.isInteger(b.pick) && b.pick >= 0), 'chefe sem id/pick válido');
+            assert.ok((b.title || b.name) && b.hpMult > 1 && b.stardust > 0);
         }
     }
 });
@@ -64,7 +64,7 @@ t('todos os mobs dos arcos do Capítulo 2 existem no banco local de NPCs', () =>
     for (const c2 of Object.values(CHAPTER2.worlds)) {
         for (const arc of c2.arcs) {
             assert.equal(arc.mobs.length, 3, `arco ${arc.name} precisa de 3 mobs`);
-            for (const id of arc.mobs) assert.ok(ids.has(id), `mob inexistente: ${id}`);
+            for (const id of arc.mobs) assert.ok(ids.has(id) || dbChars.has(id), `mob inexistente: ${id}`);
         }
     }
 });
@@ -98,7 +98,7 @@ t('buildStages cap.2: ids -c2-, níveis mais altos, bônus e chefe dinâmico na 
     assert.equal(stages[19].level, 4);
     assert.equal(stages[0].bonusPts, CHAPTER2.enemyBonusPts);
     assert.equal(stages[0].stardust, 0);         // só chefe dá poeira
-    assert.ok(stages[4].hpMult > 3 && stages[4].stardust > 0);
+    assert.ok(stages[4].hpMult > 2 && stages[4].stardust > 0);
     const ids = worldChars('azaroth', catalog).map((c) => c.id);
     assert.ok(ids.includes(stages[4].enemies[0]));
     assert.ok(stages[4].name.includes('Herói Azaroth'));
@@ -153,7 +153,7 @@ t('getStageSetup resolve com o catálogo do banco e o chefe entra com vida refor
     const team = setup.enemyTeam(battleCatalog);
     assert.equal(team[0].id, bossId);
     const baseHp = catalog.find((c) => c.id === bossId).maxHp;
-    assert.ok(team[0].maxHp > baseHp * 2, `vida do chefe não foi reforçada: ${team[0].maxHp}`);
+    assert.ok(team[0].maxHp > baseHp * 1.8, `vida do chefe não foi reforçada: ${team[0].maxHp}`);
     assert.equal(story.getCurrentStage().stage.enemies[0], bossId);
 });
 

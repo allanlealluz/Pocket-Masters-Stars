@@ -1,0 +1,74 @@
+/* Defesa estrutural da Fortaleza/Dominação */
+.fd-current { margin: 10px 0; }
+.fd-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(0,0,0,.12)), #181826;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.04);
+}
+.fd-card.is-broken { border-color: rgba(255,118,117,.45); background: linear-gradient(180deg, rgba(255,118,117,.08), rgba(0,0,0,.12)), #1d1820; }
+.fd-card.is-active { border-color: rgba(85,239,196,.28); }
+.fd-icon {
+  width: 56px; height: 56px; border-radius: 14px;
+  display: grid; place-items: center; font-size: 2rem;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08);
+}
+.fd-card.is-broken .fd-icon { background: rgba(255,118,117,.1); border-color: rgba(255,118,117,.25); }
+.fd-body { min-width: 0; }
+.fd-title { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-weight: 700; color: #eee; font-size: 1rem; }
+.fd-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 700; letter-spacing: .02em;
+  border: 1px solid transparent;
+}
+.fd-badge.ok { color: #55efc4; background: rgba(85,239,196,.12); border-color: rgba(85,239,196,.2); }
+.fd-badge.bad { color: #ff7675; background: rgba(255,118,117,.12); border-color: rgba(255,118,117,.2); }
+.fd-badge.warn { color: #f1c40f; background: rgba(241,196,15,.12); border-color: rgba(241,196,15,.2); }
+.fd-desc { color: #9a9ab0; font-size: .85rem; margin-top: 4px; line-height: 1.35; }
+.fd-bar {
+  margin-top: 10px; height: 10px; background: #101018; border: 1px solid rgba(255,255,255,.08);
+  border-radius: 999px; overflow: hidden; position: relative;
+}
+.fd-bar > i { display: block; height: 100%; width: 0; border-radius: 999px; transition: width .25s ease; }
+.fd-bar > i.ok { background: linear-gradient(90deg,#27ae60,#55efc4); }
+.fd-bar > i.warn { background: linear-gradient(90deg,#e67e22,#f1c40f); }
+.fd-bar > i.bad { background: linear-gradient(90deg,#c0392b,#ff7675); }
+.fd-meta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; color: #b9b9c7; font-size: .78rem; }
+.fd-meta b { color: #eee; }
+.fd-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.fd-actions .btn { white-space: nowrap; }
+
+.fd-empty {
+  padding: 14px; border-radius: 12px; border: 1px dashed rgba(255,255,255,.14);
+  color: #9a9ab0; background: rgba(255,255,255,.02); font-size: .88rem;
+}
+
+.fd-shop { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.fd-shop-card {
+  padding: 13px; border-radius: 14px; border: 1px solid rgba(255,255,255,.08);
+  background: #171724; display: flex; flex-direction: column; gap: 10px;
+  transition: border-color .15s ease, transform .15s ease, background .15s ease;
+}
+.fd-shop-card:hover { border-color: rgba(255,255,255,.18); transform: translateY(-1px); }
+.fd-shop-card.is-installed { border-color: rgba(85,239,196,.35); background: linear-gradient(180deg, rgba(85,239,196,.06), transparent), #171724; }
+.fd-shop-card.is-broken { border-color: rgba(255,118,117,.35); }
+.fd-shop-head { display: flex; gap: 10px; align-items: flex-start; }
+.fd-shop-icon { font-size: 1.7rem; line-height: 1; width: 38px; text-align: center; }
+.fd-shop-name { font-weight: 700; color: #eee; font-size: .95rem; }
+.fd-shop-desc { color: #9a9ab0; font-size: .8rem; line-height: 1.35; margin-top: 2px; }
+.fd-shop-stats { display: flex; gap: 8px; flex-wrap: wrap; font-size: .75rem; color: #b9b9c7; }
+.fd-shop-stats span { padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.06); }
+.fd-shop-foot { margin-top: auto; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.fd-price { color: #f1c40f; font-weight: 700; font-size: .9rem; }
+.fd-price small { color: #8b8b99; font-weight: 500; font-size: .75rem; }
+
+@media (max-width: 700px) {
+  .fd-card { grid-template-columns: auto 1fr; }
+  .fd-actions { grid-column: 1 / -1; justify-content: stretch; }
+  .fd-actions .btn { flex: 1; }
+}

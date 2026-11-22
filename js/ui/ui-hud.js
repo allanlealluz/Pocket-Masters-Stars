@@ -1,7 +1,7 @@
 // js/ui-hud.js — painel de cada equipe (fica fora da arena): roster, status, HP, energia, skills
 import { state } from '../game/state.js';
 import { energyBar } from './ui-energy.js';
-import { skillsGrid, auxPanel, summonPanel } from './ui-skills.js';
+import { skillsGrid, auxPanel, structPanel, summonPanel } from './ui-skills.js';
 import { ph, tagSpan } from './ui-util.js';
 import { imgSrc } from './img.js';
 import { woundPct } from './ui-wound.js';
@@ -99,6 +99,7 @@ export function renderHud(elId, key, mine) {
         ${energyBar(p, c)}
         ${mine ? skillsGrid(p, c, key) : ''}
         ${auxPanel(p, key, mine)}
+        ${structPanel(p)}
         ${summonPanel(p)}`;
 
     // só mexe no DOM se algo mudou

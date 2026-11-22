@@ -18,6 +18,7 @@ import { isColiseu, buildColiseuMatch } from '../modes/coliseu-run.js';
 import { isBossHunt, buildBossMatch } from '../modes/boss-hunt-run.js';
 import { isRaid, buildRaidEnemy, startRaidRun, getRaidTarget, getRaidRun } from '../modes/raid-run.js';
 import { isDomination, buildDominationMatch, getDominationTarget } from '../modes/domination-run.js';
+import { resolveFortressDefenseAux, resolveFortressDefenseAuxes } from '../data/fortress-defenses.js';
 import { updateMissionProgress } from '../core/missions.js';
 
 const STEP = 33, SYNC_EVERY = 2;                       // simula a 30/s, manda snapshot a ~15/s
@@ -79,8 +80,13 @@ function startHost() {
 
 function publish(send) {
     const snap = battle.snapshot();
-    paint(snap);
+    if (!document.hidden || snap.winner) paint(snap);
     if (send && ctx.conn?.open) ctx.conn.send({ type: 'SNAP', snap });
+}
+if (typeof document !== 'undefined') {
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && battle && state.running) publish(true);
+    });
 }
 
 // ---------- comandos: jogador, convidado e IA usam a mesma porta ----------
@@ -203,7 +209,7 @@ export async function startAIMatch() {
         if (story) story = storySetup(a.list, c.list);   // o chefe do Cap. 2 vem do catálogo do banco
         await preloadSkins();                                                   // skins ativas na luta (modos História/Raid/etc. remontam o time pelo catálogo cru)
         const seed = Date.now();
-        let teamA, auxA, teamB, auxB, lvl, arena = null, bg = null, boss = null;
+        let teamA, auxA, teamB, auxB, structA = null, structB = null, lvl, arena = null, bg = null, boss = null;
 
         if (isColiseu() && !story) {
             // MODO COLISEU: rival de nível/raridade parecidos + dinâmica de arena (ou campeão a cada 5 lutas)
@@ -258,6 +264,12 @@ export async function startAIMatch() {
             if (npcRaid) {
                 setRaidFatigued(myLocalTeam.map(x => x.id));
                 auxB = null;
+                const pNow = getProfile();
+                const terrState = target.territoryId ? pNow.domination?.territories?.[target.territoryId] : null;
+                const defList = target.territoryId
+                    ? (terrState?.fortressDefenses || (terrState?.fortressDefense ? [terrState.fortressDefense] : []))
+                    : (pNow.base.fortressDefenses || (pNow.base.fortressDefense ? [pNow.base.fortressDefense] : []));
+                structA = resolveFortressDefenseAuxes(defList);
                 lvl = AI_LEVELS[4];
                 bg = target.worldId ? `world-${target.worldId}` : (target.bg || null);
                 document.title = target.kind === 'npc_territory'
@@ -274,6 +286,9 @@ export async function startAIMatch() {
                 setRaidFatigued(myLocalTeam.map(x => x.id));
                 const defId = run?.defenseAux || null;
                 auxB = defId ? (a.list.find(x => x.id === defId) || null) : null;
+                const tDefs = target.fortressDefenses || (target.fortressDefense ? [target.fortressDefense] : []);
+                const rDefs = run?.fortressDefenses || (run?.fortressDefense ? [run.fortressDefense] : []);
+                structB = resolveFortressDefenseAuxes(tDefs.length ? tDefs : rDefs);
                 lvl = AI_LEVELS[4];                                              // Mestre: por enquanto os guardiões sempre jogam no máximo
                 bg = target.bg || null;                                          // territórios usam o fundo do mundo da Dominação
                 document.title = target.kind === 'territory'
@@ -295,6 +310,7 @@ export async function startAIMatch() {
             teamA = m.teamA; teamB = m.teamB; arena = m.arena || null; bg = m.bg || `world-${target.worldId}`; boss = m.boss || null;
             auxA = ownAux(myLocalAux, a.list);
             auxB = null;
+            structB = resolveFortressDefenseAuxes(m.structBs || m.structB || []);
             lvl = AI_LEVELS[m.aiLevel ?? 2];
             document.title = m.title;
         } else if (story) {
@@ -348,7 +364,7 @@ export async function startAIMatch() {
         teamA = attachForms(teamA, all);
         teamB = attachForms(teamB, all);
         statics = { a: { team: teamA }, b: { team: teamB }, boss };
-        battle = new Battle(teamA, teamB, { seed, auxA, auxB, arena, bg }); sessionStorage.setItem('pocketBattle', '1');
+        battle = new Battle(teamA, teamB, { seed, auxA, auxB, structA, structB, arena, bg }); sessionStorage.setItem('pocketBattle', '1');
         ai = new AI(battle, 'b', { seed, level: lvl });                         // reação, esperteza, trocas... vêm do nível
         startHost();
     } catch (e) {

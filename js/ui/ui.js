@@ -11,23 +11,30 @@ import { trackWounds, resetWound } from './ui-wound.js';
 export { renderBoxes };
 
 let wasRunning = false;
+let lastLogKey = '';
 
 export function render() {
-    if (!state.running) { wasRunning = false; return; }
-    if (!wasRunning) { resetJuice(); resetWound(); wasRunning = true; }   // nova partida: limpa efeitos da anterior
+    if (!state.running) { wasRunning = false; lastLogKey = ''; return; }
+    if (!wasRunning) { resetJuice(); resetWound(); wasRunning = true; lastLogKey = ''; }   // nova partida: limpa efeitos da anterior
     trackWounds();                                // lê os logs da foto e guarda a ferida de cada lutador
     const me = ctx.myRole === 'host' ? 'p1' : 'p2';
     const foe = me === 'p1' ? 'p2' : 'p1';
 
-    renderStage(me, foe);              
-    renderHud('hud-foe', foe, false); 
-    renderHud('hud-me', me, true);    
+    renderStage(me, foe);
+    renderHud('hud-foe', foe, false);
+    renderHud('hud-me', me, true);
     renderBoxes();
     renderCues(me);
     renderArena();
     renderJuice(me, foe);              // efeitos derivados do snapshot (host e convidado veem o mesmo)
-    document.getElementById('log-area').innerHTML =
-        state.logs.map(l => `<div style="border-bottom:1px solid #222; padding:2px 0; color:${l.c}">[${l.t}] ${l.m}</div>`).join('');
+    const logs = state.logs || [];
+    const last = logs[logs.length - 1];
+    const logKey = logs.length + ':' + (last ? last.t + '|' + last.m + '|' + last.c : '');
+    if (logKey !== lastLogKey) {
+        lastLogKey = logKey;
+        const logArea = document.getElementById('log-area');
+        if (logArea) logArea.innerHTML = logs.slice(-60).map(l => `<div style="border-bottom:1px solid #222; padding:2px 0; color:${l.c}">[${l.t}] ${l.m}</div>`).join('');
+    }
 }
 
 // Chamada pelos DOIS lados quando o snapshot traz um vencedor (game.js).

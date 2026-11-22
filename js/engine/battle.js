@@ -19,9 +19,9 @@ import { formView, leaveForm } from './form.js';
 const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 export class Battle {
-    constructor(teamA, teamB, { seed = 1, auxA = null, auxB = null, arena = null, bg = null } = {}) {
+    constructor(teamA, teamB, { seed = 1, auxA = null, auxB = null, structA = null, structB = null, arena = null, bg = null } = {}) {
         this.rng = makeRng(seed);
-        this.players = { a: new Player(teamA, 'a', auxA), b: new Player(teamB, 'b', auxB) };
+        this.players = { a: new Player(teamA, 'a', auxA, structA), b: new Player(teamB, 'b', auxB, structB) };
         this.bg = bg;                                          // fundo da arena (id em js/arena-bg.js); null = padrão
         // efeitos (effects.js) precisam trocar de lutador (ex.: repel) e reinstalar as mecânicas do que entrou —
         // exposto aqui para evitar import circular com mechanics.js.
@@ -48,6 +48,12 @@ export class Battle {
         // mecânicas de chefe: instala as do lutador que começa em campo (e do inimigo, por causa das auras)
         syncMechanics(this, this.players.a);
         syncMechanics(this, this.players.b);
+        for (const side of ['a', 'b']) {
+            const P = this.players[side];
+            for (const st of (P.structs || (P.struct ? [P.struct] : []))) {
+                st.charge = 100; st.activate(this, P);
+            }
+        }
     }
 
     // Mesmo aviso (mesmo lado e texto) em menos de 0,5s não repete: golpes múltiplos não enchem a tela.
@@ -334,6 +340,7 @@ export class Battle {
             if (this.winner) return;
             P.aux?.tick(dt, this, P);
             if (this.winner) return;
+            for (const st of (P.structs || (P.struct ? [P.struct] : []))) { st.tick(dt, this, P); if (this.winner) return; }
         }
         this.arena?.tick(dt);
         tickDrops(this, dt);
@@ -397,6 +404,8 @@ export class Battle {
             stats: { atk: P.sum('stats', 'atk'), crit: P.sum('stats', 'crit'), eva: P.sum('stats', 'eva') },
             mods: P.mods.map(m => ({ key: m.key, tag: m.tag, left: Number.isFinite(m.left) ? m.left : null, flags: [...m.flags], data: m.data })),
             aux: P.aux ? P.aux.snapshot() : null,
+            struct: P.struct ? P.struct.snapshot() : null,
+            structs: (P.structs || (P.struct ? [P.struct] : [])).map(s => s.snapshot()),
             team: P.team.map(f => ({
                 name: f.name, image: f.image, rarity: f.rarity, role: f.role, types: f.types,
                 atk: f.atk, crit: f.crit, eva: f.eva, skills: f.skills,

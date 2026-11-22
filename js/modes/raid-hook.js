@@ -18,6 +18,7 @@ function screenNpc(win, btn) {
         if (raid && applyNpcRaidResult && getProfile) {
             result = applyNpcRaidResult(getProfile(), raid, win, { simulated: false });
             sessionStorage.removeItem('pocketNpcRaid');
+            import('../data/base-public.js').then(bp => bp.syncMyBase?.()).catch(() => {});
         }
     } catch (e) { console.warn('[raid-hook] npc settle falhou', e); }
     const isTerritory = raid?.kind === 'npc_territory';

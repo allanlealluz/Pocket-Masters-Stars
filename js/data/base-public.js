@@ -15,6 +15,7 @@ import { collection, getDocs, getDoc, setDoc, doc, arrayUnion, serverTimestamp, 
 import { db, auth } from './firebase.js';
 import { getProfile, setBaseSyncHook, notifyChange, getAuxLocations, loseAuxFromProfile, saveProfile } from '../core/save.js';
 import { getTerritory } from './domination-data.js';
+import { FORTRESS_DEFENSE_DAMAGE } from './fortress-defenses.js';
 
 const COL = 'bases';
 const KEY_NAME = 'pocketUsername';
@@ -36,7 +37,8 @@ export function buildMine() {
         if (!st?.conquered) continue;
         holds.push({
             id,
-            garrison: (st.garrison || []).map(cid => publicFighter(cid, p.chars[cid])).filter(Boolean)
+            garrison: (st.garrison || []).map(cid => publicFighter(cid, p.chars[cid])).filter(Boolean),
+            fortressDefenses: (Array.isArray(st.fortressDefenses) ? st.fortressDefenses : (st.fortressDefense ? [st.fortressDefense] : [])).filter(d => d && d.id).map(d => ({ ...d }))
         });
     }
     const conquered = holds.map(h => h.id);
@@ -55,6 +57,8 @@ export function buildMine() {
         guards,
         exposed: [...loc.loose],                  // desprotegidos: podem defender e ser roubados
         defenseAux: loc.defenseAux,               // null = a IA sorteia um desprotegido
+        fortressDefenses: (Array.isArray(p.base.fortressDefenses) ? p.base.fortressDefenses : (p.base.fortressDefense ? [p.base.fortressDefense] : [])).filter(d => d && d.id).map(d => ({ ...d })),
+        fortressDefense: (Array.isArray(p.base.fortressDefenses) ? p.base.fortressDefenses[0] : p.base.fortressDefense) ? { ...(Array.isArray(p.base.fortressDefenses) ? p.base.fortressDefenses[0] : p.base.fortressDefense) } : null,
         vault: p.base.vault,
         trophies: { ...p.base.raids },
         domination,
@@ -200,11 +204,18 @@ export async function settleMyBase() {
             if (kind === 'territory' && territoryId && p.domination?.territories?.[territoryId]) {
                 delete p.domination.territories[territoryId];
                 lostTerritories.push(getTerritory(p.domination.worldId, territoryId)?.name || territoryId);
+            } else if (kind === 'base') {
+                for (const fd of (p.base.fortressDefenses || [])) fd.durability = Math.max(0, (fd.durability || 0) - (FORTRESS_DEFENSE_DAMAGE.loss || 30));
             }
             log.push({ at: win.at || Date.now(), who: win.attackerName || 'Invasor', win: true, outcome: 'win', coins: cCoins, auxId: win.auxId || null, duplicate: !!win.duplicate, territoryId, kind, team });
             settledItems.push(...g.items);
         } else if (loss) {
             fails++;
+            if (kind === 'territory' && territoryId && p.domination?.territories?.[territoryId]) {
+                for (const fd of (p.domination.territories[territoryId].fortressDefenses || [])) fd.durability = Math.max(0, (fd.durability || 0) - (FORTRESS_DEFENSE_DAMAGE.win || 8));
+            } else if (kind === 'base') {
+                for (const fd of (p.base.fortressDefenses || [])) fd.durability = Math.max(0, (fd.durability || 0) - (FORTRESS_DEFENSE_DAMAGE.win || 8));
+            }
             log.push({ at: loss.at || g.at, who: loss.attackerName || g.who, win: false, outcome: 'loss', coins: 0, auxId: null, territoryId, kind, team });
             settledItems.push(...g.items);
         } else {
@@ -227,7 +238,7 @@ export async function settleMyBase() {
     saveProfile(p);
     // publica de novo a lista de desprotegidos (senão outro invasor tentaria roubar um item que já foi levado)
     const loc = getAuxLocations();
-    try { await setDoc(ref, { claims: pendingClaims, exposed: [...loc.loose], defenseAux: loc.defenseAux }, { merge: true }); }
+    try { await setDoc(ref, { claims: pendingClaims, exposed: [...loc.loose], defenseAux: loc.defenseAux, fortressDefenses: (p.base.fortressDefenses || []).map(d => ({ ...d })), fortressDefense: (p.base.fortressDefenses || [])[0] || null, domination: buildMine().domination }, { merge: true }); }
     catch (e) { console.warn('[bases] não consegui limpar as claims', e); }
     notifyChange();
     return { coins: taken, auxIds: lost, settled: settledItems.length, wins, fails, lostTerritories };

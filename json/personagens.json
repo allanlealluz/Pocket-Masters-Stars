@@ -118,7 +118,8 @@
         "critMult": 1,
         "effects": []
       }
-    ]
+    ],
+    "world": "tellus"
   },
   {
     "id": "char_05",
@@ -173,7 +174,8 @@
         "critMult": 1,
         "effects": []
       }
-    ]
+    ],
+    "world": "tellus"
   },
   {
     "id": "char_06",
@@ -240,7 +242,8 @@
           }
         ]
       }
-    ]
+    ],
+    "world": "tellus"
   },
   {
     "id": "char_07",
@@ -307,7 +310,8 @@
           }
         ]
       }
-    ]
+    ],
+    "world": "tellus"
   },
   {
     "id": "char_08",
@@ -500,7 +504,8 @@
           }
         ]
       }
-    ]
+    ],
+    "world": "tellus"
   },
   {
     "id": "char_12",
@@ -779,7 +784,8 @@
           }
         ]
       }
-    ]
+    ],
+    "world": "tellus"
   },
   {
     "id": "char_16",
@@ -1076,7 +1082,7 @@
         "name": "Pisão Sísmico",
         "cost": 60,
         "type": "dmg",
-        "mult": 1.0,
+        "mult": 1,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
@@ -1168,7 +1174,8 @@
         "critMult": 1,
         "effects": []
       }
-    ]
+    ],
+    "world": "tellus"
   },
   {
     "id": "char_22",
@@ -1239,7 +1246,9 @@
     "rarity": "epic",
     "level": 1,
     "role": "Magico",
-    "types": ["Planta"],
+    "types": [
+      "Planta"
+    ],
     "image": "img/mina_pixelart.png",
     "hp": 50,
     "maxHp": 50,
@@ -1257,7 +1266,13 @@
         "critMult": 1,
         "desc": "O coração da natureza pulsa e regenera toda a equipe aos poucos.",
         "effects": [
-          { "type": "regen", "target": "self", "value": 4, "every": 3, "duration": 12 }
+          {
+            "type": "regen",
+            "target": "self",
+            "value": 4,
+            "every": 3,
+            "duration": 12
+          }
         ]
       },
       {
@@ -1271,7 +1286,12 @@
         "critMult": 1,
         "desc": "Uma nuvem de esporos envenena toda a equipe inimiga.",
         "effects": [
-          { "type": "toxic", "value": 2, "target": "enemy", "duration": 5 }
+          {
+            "type": "toxic",
+            "value": 2,
+            "target": "enemy",
+            "duration": 5
+          }
         ]
       },
       {
@@ -1284,7 +1304,10 @@
         "critMult": 1,
         "desc": "Raízes agarram o alvo e sugam a vida dele.",
         "effects": [
-          { "type": "drain", "percent": 50 }
+          {
+            "type": "drain",
+            "percent": 50
+          }
         ]
       }
     ]
@@ -1295,7 +1318,9 @@
     "rarity": "rare",
     "level": 1,
     "role": "Lutador",
-    "types": ["Terra"],
+    "types": [
+      "Terra"
+    ],
     "image": "img/ragnar_pixelart.png",
     "hp": 65,
     "maxHp": 65,
@@ -1313,7 +1338,14 @@
         "critMult": 1,
         "desc": "Cada golpe recebido endurece a pele e cura o guerreiro.",
         "effects": [
-          { "type": "bulwark", "target": "self", "duration": 10, "reducePerHit": 8, "maxStacks": 5, "healPerHit": 3 }
+          {
+            "type": "bulwark",
+            "target": "self",
+            "duration": 10,
+            "reducePerHit": 8,
+            "maxStacks": 5,
+            "healPerHit": 3
+          }
         ]
       },
       {
@@ -1327,7 +1359,7 @@
         "critMult": 1,
         "effects": []
       },
-       {
+      {
         "name": "Amor da natureza",
         "cost": 70,
         "type": "heal",
@@ -1337,7 +1369,13 @@
         "critMult": 1,
         "desc": "O coração da natureza pulsa e regenera toda a equipe aos poucos.",
         "effects": [
-          { "type": "regen", "target": "self", "value": 4, "every": 3, "duration": 12 }
+          {
+            "type": "regen",
+            "target": "self",
+            "value": 4,
+            "every": 3,
+            "duration": 12
+          }
         ]
       }
     ]
@@ -1348,7 +1386,9 @@
     "rarity": "rare",
     "level": 1,
     "role": "Heroi",
-    "types": ["Trevas"],
+    "types": [
+      "Trevas"
+    ],
     "image": "img/dante_paladino_negro_pixelart.png",
     "hp": 40,
     "maxHp": 40,
@@ -1366,7 +1406,10 @@
         "critMult": 1,
         "desc": "Um corte que bebe a vida do inimigo.",
         "effects": [
-          { "type": "drain", "percent": 50 }
+          {
+            "type": "drain",
+            "percent": 50
+          }
         ]
       },
       {
@@ -1378,8 +1421,17 @@
         "critBonus": 0,
         "critMult": 1,
         "effects": [
-          { "type": "curse", "target": "enemy", "duration": 8 },
-          { "type": "atk_reduction", "value": 3, "target": "enemy", "duration": 6 }
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 8
+          },
+          {
+            "type": "atk_reduction",
+            "value": 3,
+            "target": "enemy",
+            "duration": 6
+          }
         ]
       },
       {

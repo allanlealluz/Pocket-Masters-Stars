@@ -7,6 +7,7 @@
     <title>Fortaleza - Pocket Masters</title>
     <link rel="stylesheet" href="CSS/index.css">
     <link rel="stylesheet" href="CSS/info.css">
+    <link rel="stylesheet" href="CSS/fortress-defense.css">
     <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
     <style>
         body { overflow:auto; justify-content:flex-start; padding:20px 12px 32px; }
@@ -17,7 +18,14 @@
         .fort-title img { width:64px; height:auto; filter:drop-shadow(0 4px 10px rgba(0,0,0,.6)); }
         .fort-title h1 { font-size:1.6rem; color:#f1c40f; margin:0; text-shadow:2px 2px 4px black; }
         .fort-title small { color:#8b8b99; font-size:.85rem; }
-        #toast { display:none; text-align:center; color:#55efc4; font-weight:700; font-size:.9rem; padding:8px; }
+        #toast {
+  display:none; position:sticky; top:0; z-index:500;
+  text-align:center; font-weight:800; font-size:.95rem; padding:10px 14px;
+  border-radius:10px; margin:8px auto; max-width:min(560px, calc(100% - 24px));
+  background:rgba(20,20,30,.95); border:1px solid #55efc4; color:#55efc4;
+  box-shadow:0 4px 14px rgba(0,0,0,.35);
+}
+#toast.erro { border-color:#ff7675; color:#ff7675; }
         .section { width:100%; margin:14px 0 0; padding:16px 18px; border:1px solid rgba(255,255,255,.06); border-radius:14px; background:rgba(255,255,255,.03); }
         .section h2 { font-size:1.05rem; color:#00d2d3; letter-spacing:.5px; margin:0 0 10px; display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; }
         .section h2 small { color:#8b8b99; font-weight:600; }
@@ -129,6 +137,13 @@
             <h3>🛡️ Artefato da defesa</h3>
             <p class="hint">Escolha qual desprotegido a IA Mestre ativa quando invadirem você — ou deixe no aleatório.</p>
             <div class="row" id="defense-pick"></div>
+        </div>
+
+        <div class="section" id="sec-struct">
+            <h2><span>🏗️ Defesa Estrutural</span><small>protege a base em invasões</small></h2>
+            <p>Instale uma estrutura para ajudar na defesa da Fortaleza. Ela entra automaticamente nas batalhas de defesa, mas perde durabilidade ao ser derrotada e precisa de reparo. Compras e reparos usam moedas do <b>cofre da Fortaleza</b>.</p>
+            <div id="struct-current" class="fd-current"></div>
+            <div class="grid fd-shop" id="struct-shop"></div>
         </div>
 
         <div class="section" id="sec-trofeus">

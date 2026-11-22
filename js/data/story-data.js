@@ -94,19 +94,19 @@ export const WORLDS = [
     {
         id: "tellus", name: "Tellus", icon: "🌍", color: "#2ecc71",
         tagline: "RPG de magia (estilo Black Clover)",
-        desc: "Um mundo atrasado, sem tecnologia, onde a magia é a base de tudo: quem tem mana manda, quem não tem corre atrás.",
+        desc: "Um mundo atrasado, sem tecnologia, onde a magia é a base de tudo. No Capítulo 1, a jornada cruza Vila-velha, o deserto, os saques perto de ClawMoutch e a cerimônia dos grimórios.",
         auxPool: ["fruto_arvore_poder", "reator_turbo", "diario_de_deus"],
         arcs: [
-            { name: "Vilarejos de Tellus", mobs: ["npc_tl_bandido_sem_mana", "npc_tl_aprendiz_fugitivo", "npc_tl_lobo_mana"] },
-            { name: "Academia de Magia", mobs: ["npc_tl_estudante_veterano", "npc_tl_familiar", "npc_tl_monitor"] },
-            { name: "Cavaleiros Mágicos", mobs: ["npc_tl_cavaleiro_aprendiz", "npc_tl_arqueiro_magico", "npc_tl_curandeiro_real"] },
-            { name: "Torre dos Grimórios", mobs: ["npc_tl_mago_elite", "npc_tl_grimorio_vivo", "npc_tl_golem_runico"] }
+            { name: "Vila-velha", mobs: ["npc_tl_vv_velho", "npc_tl_vv_crianca", "npc_tl_vv_mulher"] },
+            { name: "O deserto", mobs: ["npc_tl_des_tigre", "npc_tl_des_cervo", "npc_tl_des_urso"] },
+            { name: "Saqueadores", mobs: ["npc_tl_saq_batedor", "npc_tl_saq_emboscador", "npc_tl_saq_mistico"] },
+            { name: "ClawMoutch - Cerimônia", mobs: ["npc_tl_claw_jovem", "npc_tl_claw_cavaleiro", "npc_tl_claw_arcanista"] }
         ],
         bosses: [
-            { id: "npc_tl_aprendiz_rebelde", name: "Aprendiz Rebelde", aux: "reator_turbo" },
-            { id: "npc_tl_reitor", name: "Reitor da Academia", aux: "fruto_arvore_poder", drops: ["fruto_arvore_poder"] },
-            { id: "npc_tl_capitao_cavaleiros", name: "Capitão dos Cavaleiros Mágicos", aux: "fruto_arvore_poder" },
-            { id: "npc_tl_mago_supremo", name: "Mago Supremo", aux: "diario_de_deus" }
+            { id: "koudra_van_time", name: "Koudra Van Time", aux: "reator_turbo" },
+            { id: "npc_tl_urso_rei", name: "Urso Rei do Deserto", aux: "fruto_arvore_poder", drops: ["fruto_arvore_poder"] },
+            { id: "npc_tl_mestre_saqueador", name: "Mestre dos Saqueadores", aux: "pulso_sombrio", drops: ["pulso_sombrio"] },
+            { id: "latina_dustford", name: "Lalatina Dustford", aux: "diario_de_deus", drops: ["diario_de_deus"] }
         ]
     },
     {
@@ -139,8 +139,8 @@ export const CHAPTER2 = {
     key: 'ch2',
     label: 'Capítulo 2',
     subtitle: 'Ecos da Guerra',
-    bossHpMult: 3.5,       // multiplicador aplicado na vida do chefe depois do escalonamento normal
-    enemyBonusPts: 12,     // pontos extras nos inimigos, além do globalStage (121..240)
+    bossHpMult: 2.6,       // multiplicador aplicado na vida do chefe depois do escalonamento normal
+    enemyBonusPts: 6,      // pontos extras nos inimigos, além do globalStage (121..240)
     stardustPerBoss: 2,
     worlds: {
         azaroth: {
@@ -153,10 +153,10 @@ export const CHAPTER2 = {
                 { name: 'Coroa de Trevas', mobs: ['npc_az_sombra_rastejante', 'npc_az_bruxa_peste', 'npc_az_besta_sombria'] }
             ],
             bosses: [
-                { pick: 0, title: 'General da Cinzas', aux: 'calcinha_ork', hpMult: 3.2, stardust: 2 },
-                { pick: 1, title: 'Paladino da Ruína', aux: 'espada_renegado', hpMult: 3.4, stardust: 2 },
-                { pick: 2, title: 'Última Linha', aux: 'escudo_reserva', hpMult: 3.6, stardust: 2 },
-                { pick: 3, title: 'Rei da Guerra', aux: 'chifre_demonio', hpMult: 4.2, stardust: 3 }
+                { pick: 0, title: 'General da Cinzas', aux: 'calcinha_ork', hpMult: 2.4, stardust: 2 },
+                { pick: 1, title: 'Paladino da Ruína', aux: 'espada_renegado', hpMult: 2.6, stardust: 2 },
+                { pick: 2, title: 'Última Linha', aux: 'escudo_reserva', hpMult: 2.8, stardust: 2 },
+                { pick: 3, title: 'Rei da Guerra', aux: 'chifre_demonio', hpMult: 3.2, stardust: 3 }
             ]
         },
         silversword: {
@@ -169,10 +169,10 @@ export const CHAPTER2 = {
                 { name: 'Oligarquia Total', mobs: ['npc_sv_oligarca_arcano', 'npc_sv_drone_oligarca', 'npc_sv_elite_coroa'] }
             ],
             bosses: [
-                { pick: 0, title: 'Mestre das Lâminas', aux: 'espada_renegado', hpMult: 3.2, stardust: 2 },
-                { pick: 1, title: 'Cão da Oligarquia', aux: 'sniper_de_hans', hpMult: 3.4, stardust: 2 },
-                { pick: 2, title: 'Voz de Silversword', aux: 'escudo_reserva', hpMult: 3.6, stardust: 2 },
-                { pick: 3, title: 'Juiz Final', aux: 'vestes_de_gal', hpMult: 4.2, stardust: 3 }
+                { pick: 0, title: 'Mestre das Lâminas', aux: 'espada_renegado', hpMult: 2.4, stardust: 2 },
+                { pick: 1, title: 'Cão da Oligarquia', aux: 'sniper_de_hans', hpMult: 2.6, stardust: 2 },
+                { pick: 2, title: 'Voz de Silversword', aux: 'escudo_reserva', hpMult: 2.8, stardust: 2 },
+                { pick: 3, title: 'Juiz Final', aux: 'vestes_de_gal', hpMult: 3.2, stardust: 3 }
             ]
         },
         midgard: {
@@ -185,10 +185,10 @@ export const CHAPTER2 = {
                 { name: 'Inverno Sombrio', mobs: ['npc_mg_corrompido', 'npc_mg_jotun_frost', 'npc_mg_draugr'] }
             ],
             bosses: [
-                { pick: 0, title: 'Senhor da Geada', aux: 'golem_gelo', hpMult: 3.2, stardust: 2 },
-                { pick: 1, title: 'Lâmina do Norte', aux: 'espada_renegado', hpMult: 3.4, stardust: 2 },
-                { pick: 2, title: 'Trovão dos Fiordes', aux: 'pulso_sombrio', hpMult: 3.6, stardust: 2 },
-                { pick: 3, title: 'Eco do Tempo', aux: 'dancarino_pedras', hpMult: 4.2, stardust: 3 }
+                { pick: 0, title: 'Senhor da Geada', aux: 'golem_gelo', hpMult: 2.4, stardust: 2 },
+                { pick: 1, title: 'Lâmina do Norte', aux: 'espada_renegado', hpMult: 2.6, stardust: 2 },
+                { pick: 2, title: 'Trovão dos Fiordes', aux: 'pulso_sombrio', hpMult: 2.8, stardust: 2 },
+                { pick: 3, title: 'Eco do Tempo', aux: 'dancarino_pedras', hpMult: 3.2, stardust: 3 }
             ]
         },
         sabath: {
@@ -201,26 +201,26 @@ export const CHAPTER2 = {
                 { name: 'Umbra Absoluta', mobs: ['npc_sb_discipulo_umbra', 'npc_sb_inquisidor_cinzas', 'npc_sb_sombra_servil'] }
             ],
             bosses: [
-                { pick: 0, title: 'Emissário da Redoma', aux: 'diario_de_deus', hpMult: 3.2, stardust: 2 },
-                { pick: 1, title: 'Mago das Profundezas', aux: 'pulso_sombrio', hpMult: 3.4, stardust: 2 },
-                { pick: 2, title: 'Chama da Inquisição', aux: 'reator_turbo', hpMult: 3.6, stardust: 2 },
-                { pick: 3, title: 'Caçador de Umbra', aux: 'escudo_reserva', hpMult: 4.2, stardust: 3 }
+                { pick: 0, title: 'Emissário da Redoma', aux: 'diario_de_deus', hpMult: 2.4, stardust: 2 },
+                { pick: 1, title: 'Mago das Profundezas', aux: 'pulso_sombrio', hpMult: 2.6, stardust: 2 },
+                { pick: 2, title: 'Chama da Inquisição', aux: 'reator_turbo', hpMult: 2.8, stardust: 2 },
+                { pick: 3, title: 'Caçador de Umbra', aux: 'escudo_reserva', hpMult: 3.2, stardust: 3 }
             ]
         },
         tellus: {
-            name: 'Tellus: A Magia Proibida',
-            desc: 'A torre abriu seus grimórios perdidos. Quem não tem mana agora rouba, e quem tem mana virou lei.',
+            name: 'Tellus: Crônicas de Tellus',
+            desc: 'Depois da cerimônia, o caminho segue com treino, feras mágicas, pactos sombrios e uma prisão injusta. Tellus mostra que até pessoas comuns podem ser perigosas.',
             arcs: [
-                { name: 'Vilarejos sem Mana', mobs: ['npc_tl_bandido_sem_mana', 'npc_tl_mago_sem_mana', 'npc_tl_lobo_mana'] },
-                { name: 'Academia Proibida', mobs: ['npc_tl_estudante_veterano', 'npc_tl_golem_arcano', 'npc_tl_monitor'] },
-                { name: 'Cavaleiros Renegados', mobs: ['npc_tl_cavaleiro_aprendiz', 'npc_tl_mago_sem_mana', 'npc_tl_curandeiro_real'] },
-                { name: 'Torre dos Arcanos', mobs: ['npc_tl_mago_elite', 'npc_tl_golem_arcano', 'npc_tl_grimorio_vivo'] }
+                { name: 'Treinamento', mobs: ['npc_tl2_treinador_rude', 'npc_tl2_mercenario_vila', 'npc_tl2_lutador_mana'] },
+                { name: 'A queda do mercúrio', mobs: ['npc_tl2_lobo_arcano', 'npc_tl2_corvo_feitico', 'npc_tl2_javali_runa'] },
+                { name: 'Desespero', mobs: ['npc_tl2_demonio_sussurro', 'npc_tl2_demonio_garras', 'npc_tl2_demonio_sangue'] },
+                { name: 'Prisão', mobs: ['npc_tl2_fiel_libertacao', 'satoru_myagi', 'elsa_letter_rin'] }
             ],
             bosses: [
-                { pick: 0, title: 'Flora Suprema', aux: 'fruto_arvore_poder', hpMult: 3.2, stardust: 2 },
-                { pick: 1, title: 'Mãe dos Grimórios', aux: 'diario_de_deus', hpMult: 3.4, stardust: 2 },
-                { pick: 2, title: 'Raio de Tellus', aux: 'reator_turbo', hpMult: 3.6, stardust: 2 },
-                { pick: 3, title: 'Sopro Primevo', aux: 'golem_gelo', hpMult: 4.2, stardust: 3 }
+                { id: 'npc_tl2_mulher_irritada', name: 'Mulher Irritada', charName: 'Mulher Irritada', title: 'Fúria Crítica', aux: 'reator_turbo', hpMult: 2.4, stardust: 2 },
+                { id: 'cap', name: 'Cap, a capivara', charName: 'Cap', title: 'Fera do Mercúrio', aux: 'fruto_arvore_poder', hpMult: 2.6, stardust: 2 },
+                { id: 'npc_tl2_pai_mae', name: 'Pai e Mãe', charName: 'Pai e Mãe', title: 'Pacto de Sangue', aux: 'chifre_demonio', hpMult: 2.8, stardust: 2 },
+                { id: 'latina_dustford', name: 'Lalatina Dustford', charName: 'Lalatina Dustford', title: 'Cavaleira Mágica', aux: 'diario_de_deus', hpMult: 2.4, stardust: 3 }
             ]
         },
         condor: {
@@ -233,8 +233,8 @@ export const CHAPTER2 = {
                 { name: 'Sombra Total', mobs: ['npc_cd_capanga_condor', 'npc_cd_drone_vigilancia', 'npc_cd_hacker'] }
             ],
             bosses: [
-                { pick: 0, title: 'Protocolo Condor', aux: 'gerador_emp', hpMult: 3.2, stardust: 2 },
-                { pick: 1, title: 'Dono da Rua', aux: 'espingarda_maximus', hpMult: 3.4, stardust: 2 },
+                { pick: 0, title: 'Protocolo Condor', aux: 'gerador_emp', hpMult: 2.4, stardust: 2 },
+                { pick: 1, title: 'Dono da Rua', aux: 'espingarda_maximus', hpMult: 2.6, stardust: 2 },
                 { pick: 2, title: 'Modo Overdrive', aux: 'sniper_de_hans', hpMult: 3.8, stardust: 2 },
                 { pick: 3, title: 'Dono do Esquema', aux: 'gerador_emp', hpMult: 4.4, stardust: 3 }
             ]
@@ -312,6 +312,17 @@ export function resolveChapter2Boss(world, stageOrN, catalog = []) {
     const n = Number(typeof stageOrN === 'object' ? stageOrN?.n : stageOrN);
     const template = c2.bosses[Math.floor((n - 1) / 5)];
     if (!template) return null;
+    if (template.id) {
+        const c = (Array.isArray(catalog) ? catalog : []).find(x => x.id === template.id);
+        const charName = c?.name || template.charName || template.name || template.id;
+        return {
+            id: template.id,
+            name: template.title ? `${charName}, ${template.title}` : charName,
+            charName,
+            title: template.title || '',
+            rarity: c?.rarity || template.rarity || 'normal'
+        };
+    }
     const lineup = chapter2BossLineup(world.id, catalog);
     if (!lineup.length) return null;
     const pick = Math.max(0, Math.min(lineup.length - 1, Number(template.pick) || 0));
