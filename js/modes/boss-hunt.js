@@ -11,11 +11,11 @@ export const BOSS = {
     minTeam: 1, maxTeam: 3,
     // 3 contra 1: o time de caçadores concentra todos os esforços num único alvo — leve vantagem.
     hunterAtk: 1.05,       // +5% de ataque para a SUA equipe
-    // ASCENSÃO: cada vitória conta como um piso a mais para a próxima caça. Vida +10% e ATK +3% por
-    // vitória (teto 10) — o chefe que você derrotou uma vez já não é o mesmo na próxima vez.
-    // No teto (10/10) o chefe também desperta o PROTOCOLO FINAL: joga no nível de IA Mestre (4) e as
+    // ASCENSÃO: cada vitória conta como um piso a mais para a próxima caça. Vida +20% e ATK +3% por
+    // vitória (teto 15) — o chefe que você derrotou uma vez já não é o mesmo na próxima vez.
+    // No teto (15/15) o chefe também desperta o PROTOCOLO FINAL: joga no nível de IA Mestre (4) e as
     // mecânicas pulsadas ficam ~15% mais frequentes (cadência do chefe acelera um pouquinho).
-    ascension: { hpPerWin: 0.20, atkPerWin: 0.03, maxLevel: 10, masterAi: 4, pulseMult: 0.85 },
+    ascension: { hpPerWin: 0.20, atkPerWin: 0.03, maxLevel: 15, masterAi: 4, pulseMult: 0.85 },
     // A vida do chefe acompanha o número de lutadores (cada um tem a própria energia, então o dano
     // do time cresce quase linear): 1 lutador = 40%, 2 = 70%, 3 = 100% da vida base.
     hpTeam: (n) => 0.40 + 0.30 * (Math.min(3, Math.max(1, n)) - 1),   // 0.40 · 0.70 · 1.00
@@ -34,7 +34,7 @@ export const bossLevel = (avgLv) => Math.max(1, Math.round(avgLv));
 export const ascensionMult = (wins) => { const n = Math.min(Math.max(0, Math.floor(Number(wins) || 0)), BOSS.ascension.maxLevel); return { hp: 1 + BOSS.ascension.hpPerWin * n, atk: 1 + BOSS.ascension.atkPerWin * n, level: n }; };
 
 // Ficha final do chefe (antes de entrar no Battle). `boss` é uma entrada de json/bosses.json.
-// `ascension` = número de vitórias contra este chefe (0..10), contagens só do modo Boss Hunt.
+// `ascension` = número de vitórias contra este chefe (0..BOSS.ascension.maxLevel), contagens só do modo Boss Hunt.
 export function scaleBoss(boss, team, ascension = 0) {
     const size = Math.max(1, team.length);
     const lv = bossLevel(avgLevel(team));
@@ -46,7 +46,7 @@ export function scaleBoss(boss, team, ascension = 0) {
     const atk = Math.max(1, Math.round(f.atk * BOSS.atkTeam(size) * (1 + BOSS.atkPerLevel * (lv - 1)) * asc.atk));
     // mecânicas com números próprios (barras de luz) crescem só com o nível/team-sizing, não com a ascensão
     const lvGrowth = 1 + BOSS.hpPerLevel * (lv - 1);
-    // PROTOCOLO FINAL (10/10 de ascensão): as mecânicas pulsadas (ex.: Dilatação Temporal, ácido, engulf)
+    // PROTOCOLO FINAL (teto de ascensão): as mecânicas pulsadas (ex.: Dilatação Temporal, ácido, engulf)
     // ficam mais frequentes — o intervalo encurta em ~15% (teto de 1s entre pulsos, "first" acompanha).
     const maxed = Math.floor(Number(ascension) || 0) >= BOSS.ascension.maxLevel;
     const mechanics = (f.mechanics || []).map(m => {
@@ -63,7 +63,7 @@ export function scaleBoss(boss, team, ascension = 0) {
 
 // Monta a luta inteira. `team` = seu time já com nível/pontos aplicados.
 // `ascension` = vitórias que você já tem contra este chefe (teto BOSS.ascension.maxLevel).
-// No teto (10/10) o chefe joga no IA Mestre (4) e as mecânicas pulsadas ficam ~15% mais frequentes.
+// No teto o chefe joga no IA Mestre (4) e as mecânicas pulsadas ficam ~15% mais frequentes.
 export function bossMatch({ boss, team, aiLevel = BOSS.aiLevel, ascension = 0 }) {
     if (!boss) throw new Error('Boss Hunt: chefe não informado.');
     const asc = Math.min(Math.max(0, Math.floor(ascension) || 0), BOSS.ascension.maxLevel);

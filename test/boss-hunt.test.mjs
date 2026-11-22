@@ -90,16 +90,19 @@ test('vida cresce com o time e com o nível; o chefe entra sozinho', () => {
 });
 
 // ---------- ascensão ----------
-test('ascensão: cada vitória deixa o chefe um pouco mais forte (teto 10)', () => {
+test('ascensão: cada vitória deixa o chefe um pouco mais forte (teto 15)', () => {
+    assert.equal(BOSS.ascension.maxLevel, 15, 'teto de ascensão é 15');
+    const cap = BOSS.ascension.maxLevel;
     const b = BOSSES[2], team3 = team(1, 1, 1);
-    const s0 = scaleBoss(b, team3, 0), s1 = scaleBoss(b, team3, 1), s10 = scaleBoss(b, team3, 10);
+    const s0 = scaleBoss(b, team3, 0), s1 = scaleBoss(b, team3, 1), sCap = scaleBoss(b, team3, cap);
     assert.ok(s1.maxHp > s0.maxHp && s1.atk >= s0.atk, 'subiu de vida/ataque com 1 ascensão');
-    const hpMult = 1 + BOSS.ascension.hpPerWin * 10, atkMult = 1 + BOSS.ascension.atkPerWin * 10;
-    assert.equal(s10.maxHp, Math.round((b.maxHp ?? b.hp) * BOSS.hpTeam(3) * hpMult));
+    const hpMult = 1 + BOSS.ascension.hpPerWin * cap;
+    assert.equal(sCap.maxHp, Math.round((b.maxHp ?? b.hp) * BOSS.hpTeam(3) * hpMult));
+    assert.ok(sCap.atk > s1.atk, 'o ataque também cresce até o teto');
     // acima do teto retorna o mesmo que o teto
     const s99 = scaleBoss(b, team3, 99);
-    assert.equal(s99.maxHp, s10.maxHp);
-    assert.equal(s99.atk, s10.atk);
+    assert.equal(s99.maxHp, sCap.maxHp);
+    assert.equal(s99.atk, sCap.atk);
 });
 
 test('bossMatch propaga a ascensão (título e ficha)', () => {
@@ -113,21 +116,22 @@ test('bossMatch propaga a ascensão (título e ficha)', () => {
     assert.equal(m0.ascension, 0);
 });
 
-test('ascensão no teto (10/10): PROTOCOLO FINAL — IA Mestre e mecânicas pulsadas mais frequentes', () => {
+test('ascensão no teto (15/15): PROTOCOLO FINAL — IA Mestre e mecânicas pulsadas mais frequentes', () => {
+    const cap = BOSS.ascension.maxLevel;
     const b = BOSSES.find(x => (x.mechanics || []).some(m => m.type === 'pulse'));
     assert.ok(b, 'nenhum chefe de teste tem mecânica pulse');
     const trio = team(3, 3, 3);
-    const m10 = bossMatch({ boss: b, team: trio, ascension: 10 });
-    assert.equal(m10.aiLevel, BOSS.ascension.masterAi, 'no teto joga na IA Mestre');
-    assert.equal(m10.ascensionMax, true);
-    assert.match(m10.title, /PROTOCOLO FINAL/);
-    const m9 = bossMatch({ boss: b, team: trio, ascension: 9 });
-    assert.equal(m9.aiLevel, BOSS.aiLevel, '9/10 ainda é Difícil');
-    assert.equal(m9.ascensionMax, false);
+    const mCap = bossMatch({ boss: b, team: trio, ascension: cap });
+    assert.equal(mCap.aiLevel, BOSS.ascension.masterAi, 'no teto joga na IA Mestre');
+    assert.equal(mCap.ascensionMax, true);
+    assert.match(mCap.title, /PROTOCOLO FINAL/);
+    const mBelow = bossMatch({ boss: b, team: trio, ascension: cap - 1 });
+    assert.equal(mBelow.aiLevel, BOSS.aiLevel, `${cap - 1}/${cap} ainda é Difícil`);
+    assert.equal(mBelow.ascensionMax, false);
     // as mecânicas pulsadas do chefe final ficam ~15% mais frequentes
     const pulses = (mechs) => mechs.filter(m => m.type === 'pulse');
     const before = pulses(b.mechanics);
-    const after = pulses(m10.teamB[0].mechanics);
+    const after = pulses(mCap.teamB[0].mechanics);
     assert.equal(after.length, before.length, 'nenhuma mecânica sumiu');
     for (let i = 0; i < before.length; i++) {
         assert.ok(after[i].every <= before[i].every, `pulse ${i} não acelerou`);
@@ -135,24 +139,25 @@ test('ascensão no teto (10/10): PROTOCOLO FINAL — IA Mestre e mecânicas puls
         if (Number(before[i].first) > 0) assert.equal(after[i].first, Math.max(1, Math.ceil(before[i].first * BOSS.ascension.pulseMult)));
     }
     // abaixo do teto, as mecânicas passam intactas
-    const m9mechs = pulses(m9.teamB[0].mechanics);
-    for (let i = 0; i < before.length; i++) assert.equal(m9mechs[i].every, before[i].every, 'sem teto, pulsos intactos');
+    const belowMechs = pulses(mBelow.teamB[0].mechanics);
+    for (let i = 0; i < before.length; i++) assert.equal(belowMechs[i].every, before[i].every, 'sem teto, pulsos intactos');
     console.log('ok - PROTOCOLO FINAL:', b.name, '| pulsos:', before.map(p => p.every).join(','), '->', after.map(p => p.every).join(','));
 });
 
 test('recompensa cresce com a ascensão', () => {
+    const cap = BOSS.ascension.maxLevel;
     const b = BOSSES[0], team3 = team(1, 1, 1);
     const r0 = bossRewards({ boss: b, team: team3, ascension: 0 });
-    const r10 = bossRewards({ boss: b, team: team3, ascension: 10 });
-    assert.equal(r10.coins, Math.round((REWARD.coins + REWARD.coinsPerLevel * 1) * (1 + 10 * REWARD.ascensionPerLevel)));
-    assert.equal(r10.xp, Math.round((REWARD.xp + REWARD.xpPerLevel * 1) * (1 + 10 * REWARD.ascensionPerLevel)));
-    assert.ok(r10.coins > r0.coins && r10.xp > r0.xp);
-    assert.equal(r10.ascension, 10);
+    const rCap = bossRewards({ boss: b, team: team3, ascension: cap });
+    assert.equal(rCap.coins, Math.round((REWARD.coins + REWARD.coinsPerLevel * 1) * (1 + cap * REWARD.ascensionPerLevel)));
+    assert.equal(rCap.xp, Math.round((REWARD.xp + REWARD.xpPerLevel * 1) * (1 + cap * REWARD.ascensionPerLevel)));
+    assert.ok(rCap.coins > r0.coins && rCap.xp > r0.xp);
+    assert.equal(rCap.ascension, cap);
     // acima do teto, permanece no teto
     const r99 = bossRewards({ boss: b, team: team3, ascension: 99 });
-    assert.equal(r99.ascension, 10);
-    assert.equal(r99.coins, r10.coins);
-    assert.equal(r99.xp, r10.xp);
+    assert.equal(r99.ascension, cap);
+    assert.equal(r99.coins, rCap.coins);
+    assert.equal(r99.xp, rCap.xp);
 });
 
 // ---------- recompensas ----------

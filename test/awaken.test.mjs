@@ -228,4 +228,35 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
     console.log('ok - startAwaken valida a natureza quando recebe a skill');
 }
 
+// --- 15) Imortalidade Sombria: trevas, 4..8s pelo custo da habilidade ---
+{
+    const dark = (cost, type = 'buff') => F('Sombrio', 'Magico', ['Trevas'], 100, 10, 0, 0, [S('Ritual', cost, type, 0, 0, [])]);
+
+    const pool = awakePool(dark(20).skills[0], dark(20)).map(a => a.id);
+    assert.ok(pool.includes('trevas_imortal'), 'imortalidade aparece em buff de trevas');
+    const heal = awakePool(dark(20, 'heal').skills[0], dark(20, 'heal')).map(a => a.id);
+    assert.ok(heal.includes('trevas_imortal'), 'e também em cura de trevas');
+    const atk = awakePool(dark(20, 'dmg').skills[0], dark(20, 'dmg')).map(a => a.id);
+    assert.ok(!atk.includes('trevas_imortal'), 'não aparece em ataque de trevas');
+
+    const effectFor = (cost) => {
+        const f = applyAwake({ awake: { '0': 'trevas_imortal' } }, dark(cost));
+        return f.skills[0].effects.find(e => e.type === 'immortal');
+    };
+    assert.deepEqual(effectFor(10), { type: 'immortal', target: 'self', duration: 4 }, 'custo mínimo: 4s');
+    assert.equal(effectFor(35).duration, 5);
+    assert.equal(effectFor(60).duration, 6);
+    assert.equal(effectFor(110).duration, 8, 'teto de 8s');
+    assert.equal(effectFor(200).duration, 8, 'custo altíssimo não passa de 8s');
+
+    const f = applyAwake({ awake: { '0': 'trevas_imortal' } }, dark(60));
+    const b = new Battle([f], [F('Alvo', 'Magico', 'Fogo', 50, 5, 0, 0, [S('Golpe', 10, 'dmg', 0.5, 1)])]);
+    b.player('a').energy = 999;
+    assert.equal(b.useSkill('a', 0), true);
+    const mod = b.player('a').mods.find(m => m.key === 'immortal');
+    assert.ok(mod, 'buff de imortalidade aplicado na luta');
+    assert.equal(mod.total, 6000, '6s viraram 6000ms no modificador');
+    console.log('ok - imortalidade sombria (4..8s pelo custo)');
+}
+
 console.log('\nDespertar: tudo ok');

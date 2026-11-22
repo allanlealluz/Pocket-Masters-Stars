@@ -65,6 +65,8 @@ const dur = (skill, min = 5) => {
     const cost = Number(skill?.cost) || 10;
     return min + Math.max(0, Math.floor((cost - 10) / 25));
 };
+// Duração escalada pelo custo, mas com teto (ex.: imortalidade de 4 a 8s).
+const durCap = (skill, min, max) => Math.min(max, dur(skill, min));
 
 // NATUREZA DA HABILIDADE: o mesmo motor já separa dano de "só efeitos" em resolveSkill().
 // O `type` do JSON/Criador é a fonte; se faltar, inferimos pelo que a habilidade faz.
@@ -302,6 +304,7 @@ export const AWAKENINGS = [
     { id: 'trevas_silencioso', kind: 'element', element: 'trevas', natures: ['dmg', 'debuff'], name: "Selo Profano", icon: "🚫", desc: "Ao usar, o alvo não pode receber buffs e não pode trocar por 4s.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'nobuffs', target: 'enemy', duration: dur(skill) }, { type: 'noswitch', target: 'enemy', duration: 4 }]; } },
     { id: 'trevas_abyssal', kind: 'element', element: 'trevas', natures: ['dmg', 'debuff'], name: "Toque do Abismo", icon: "🕳️", desc: "Ao usar, drena 12 de energia do alvo e reduz seu ATK por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'steal_energy', target: 'enemy', value: 12 }, { type: 'weak', target: 'enemy', value: 5, duration: dur(skill) }]; } },
     { id: 'trevas_sombra', kind: 'element', element: 'trevas', natures: ['heal'], name: "Sombra Reconfortante", icon: "🌒", desc: "Ao usar, drena 8 de vida do alvo para curar a si, remove seus debuffs e ganha Intangível por 1s.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'drain', target: 'enemy', value: 8, percent: 100 }, { type: 'cleanse', target: 'self' }, { type: 'intangible', target: 'self', duration: 1 }]; } },
+    { id: 'trevas_imortal', kind: 'element', element: 'trevas', natures: ['buff', 'heal'], name: "Imortalidade Sombria", icon: "💀", desc: "Ao usar, ganha Imortalidade por 4 a 8 segundos conforme o custo da habilidade (1x por batalha; Dispel remove).", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'immortal', target: 'self', duration: durCap(skill, 4, 8) }]; } },
 
     // ===== ELEMENTO — LUZ (purificação, proteção e bênção) =====
     { id: 'luz_atena', kind: 'element', element: 'luz', natures: ['heal', 'debuff'], name: "Clarão Purificador", icon: "🌟", desc: "Ao usar, cura 10 HP, remove seus debuffs e dissipa os buffs do inimigo.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'heal', target: 'self', value: 10 }, { type: 'cleanse', target: 'self' }, { type: 'dispel', target: 'enemy' }]; } },

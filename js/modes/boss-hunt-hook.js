@@ -1,6 +1,7 @@
 // js/boss-hunt-hook.js — fim da luta no Boss Hunt: paga moedas/XP, registra o tempo e troca os botões da tela final.
 // Mesmo esquema do coliseu-hook.js: observa o overlay #gameover que o ui.js cria.
 import { isBossHunt, settleBoss } from './boss-hunt-run.js';
+import { BOSS } from './boss-hunt.js';
 import { state } from '../game/state.js';
 
 // A conta sincroniza o progresso do modo (profile.bossHunt) pelo js/cloud.js.
@@ -18,7 +19,7 @@ function screen(win, btn) {
     const head = `<p style="margin:0;color:#ccc">👹 Boss Hunt — ${esc(r.icon)} ${esc(r.name)}</p>`;
     const body = win
         ? `<p style="margin:0;color:#f1c40f;font-size:1.2rem">+${r.coins} 🪙 · +${r.xp} XP</p>`
-            + (r.ascension > 0 ? `<p style="margin:0;color:#c7ecee;font-size:.9rem">👑 Ascensão ${r.ascension}${r.ascension >= 10 ? ' (máximo)' : ''}: +${r.ascension * 20}% de recompensa</p>` : '')
+            + (r.ascension > 0 ? `<p style="margin:0;color:#c7ecee;font-size:.9rem">👑 Ascensão ${r.ascension}${r.ascension >= BOSS.ascension.maxLevel ? ' (máximo)' : ''}: +${r.ascension * 20}% de recompensa</p>` : '')
             + (r.first ? `<p style="margin:0;color:#ffeaa7;font-size:.95rem">🏅 Primeira vitória contra este chefe: bônus incluído!</p>` : '')
             + (r.weak?.length ? `<p style="margin:0;color:#55efc4;font-size:.9rem">⭐ +50% de XP (${r.weakXp}) para ${r.weak.map(id => esc(r.names[id] || id)).join(', ')}: nível efetivo bem abaixo do time</p>` : '')
             + `<p style="margin:0;color:#dfe6e9;font-size:.95rem">⏱️ Tempo: ${time(r.ms)}${r.nextBest ? ' · 🥇 novo recorde!' : r.best ? ` · melhor: ${time(r.best)}` : ''}</p>`
