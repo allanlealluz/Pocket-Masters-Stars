@@ -382,12 +382,18 @@ function myThreat() {
         const e = p.chars[id];
         return e ? { id, lv: e.lv, spent: e.spent, awake: e.awake } : null;
     }).filter(Boolean);
-    return threatLevel(guards, charCatalog);
+    return threatLevel(guards, charCatalog, {
+        fortressDefenses: p.base?.fortressDefenses || (p.base?.fortressDefense ? [p.base.fortressDefense] : []),
+        defenseAux: p.base?.defenseAux || null
+    });
 }
 
 async function attackTarget(t) {
     if (!t) return;
-    const def = threatLevel(t.guards?.length ? t.guards : (t.defenders?.length ? t.defenders : baseDefenseEntries(t, charCatalog)), charCatalog);
+    const def = threatLevel(t.guards?.length ? t.guards : (t.defenders?.length ? t.defenders : baseDefenseEntries(t, charCatalog)), charCatalog, {
+        fortressDefenses: t.fortressDefenses || (t.fortressDefense ? [t.fortressDefense] : []),
+        defenseAux: t.defenseAux || null
+    });
     if (isTooWeak(def.total, myThreat().total)) { toast(TOO_WEAK_MSG); return; }
     const rr = await tryRaidRun();
     if (!rr) { $('attack-status').textContent = 'Sem conexão — check a internet/Firebase.'; return; }
@@ -421,7 +427,10 @@ function renderTargets(list, emptyMsg) {
         const n = guards.length;
         const avg = n ? Math.round(guards.reduce((s, g) => s + (g.lv || 1), 0) / n) : 0;
         const loose = (t.exposed || []).length;
-        const thr = threatLevel(guards.length ? guards : (t.defenders?.length ? t.defenders : baseDefenseEntries(t, charCatalog)), charCatalog);
+        const thr = threatLevel(guards.length ? guards : (t.defenders?.length ? t.defenders : baseDefenseEntries(t, charCatalog)), charCatalog, {
+            fortressDefenses: t.fortressDefenses || (t.fortressDefense ? [t.fortressDefense] : []),
+            defenseAux: t.defenseAux || null
+        });
         const tooWeak = isTooWeak(thr.total, mine.total);
         const canAttack = !tooWeak;                 // base sem guardiões pode ser atacada; só o "muito fraca" bloqueia
         const thrColor = thr.color;
@@ -476,7 +485,10 @@ function renderTargets(list, emptyMsg) {
                 return `<b>${esc(def?.icon || '🏗️')} ${esc(def?.name || d.id)}</b> <span style="color:${broken ? '#ff7675' : pct <= 35 ? '#f39c12' : '#55efc4'}">(${broken ? 'quebrada' : `${pct}%`})</span>`;
             }).join(', ')}`
             : '<br>🏗️ Defesas estruturais: <span style="color:#8b8b99">nenhuma</span>';
-        const defThreat = threatLevel(t.guards?.length ? t.guards : (t.defenders?.length ? t.defenders : baseDefenseEntries(t, charCatalog)), charCatalog);
+        const defThreat = threatLevel(t.guards?.length ? t.guards : (t.defenders?.length ? t.defenders : baseDefenseEntries(t, charCatalog)), charCatalog, {
+            fortressDefenses: t.fortressDefenses || (t.fortressDefense ? [t.fortressDefense] : []),
+            defenseAux: t.defenseAux || null
+        });
         const weak = isTooWeak(defThreat.total, myThreat().total);
         const banner = `🏰 Base de <b>${esc(t.username || 'Sem nome')}</b> — ${loot.length ? `se vencer, você leva ${loot.join(' + ')}.` : 'sem loot no momento.'}${defTxt}${structTxt}`
             + `<br>⚡ Ameaça: ${defThreat.total} (${defThreat.label})${weak ? ` · <b style="color:#ff7675">${esc(TOO_WEAK_MSG)}</b>` : ''}`;

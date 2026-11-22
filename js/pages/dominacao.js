@@ -43,13 +43,19 @@ function myThreat() {
         const e = p.chars[id];
         return e ? { id, lv: e.lv, spent: e.spent, awake: e.awake } : null;
     }).filter(Boolean);
-    return threatLevel(guards, catalog);
+    return threatLevel(guards, catalog, {
+        fortressDefenses: p.base?.fortressDefenses || (p.base?.fortressDefense ? [p.base.fortressDefense] : []),
+        defenseAux: p.base?.defenseAux || null
+    });
 }
 
 function defenseThreatFor(target) {
     const entries = target.defenders?.length ? target.defenders
         : (target.guards?.length ? target.guards : baseDefenseEntries(target, catalog));
-    return threatLevel(entries, catalog);
+    return threatLevel(entries, catalog, {
+        fortressDefenses: target.fortressDefenses || (target.fortressDefense ? [target.fortressDefense] : []),
+        defenseAux: target.defenseAux || null
+    });
 }
 
 function findChar(id) { return catalog.find(c => c.id === id) || null; }

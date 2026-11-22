@@ -70,7 +70,11 @@ export function buildNpcRaid(profile, catalog = [], opts = {}) {
         ? { worldId, guards, domination: { conquered: territories.map(t => t.id) } }
         : { worldId, vault: profile?.base?.vault || 0, guards };
     const defGuards = guards.length ? guards : baseDefenseEntries(defenseTarget, catalog);
-    const defThreat = threatLevel(defGuards, catalog).total || 1;
+    const defDefs = isTerritory
+        ? (targetTerritory?.fortressDefenses || (targetTerritory?.fortressDefense ? [targetTerritory.fortressDefense] : []))
+        : (profile?.base?.fortressDefenses || (profile?.base?.fortressDefense ? [profile.base.fortressDefense] : []));
+    const defAux = isTerritory ? null : (profile?.base?.defenseAux || null);
+    const defThreat = threatLevel(defGuards, catalog, { fortressDefenses: defDefs, defenseAux: defAux }).total || 1;
     const baseAtkLevel = Math.max(3, Math.min(45, Math.round(((defGuards[0]?.lv || 5) * (0.9 + rng() * 0.25) + diff.levelBonus) * diff.levelMul)));
     const atkTarget = { worldId, vault: Math.round(defThreat * 20), domination: { conquered: [] }, uid: 'npc-' + seed };
     let attackers = baseDefenseEntries(atkTarget, catalog).map(e => ({ ...e, lv: baseAtkLevel }));
