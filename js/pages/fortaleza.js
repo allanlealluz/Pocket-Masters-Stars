@@ -370,9 +370,15 @@ function renderRaidLog() {
             const outcome = r.outcome || (r.win ? 'win' : 'loss');
             const action = outcome === 'win'
                 ? (place ? ` conquistou ${esc(place)} — você perdeu o território` : ' venceu a invasão')
+                : outcome === 'npc_defended'
+                    ? ' atacou sua base (NPC) — você defendeu'
+                : outcome === 'npc_loss'
+                    ? ' atacou sua base (NPC) — você perdeu'
                 : outcome === 'fled'
                     ? (place ? ` fugiu/desistiu em ${esc(place)}` : ' fugiu/desistiu da invasão')
                     : (place ? ` foi rebatido em ${esc(place)}` : ' perdeu a invasão');
+            const simTag = r.npc && r.simulated ? ` <span style="color:#8b8b99">(${r.auto ? 'auto-simulada' : 'simulada'})</span>` : '';
+            const diffTag = r.npc && r.difficulty ? ` <span style="color:${r.difficulty==='mestre'?'#ff7675':r.difficulty==='dificil'?'#f39c12':'#8b8b99'};font-size:.72rem">[${esc(r.difficulty==='mestre'?'Mestre':r.difficulty==='dificil'?'Difícil':'Moderado')}]</span>` : '';
             const team = Array.isArray(r.team) ? r.team.filter(Boolean) : [];
             const teamHtml = team.length
                 ? `<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
@@ -383,9 +389,18 @@ function renderRaidLog() {
                     </span>`).join('')}
                    </div>`
                 : '';
-            return `<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)"><b>${esc(r.who || 'Invasor')}</b> — ${action}${r.coins ? ` · <b>${fmt(r.coins)} 🪙</b>` : ''}${aux ? ` · 🧰 ${esc(aux)}` : ''}${r.win && r.duplicate ? ' · 🃏 duplicata (virou 400 🪙)' : ''}${time ? ` <small style="color:#7d7d90">(${time})</small>` : ''}${teamHtml}</div>`;
+            return `<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)"><b>${esc(r.who || 'Invasor')}</b> — ${action}${diffTag}${simTag}${r.coins ? ` · <b>${fmt(r.coins)} 🪙</b> saqueado(s)` : ''}${aux ? ` · 🧰 ${esc(aux)}` : ''}${r.win && r.duplicate ? ' · 🃏 duplicata (virou 400 🪙)' : ''}${time ? ` <small style="color:#7d7d90">(${time})</small>` : ''}${teamHtml}</div>`;
         }).join('')
         : '<div class="empty">Nenhuma invasão registrada ainda. Publique a sua base e espere alguém tentar a sorte.</div>';
+}
+
+// ---------- invasão NPC ----------
+// A UI global (npc-raid-global.js) cuida do aviso/defesa; aqui só garantimos a checagem com o catálogo já carregado.
+async function handleNpcRaid() {
+    try {
+        const mod = await import('../modes/npc-raid-global.js');
+        await mod.checkNpcRaidGlobal?.();
+    } catch (e) { console.warn('[fortaleza] npc raid falhou', e); }
 }
 
 // ---------- arranque ----------
@@ -458,6 +473,7 @@ async function boot() {
         renderAux();
         renderTrophies();
         renderRaidLog();
+        await handleNpcRaid();
     } catch (e) {
         console.error('[fortaleza]', e);
         $('grid-owned').innerHTML = '<p style="color:#ff7675">Não consegui carregar o catálogo de personagens. Verifique a conexão e recarregue.</p>';

@@ -25,9 +25,8 @@ function ownedCharacters(list) {
         for (const t of Object.values(dom.territories)) for (const id of (t.garrison || [])) locked.add(id);
     }
     const kind = state.flags.kind;
-    // A fadiga pós-invasão pesa em raids/Coliseu. A Dominação continua livre: sem isso,
-    // cada personagem só conquistaria um território por dia e o mapa ficaria travado.
-    const fatigueBlocked = (kind === 'raid' || kind === 'coliseu');
+    // Fadiga pós-batalha: raids, Coliseu e Dominação deixam os personagens cansados até o dia seguinte.
+    const fatigueBlocked = (kind === 'raid' || kind === 'coliseu' || kind === 'dominacao');
     const d = new Date();
     const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     return list
@@ -72,12 +71,12 @@ export function renderCharacters() {
     if (hasFatigued) {
         const note = document.createElement('p');
         note.style.cssText = 'width:100%;margin:0 0 8px;padding:10px 12px;border-radius:10px;background:rgba(127,140,141,.18);border:1px solid rgba(127,140,141,.45);color:#ecf0f1;font-weight:700;text-align:center';
-        note.textContent = '😴 Personagens em cinza estão cansados e só voltam a participar de raids/Coliseu amanhã.';
+        note.textContent = '😴 Personagens em cinza estão cansados e só voltam a participar de raids/Coliseu/Dominação amanhã.';
         roster.appendChild(note);
     }
 
     if (state.flags.owned && !state.allCharacters.length) {
-        roster.innerHTML = "<p style='color:#f1c40f; text-align:center;'>Nenhum personagem disponível no momento. Personagens no Treinador, guardando a Fortaleza ou em guarnição de Dominação não podem ser usados. Personagens cansados aparecem marcados em cinza. <a href='pages/fortaleza.html' style='color:#00d2d3; text-decoration:underline;'>Abrir Fortaleza</a></p>";
+        roster.innerHTML = "<p style='color:#f1c40f; text-align:center;'>Nenhum personagem disponível no momento. Personagens no Treinador, guardando a Fortaleza, em guarnição de Dominação ou cansados (raids/Coliseu/Dominação) não podem ser usados. <a href='pages/fortaleza.html' style='color:#00d2d3; text-decoration:underline;'>Abrir Fortaleza</a></p>";
         return;
     }
 
@@ -88,7 +87,7 @@ export function renderCharacters() {
         card.className = `char-card rarity-${rarityClass(char.rarity)}${fatigued ? ' is-fatigued' : ''}`;
         card.id = `card-${char.id}`;
         if (fatigued) {
-            card.title = `${char.name} está cansado e só pode participar de raids/Coliseu novamente amanhã.`;
+            card.title = `${char.name} está cansado e só pode participar de raids/Coliseu/Dominação novamente amanhã.`;
             card.setAttribute('aria-disabled', 'true');
         } else {
             card.onclick = () => toggleSelect(char.id);

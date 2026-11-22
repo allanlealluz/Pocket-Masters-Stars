@@ -42,6 +42,15 @@ export async function renderIntro(mode) {
     }
 
     if (mode.kind === 'raid' && state.raidTarget) {
+        if (state.raidTarget.kind === 'npc' || state.raidTarget.npcRaid) {
+            const guards = state.raidTarget.guards?.length || 0;
+            if (title) title.textContent = '🛡️ Defesa da Fortaleza: invasores NPC';
+            showInfo(`<span style="color:#ccc;font-weight:bold">${guards} invasor(es) NPC · defenda sua base com 1 a 3 lutadores</span>
+                <span style="color:#ffd700;font-weight:bold">Se vencer, sua base fica segura. Se perder ou ignorar, o cofre pode ser saqueado.</span>
+                <a href="pages/fortaleza.html" style="color:#8b8b99;font-size:.85rem">← Voltar à Fortaleza</a>
+                <a href="pages/colecao.html" style="color:#8b8b99;font-size:.85rem">⭐ = tem pontos para distribuir (Coleção)</a>`);
+            return;
+        }
         const { lootCoins } = await import('../../modes/raid-run.js');
         const guards = state.raidTarget.guards?.length || 0;
         if (title) title.textContent = `🏰 Fortaleza: atacar ${state.raidTarget.username}`;

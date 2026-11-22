@@ -212,7 +212,7 @@ export async function startAIMatch() {
             const garrisoned = myLocalTeam.find(m => isGarrisoned(m.id));
             if (garrisoned) throw new Error(`${garrisoned.name} está defendendo um território na Dominação.`);
             const fatigued = myLocalTeam.find(m => isRaidFatigued(m.id));
-            if (fatigued) throw new Error(`${fatigued.name} está cansado e só pode participar de raids/Coliseu novamente amanhã.`);
+            if (fatigued) throw new Error(`${fatigued.name} está cansado e só pode participar de raids/Coliseu/Dominação novamente amanhã.`);
             const m = await buildColiseuMatch({ team: myLocalTeam, catalog: c.list, seed });
             teamA = m.teamA; teamB = m.teamB; arena = m.arena;
             bg = m.bg || 'coliseu';
@@ -245,30 +245,39 @@ export async function startAIMatch() {
             const garrisoned = myLocalTeam.find(m => isGarrisoned(m.id));
             if (garrisoned) throw new Error(`${garrisoned.name} está defendendo um território na Dominação.`);
             const fatigued = myLocalTeam.find(m => isRaidFatigued(m.id));
-            if (fatigued) throw new Error(`${fatigued.name} está cansado e só pode participar de raids/Coliseu novamente amanhã.`);
+            if (fatigued) throw new Error(`${fatigued.name} está cansado e só pode participar de raids/Coliseu/Dominação novamente amanhã.`);
+            const npcRaid = target.kind === 'npc' || target.npcRaid;
             const enemy = buildRaidEnemy(target, c.list);
-            if (!enemy.length) throw new Error('Não foi possível montar a defesa deste alvo agora.');
+            if (!enemy.length) throw new Error(npcRaid ? 'Não foi possível montar os invasores NPC agora.' : 'Não foi possível montar a defesa deste alvo agora.');
             // Seu time: catálogo + nível/pontos salvos no perfil (mesmo padrão do Coliseu/Boss Hunt —
             // antes o raid usava as fichas do catálogo cruas, ou seja, nível 1)
             const owned = getProfile().chars;
             teamA = myLocalTeam.map(m => applyProgress(c.list.find(x => x.id === m.id) || m, owned[m.id]));
             teamB = enemy;
             auxA = ownAux(myLocalAux, a.list);                               // só artefatos COM VOCÊ (mochila)
-            // A defesa usa 1 artefato desprotegido: o escolhido pelo dono ou um sorteado.
-            // A Fortaleza já fixou isso em startRaidRun ao mandar o jogador para o seletor.
-            let run = getRaidRun();
-            if (!run || run.victimUid !== target.uid || run.at < Date.now() - 3600000) {
-                startRaidRun(target);
-                run = getRaidRun();
+            if (npcRaid) {
+                setRaidFatigued(myLocalTeam.map(x => x.id));
+                auxB = null;
+                lvl = AI_LEVELS[4];
+                bg = target.worldId ? `world-${target.worldId}` : (target.bg || null);
+                document.title = '🛡️ Defesa da Fortaleza: Invasores NPC';
+            } else {
+                // A defesa usa 1 artefato desprotegido: o escolhido pelo dono ou um sorteado.
+                // A Fortaleza já fixou isso em startRaidRun ao mandar o jogador para o seletor.
+                let run = getRaidRun();
+                if (!run || run.victimUid !== target.uid || run.at < Date.now() - 3600000) {
+                    startRaidRun(target);
+                    run = getRaidRun();
+                }
+                setRaidFatigued(myLocalTeam.map(x => x.id));
+                const defId = run?.defenseAux || null;
+                auxB = defId ? (a.list.find(x => x.id === defId) || null) : null;
+                lvl = AI_LEVELS[4];                                              // Mestre: por enquanto os guardiões sempre jogam no máximo
+                bg = target.bg || null;                                          // territórios usam o fundo do mundo da Dominação
+                document.title = target.kind === 'territory'
+                    ? `⚔️ ${target.territoryName || target.territoryId}: ${target.username}`
+                    : `🏰 Fortaleza: ${target.username}`;
             }
-            setRaidFatigued(myLocalTeam.map(x => x.id));
-            const defId = run?.defenseAux || null;
-            auxB = defId ? (a.list.find(x => x.id === defId) || null) : null;
-            lvl = AI_LEVELS[4];                                              // Mestre: por enquanto os guardiões sempre jogam no máximo
-            bg = target.bg || null;                                          // territórios usam o fundo do mundo da Dominação
-            document.title = target.kind === 'territory'
-                ? `⚔️ ${target.territoryName || target.territoryId}: ${target.username}`
-                : `🏰 Fortaleza: ${target.username}`;
         } else if (isDomination() && !story) {
             // MODO DOMINAÇÃO: conquistar um território (PvE / boss fight)
             const target = getDominationTarget();
@@ -277,6 +286,8 @@ export async function startAIMatch() {
             if (busy) throw new Error(`${busy.name} está em treino com o Treinador.`);
             const garrisoned = myLocalTeam.find(m => isGarrisoned(m.id));
             if (garrisoned) throw new Error(`${garrisoned.name} está defendendo um território na Dominação.`);
+            const fatigued = myLocalTeam.find(m => isRaidFatigued(m.id));
+            if (fatigued) throw new Error(`${fatigued.name} está cansado e só pode participar de raids/Coliseu/Dominação novamente amanhã.`);
             const m = await buildDominationMatch({ team: myLocalTeam, catalog: c.list, worldId: target.worldId, territoryId: target.territoryId, seed });
             setRaidFatigued(myLocalTeam.map(x => x.id));
             teamA = m.teamA; teamB = m.teamB; arena = m.arena || null; bg = m.bg || `world-${target.worldId}`; boss = m.boss || null;

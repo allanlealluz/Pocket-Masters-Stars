@@ -83,7 +83,7 @@ export function toggleSelect(charId) {
         const char = state.allCharacters.find(c => c.id === charId);
         if (!char) return;
         if (char.__fatigued) {
-            alert(`${char.name} está cansado e só pode participar de raids/Coliseu novamente amanhã.`);
+            alert(`${char.name} está cansado e só pode participar de raids/Coliseu/Dominação novamente amanhã.`);
             return;
         }
         state.team.push(JSON.parse(JSON.stringify(char)));

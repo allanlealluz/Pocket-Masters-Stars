@@ -44,7 +44,8 @@ const strList = (v) => (Array.isArray(v) ? [...new Set(v.filter(x => typeof x ==
 const emptyBase = () => ({
     guards: [], vault: 0, lastTick: 0,
     carry: [], vaultAux: [], defenseAux: null, auxLost: [], exposed: [], auxSeeded: false,
-    raidLog: [], raids: { won: 0, lost: 0, coinsLoot: 0 }
+    raidLog: [], raids: { won: 0, lost: 0, coinsLoot: 0 },
+    lastNpcRaidAt: 0, pendingNpcRaid: null
 });
 const normalizeBase = (b) => ({
     guards: strList(b?.guards).slice(0, GUARD_MAX),
@@ -61,7 +62,9 @@ const normalizeBase = (b) => ({
         won: Math.max(0, Math.floor(Number(b?.raids?.won) || 0)),
         lost: Math.max(0, Math.floor(Number(b?.raids?.lost) || 0)),
         coinsLoot: Math.max(0, Math.floor(Number(b?.raids?.coinsLoot) || 0))
-    }
+    },
+    lastNpcRaidAt: Math.max(0, Math.floor(Number(b?.lastNpcRaidAt) || 0)),
+    pendingNpcRaid: (b?.pendingNpcRaid && typeof b.pendingNpcRaid === 'object') ? b.pendingNpcRaid : null
 });
 
 // moedas do cofre rendem 20% ao dia (mínimo 10) quando passam os dias fora da Fortaleza

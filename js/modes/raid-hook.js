@@ -1,11 +1,49 @@
 // js/raid-hook.js — Fortaleza: tela de resultado da invasão (anexa-criada no diretório do Overlay #gameover).
 // Espelha o coliseu-hook.js: intercepta o overlay, chama settleRaid(win) e troca o conteúdo do fim da luta.
-import { isRaid, settleRaid } from './raid-run.js';
+import { isRaid, settleRaid, getRaidTarget } from './raid-run.js';
 
 // Sincroniza a conta (registra o gancho que envia o progresso para o banco) quando for raid — boa prática igual aos outros modos.
 if (isRaid()) import('../data/cloud.js').then(m => m.requireLogin()).catch(e => console.warn('[cloud]', e));
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (n) => Number(n).toLocaleString('pt-BR');
+
+function screenNpc(win, btn) {
+    let result = null;
+    try {
+        const raid = JSON.parse(sessionStorage.getItem('pocketNpcRaid') || 'null');
+        const { applyNpcRaidResult } = requireNpcRaidSync();
+        const { getProfile } = requireSaveSync();
+        if (raid && applyNpcRaidResult && getProfile) {
+            result = applyNpcRaidResult(getProfile(), raid, win, { simulated: false });
+            sessionStorage.removeItem('pocketNpcRaid');
+        }
+    } catch (e) { console.warn('[raid-hook] npc settle falhou', e); }
+    const head = `<p style="margin:0;color:#ccc">🛡️ Defesa da Fortaleza contra invasores NPC</p>`;
+    const body = win
+        ? `<p style="margin:0;font-size:1.5rem;color:#2ecc71">🏆 Você defendeu sua base!</p>
+           <p style="margin:0;color:#9a9ab0;font-size:.9rem">Os invasores foram repelidos e seu cofre está seguro.</p>`
+        : `<p style="margin:0;color:#ff9d9d">Os invasores NPC romperam sua defesa.</p>
+           <p style="margin:0;color:#f1c40f;font-size:1.1rem">Eles saquearam ${fmt(result?.coins || 0)} 🪙 do cofre.</p>`;
+    return `${head}${body}
+        <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
+            <button onclick="location.replace('pages/fortaleza.html')" style="${btn}">🏰 Voltar à Fortaleza</button>
+        </div>`;
+}
+
+let _npcRaidMod = null;
+let _saveMod = null;
+function requireNpcRaidSync() {
+    if (_npcRaidMod) return _npcRaidMod;
+    // module may have been preloaded by hook init
+    return _npcRaidMod || {};
+}
+function requireSaveSync() { return _saveMod || {}; }
+async function preloadNpcRaid() {
+    try { _npcRaidMod = await import('./npc-raid.js'); } catch (e) { console.warn('[raid-hook] npc-raid preload', e); }
+    try { _saveMod = await import('../core/save.js'); } catch (e) { console.warn('[raid-hook] save preload', e); }
+}
+if (isRaid() && (getRaidTarget()?.kind === 'npc' || getRaidTarget()?.npcRaid)) preloadNpcRaid();
 
 function screen(win, btn) {
     const r = settleRaid(win);
@@ -23,12 +61,20 @@ function screen(win, btn) {
         </div>`;
 }
 
-function handle(overlay) {
+async function handle(overlay) {
     if (overlay.dataset.raid || !isRaid()) return;
     overlay.dataset.raid = '1';
     const win = /VENCEU/i.test(overlay.textContent);
     const btn = overlay.querySelector('button')?.getAttribute('style') || '';
-    const html = screen(win, btn);
+    const target = getRaidTarget();
+    const npcRaid = target?.kind === 'npc' || target?.npcRaid;
+    let html = '';
+    if (npcRaid) {
+        await preloadNpcRaid();
+        html = screenNpc(win, btn);
+    } else {
+        html = screen(win, btn);
+    }
     if (!html) return;
     const title = overlay.querySelector('h1');
     overlay.innerHTML = '';
