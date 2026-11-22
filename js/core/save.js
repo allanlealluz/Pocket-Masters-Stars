@@ -35,7 +35,7 @@ export const setBaseSyncHook = (fn) => { baseSyncHook = fn; };
 // defenseAux = id de um artefato DESPROTEGIDO usado pela defesa; null = a IA sorteia um
 // auxLost    = artefatos perdidos em invasões: não voltam sozinhos (vencer o chefe de novo recupera)
 // exposed    = campo do modelo antigo; hoje é só usado para migrar e fica sempre vazio
-// vault      = moedas guardadas no cofre (rendem 3%/dia; podem ser roubadas numa invasão)
+// vault      = moedas guardadas no cofre (rendem 20%/dia; podem ser roubadas numa invasão)
 export const CARRY_MAX = 4;
 export const VAULT_AUX_MAX = 4;
 export const GUARD_MAX = 3;
@@ -64,8 +64,8 @@ const normalizeBase = (b) => ({
     }
 });
 
-// moedas do cofre rendem 3% ao dia (mínimo 10) quando passam os dias fora da Fortaleza
-export const BASE_INTEREST = 0.03;
+// moedas do cofre rendem 20% ao dia (mínimo 10) quando passam os dias fora da Fortaleza
+export const BASE_INTEREST = 0.20;
 const BASE_TICK_MS = 86400000;
 
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -594,7 +594,7 @@ export function resetAll() {
 }
 
 // ---------- Fortaleza (base do jogador) ----------
-// Rendimento: 3%/dia sobre o que estiver no cofre (mínimo de 10 por dia), calculado
+// Rendimento: 20%/dia sobre o que estiver no cofre (mínimo de 10 por dia), calculado
 // quando você abre a Fortaleza. Guardado aqui pode ser roubado numa invasão.
 export const getBase = () => getProfile().base;
 export const getVault = () => getProfile().base.vault;

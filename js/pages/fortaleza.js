@@ -393,7 +393,7 @@ async function boot() {
     try {
         await (await import('../data/cloud.js')).requireLogin();   // corta tudo antes de ler o perfil: a base pertence à conta
 
-        // Rendimento do cofre (3%/dia, calculado ao abrir a base) — só depois do login sincronizar o perfil
+        // Rendimento do cofre (20%/dia, calculado ao abrir a base) — só depois do login sincronizar o perfil
         const tick = vaultTick();
         if (tick.gained > 0) toast(`🏛️ Seu cofre rendeu +${fmt(tick.gained)} moedas!`);
 
