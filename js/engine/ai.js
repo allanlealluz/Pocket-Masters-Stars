@@ -23,7 +23,8 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 const DEFAULTS = {
     reaction: [600, 1200], smart: 0.8, noise: 0.2, types: 1, combo: 0.85, finish: 1, interrupt: 0.85, defend: 0.85,
-    healBelow: 0.5, switchBelow: 0.3, switchChance: 0.6, auxChance: 0.8, boxChance: 0.7
+    healBelow: 0.5, switchBelow: 0.3, switchChance: 0.6, auxChance: 0.8, boxChance: 0.7,
+    predict: 0, smartDispel: 0, smartSummon: 0
 };
 
 const isDamage = (s) => s.type !== 'heal' && s.mult > 0;
@@ -172,10 +173,15 @@ export class AI {
         const foeExp = theirs.map(s => this.dmgOf(F, P, s).exp);
         const dpe = (skills, exps) => skills.length ? Math.max(...skills.map((s, i) => exps[i] / s.cost)) : 0.1;
         const avg = (a, d) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : d;
+        const foeRateNow = F.has('stunned') ? 0 : BASE_REGEN * F.mult('regen');
+        const foeAffordable = theirs.map((s, i) => ({ s, exp: foeExp[i], cost: s.cost })).filter(x => x.cost <= F.energy + foeRateNow * 2.5);
+        const foeBest = (foeAffordable.length ? foeAffordable : theirs.map((s, i) => ({ s, exp: foeExp[i], cost: s.cost })))
+            .sort((a, b) => b.exp / Math.max(10, b.cost) - a.exp / Math.max(10, a.cost))[0] || null;
+        const foeThreat = foeBest ? foeBest.exp : (theirs.length ? Math.max(...foeExp) : 4);
         return {
             P, F, c, t,
             myRate: BASE_REGEN * P.mult('regen'),
-            foeRate: F.has('stunned') ? 0 : BASE_REGEN * F.mult('regen'),
+            foeRate: foeRateNow,
             myDpe: dpe(mine, myExp),                        // dano por energia (melhor skill)
             foeDpe: dpe(theirs, foeExp),
             avgCost: avg(mine.map(s => s.cost), 40),
@@ -183,7 +189,8 @@ export class AI {
             avgDmg: avg(myExp, 6),
             foeMinCost: theirs.length ? Math.min(...theirs.map(s => s.cost)) : 30,
             // maior golpe isolado que ele pode dar (o que o escudo bloquearia)
-            foeHit: theirs.length ? Math.max(...theirs.map((s, i) => foeExp[i] / (s.hits || 1))) : 4
+            foeHit: theirs.length ? Math.max(...theirs.map((s, i) => foeExp[i] / (s.hits || 1))) : 4,
+            foeThreat, foeBest
         };
     }
 
@@ -369,8 +376,11 @@ export class AI {
         const foeSec = S.foeDpe * S.foeRate;                                    // dano por segundo que ele consegue dar
         const mySec = S.myDpe * S.myRate;
         const noBuff = P.has('noBuffs');
-        const risk = clamp((F.energy + S.foeRate * d) / S.foeMinCost - 0.4, 0.2, 1);   // chance dele atacar a tempo
-        const def = lerp(0.5, 1, L.defend);
+        const predict = this.L.predict || 0;
+        const threatSoon = clamp((S.foeThreat || 0) / Math.max(1, c.hp * 0.45), 0, 2);
+        const riskBase = clamp((F.energy + S.foeRate * d) / S.foeMinCost - 0.4, 0.2, 1);   // chance dele atacar a tempo
+        const risk = clamp(riskBase + predict * 0.25 * threatSoon, 0.2, 1.2);
+        const def = lerp(0.5, 1, Math.min(1, L.defend + predict * 0.2));
         const fresh = (Q, key, dur = d) => this.fresh(Q, key, dur);
 
         if (!self && this.blocked(ef, F)) return 0;                             // ele é imune: não adianta
@@ -487,7 +497,19 @@ export class AI {
                 return 0.75 * foeSec * d * share * def * fresh(P, 'protector_inverse');
             }
             case 'intangible': return noBuff ? 0 : 0.7 * (risk * S.foeHit + foeSec * d) * def * fresh(P, 'intangible');
-            case 'dispel': return F.mods.filter(m => m.tag === 'buff').length * S.avgDmg * 0.8;
+            case 'dispel': {
+                const buffs = F.mods.filter(m => m.tag === 'buff');
+                if (!buffs.length) return 0;
+                const impact = buffs.reduce((a, m) => {
+                    const k = m.key || '';
+                    if (['shield','guard','intangible','protector','protector_inverse','bulwark','counter','crit_resist'].includes(k)) return a + 2.2;
+                    if (['haste','focus','efficiency','regen'].includes(k)) return a + 1.4;
+                    return a + 1;
+                }, 0);
+                const smart = 1 + (this.L.smartDispel || 0) * 0.8;
+                const threat = 1 + (this.L.predict || 0) * Math.min(1.5, (S.foeThreat || 0) / Math.max(1, S.avgDmg * 2));
+                return impact * S.avgDmg * 0.55 * smart * threat;
+            }
             case 'cleanse': return (P.mods.filter(m => m.tag === 'debuff').length + P.team.filter(x => x.toxic).length) * S.avgDmg * 0.8;
             case 'freeze_half': return Math.min(F.energy, 50) * S.foeDpe;
             case 'freeze_total': return F.energy * S.foeDpe;
@@ -505,18 +527,21 @@ export class AI {
                 const per = Math.max(1, Math.floor(P.stat('atk') * (ef.atkPercent ?? 50) / 100) + (Number(ef.value) || 0));
                 const cap = Number(ef.attacks) > 0 ? Number(ef.attacks) : Infinity;
                 const alive = this.freshTag(P, 'summon', d);
+                const smarts = this.L.smartSummon || 0;
+                const predict = this.L.predict || 0;
+                const threatSoon = clamp((S.foeThreat || 0) / Math.max(1, c.hp * 0.5), 0, 2);
                 if (ef.mode === 'volley') {                                     // drone: dispara sozinho
                     const shots = Math.min(cap, Math.max(1, Math.floor(d / (Number(ef.every) || 3))));
-                    return per * shots * alive;
+                    return per * shots * alive * (1 + smarts * 0.3);
                 }
                 if (ef.mode === 'buff') {                                       // buff enquanto vive
                     const atk = Number(ef.buff?.stats?.atk) || 0;
                     const regen = Number(ef.buff?.mult?.regen) || 1;
-                    return (atk * 2 + (regen - 1) * 4 + 4) * alive;
+                    return (atk * 2 + (regen - 1) * 4 + 4) * alive * (1 + smarts * 0.4);
                 }
-                if (ef.mode === 'shared') return (Number(ef.hp) || 10) * (ef.redirect ?? 0.5) * alive;
+                if (ef.mode === 'shared') return (Number(ef.hp) || 10) * (ef.redirect ?? 0.5) * alive * (1 + predict * 0.5 * threatSoon + smarts * 0.3);
                 const strikes = ef.mode === 'retaliate' ? this.foeAttacksIn(d, S) : (S.myRate * d) / Math.max(10, S.avgCost);
-                return per * Math.min(cap, Math.max(0.5, strikes)) * alive;
+                return per * Math.min(cap, Math.max(0.5, strikes)) * alive * (1 + smarts * 0.2);
             }
             case 'drain': case 'lifesteal': return (c.hp < c.maxHp ? 0.35 : 0.1) * S.avgDmg;
             case 'damage': {

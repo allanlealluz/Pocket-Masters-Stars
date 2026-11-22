@@ -365,7 +365,10 @@ export async function startAIMatch() {
         teamB = attachForms(teamB, all);
         statics = { a: { team: teamA }, b: { team: teamB }, boss };
         battle = new Battle(teamA, teamB, { seed, auxA, auxB, structA, structB, arena, bg }); sessionStorage.setItem('pocketBattle', '1');
-        ai = new AI(battle, 'b', { seed, level: lvl });                         // reação, esperteza, trocas... vêm do nível
+        const aiLevel = (teamB || []).some(f => f.id === 'boss_aleph')
+            ? { ...lvl, predict: 1, smartDispel: 1, smartSummon: 1, reaction: [220, 520], smart: 1, noise: 0.02, combo: 1, finish: 1, interrupt: 1, defend: 1 }
+            : lvl;
+        ai = new AI(battle, 'b', { seed, level: aiLevel });                         // reação, esperteza, trocas... vêm do nível
         startHost();
     } catch (e) {
         console.error(e);

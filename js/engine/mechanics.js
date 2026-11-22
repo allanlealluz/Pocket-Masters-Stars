@@ -318,12 +318,14 @@ defineMechanic('crit_react', { build(d, i, f) {
 defineMechanic('armor', { build(d, i, f, P) {
     const keep = Math.max(0, Math.min(0.95, 1 - Number(d.reduction ?? 30) / 100));
     const suspendedBy = d.suspendedBy || null;
+    const energyOnHit = Math.max(0, Number(d.energyOnHit) || 0);
     const self = new Modifier({ key: `mech:${i}`, tag: 'mech', order: 12, data: { mech: 'armor' },
         onIncoming(hit) {
             if (hit.amount <= 0 || hit.armored) return;
             if (suspendedBy && P.mods.some(m => m.data?.mech === suspendedBy && m.data.active)) return;
             hit.amount = Math.max(1, Math.floor(hit.amount * keep));
             hit.armored = true;
+            if (energyOnHit) P.gain(energyOnHit);
         } });
     return { self };
 } });

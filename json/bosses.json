@@ -371,6 +371,22 @@
             "duration": 6
           }
         ]
+      },
+      {
+        "name": "Tromba Purificadora",
+        "cost": 0,
+        "type": "dmg",
+        "mult": 0.25,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "aoe": true,
+        "effects": [
+          {
+            "type": "dispel",
+            "target": "enemy"
+          }
+        ]
       }
     ]
   },
@@ -823,7 +839,8 @@
         "reduction": 30,
         "suspendedBy": "engulf",
         "banner": "🪨 PELE DE CASCALHO",
-        "desc": "Pele de cascalho: reduz 30% de todo o dano recebido. Enquanto a goela está aberta, ela perde essa proteção (e ainda leva o dobro)."
+        "desc": "Pele de cascalho: reduz 30% de todo o dano recebido e carrega um pouco de energia ao ser atingida. Enquanto a goela está aberta, ela perde essa proteção (e ainda leva o dobro).",
+        "energyOnHit": 4
       },
       {
         "type": "engulf",
@@ -1146,6 +1163,77 @@
             "type": "vulnerable",
             "target": "enemy",
             "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Protocolo: Drone",
+        "cost": 25,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "summon",
+            "target": "self",
+            "mode": "volley",
+            "name": "Drone de Combate",
+            "icon": "🛸",
+            "atkPercent": 40,
+            "duration": 15,
+            "every": 3,
+            "attacks": 5
+          }
+        ]
+      },
+      {
+        "name": "Protocolo: Escudo de Plasma",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "summon",
+            "target": "self",
+            "mode": "shared",
+            "name": "Escudo de Plasma",
+            "icon": "🛡️",
+            "hp": 14,
+            "redirect": 1,
+            "share": 0,
+            "duration": 14
+          }
+        ]
+      },
+      {
+        "name": "Protocolo: Gerador Tático",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "summon",
+            "target": "self",
+            "mode": "buff",
+            "name": "Gerador Tático",
+            "icon": "🔧",
+            "duration": 18,
+            "buff": {
+              "stats": {
+                "atk": 2
+              },
+              "mult": {
+                "regen": 1.25
+              }
+            }
           }
         ]
       }

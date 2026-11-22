@@ -535,7 +535,7 @@ async function doSearch() {
 
 // ---------- invasões (registro) ----------
 function renderRaidLog() {
-    const log = getProfile().base.raidLog || [];
+    const log = [...(getProfile().base.raidLog || [])].sort((a, b) => (Number(b?.at) || 0) - (Number(a?.at) || 0));
     $('raid-log').innerHTML = log.length
         ? log.map(r => {
             const aux = r.auxId ? (auxCache.get(r.auxId)?.name || r.auxId) : '';
