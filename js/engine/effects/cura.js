@@ -56,11 +56,13 @@ defineEffect('heal_team', { target: 'self', apply({ b, dst, ef }) {
 
 // Cura contínua: a cada `every` s (padrão 2) cura `value` HP de CADA aliado vivo, durante `duration` s (padrão 10).
 // Continua mesmo se o lutador da frente cair (persist). É um buff: dispel remove e noBuffs bloqueia.
+// Cada fonte vira seu próprio modificador (chave única): duas regenerações CURAM JUNTAS, não só a mais forte.
+let regenSeq = 0;
 defineEffect('regen', { target: 'self', apply({ b, dst, ef }) {
     const v = Math.max(0, Number(ef.value) || 0), every = Math.max(1, Number(ef.every) || 2) * 1000;
     if (!v) return;
     let acc = 0;
-    grant(b, dst, { key: 'regen', durationMs: ms(ef, 10), tag: 'buff', persist: true, replace: true,
+    grant(b, dst, { key: `regen:${++regenSeq}`, durationMs: ms(ef, 10), tag: 'buff', persist: true,
         onTick(dt, m, owner, battle) {
             acc += dt;
             while (acc >= every && !battle.winner) {

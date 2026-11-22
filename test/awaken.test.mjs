@@ -259,4 +259,49 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
     console.log('ok - imortalidade sombria (4..8s pelo custo)');
 }
 
+// --- 16) bônus da ficha + despertar SOMAM (vingança, juízo, bruto, crítico e cura) ---
+{
+    const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
+
+    // vingança: 0,60 da ficha + 0,25 do despertar
+    const furia = S('Fúria', 30, 'dmg', 1, 1);
+    furia.vengeance = 0.60;
+    const vingador = F('Herói', 'Herói', ['Fogo'], 100, 10, 0, 0, [furia]);
+    near(applyAwake({ awake: { '0': 'heroi_vingador' } }, vingador).skills[0].vengeance, 0.85);
+
+    // juízo: soma com o que a skill já tinha
+    const golpe = S('Golpe', 20, 'dmg', 1, 1);
+    golpe.missingHp = 0.20;
+    const juizo = F('Lutador', 'Lutador', ['Terra'], 100, 10, 0, 0, [golpe]);
+    const comJuizo = applyAwake({ awake: { '0': 'golpe_juizo' } }, juizo);
+    near(comJuizo.skills[0].missingHp, 0.32);
+    assert.equal(comJuizo.skills[0].awake, 'golpe_juizo');
+
+    // bruto: liga o modo e soma o bônus de ATK (com teto de 100%)
+    const bruto = S('Pancada', 20, 'dmg', 1, 1);
+    bruto.bruto = true; bruto.brutoAtk = 0.25;
+    const comBruto = applyAwake({ awake: { '0': 'golpe_bruto' } }, F('Lutador', 'Lutador', ['Terra'], 100, 10, 0, 0, [bruto]));
+    assert.equal(comBruto.skills[0].bruto, true);
+    near(comBruto.skills[0].brutoAtk, 0.45);
+    const novoBruto = applyAwake({ awake: { '0': 'golpe_bruto' } }, F('Lutador', 'Lutador', ['Terra'], 100, 10, 0, 0, [S('Pancada', 20, 'dmg', 1, 1)]));
+    near(novoBruto.skills[0].brutoAtk, 0.20);
+
+    // crítico e cura contínua: duas fontes somam, a mais forte não substitui a outra
+    const ritual = S('Ritual', 20, 'buff', 0, 0, [
+        { type: 'stat', stat: 'crit', value: 8, target: 'self', duration: 10 },
+        { type: 'stat', stat: 'crit', value: 6, target: 'self', duration: 10 },
+        { type: 'regen', value: 2, every: 2, duration: 10, target: 'self' },
+        { type: 'regen', value: 3, every: 2, duration: 10, target: 'self' }
+    ]);
+    const b = new Battle([F('Curador', 'Fofo', ['Luz'], 100, 10, 0, 0, [ritual])],
+        [F('Alvo', 'Magico', 'Fogo', 100, 5, 0, 0, [S('Golpe', 10, 'dmg', 0.5, 1)])]);
+    b.player('a').fighter.hp = 80;
+    b.player('a').energy = 999;
+    assert.equal(b.useSkill('a', 0), true);
+    assert.equal(b.player('a').stat('crit'), 14, 'os dois buffs de crítico somam');
+    b.tick(2000);
+    assert.equal(b.player('a').fighter.hp, 85, 'as duas regenerações curam 2 + 3 HP juntas');
+    console.log('ok - vingança/juízo/bruto/crítico/cura somam em vez de substituir');
+}
+
 console.log('\nDespertar: tudo ok');

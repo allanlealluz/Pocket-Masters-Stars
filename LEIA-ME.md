@@ -84,6 +84,10 @@ A regra vale em três pontos:
 
 No seletor, cada opção mostra a natureza entre colchetes, por exemplo `🌊 Onda Impactante [Dano]`.
 
+Bônus da ficha e do despertar **somam**, não substituem: Vingança (`vengeance`), Juízo (`missingHp`),
+Golpe Bruto (`brutoAtk`) e crítico/cura contínua de efeitos múltiplos. Novos despertares de dano:
+`golpe_juizo` (+12% de Juízo) e `golpe_bruto` (liga Bruto e soma +20% do ATK, teto 100%).
+
 ### Golpe bruto e resistência a crítico
 
 No Criador, a habilidade de dano tem a opção **💪 Bruto (sem crítico/caixa)** com um campo
