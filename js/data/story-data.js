@@ -271,9 +271,40 @@ export function worldCharIds(worldId, catalog = []) {
 }
 
 // Capítulo 2: o chefe de cada arco sai do pool DINÂMICO de personagens daquele mundo (campo "world"
-// do banco). `pick` é a posição no pool ordenado por id — determinístico para mapa, seletor, luta e
-// tela final mostrarem sempre o mesmo personagem. Sem catálogo, devolve null (fallback para montagem).
+// do banco). A ordem é por raridade (comum → raro → épico → lendário) e, dentro dela, por id —
+// determinístico para mapa, preview, seletor, luta e tela final mostrarem sempre o mesmo chefe.
+// O último chefe do mundo fica com o lendário; se faltar épico/raro (ex.: Silversword), o degrau é
+// preenchido pelo melhor disponível sem gastar o lendário antes da hora.
+const RARITY_STEP = { normal: 0, comum: 0, rare: 1, raro: 1, epic: 2, epico: 2, legendary: 3, lendario: 3 };
+const rarityStep = (c) => RARITY_STEP[String(c?.rarity || 'normal').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')] ?? 0;
 const byId = (a, b) => String(a.id).localeCompare(String(b.id));
+
+// Escolhe 4 chefes distintos, um por degrau de raridade quando o mundo tem esse degrau.
+// Se faltar épico (ou raro), usa o melhor degrau abaixo dele; o lendário fica só no último chefe.
+function chapter2BossLineup(worldId, catalog) {
+    const pool = worldChars(worldId, catalog).slice().sort((a, b) => rarityStep(a) - rarityStep(b) || byId(a, b));
+    if (!pool.length) return [];
+    const groups = [[], [], [], []];
+    pool.forEach(c => groups[rarityStep(c)].push(c));
+    const legendary = groups[3].shift() || null;
+    const used = new Set();
+    const pickFrom = (steps) => {
+        for (const s of steps) {
+            const found = groups[s].find(c => !used.has(c.id));
+            if (found) { used.add(found.id); return found; }
+        }
+        // Mundo com poucas fichas: repete um chefe comum/raro antes de encostar no lendário.
+        const reused = pool.find(c => rarityStep(c) < 3);
+        if (reused) used.add(reused.id);
+        return reused || null;
+    };
+    return [
+        pickFrom([0]),           // comum
+        pickFrom([1, 0]),        // raro (ou comum se o mundo não tiver raros)
+        pickFrom([2, 1, 0]),     // épico (ou o melhor degrau disponível abaixo de lendário)
+        legendary || pickFrom([2, 1, 0, 3])
+    ].filter(Boolean);
+}
 
 export function resolveChapter2Boss(world, stageOrN, catalog = []) {
     const c2 = CHAPTER2.worlds[world?.id];
@@ -281,12 +312,12 @@ export function resolveChapter2Boss(world, stageOrN, catalog = []) {
     const n = Number(typeof stageOrN === 'object' ? stageOrN?.n : stageOrN);
     const template = c2.bosses[Math.floor((n - 1) / 5)];
     if (!template) return null;
-    const pool = worldChars(world.id, catalog).slice().sort(byId);
-    if (!pool.length) return null;
-    const idx = ((Number(template.pick) || 0) % pool.length + pool.length) % pool.length;
-    const c = pool[idx];
+    const lineup = chapter2BossLineup(world.id, catalog);
+    if (!lineup.length) return null;
+    const pick = Math.max(0, Math.min(lineup.length - 1, Number(template.pick) || 0));
+    const c = lineup[pick];
     return { id: c.id, name: template.title ? `${c.name}, ${template.title}` : c.name,
-             charName: c.name, title: template.title || '' };
+             charName: c.name, title: template.title || '', rarity: c.rarity };
 }
 // auxiliares exclusivos de um mundo = tudo que os chefes dele dão
 export function worldOfAux(a) {

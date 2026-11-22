@@ -52,6 +52,9 @@ h1 { font-size: 1.5rem; color: var(--cyan); text-shadow: 2px 2px 4px rgba(0,0,0,
 .mcard.sel { outline: 4px solid var(--cyan); box-shadow: 0 0 15px rgba(0,210,211,.6); transform: scale(1.04); }
 .mcard.locked { cursor: default; opacity: .55; }
 .mcard.locked img { filter: brightness(0); opacity: .5; }
+.mcard.locked:has(.origin) { opacity: .72; }   /* mantém a dica de origem legível */
+.mcard .origin { margin-top: 2px; padding: 2px 6px; border-radius: 8px; background: #24262f; color: #d7d7e0;
+    font-size: .62rem; line-height: 1.25; }
 .r-normal { --rc: var(--r-normal); } .r-rare { --rc: var(--r-rare); } .r-epic { --rc: var(--r-epic); } .r-legendary { --rc: var(--r-legendary); }
 .rar { font-weight: 700; color: var(--rc); }
 

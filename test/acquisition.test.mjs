@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { obtencaoDe, podeObter, personagensPor, personagensDeEventoGenerico, SOURCES } from '../js/core/acquisition.js';
 import { availableOdds, rollChest } from '../js/core/chests.js';
+import { sourceHint, cardHtml } from '../js/ui/meta-ui.js';
 
 const char = (id, rarity = 'normal', extra = {}) => ({ id, name: id, rarity, ...extra });
 const t = (name, fn) => { fn(); console.log('ok -', name); };
@@ -73,6 +74,22 @@ t('baú sem nenhum personagem elegível avisa em vez de dar undefined', () => {
 t('todas as origens conhecidas têm rótulo na interface', () => {
     assert.deepEqual(SOURCES.map(s => s.key), ['baul', 'evento', 'historia', 'coliseu', 'base']);
     assert.ok(SOURCES.every(s => s.label && s.label.length > 2));
+});
+
+t('carta bloqueada mostra onde encontrar o personagem', () => {
+    assert.match(sourceHint(char('natal', 'epic', { obtencao: ['evento'], eventId: 'natal' })), /Natal Mágico/);
+    assert.match(sourceHint(char('chefe', 'rare', { obtencao: ['historia'], world: 'midgard' })), /Midgard · chefe/);
+    assert.match(sourceHint(char('campeao', 'legendary', { obtencao: ['coliseu'] })), /Campeão do Coliseu/);
+    assert.match(sourceHint(char(' Bau', 'normal', { obtencao: ['baul', 'evento'] })), /Baú surpresa.*Emboscada/);
+    // Ficha legada (sem obtencao) usa o mesmo padrão do sorteio: baú + evento.
+    assert.match(sourceHint(char('legado')), /Baú surpresa.*Emboscada/);
+    assert.match(sourceHint(char('so_base', 'normal', { obtencao: ['base'] })), /Time inicial/);
+    assert.match(sourceHint(char('ev_desconhecido', 'normal', { obtencao: ['evento'], eventId: 'novo' })), /Evento sazonal/);
+
+    const html = cardHtml(char('chefe', 'rare', { obtencao: ['historia'], world: 'midgard' }), { locked: true });
+    assert.match(html, /class="origin"/);
+    assert.match(html, /Midgard · chefe/);
+    assert.match(html, /\?\?\?/);   // identidade continua escondida
 });
 
 console.log('acquisition ok');

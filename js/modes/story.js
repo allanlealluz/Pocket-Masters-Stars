@@ -1,5 +1,5 @@
 import { STORY_KEY, addCoins, addXp, addStardust, grantAux, grantChar, owns, tickTraining, ownedAuxIds } from '../core/save.js';
-import { globalStage, coinsFor, xpFor, buildEnemyTeam, enemyPoints } from '../core/progression.js';
+import { globalStage, coinsFor, xpFor, buildEnemyTeam, enemyPoints, rarityKey } from '../core/progression.js';
 import { NOW_KEY as NOW, eventStage, beginEvent, rollEvent, eventCardHtml, eventOver } from './events.js';
 import { WORLDS, buildStages, STAGES_PER_WORLD, UNLOCK_WORLDS_IN_ORDER, CHAPTER2,
          OVERRIDES, worldChars, resolveChapter2Boss, WORLD_CHAR_CHANCE, WORLD_CHAR_MIN_STAGE } from '../data/story-data.js';
@@ -28,10 +28,16 @@ const progressOf = (d, chapter) => (chapter === 2 ? (d[CHAPTER2.key] || {}) : d)
 // Catálogo para o prêmio de chefe. Só personagens marcados como 'historia' entram (fichas antigas não).
 let CHAR_CATALOG = [];
 if (typeof window !== 'undefined') getCharacters().then(r => { CHAR_CATALOG = r.list; }).catch(() => {});
-function pickBossReward(world) {
-    const pool = personagensPor(CHAR_CATALOG, 'historia').filter(c => !owns(c.id));
+function pickBossReward(world, { allowLegendary = false } = {}) {
+    const catalog = CHAR_CATALOG.length ? CHAR_CATALOG : LAST_CHAR_CATALOG;
+    const pool = personagensPor(catalog, 'historia').filter(c => !owns(c.id) && !c.eventId);
     const sameWorld = pool.filter(c => c.world === world.id);
-    const list = sameWorld.length ? sameWorld : pool;
+    let list = sameWorld.length ? sameWorld : pool;
+    // Lendário só no último chefe do mundo: chefes intermediários não repetem o mesmo prêmio raro.
+    if (!allowLegendary) {
+        const common = list.filter(c => rarityKey(c.rarity) !== 'legendary');
+        if (common.length) list = common;
+    }
     return list.length ? list[Math.floor(Math.random() * list.length)] : null;
 }
 
@@ -70,6 +76,7 @@ export function resetProgress() {
 // Às vezes troca UMA tropa da fase por um personagem do banco cujo "world" é o deste mundo.
 // A raridade respeita a dificuldade da fase (mesmo filtro da IA). O chefe nunca sai da frente.
 function withWorldChars(world, stage, catalog, ids = stage.enemies) {
+    if (stage.fixedEnemies) return ids;                                          // preview já escolheu
     if (stage.seasonalId || stage.kind || stage.n < WORLD_CHAR_MIN_STAGE) return ids;  // evento tem time próprio
     if (OVERRIDES[stage.id]?.enemies) return ids;                              // fase montada à mão: não mexe
     const chance = stage.boss ? WORLD_CHAR_CHANCE.boss : WORLD_CHAR_CHANCE.normal;
@@ -86,12 +93,14 @@ function withWorldChars(world, stage, catalog, ids = stage.enemies) {
     out[slot] = pick.id;
     return out;
 }
-// ----- fase atual (mapa -> seletor -> luta) -----
-export function setCurrentStage(worldId, n, chapter = 1, boss = null) {
+// ----- fase atual (mapa -> preview -> seletor -> luta) -----
+export function setCurrentStage(worldId, n, chapter = 1, boss = null, enemyIds = null) {
     const data = { worldId, n };
     if (chapter === 2) data.chapter = 2;
-    // Capítulo 2: fixa o personagem resolvido para que mapa, seletor, luta e prêmio usem o mesmo chefe.
+    // Capítulo 2: fixa o personagem resolvido para que mapa, preview, seletor, luta e prêmio usem o mesmo chefe.
     if (chapter === 2 && boss?.id) { data.bossId = boss.id; data.bossName = boss.name || ''; }
+    // O preview da fase escolhe os inimigos uma vez; a luta reaproveita os mesmos ids.
+    if (Array.isArray(enemyIds) && enemyIds.length) data.enemyIds = enemyIds;
     sessionStorage.setItem(NOW, JSON.stringify(data));
 }
 export function clearCurrentStage() {
@@ -113,7 +122,7 @@ export function getCurrentStage() {
             return { world: ev.world, stage, chapter: 1, seasonal: ev };
         }
 
-        const { worldId, n, event, chapter = 1, bossId, bossName } = current;
+        const { worldId, n, event, chapter = 1, bossId, bossName, enemyIds } = current;
         const world = WORLDS.find(w => w.id === worldId);
         if (!world) return null;
         const base = event ? eventStage(event) : buildStages(world, chapter)[n - 1];
@@ -124,6 +133,10 @@ export function getCurrentStage() {
             stage.bossName = bossName || stage.name;
             stage.name = stage.bossName;
             stage.enemies = [bossId, ...stage.enemies.slice(1)];
+        }
+        if (Array.isArray(enemyIds) && enemyIds.length && !stage.kind && !stage.seasonalId) {
+            stage.enemies = [...enemyIds];
+            stage.fixedEnemies = true;
         }
         return { world, stage, chapter: stage.chapter || 1 };
     } catch { return null; }
@@ -180,7 +193,7 @@ export function getStageSetup(auxCatalog = [], charCatalog = []) {
     if (rawStage.kind && !beginEvent(rawStage.id)) { location.replace('pages/historia.html'); return null; }
 
     let stage = rawStage;
-    if (chapter === 2 && stage.boss) {
+    if (chapter === 2 && stage.boss && !stage.fixedEnemies) {
         const r = resolveChapter2Boss(world, stage.n, charCatalog);
         if (r) {
             stage = { ...stage, name: r.name, bossId: r.id, bossName: r.name,
@@ -195,7 +208,7 @@ export function getStageSetup(auxCatalog = [], charCatalog = []) {
         enemyIds: stage.enemies,
         enemyTeam: (catalog) => {
             let ids = stage.enemies;
-            if (chapter === 2 && stage.boss) {
+            if (chapter === 2 && stage.boss && !stage.fixedEnemies) {
                 const r = resolveChapter2Boss(world, stage.n, catalog);
                 if (r) ids = [r.id, ...ids.slice(1)];
             }
@@ -217,6 +230,35 @@ export function getStageSetup(auxCatalog = [], charCatalog = []) {
             : `${chapter === 2 ? 'Cap. 2 · ' : ''}${world.name} - ${stage.name}`
     };
 }
+
+// Preview da fase no mapa: fixa o chefe e os 3 inimigos numa única vez e devolve os lutadores
+// montados exatamente como a luta vai usar. Assim o que aparece no modal é o que aparece na arena.
+export function previewStage(worldId, n, chapter = 1, charCatalog = [], auxCatalog = []) {
+    const world = WORLDS.find(w => w.id === worldId);
+    if (!world) return null;
+    const catalog = Array.isArray(charCatalog) ? charCatalog : [];
+    const stages = buildStages(world, chapter, catalog);
+    const stage = stages[n - 1];
+    if (!stage) return null;
+    const boss = stage.boss && chapter === 2
+        ? resolveChapter2Boss(world, n, catalog) : null;
+    setCurrentStage(worldId, n, chapter, boss);
+
+    let ids = [...stage.enemies];
+    if (chapter === 2 && stage.boss && boss) ids = [boss.id, ...ids.slice(1)];
+    ids = battleEnemies(world, stage, catalog, ids);
+    ids = withWorldChars(world, { ...stage, fixedEnemies: false }, catalog, ids);
+    setCurrentStage(worldId, n, chapter, boss, ids);            // trava o time inimigo para a luta
+
+    const setup = getStageSetup(auxCatalog, catalog);
+    return {
+        stage: getCurrentStage()?.stage || stage,
+        ids,
+        enemies: setup ? setup.enemyTeam(catalog) : [],
+        setup
+    };
+}
+
 // ----- fim da partida (use no showGameOver) -----
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // nomes dos auxiliares/artefatos para a tela de vitória (carrega em segundo plano; se falhar, mostra o id)
@@ -281,7 +323,7 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
 
     let reward = '';
     let ev = null;
-    let newChar = null, charDust = 0;
+    let newChar = null, charDust = 0, midBossDust = 0;
 
     if (isWinner) {
         const replay = stage.n <= clearedOf(world.id, chapter);  // antes de registrar a vitória
@@ -301,18 +343,25 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
             dust = stage.stardust || CHAPTER2.stardustPerBoss;
             addStardust(dust);
         }
-        // Chefes também podem dar um personagem marcado como 'historia' (1ª vitória).
+        // Capítulo 2: só o ÚLTIMO chefe do mundo dá personagem (lendário inclusive).
+        // Os chefes intermediários pagam +1 poeira estelar para não repetir lendário toda fase.
+        const finalBoss = stage.n === STAGES_PER_WORLD;
         if (stage.boss && !replay) {
-            const c = pickBossReward(world);
-            if (c) {
-                if (grantChar(c)) newChar = c;
-                else { charDust = 1; addStardust(1); }
+            if (chapter === 2 && !finalBoss) {
+                midBossDust = 1; addStardust(1);
+            } else {
+                const c = pickBossReward(world, { allowLegendary: chapter !== 2 || finalBoss });
+                if (c) {
+                    if (grantChar(c)) newChar = c;
+                    else { charDust = 1; addStardust(1); }
+                }
             }
         }
 
         reward = `<p style="margin:0;color:#f1c40f;font-size:1.1rem">+${coins} 🪙 · +${xp} XP${replay ? ' (fase repetida)' : ''}</p>`
             + (dust ? `<p style="margin:0;color:#a29bfe;font-size:1.05rem">✨ +${dust} poeira estelar!</p>` : '')
             + (newChar ? `<p style="margin:0;color:#55efc4;font-size:1.05rem">🌟 Novo personagem: <b>${esc(newChar.name)}</b>!</p>` : '')
+            + (midBossDust ? `<p style="margin:0;color:#a29bfe;font-size:.95rem">✨ +1 poeira estelar (prêmio de chefe intermediário).</p>` : '')
             + (charDust ? `<p style="margin:0;color:#a29bfe;font-size:.95rem">✨ +1 poeira estelar (personagem de chefe repetido).</p>` : '')
             + newAux.map(id => `<p style="margin:0;color:#ffeaa7;font-size:1.05rem">🎁 Novo artefato: <b>${esc(auxLabel(id))}</b>!</p>`).join('')
             + ups.map(u => `<p style="margin:0;color:#55efc4">⬆️ ${esc(names[u.id] || u.id)} subiu para o nível ${u.to}! +${u.to - u.from} ponto(s) para distribuir</p>`).join('')
@@ -331,7 +380,8 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
     // com evento pendente, a escolha vem primeiro (sem "Próxima fase" para escapar dele)
     const tail = ev ? eventCardHtml(ev, btnStyle || undefined) : `
         <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
-            ${hasNext ? `<button onclick="storyNext()" style="${btnStyle}">Próxima fase</button>` : ''}
+            ${hasNext ? `<button onclick="storyNext()" style="${btnStyle}">Próxima fase</button>
+                         <button onclick="storyChangeTeam()" style="${btnStyle}">Trocar time</button>` : ''}
             <button onclick="location.reload()" style="${btnStyle}">${isWinner ? 'Jogar de novo' : 'Tentar de novo'}</button>
             <button onclick="location.replace('pages/historia.html')" style="${btnStyle}">Mapa</button>
             ${isWinner ? `<button onclick="location.replace('pages/colecao.html')" style="${btnStyle}">Coleção</button>` : ''}
@@ -342,13 +392,25 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
     return html;
 }
 
-// vai para a fase seguinte (volta ao seletor para escolher o time)
+// Fase seguinte: mantém o time da luta anterior e entra direto, ou abre o seletor para trocar.
+// O time, o artefato e o pocketMode já estão no sessionStorage — basta trocar a fase atual.
+function gotoNextStage(changeTeam = false) {
+    const cur = getCurrentStage();
+    if (!cur) return;
+    const n = cur.stage.n + 1;
+    let level = cur.stage.level;
+    if (cur.seasonal) {
+        setSeasonalStage(cur.seasonal, n);
+        level = buildSeasonalStages(cur.seasonal)[n - 1]?.level ?? level;
+    } else {
+        setCurrentStage(cur.world.id, n, cur.chapter);
+        level = buildStages(cur.world, cur.chapter)[n - 1]?.level ?? level;
+    }
+    sessionStorage.setItem('pocketAILevel', String(level));
+    location.replace(changeTeam ? 'pages/seletor.html?modo=historia' : 'pages/luta.html');
+}
+
 if (typeof window !== 'undefined') {
-    window.storyNext = () => {
-        const cur = getCurrentStage();
-        if (!cur) return;
-        if (cur.seasonal) setSeasonalStage(cur.seasonal, cur.stage.n + 1);
-        else setCurrentStage(cur.world.id, cur.stage.n + 1, cur.chapter);
-        location.replace('pages/seletor.html?modo=historia');
-    };
+    window.storyNext = () => gotoNextStage(false);          // direto para a próxima luta
+    window.storyChangeTeam = () => gotoNextStage(true);     // mesma fase, mas passa pelo seletor
 }

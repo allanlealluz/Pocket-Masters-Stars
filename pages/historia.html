@@ -34,6 +34,9 @@
         .stage:disabled { opacity: .3; cursor: not-allowed; }
         .hint { background: var(--surface); border: 1px dashed var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; font-size: .88rem; color: #c9c9d3; line-height: 1.45; }
         .event-wrap { display: flex; justify-content: center; margin-bottom: 18px; }
+        .stage-preview .panel { max-width: 660px; }
+        .stage-preview .mgrid { margin: 14px 0; }
+        .stage-preview .mcard { width: 100%; }
     </style>
 </head>
 <body>
@@ -46,12 +49,12 @@
 </main>
 
 <script type="module">
-    import { getCharacters } from './js/data/catalog.js';
+    import { getCharacters, getNpcs, getAux } from './js/data/catalog.js';
     import { WORLDS, buildStages, STAGES_PER_WORLD, CHAPTER2 } from './js/data/story-data.js';
     import { getProfile, chooseBase, resetAll } from './js/core/save.js';
     import { isCommon } from './js/core/progression.js';
     import { podeObter } from './js/core/acquisition.js';
-    import { clearedOf, worldUnlocked, stageUnlocked, chapterUnlocked, setCurrentStage, clearCurrentStage } from './js/modes/story.js';
+    import { clearedOf, worldUnlocked, stageUnlocked, chapterUnlocked, clearCurrentStage, previewStage } from './js/modes/story.js';
     import { pendingEvent, resolveAbandoned, takeMessage, eventCardHtml } from './js/modes/events.js';
     import { AI_LEVELS } from './js/core/ai-levels.js';
     import { topbar, cardHtml, esc } from './js/ui/meta-ui.js';
@@ -109,6 +112,7 @@
 
     // ---------- mundos ----------
     function showWorlds() {
+        clearCurrentStage();   // preview fechado/voltar: não deixa uma fase antiga presa na sessão
         setTop();
         $('back').hidden = true;
         $('title').textContent = 'Modo História';
@@ -159,6 +163,40 @@
         };
     }
 
+    // ---------- preview da fase: mostra os inimigos antes de escolher o time ----------
+    async function showStagePreview(w, s) {
+        const ov = document.createElement('div');
+        ov.className = 'modal stage-preview';
+        ov.innerHTML = `<div class="panel"><h2>${esc(w.icon)} Fase ${s.n}</h2>
+            <p class="sub" style="margin:6px 0 0">${esc(s.name)}</p>
+            <p class="hint" style="margin:10px 0 0">Inimigos desta fase. Toque numa carta para ver a ficha, como na Coleção.</p>
+            <div class="mgrid" id="preview-enemies"><p class="msg">Carregando inimigos…</p></div>
+            <div class="actions"><button class="ghost" id="preview-close">Fechar</button>
+            <button class="primary" id="preview-go">Escolher time</button></div></div>`;
+        ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
+        document.body.appendChild(ov);
+        ov.querySelector('#preview-close').onclick = () => ov.remove();
+        ov.querySelector('#preview-go').onclick = () => location.href = 'pages/seletor.html?modo=historia';
+
+        try {
+            const [npcRes, auxRes] = await Promise.allSettled([getNpcs(), getAux()]);
+            const npcs = npcRes.status === 'fulfilled' ? (npcRes.value.list || []) : [];
+            const auxes = auxRes.status === 'fulfilled' ? (auxRes.value.list || []) : [];
+            const result = previewStage(w.id, s.n, chapter, [...chars, ...npcs], auxes);
+            if (!result || !result.enemies.length) throw new Error('Não foi possível montar os inimigos desta fase.');
+            const enemies = result.enemies;
+            const grid = ov.querySelector('#preview-enemies');
+            grid.innerHTML = enemies.map((e, i) =>
+                cardHtml(e).replace('<button ', `<button data-preview-i="${i}" `)).join('');
+            grid.querySelectorAll('.mcard').forEach(b => b.onclick = () =>
+                showCharInfo(enemies, Number(b.dataset.previewI), { banner: `👑 ${esc(result.stage.name)}` }));
+        } catch (e) {
+            console.error('[história] preview da fase falhou', e);
+            ov.querySelector('#preview-enemies').innerHTML =
+                `<p class="msg err">${esc(e.message || 'Não foi possível carregar os inimigos.')}</p>`;
+        }
+    }
+
     // ---------- fases de um mundo ----------
     function showStages(w) {
         setTop();
@@ -187,11 +225,7 @@
 
         $('view').querySelectorAll('.stage:not(:disabled)').forEach(b => {
             const s = stages[Number(b.dataset.n) - 1];
-            b.onclick = () => {
-                setCurrentStage(w.id, Number(b.dataset.n), chapter,
-                    s.boss ? { id: s.bossId, name: s.bossName } : null);
-                location.href = 'pages/seletor.html?modo=historia';
-            };
+            b.onclick = () => showStagePreview(w, s);
         });
     }
 

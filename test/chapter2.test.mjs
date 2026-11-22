@@ -18,7 +18,7 @@ const { WORLDS, CHAPTER2, STAGES_PER_WORLD, buildStages, resolveChapter2Boss, wo
     await import('../js/data/story-data.js');
 const story = await import('../js/modes/story.js');
 const { globalStage } = await import('../js/core/progression.js');
-const { STORY_KEY, addStardust, getStardust } = await import('../js/core/save.js');
+const { STORY_KEY, addStardust, getStardust, owns } = await import('../js/core/save.js');
 
 const t = (name, fn) => { fn(); console.log('ok -', name); };
 
@@ -178,6 +178,62 @@ t('poeira do chefe é paga uma única vez por fase', () => {
     assert.equal(getStardust(), before + 2);
     assert.equal(story.markChapter2Boss('azaroth', 5), false);
     assert.equal(JSON.parse(LS.get(STORY_KEY)).ch2Bosses['azaroth-5'], true);
+});
+
+t('chefes sobem comum → raro → épico → lendário e o lendário fica no último', () => {
+    const mixed = [
+        { ...char('z_legend', 'Lendário', 'azaroth'), rarity: 'legendary' },
+        { ...char('a_common', 'Comum', 'azaroth'), rarity: 'normal' },
+        { ...char('m_epic', 'Épico', 'azaroth'), rarity: 'epic' },
+        { ...char('b_rare', 'Raro', 'azaroth'), rarity: 'rare' }
+    ];
+    const bosses = [5, 10, 15, 20].map(n => resolveChapter2Boss(az, n, mixed));
+    assert.deepEqual(bosses.map(b => b.rarity), ['normal', 'rare', 'epic', 'legendary']);
+    assert.equal(new Set(bosses.map(b => b.id)).size, 4);
+    assert.equal(bosses.at(-1).id, 'z_legend');
+});
+
+t('sem épico no mundo, o 3º chefe usa o melhor degrau abaixo do lendário', () => {
+    const sv = WORLDS.find(w => w.id === 'silversword');
+    const poor = [
+        { ...char('sv_l', 'Lendário SV', 'silversword'), rarity: 'legendary' },
+        { ...char('sv_n', 'Comum SV', 'silversword'), rarity: 'normal' },
+        { ...char('sv_r1', 'Raro SV 1', 'silversword'), rarity: 'rare' },
+        { ...char('sv_r2', 'Raro SV 2', 'silversword'), rarity: 'rare' }
+    ];
+    const bosses = [5, 10, 15, 20].map(n => resolveChapter2Boss(sv, n, poor));
+    assert.deepEqual(bosses.map(b => b.rarity), ['normal', 'rare', 'rare', 'legendary']);
+    assert.equal(bosses.at(-1).id, 'sv_l');
+});
+
+t('cap.2: chefe intermediário não dá personagem lendário; último chefe dá', () => {
+    const legend = { ...char('reward_legend', 'Prêmio Lendário', 'azaroth'),
+        rarity: 'legendary', obtencao: ['historia'] };
+    const full = [...catalog, ...npcs, legend];
+    LS.set(STORY_KEY, JSON.stringify(Object.fromEntries(WORLDS.map(w => [w.id, 20]))));
+
+    story.setCurrentStage('azaroth', 5, 2, resolveChapter2Boss(az, 5, full));
+    story.getStageSetup([], full);   // catálogo usado no prêmio de chefe
+    const before = getStardust();
+    const midHtml = story.storyGameOver(true, [], 'btn');
+    assert.equal(owns('reward_legend'), false, 'chefe intermediário entregou o lendário');
+    assert.match(midHtml, /chefe intermediário/);
+    assert.ok(getStardust() > before, 'chefe intermediário deve pagar poeira extra');
+
+    story.setCurrentStage('azaroth', 20, 2, resolveChapter2Boss(az, 20, full));
+    story.getStageSetup([], full);
+    const finalHtml = story.storyGameOver(true, [], 'btn');
+    assert.equal(owns('reward_legend'), true, 'último chefe não entregou o prêmio');
+    assert.match(finalHtml, /Novo personagem/);
+});
+
+t('preview fixa os mesmos inimigos da luta', () => {
+    const preview = story.previewStage('azaroth', 3, 1, battleCatalog, []);
+    assert.ok(preview?.enemies.length === 3, 'preview não montou 3 inimigos');
+    assert.deepEqual(preview.ids, JSON.parse(SS.get('pocketStageNow')).enemyIds);
+    const setup = story.getStageSetup([], battleCatalog);
+    assert.deepEqual(setup.enemyIds, preview.ids);
+    assert.deepEqual(setup.enemyTeam(battleCatalog).map(c => c.id), preview.enemies.map(c => c.id));
 });
 
 Math.random = randomReal;

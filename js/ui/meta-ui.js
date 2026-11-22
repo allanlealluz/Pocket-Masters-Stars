@@ -2,7 +2,9 @@
 import { getProfile, DIMENSIONAL_CRYSTAL } from '../core/save.js';
 import { rarityKey, RARITY_LABEL } from '../core/progression.js';
 import { imgSrc } from './img.js';
-import { activeSeasonalEvents } from '../data/seasonal-events.js';
+import { activeSeasonalEvents, getSeasonalEvent } from '../data/seasonal-events.js';
+import { obtencaoDe } from '../core/acquisition.js';
+import { worldOfChar } from '../data/story-data.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -36,12 +38,34 @@ export const refreshCoins = () => {
 };
 
 // Carta de personagem. opts: { lv, locked, sel, pts }
+// Dica curta para a carta bloqueada: onde encontrar a ficha, lendo só os campos já existentes.
+// Ficha sem `obtencao` usa o padrão legado (baú/evento/time inicial) — o mesmo que o jogo já
+// usa para sortear — então quase toda carta bloqueada ganha um selo em vez de ficar muda.
+export function sourceHint(c) {
+    const ev = c?.eventId && getSeasonalEvent(c.eventId);
+    if (ev) return `${ev.icon || '🎁'} ${ev.name}`;
+    const src = obtencaoDe(c);
+    const w = worldOfChar(c);
+    const labels = [];
+    if (src.includes('historia')) labels.push(w ? `${w.icon} ${w.name} · chefe` : '👑 Chefe da História');
+    if (src.includes('coliseu')) labels.push('🏆 Campeão do Coliseu');
+    if (src.includes('baul')) labels.push('📦 Baú surpresa');
+    if (src.includes('evento')) {
+        // eventId sem evento cadastrado ainda é um evento sazonal, não a emboscada genérica.
+        labels.push(c?.eventId ? '🎁 Evento sazonal' : '🎲 Emboscada da História');
+    }
+    if (!labels.length && src.includes('base')) labels.push('🎁 Time inicial');
+    return labels.slice(0, 2).join(' · ');
+}
+
 export function cardHtml(c, opts = {}) {
     const rk = rarityKey(c.rarity);
     if (opts.locked) {
+        const hint = sourceHint(c);
         return `<div class="mcard locked r-${rk}">
             <img src="${imgSrc(c)}" alt="">
-            <h3>???</h3><small class="rar">${RARITY_LABEL[rk] || ''}</small></div>`;
+            <h3>???</h3><small class="rar">${RARITY_LABEL[rk] || ''}</small>
+            ${hint ? `<small class="origin" title="Onde encontrar">${esc(hint)}</small>` : ''}</div>`;
     }
     return `<button class="mcard r-${rk} ${opts.sel ? 'sel' : ''}" data-id="${esc(c.id)}">
         ${opts.pts > 0 ? `<span class="pts" title="Pontos para distribuir">+${opts.pts}</span>` : ''}

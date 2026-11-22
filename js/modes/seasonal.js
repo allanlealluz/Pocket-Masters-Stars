@@ -94,7 +94,8 @@ export function seasonalOver({ win, event: ev, stage, ids = [], trained = [], bt
     const next = win && stage.n < ev.stages;
     const done = win && stage.n === ev.stages;
     const tail = `<div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top:10px">
-        ${next ? `<button onclick="storyNext()" style="${btn}">Próxima fase</button>` : ''}
+        ${next ? `<button onclick="storyNext()" style="${btn}">Próxima fase</button>
+                  <button onclick="storyChangeTeam()" style="${btn}">Trocar time</button>` : ''}
         <button onclick="location.replace('pages/eventos.html?evento=${encodeURIComponent(ev.id)}')" style="${btn}">Mapa do evento</button>
         <button onclick="location.replace('pages/colecao.html')" style="${btn}">Coleção</button>
     </div>`;

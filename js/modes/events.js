@@ -7,7 +7,7 @@
 //         Lutar / Fugir -> luta (fase sintética, ver eventStage) -> eventOver() paga ou cobra e limpa o pendente.
 // Anti-fuga: o pendente vira "started" quando a luta começa. Se a página recarregar ou o jogador sair do
 // meio da luta, o mapa (resolveAbandoned) ou o próprio recarregamento (beginEvent) conta como derrota.
-import { worldCharIds, STAGES_PER_WORLD, CHAPTER2 } from '../data/story-data.js';
+import { WORLDS, worldCharIds, buildStages, STAGES_PER_WORLD, CHAPTER2 } from '../data/story-data.js';
 import { getProfile, spendCoins, addCoins, addXp, grantChar, owns } from '../core/save.js';
 import { globalStage, coinsFor, xpFor, rarityKey } from '../core/progression.js';
 import { getCharacters } from '../data/catalog.js';
@@ -209,16 +209,21 @@ export function fleeEvent() {
     location.replace('pages/historia.html');
 }
 
-function nextStage(worldId, n, chapter = 1) {
+function nextStage(worldId, n, chapter = 1, changeTeam = false) {
     if (n >= STAGES_PER_WORLD) return location.replace('pages/historia.html');
-    sessionStorage.setItem(NOW_KEY, JSON.stringify({ worldId, n: n + 1, chapter }));
-    location.replace('pages/seletor.html?modo=historia');
+    const next = n + 1;
+    sessionStorage.setItem(NOW_KEY, JSON.stringify({ worldId, n: next, chapter }));
+    const world = WORLDS.find(w => w.id === worldId);
+    const stage = world ? buildStages(world, chapter)[next - 1] : null;
+    if (stage?.level != null) sessionStorage.setItem('pocketAILevel', String(stage.level));
+    location.replace(changeTeam ? 'pages/seletor.html?modo=historia' : 'pages/luta.html');
 }
 
 if (typeof window !== 'undefined') {
     window.eventAccept = acceptEvent;
     window.eventFlee = fleeEvent;
     window.eventNext = (worldId, n, chapter = 1) => nextStage(worldId, n, chapter);
+    window.eventNextTeam = (worldId, n, chapter = 1) => nextStage(worldId, n, chapter, true);
 }
 
 // ---------- telas ----------
@@ -283,7 +288,8 @@ export function eventCardHtml(p, btn = DEF_BTN) {
 export function eventOver({ win, world, stage, ids, btn = DEF_BTN }) {
     const p = pendingEvent();
     const buttons = (next) => `<div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center">
-        ${next ? `<button onclick="eventNext('${world.id}', ${stage.n}, ${stage.chapter || 1})" style="${btn}">Próxima fase</button>` : ''}
+        ${next ? `<button onclick="eventNext('${world.id}', ${stage.n}, ${stage.chapter || 1})" style="${btn}">Próxima fase</button>
+                  <button onclick="eventNextTeam('${world.id}', ${stage.n}, ${stage.chapter || 1})" style="${btn}">Trocar time</button>` : ''}
         <button onclick="location.replace('pages/historia.html')" style="${btn}">Mapa</button>
         ${win ? `<button onclick="location.replace('pages/colecao.html')" style="${btn}">Coleção</button>` : ''}</div>`;
     if (!p || p.id !== stage.id) return `<p style="margin:0;color:#ccc">Evento já encerrado.</p>${buttons(false)}`;
