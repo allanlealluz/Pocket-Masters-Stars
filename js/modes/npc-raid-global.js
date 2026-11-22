@@ -112,8 +112,12 @@ function renderBanner(raid) {
             const p = getProfile();
             const r = simulateNpcRaid(p, pending);
             removeBanner();
-            toast(r.defenderWon ? '🛡️ Invasão NPC auto-simulada: defesa venceu.' : `⚠️ Invasão NPC auto-simulada: ${fmt(r.coins)} 🪙 saqueado(s).`);
-            if (isFortalezaPage()) setTimeout(() => location.reload(), 350);
+            const msg = r.defenderWon
+                ? '🛡️ Invasão NPC auto-simulada: defesa venceu.'
+                : (r.territoryLost ? `⚠️ Invasão NPC auto-simulada: você perdeu o território ${pending.territoryName || pending.territoryId}.` : `⚠️ Invasão NPC auto-simulada: ${fmt(r.coins)} 🪙 saqueado(s) do cofre.`);
+            toast(msg, !r.defenderWon);
+            import('../data/base-public.js').then(bp => bp.syncMyBase?.()).catch(() => {});
+            if (isFortalezaPage() || isDominacaoPage()) setTimeout(() => location.reload(), 350);
         }, remaining);
     };
     scheduleAuto();
