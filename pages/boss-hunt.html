@@ -24,7 +24,7 @@
     import { getProfile } from './js/core/save.js';
     import { loadBosses, getHunt } from './js/modes/boss-hunt-run.js';
     import { describeMechanic } from './js/engine/mechanics.js';
-    import { REWARD, bossRewards, ascensionMult, BOSS } from './js/modes/boss-hunt.js';
+    import { REWARD, bossRewards, ascensionDisplay, BOSS } from './js/modes/boss-hunt.js';
     import { WORLDS } from './js/data/story-data.js';
     import { resolveArenaBg } from './js/data/arena-bg.js';
 
@@ -51,6 +51,9 @@
 
     function card(b, hunt) {
         const clears = hunt.seen[b.id] || 0, best = hunt.best[b.id] || 0;
+        const disp = ascensionDisplay(b, clears);
+        const baseHp = Math.round(b.hp ?? b.maxHp ?? 0), baseAtk = Math.round(b.atk ?? 0);
+        const times = (v, d = 1) => `×${Number(v).toFixed(d).replace('.', ',')}`;
         const r = bossRewards({ boss: b, team: [{ level: 1 }] });
         const mechs = (b.mechanics || []).map(m => `<div>${esc(describeMechanic(m))}</div>`).join('')
             || '<div>Sem mecânicas: só vida, ataque e as skills da ficha.</div>';
@@ -71,14 +74,14 @@
             <p class="boss-desc">${esc(b.desc || '')}</p>
             ${phaseBar(b.phases)}
             <div class="boss-stats">
-                <div><b>${Math.round((b.hp ?? b.maxHp ?? 0))}</b><small>VIDA BASE</small></div>
-                <div><b>${Math.round(b.atk ?? 0)}</b><small>ATAQUE</small></div>
+                <div title="Vida base: ${baseHp}${clears ? ` · Ascensão ${disp.level}/${BOSS.ascension.maxLevel}` : ''}"><b>${disp.hp}</b><small>${clears ? `VIDA ${times(disp.hpMult)}` : 'VIDA BASE'}</small></div>
+                <div title="Ataque base: ${baseAtk}${clears ? ` · Ascensão ${disp.level}/${BOSS.ascension.maxLevel}` : ''}"><b>${disp.atk}</b><small>${clears ? `ATAQUE ${times(disp.atkMult, 2)}` : 'ATAQUE'}</small></div>
                 <div><b>${Math.round(b.crit ?? 0)}%</b><small>CRÍTICO</small></div>
                 <div><b>${Math.round(b.eva ?? 0)}%</b><small>ESQUIVA</small></div>
             </div>
             <div class="boss-mechs">${mechs}</div>
             <div class="boss-foot">
-                <div class="record">${clears ? `🏅 ${clears} vitória(s)${best ? ` · ⏱️ melhor: <b>${fmt(best)}</b>` : ''}<br><span style="color:#ffd700;font-size:.8rem">Ascensão ${ascensionMult(clears).level}/${BOSS.ascension.maxLevel}</span>${clears >= BOSS.ascension.maxLevel ? '<br><span style="color:#ff8787;font-size:.8rem">☠️ PROTOCOLO FINAL: IA MESTRE · mecânicas 15% mais rápidas</span>' : ''}` : `💰 ~${r.coins} 🪙 · ~${r.xp} XP<br><span style="color:#8b8b99">+${REWARD.firstCoins} 🪙 na 1ª vitória</span>`}</div>
+                <div class="record">${clears ? `🏅 ${clears} vitória(s)${best ? ` · ⏱️ melhor: <b>${fmt(best)}</b>` : ''}<br><span style="color:#ffd700;font-size:.8rem">Ascensão ${disp.level}/${BOSS.ascension.maxLevel} · vida ${times(disp.hpMult)} · ataque ${times(disp.atkMult, 2)}</span>${clears >= BOSS.ascension.maxLevel ? '<br><span style="color:#ff8787;font-size:.8rem">☠️ PROTOCOLO FINAL: IA MESTRE · mecânicas 15% mais rápidas</span>' : ''}` : `💰 ~${r.coins} 🪙 · ~${r.xp} XP<br><span style="color:#8b8b99">+${REWARD.firstCoins} 🪙 na 1ª vitória</span>`}</div>
                 <button class="primary" data-go="${esc(b.id)}">Caçar</button>
             </div>
         </div>`;
@@ -96,7 +99,7 @@
         $('view').innerHTML = `
             <div class="bosses">${bosses.map(b => card(b, hunt)).join('')}</div>
             <div class="actions"><button class="link" id="back">← Voltar ao menu</button></div>
-            <p class="sub" style="text-align:center;margin-top:14px">Perder não custa nada: o chefe continua lá. A recompensa cresce com o nível do seu time.</p>`;
+            <p class="sub" style="text-align:center;margin-top:14px">Perder não custa nada: o chefe continua lá. Vida/ataque exibidos já incluem a ascensão; na luta ainda entram o nível e o tamanho do time. A recompensa cresce junto.</p>`;
         $('view').querySelectorAll('[data-go]').forEach(btn => {
             btn.onclick = () => { location.href = `pages/seletor.html?modo=bosshunt&boss=${encodeURIComponent(btn.dataset.go)}`; };
         });

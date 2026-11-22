@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { Battle } from '../js/engine/battle.js';
 import { normalize } from '../js/engine/effects.js';
 import { MECHANICS, describeMechanic } from '../js/engine/mechanics.js';
-import { BOSS, avgLevel, bossLevel, scaleBoss, bossMatch, bossRewards, isValidBoss, REWARD } from '../js/modes/boss-hunt.js';
+import { BOSS, avgLevel, bossLevel, scaleBoss, bossMatch, bossRewards, ascensionDisplay, isValidBoss, REWARD } from '../js/modes/boss-hunt.js';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url), 'utf8'));
 const BOSSES = read('../json/bosses.json');
@@ -103,6 +103,16 @@ test('ascensão: cada vitória deixa o chefe um pouco mais forte (teto 15)', () 
     const s99 = scaleBoss(b, team3, 99);
     assert.equal(s99.maxHp, sCap.maxHp);
     assert.equal(s99.atk, sCap.atk);
+});
+
+test('cartão do chefe mostra vida/ataque já com a ascensão', () => {
+    const b = BOSSES[0], baseHp = Math.round(b.hp ?? b.maxHp), baseAtk = Math.round(b.atk);
+    const d0 = ascensionDisplay(b, 0), dCap = ascensionDisplay(b, BOSS.ascension.maxLevel);
+    assert.equal(d0.hp, baseHp, 'sem ascensão mostra a vida base');
+    assert.equal(d0.atk, baseAtk, 'sem ascensão mostra o ataque base');
+    assert.equal(dCap.hp, Math.round(baseHp * (1 + BOSS.ascension.maxLevel * BOSS.ascension.hpPerWin)));
+    assert.equal(dCap.atk, Math.round(baseAtk * (1 + BOSS.ascension.maxLevel * BOSS.ascension.atkPerWin)));
+    assert.equal(ascensionDisplay(b, 99).hp, dCap.hp, 'acima do teto mantém o teto');
 });
 
 test('bossMatch propaga a ascensão (título e ficha)', () => {

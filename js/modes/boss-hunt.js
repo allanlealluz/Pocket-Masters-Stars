@@ -33,6 +33,19 @@ export const bossLevel = (avgLv) => Math.max(1, Math.round(avgLv));
 // O quanto a ascensão vale em atributos (por nível) e em recompensa. Lê as constantes de BOSS.ascension.
 export const ascensionMult = (wins) => { const n = Math.min(Math.max(0, Math.floor(Number(wins) || 0)), BOSS.ascension.maxLevel); return { hp: 1 + BOSS.ascension.hpPerWin * n, atk: 1 + BOSS.ascension.atkPerWin * n, level: n }; };
 
+// Valores para o cartão do chefe no hub: vida/ataque da ficha já com o multiplicador da ascensão.
+// (Nível e tamanho do time ainda entram na luta; ver scaleBoss.)
+export const ascensionDisplay = (boss, wins = 0) => {
+    const asc = ascensionMult(wins);
+    return {
+        level: asc.level,
+        hp: Math.round((Number(boss?.hp ?? boss?.maxHp) || 0) * asc.hp),
+        atk: Math.round((Number(boss?.atk) || 0) * asc.atk),
+        hpMult: asc.hp,
+        atkMult: asc.atk
+    };
+};
+
 // Ficha final do chefe (antes de entrar no Battle). `boss` é uma entrada de json/bosses.json.
 // `ascension` = número de vitórias contra este chefe (0..BOSS.ascension.maxLevel), contagens só do modo Boss Hunt.
 export function scaleBoss(boss, team, ascension = 0) {
