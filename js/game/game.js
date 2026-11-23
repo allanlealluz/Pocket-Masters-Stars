@@ -332,7 +332,7 @@ export async function startAIMatch() {
                 // BOSS FIGHT DA CRÔNICA: um chefe só, fases e mecânicas próprias (mesmo motor do Boss Hunt),
                 // mas com progressão/recompensas do Modo História. Cap. 1 = arauto; Cap. 2 = criatura real.
                 const card = story.bossCard(await withNpcs(c.list));   // NPC do Cap. 1 / criatura do Cap. 2
-                const m = bossMatch({ boss: card, team, aiLevel: story.bossAiLevel });
+                const m = bossMatch({ boss: card, team: teamA, aiLevel: story.bossAiLevel });
                 teamA = m.teamA; teamB = m.teamB;
                 auxB = null;                                                 // chefe não leva artefato
                 boss = m.boss;                                               // nome/fases para a arena e o HUD
