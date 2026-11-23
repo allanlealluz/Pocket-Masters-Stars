@@ -21,6 +21,7 @@ import { isRaid, buildRaidEnemy, startRaidRun, getRaidTarget, getRaidRun } from 
 import { isDomination, buildDominationMatch, getDominationTarget } from '../modes/domination-run.js';
 import { resolveFortressDefenseAux, resolveFortressDefenseAuxes } from '../data/fortress-defenses.js';
 import { updateMissionProgress } from '../core/missions.js';
+import { attachBattleAudio, onBattleEnd } from '../audio/audio.js';
 
 const STEP = 33, SYNC_EVERY = 2;                       // simula a 30/s, manda snapshot a ~15/s
 const $ = (id) => document.getElementById(id);
@@ -34,6 +35,7 @@ function paint(snap) {
     $('screen-arena').style.display = 'flex';
     render();
     if (snap.winner) {
+        onBattleEnd(snap.winner);   // host e convidado: toca o resultado e para a música (dedup no módulo)
         // Atualiza progresso de missões quando o jogador vence (apenas uma vez por batalha)
         if (snap.winner === 'a' && !window._missionUpdated) {
             window._missionUpdated = true;
@@ -175,6 +177,7 @@ async function startPvp(d) {
     statics = { a: { team: teamA }, b: { team: teamB } };
     try { battle = new Battle(teamA, teamB, { seed: Date.now(), auxA: auxA2, auxB: auxB2, bg: 'pvp' }); sessionStorage.setItem('pocketBattle', '1'); }
     catch (e) { console.error(e); return alert('Ficha inválida: ' + e.message); }
+    attachBattleAudio(battle, { bg: 'pvp', mode: sessionStorage.getItem('pocketMode') });
     ctx.conn.send({ type: 'START', statics });
     startHost();
 }
@@ -379,6 +382,7 @@ export async function startAIMatch() {
         teamB = attachForms(teamB, all);
         statics = { a: { team: teamA }, b: { team: teamB }, boss };
         battle = new Battle(teamA, teamB, { seed, auxA, auxB, structA, structB, arena, bg }); sessionStorage.setItem('pocketBattle', '1');
+        attachBattleAudio(battle, { bg, boss, mode: sessionStorage.getItem('pocketMode') });
         const aiLevel = (teamB || []).some(f => f.id === 'boss_aleph')
             ? { ...lvl, predict: 1, smartDispel: 1, smartSummon: 1, reaction: [220, 520], smart: 1, noise: 0.02, combo: 1, finish: 1, interrupt: 1, defend: 1 }
             : lvl;

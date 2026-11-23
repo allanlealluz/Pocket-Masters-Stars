@@ -35,6 +35,7 @@ Para o teste mais rápido, use "Batalha → Contra a IA"; depois teste a sala on
     js/data/                catálogo e infraestrutura (catalog, db, firebase, cloud, npcs, story-data, arena-bg)
     js/modes/               modos de jogo com persistência (story, events, seasonal, coliseu*, boss-hunt*)
     js/ui/                  desenho da tela (ui, stage, hud, skills, info, topbar...)
+    js/audio/               áudio sintetizado (Web Audio: efeitos, música, volume/mute)
     CSS/  img/  json/       estilos, imagens e dados
     test/                   testes sem navegador (node test/<nome>.test.mjs)
     tools/                  scripts de manutenção (gerar NPCs, aplicar patches antigos)
@@ -309,6 +310,20 @@ As páginas em `pages/` usam `<base href="../">`, então dentro delas caminhos c
 Links entre telas usam `pages/nome.html`. A navegação feita por JS
 (`location.href`) também aponta para `pages/nome.html`; apenas o menu inicial é `index.html`.
 
+### Áudio da batalha
+
+`js/audio/audio.js` gera **tudo** com a Web Audio API — não há `.mp3`/`.ogg` no projeto.
+Impactos, críticos, fogo, vento, gelo, cura, buffs, invocação/corrupção, Dispel, troca de
+fase e vitória/derrota saem dos eventos do `Battle` no host; no PvP online o convidado
+reconstrói os mesmos sons a partir dos `cues` e dos deltas de HP do snapshot (sem duplicar).
+A música é um loop procedural com um tema por mundo (azaroth, silversword, midgard, sabath,
+condor, tellus), Boss Hunt, Coliseu e PvP.
+
+O navegador só permite áudio depois de um gesto: o `AudioContext` é criado/despertado no
+primeiro clique ou tecla. Na arena, os controles `🔊/🔇` e a barra de volume ficam ao lado
+de `✨` (efeitos visuais) e `⌨️` (teclas); volume e mute são salvos no `localStorage`.
+Sem `window`/`AudioContext` (Node), o módulo é no-op e os testes continuam passando.
+
 ## Testes (sem navegador)
 
     npm test           # motor: 20 testes + simulação de 300 partidas IA x IA (usa seu json/ se existir)
@@ -322,6 +337,7 @@ Se o PowerShell bloquear o `npm`, rode direto:
     node test/wild.test.mjs
     node test/view-state.test.mjs
     node test/arena-bg.test.mjs
+    node test/audio.test.mjs
     node test/bruto.test.mjs
     node test/crit-react.test.mjs
     node test/awaken.test.mjs

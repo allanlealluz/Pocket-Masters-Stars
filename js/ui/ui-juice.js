@@ -3,7 +3,8 @@
 // Nada aqui altera regras: não mexe em dano, RNG do jogo, progressão, recompensas nem estado do motor.
 // A "aleatoriedade" abaixo é ruído visual determinístico (hash): a mesma luta sempre desenha o mesmo efeito.
 
-import { state } from '../game/state.js';
+import { state, ctx } from '../game/state.js';
+import { playCue, playHit, playHeal, playFaint } from '../audio/audio.js';
 
 const FX_KEY = 'pocketBattleFx';
 const LAYER_ID = 'juice-layer';
@@ -272,6 +273,8 @@ function cueEffects(meKey) {
         if (!(c.id > cursor)) continue;
         cursor = c.id;
         if ((state.time || 0) - (c.t || 0) > 1000) continue;
+        // O host já toca os eventos estruturados; o convidado reconstrói o som pelos cues.
+        if (ctx.myRole !== 'host') playCue(c);
         const role = c.key === meKey ? 'me' : 'foe';
         const text = String(c.text || '');
         const seed = nextSeed();
@@ -335,6 +338,7 @@ function sideEffects(role, key, otherKey) {
         pop(role, `-${amount}`, crit ? 'j-crit' : 'j-dmg', { seed, mag });
         if (crit) critAt[role] = 0;
         hit(role, mag);
+        if (ctx.myRole !== 'host') playHit({ crit, mag });
         if (amount >= 4 || crit) shake(role, mag);
         if (amount >= 8 || crit) flash(role, crit ? '#ffd32a' : '#ff5e57', mag);
         sparks(role, crit ? '#ffcc00' : '#ff6b6b',
@@ -344,10 +348,14 @@ function sideEffects(role, key, otherKey) {
         const amount = Math.floor(d), mag = magOf(amount);
         const seed = nextSeed();
         pop(role, `+${amount}`, 'j-heal', { seed, mag });
+        if (ctx.myRole !== 'host') playHeal();
         ring(role, '#55efc4', 400 + Math.round(h1(seed) * 180));
         sparks(role, '#55efc4', 4 + Math.round(mag * 7), { mag, seed });
     }
-    if (c.hp <= 0 && m.hp > 0) faint(role);
+    if (c.hp <= 0 && m.hp > 0) {
+        faint(role);
+        if (ctx.myRole !== 'host') playFaint();
+    }
     m.hp = c.hp;
 }
 

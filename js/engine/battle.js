@@ -118,9 +118,9 @@ export class Battle {
             // Skill roxa: a energia SAI da barra na hora e não volta — nem ao disparar nem ao ser interrompida.
             // Enquanto carrega, o personagem não gera energia; a barra roxa é só o progresso da conjuração.
             P.cast = { idx, prog: 0, need: Math.min(100, ownCost), speed: skill.channelMult || 3, from: P.energy };
-            this.emit('cast', { side, name: f.name, skill: skill.name, aoe: !!skill.aoe, hits: skill.hits || 1 });
+            this.emit('cast', { side, name: f.name, skill: skill.name, aoe: !!skill.aoe, hits: skill.hits || 1, types: f.types || [] });
         } else {
-            this.emit('skill', { side, name: f.name, skill: skill.name, aoe: !!skill.aoe, hits: skill.hits || 1, stype: skill.type, ...via });
+            this.emit('skill', { side, name: f.name, skill: skill.name, aoe: !!skill.aoe, hits: skill.hits || 1, stype: skill.type, types: f.types || [], ...via });
             resolveSkill(this, side, skill);
         }
         return true;
@@ -358,7 +358,7 @@ export class Battle {
                     const { idx } = P.cast;
                     P.cast = null;
                     const sk = P.fighter.skills[idx];
-                    this.emit('release', { side, name: P.fighter.name, skill: sk.name, aoe: !!sk.aoe, hits: sk.hits || 1, stype: sk.type });
+                    this.emit('release', { side, name: P.fighter.name, skill: sk.name, aoe: !!sk.aoe, hits: sk.hits || 1, stype: sk.type, types: P.fighter.types || [] });
                     resolveSkill(this, side, sk);
                     if (this.winner) return;
                 }

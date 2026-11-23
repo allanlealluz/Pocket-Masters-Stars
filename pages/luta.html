@@ -15,9 +15,14 @@
     <link rel="stylesheet" href="CSS/boss-hunt.css">
     <link rel="stylesheet" href="CSS/battle-ux.css">
     <link rel="stylesheet" href="CSS/juice.css">
+    <link rel="stylesheet" href="CSS/audio.css">
 </head>
 <body>
     <button id="fx-link" type="button" title="Alternar efeitos visuais da batalha" aria-label="Alternar efeitos visuais" aria-pressed="true">✨</button>
+    <div id="audio-controls" role="group" aria-label="Controles de áudio">
+        <button id="audio-toggle" type="button" title="Ativar áudio" aria-label="Ativar áudio" aria-pressed="false">🔇</button>
+        <input id="audio-volume" type="range" min="0" max="100" value="70" aria-label="Volume da batalha">
+    </div>
     <a id="kb-link" href="pages/controles.html?back=pages/luta.html" title="Trocar teclas do teclado" aria-label="Trocar teclas" style="position:fixed;top:8px;right:10px;z-index:9999;font-size:1.2rem;text-decoration:none;background:rgba(0,0,0,.55);color:#00d2d3;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:4px 10px;">⌨️</a>
 
     <div id="screen-connect" style="display:flex; flex-direction:column; justify-content:center; align-items:center; height:100%; gap:15px; padding:20px;">
@@ -43,6 +48,7 @@
     <script type="module">
         import { myLocalTeam } from './js/game/state.js';
         import { initNet, startAIMatch } from './js/game/game.js';
+        import { initAudio } from './js/audio/audio.js';
         import { imgSrc } from './js/ui/img.js';
         import './js/modes/story-hook.js';
         import './js/modes/coliseu-hook.js';   // Modo Coliseu: recompensas e botões do fim da luta
@@ -52,6 +58,7 @@
         import './js/ui/ui-keyboard.js';       // 1/2/3 acionam as skills
 
         window.initNet = initNet;
+        initAudio();   // áudio sintetizado: controles + destrava no 1º clique/tecla
         if (['ia', 'coliseu', 'bosshunt', 'raid', 'dominacao', 'tudomaximo_ia'].includes(sessionStorage.getItem('pocketMode'))) startAIMatch();   // modos sem sala: começa direto
 
         document.getElementById('team-preview').innerHTML = myLocalTeam.map(c =>

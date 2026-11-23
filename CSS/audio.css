@@ -1,0 +1,20 @@
+/* Controles de áudio da arena — ao lado de #fx-link e #kb-link. */
+#audio-controls {
+    position: fixed; top: 8px; right: 196px; z-index: 9999;
+    display: flex; align-items: center; gap: 6px;
+    padding: 3px 10px 3px 6px; border-radius: 999px;
+    background: rgba(13, 14, 20, .75);
+    border: 1px solid rgba(0, 210, 211, .35);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .5), inset 0 0 12px rgba(0, 210, 211, .06);
+    backdrop-filter: blur(6px);
+}
+#audio-toggle {
+    background: none; border: 0; padding: 2px; margin: 0; cursor: pointer;
+    color: #00d2d3; font-size: 1.05rem; line-height: 1;
+}
+#audio-toggle:hover { filter: brightness(1.25); }
+#audio-volume { width: 64px; margin: 0; accent-color: #00d2d3; cursor: pointer; }
+@media (max-width: 620px) {
+    #audio-controls { top: 4px; right: 180px; gap: 4px; padding: 2px 7px 2px 4px; }
+    #audio-volume { width: 48px; }
+}
