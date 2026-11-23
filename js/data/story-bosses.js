@@ -392,12 +392,14 @@ export const TRUE_FORMS = {
             { ...pulse(12, '🌑 JUÍZO DAS TREVAS', [lifeDrain(35, 60), curse(5)], {
                 stopAbove: 0.5,
                 desc: 'Na fase Trevas (abaixo de 50%): drena vida em área e amaldiçoa sua regeneração a cada 12s.'
-            }) }
+            }) },
+            { ...starve(0.5), desc: 'O titã é lento: sua energia regenera na metade do ritmo, então os golpes demoram a chegar.' }
         ],
+        // O titã é lento: golpes caros espaçam os ataques em vez de repetir o barato a cada poucos segundos.
         skills: [
-            skill('Toque da Luz', 25, 'dmg', 0.9, 1, [healSelf(10)]),
-            skill('Dreno de Vida', 40, 'dmg', 0.95, 1, [{ type: 'drain', target: 'enemy', atkPercent: 40, percent: 70 }]),
-            skill('Juízo das Trevas', 65, 'dmg', 1.25, 1, [vuln(4), curse(5)], { channel: true, channelMult: 3, aoe: true })
+            skill('Toque da Luz', 55, 'dmg', 0.9, 1, [healSelf(10)]),
+            skill('Dreno de Vida', 70, 'dmg', 0.95, 1, [{ type: 'drain', target: 'enemy', atkPercent: 40, percent: 70 }]),
+            skill('Juízo das Trevas', 90, 'dmg', 1.25, 1, [vuln(4), curse(5)], { channel: true, channelMult: 3, aoe: true })
         ]
     },
 

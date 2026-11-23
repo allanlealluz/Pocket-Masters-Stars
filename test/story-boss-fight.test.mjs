@@ -234,7 +234,7 @@ t('Azaroth Cap. 2: Behemoth é tank, tem carga evitável e fases Luz/Trevas', ()
     assert.equal(card.maxHp, 420);
     assert.equal(card.atk, 26);
     assert.deepEqual(card.phases, [0.5]);
-    assert.deepEqual(card.mechanics.map(m => m.type), ['armor', 'charge', 'pulse', 'phase', 'pulse']);
+    assert.deepEqual(card.mechanics.map(m => m.type), ['armor', 'charge', 'pulse', 'phase', 'pulse', 'starve']);
     const charge = card.mechanics[1];
     assert.equal(charge.atkPercent, 220);
     assert.equal(charge.windup, 2.5);
@@ -246,6 +246,12 @@ t('Azaroth Cap. 2: Behemoth é tank, tem carga evitável e fases Luz/Trevas', ()
     assert.equal(dark.stopAbove, 0.5);
     assert.deepEqual(dark.effects.map(e => e.type), ['drain', 'curse']);
     assert.ok(card.skills.some(s => s.name === 'Juízo das Trevas'));
+
+    // Titã lento: regeneração reduzida e golpes caros (não fica repetindo o barato a cada 3s).
+    const starve = card.mechanics.at(-1);
+    assert.equal(starve.type, 'starve');
+    assert.ok(starve.mult <= 0.5, 'energia do Behemoth regenera no máximo na metade');
+    for (const s of card.skills) assert.ok(s.cost >= 50, `${s.name}: golpe do titã deve ser caro e espaçado`);
 });
 
 t('carga do Behemoth: intangível evita o golpe e deixa o chefe exposto', () => {
