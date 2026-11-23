@@ -232,7 +232,7 @@ fica em `js/data/chronicle.js` (`CHRONICLE` + helpers `heraldsOf`, `heraldsAtSta
 | Mundo | Arauto(s) | Natureza da distorção | Rosto visível na luta |
 |---|---|---|---|
 | Azaroth | **Behemoth** | meio anjo, meio demônio — a mistura dos dois lados, uma força que desafia a lógica | Rei Demônio |
-| Silversword | **Asmotheus** | a lei que se escreve sozinha; juiz e réu são o mesmo | Conselho Oligarca |
+| Silversword | **Asmotheus** | o rei virou monstro por amor e matou os sete maridos da esposa; maldição, fraqueza e chamas | Conselho Oligarca (escravo dele) |
 | Midgard | **Mefyst** | portais que engolem o amanhã antes dele acontecer | Senhor da Energia Sombria |
 | Tales of Sabath | **Cthullu** (tempo) e **Nidere** (Limbo) | o tempo recua um segundo e o Limbo respira na fresta das redomas | Mestre de Umbra / Guardião da Redoma |
 | Sombra do Condor | **Belzebu** | a corrupção que já sabe o desfecho e reescreve as pistas | O Condor |

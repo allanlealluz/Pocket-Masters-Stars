@@ -21,6 +21,7 @@ const ward = (extra) => ({ type: 'ward', ...extra });
 const critReact = (banner, extra) => ({ type: 'crit_react', banner, ...extra });
 const armor = (reduction, extra = {}) => ({ type: 'armor', reduction, ...extra });
 const weakness = (types, mult = 1.5) => ({ type: 'weakness', types, mult });
+const roleWeakness = (roles, mult = 1.5) => ({ type: 'weakness', roles, mult });
 const warmup = (until, banner, extra = {}) => ({ type: 'warmup', until, banner, ...extra });
 const engulf = (extra) => ({ type: 'engulf', ...extra });
 const starve = (mult) => ({ type: 'starve', mult });
@@ -31,6 +32,8 @@ const charge = (extra) => ({ type: 'charge', ...extra });
 const steal = (value) => ({ type: 'steal_energy', target: 'enemy', value });
 const lock = (duration) => ({ type: 'energylock', target: 'enemy', duration });
 const curse = (duration) => ({ type: 'curse', target: 'enemy', duration });
+const weak = (duration, value = 8) => ({ type: 'weak', target: 'enemy', duration, value });
+const flames = (duration, atkPercent = 10) => ({ type: 'flames', target: 'enemy', duration, atkPercent });
 const vuln = (duration) => ({ type: 'vulnerable', target: 'enemy', duration });
 const stat = (name, value, duration) => ({ type: 'stat', stat: name, value, target: 'enemy', duration });
 const stun = (duration) => ({ type: 'stun', target: 'enemy', duration });
@@ -106,43 +109,52 @@ export const ARCO_BOSS_FIGHTS = {
 
     silversword: {
         5: {
-            npcId: 'npc_sv_cacador_rebeldes', herald: 'Asmotheus', title: 'O Cobrador de Dívidas',
-            phases: [0.66, 0.3], hpScale: 2.0, atkScale: 1.05, aiLevel: 2,
-            line: 'Asmotheus cobra uma dívida assinada antes do devedor nascer.',
+            npcId: 'npc_sv_cacador_rebeldes', herald: 'Asmotheus', title: 'O Caçador, primeiro marido',
+            phases: [], hpScale: 2.0, atkScale: 1.05, aiLevel: 2,
+            line: 'O rei morreu, o monstro ficou. Ele ainda cobra o primeiro dos sete casamentos.',
             mechanics: [
-                { ...phase(0.66, '📜 CLAÚSULA OCULTA', { atkBonus: 2, critBonus: 4 }), desc: 'Abaixo de 66%: +2 ATK e +4 crítico.' },
-                { ...pulse(20, '💸 COBRANÇA', [steal(10), curse(4)], { desc: 'A cada 20s rouba 10 energia e amaldiçoa sua regeneração.' }) }
+                { ...pulse(18, '💀 MALDIÇÃO DO VIÚVO', [curse(5), weak(5, 5)], { first: 6,
+                    desc: 'A cada 18s amaldiçoa sua energia e tira 5 de ATK por 5s.' }) },
+                { ...pulse(22, '🔥 CHAMAS DO PACTO', [flames(4, 8)], { first: 11,
+                    desc: 'A cada 22s acende chamas por 4s: quebram escudos e impedem cura.' }) }
             ]
         },
         10: {
-            npcId: 'npc_sv_capitao_guarda', herald: 'Asmotheus', title: 'Capitão da Lei Escrita',
-            phases: [0.68, 0.32], hpScale: 2.2, atkScale: 1.1, aiLevel: 2,
-            line: 'A lei se escreve sozinha — e o capitão só obedece ao texto.',
+            npcId: 'npc_sv_capitao_guarda', herald: 'Asmotheus', title: 'Capitão da Guarda, escravo do pacto',
+            phases: [], hpScale: 2.2, atkScale: 1.1, aiLevel: 2,
+            line: 'A guarda obedece ao rei que nunca deveria ter voltado.',
             mechanics: [
-                { ...aura('⚖️ JUIZ E RÉU', { foeFlags: ['noBuffs'] }), desc: 'Enquanto ele está em campo, você não recebe buffs.' },
-                { ...phase(0.68, '📖 SENTENÇA', { atkBonus: 3, immune: ['stunned'] }), desc: 'Abaixo de 68%: +3 ATK e imune a atordoamento.' },
-                { ...phase(0.32, '🔒 APELAÇÃO NEGADA', { atkBonus: 4, mult: { dealt: 1.1 } }), desc: 'Abaixo de 32%: +4 ATK e +10% de dano.' }
+                { ...dampen('Mecânico', 0.6), desc: 'Máquinas não sentem a luxúria: causa 40% menos dano a Mecânicos.' },
+                { ...pulse(16, '☠️ MALDIÇÃO DA GUARDA', [curse(6), weak(6, 7)], { first: 6,
+                    desc: 'A cada 16s amaldiçoa sua energia e tira 7 de ATK por 6s.' }) },
+                { ...pulse(20, '🔥 CHAMAS DO PACTO', [flames(5, 10)], { first: 10,
+                    desc: 'A cada 20s acende chamas por 5s.' }) }
             ]
         },
         15: {
-            npcId: 'npc_sv_executor_coroa', herald: 'Asmotheus', title: 'Executor da Sentença',
-            phases: [0.66, 0.3], hpScale: 2.3, atkScale: 1.12, aiLevel: 3,
-            line: 'A sentença já estava escrita; o executor só chegou primeiro.',
+            npcId: 'npc_sv_executor_coroa', herald: 'Asmotheus', title: 'Executor da Coroa, braço do monstro',
+            phases: [], hpScale: 2.3, atkScale: 1.12, aiLevel: 3,
+            line: 'Sete maridos, uma coroa e um juramento que não aceita fim.',
             mechanics: [
-                { ...critReact('💢 SENTENÇA IMEDIATA', { reflect: 0.2, cooldown: 5, max: 4 }), desc: 'Reflete 20% do crítico recebido (até 4 vezes).' },
-                { ...phase(0.66, '⚔️ EXECUÇÃO', { atkBonus: 4, critBonus: 6 }), desc: 'Abaixo de 66%: +4 ATK e +6 crítico.' },
-                { ...pulse(24, '📜 NOVA ACUSAÇÃO', [stun(1), curse(4)], { desc: 'A cada 24s atordoa por 1s e amaldiçoa por 4s.' }) }
+                { ...dampen('Mecânico', 0.5), desc: 'Causa 50% menos dano a Mecânicos.' },
+                { ...roleWeakness(['Fofo'], 1.4), desc: 'Leva 40% mais dano de Fofos — algo nele lembra a esposa.' },
+                { ...pulse(14, '💀 MALDIÇÃO DO EXECUTOR', [curse(6), weak(6, 9)], { first: 5,
+                    desc: 'A cada 14s amaldiçoa energia e tira 9 de ATK por 6s.' }) },
+                { ...pulse(18, '🔥 CHAMAS DO PACTO', [flames(5, 12)], { first: 9,
+                    desc: 'A cada 18s acende chamas por 5s.' }) }
             ]
         },
         20: {
             npcId: 'npc_sv_conselho', herald: 'Asmotheus', title: 'Conselho Oligarca, a Máscara',
-            phases: [0.7, 0.4, 0.15], hpScale: 2.7, atkScale: 1.15, aiLevel: 3,
-            line: 'Asmotheus julga o passado com as leis do futuro.',
+            phases: [], hpScale: 2.7, atkScale: 1.15, aiLevel: 3,
+            line: 'O Conselho ganhou poder com Asmodeus e virou escravo dele — agora repete o veneno.',
             mechanics: [
-                { ...aura('⚖️ JUIZ E RÉU SÃO O MESMO', { foeFlags: ['noBuffs'] }), desc: 'Enquanto ele está em campo, você não recebe buffs.' },
-                { ...phase(0.7, '📜 LEI ESCRITA SOZINHA', { atkBonus: 3, evaBonus: 6 }), desc: 'Abaixo de 70%: +3 ATK e +6 esquiva.' },
-                { ...phase(0.4, '🔨 SENTENÇA FINAL', { atkBonus: 5, critBonus: 8, heal: 18 }), desc: 'Abaixo de 40%: +5 ATK, +8 crítico e cura 18.' },
-                { ...pulse(28, '💸 DÍVIDA ANTIGA', [steal(15), vuln(3)], { desc: 'A cada 28s rouba 15 energia e abre uma brecha por 3s.' }) }
+                { ...dampen('Mecânico', 0.45), desc: 'Causa 55% menos dano a Mecânicos: máquinas não caem na luxúria.' },
+                { ...roleWeakness(['Fofo'], 1.5), desc: 'Leva 50% mais dano de Fofos — o monstro se lembra dela.' },
+                { ...pulse(12, '💀 MALDIÇÃO DO CONSELHO', [curse(6), weak(6, 10)], { first: 5,
+                    desc: 'A cada 12s amaldiçoa a energia e tira 10 de ATK por 6s.' }) },
+                { ...pulse(16, '🔥 LUXÚRIA CORROMPIDA', [curse(5), weak(5, 6), flames(5, 12)], { first: 9,
+                    desc: 'A cada 16s junta maldição, fraqueza e chamas.' }) }
             ]
         }
     },
@@ -361,25 +373,27 @@ export const TRUE_FORMS = {
     },
 
     silversword: {
-        id: 'true_asmotheus', name: 'Asmotheus', icon: '⚖️', npc: true, boss: true, tier: 'boss',
+        id: 'true_asmotheus', name: 'Asmotheus', icon: '👑', npc: true, boss: true, tier: 'boss',
         world: 'silversword', bg: 'world-silversword', rarity: 'legendary', level: 1,
-        role: 'Magico', types: ['Luz'],
+        role: 'Magico', types: ['Trevas'],
         image: 'img/bosses/boss_ganesha.svg',
-        desc: 'O Arquiteto da Sentença. A lei que se escreve sozinha.',
-        lore: 'Asmotheus julga o passado com as leis do futuro.',
-        phases: [0.75, 0.45, 0.2], hp: 280, maxHp: 280, atk: 19, crit: 12, eva: 10,
+        desc: 'Um rei que virou monstro por amor: matou os sete maridos que a esposa teve depois dele.',
+        lore: 'Para amá-la por toda a eternidade ele fez um pacto e perdeu a forma humana. Matou os sete maridos que ela teve depois da morte dele.',
+        phases: [], hp: 300, maxHp: 300, atk: 20, crit: 12, eva: 10,
         mechanics: [
-            { ...aura('⚖️ JUIZ E RÉU SÃO O MESMO', { foeFlags: ['noBuffs'], foeMult: { regen: 0.75 } }), desc: 'Você não recebe buffs e regenera energia 25% mais devagar.' },
-            { ...phase(0.75, '📜 LEI RETROATIVA', { atkBonus: 4, critBonus: 6 }), desc: 'Abaixo de 75%: +4 ATK e +6 crítico.' },
-            { ...phase(0.45, '🔨 SENTENÇA FINAL', { atkBonus: 6, heal: 22, immune: ['stunned'] }), desc: 'Abaixo de 45%: +6 ATK, cura 22 e imunidade a atordoamento.' },
-            { ...phase(0.2, '⚖️ VEREDITO SEM APELO', { atkBonus: 8, mult: { dealt: 1.25 } }), desc: 'Abaixo de 20%: +8 ATK e +25% de dano.' },
-            { ...critReact('💢 CONTEMPTO DA LEI', { reflect: 0.25, cooldown: 4, max: 6 }), desc: 'Reflete 25% de todo crítico recebido (até 6 vezes).' },
-            { ...pulse(26, '📄 INTIMAÇÃO', [lock(2), steal(15)], { desc: 'A cada 26s trava sua energia por 2s e rouba 15.' }) }
+            { ...dampen('Mecânico', 0.4), desc: 'Máquinas não são tão atingidas pela luxúria: causa 60% menos dano a Mecânicos.' },
+            { ...roleWeakness(['Fofo'], 1.6), desc: 'Fofos lembram a esposa perdida: leva 60% mais dano deles.' },
+            { ...pulse(11, '💀 MALDIÇÃO DO REI', [curse(7), weak(7, 12)], { first: 5,
+                desc: 'A cada 11s amaldiçoa sua regeneração e tira 12 de ATK por 7s.' }) },
+            { ...pulse(15, '🔥 CHAMAS DO PACTO', [flames(6, 14)], { first: 8,
+                desc: 'A cada 15s acende chamas por 6s: quebram escudos e bloqueiam cura.' }) },
+            { ...pulse(20, '🩸 LUXÚRIA ETERNA', [curse(6), weak(6, 8), flames(5, 10)], { first: 14,
+                desc: 'A cada 20s junta maldição, fraqueza e chamas num só ataque.' }) }
         ],
         skills: [
-            skill('Citação', 25, 'debuff', 0, 0, [curse(6), stat('atk', -10, 6)]),
-            skill('Sentença', 45, 'dmg', 1.0, 1, [vuln(4)]),
-            skill('Veredito', 65, 'dmg', 1.25, 1, [stun(1.5), shieldSelf(4)], { channel: true, channelMult: 3, aoe: true })
+            skill('Maldição do Viúvo', 25, 'debuff', 0, 0, [curse(6), weak(6, 8)]),
+            skill('Chamas do Pacto', 45, 'dmg', 0.9, 1, [flames(5, 12)]),
+            skill('Luxúria Eterna', 65, 'dmg', 1.2, 1, [curse(6), weak(6, 10), flames(5, 14)], { channel: true, channelMult: 3, aoe: true })
         ]
     },
 

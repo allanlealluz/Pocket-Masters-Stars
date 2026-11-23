@@ -308,3 +308,58 @@ t('Dispel avisa quando tira o intangível, para o dano seguinte não parecer bug
     assert.match(narrate(ev).m, /INTANGÍVEL DISSIPADO/);
     assert.ok(cueOf(ev).some(c => /INTANGÍVEL DISSIPADO/.test(c.text)));
 });
+
+// ---------- Silversword, do jeito que o usuário descreveu ----------
+t('Silversword: Asmodeus é um debuffer de Trevas — maldição, fraqueza e chamas', () => {
+    const card = TRUE_FORMS.silversword;
+    assert.deepEqual(card.phases, []);
+    assert.deepEqual(card.types, ['Trevas']);
+    assert.match(card.lore, /sete maridos/);
+    assert.match(card.desc, /monstro/);
+    assert.deepEqual(card.mechanics.map(m => m.type), ['dampen', 'weakness', 'pulse', 'pulse', 'pulse']);
+    const debuffs = card.mechanics.filter(m => m.type === 'pulse').flatMap(m => m.effects.map(e => e.type));
+    for (const ef of ['curse', 'weak', 'flames']) assert.ok(debuffs.includes(ef), `Asmodeus: ${ef}`);
+    assert.equal(card.mechanics[0].role.toLowerCase(), 'mecânico');
+    assert.ok(card.mechanics[0].mult < 1, 'menos dano a Mecânicos');
+    assert.equal(card.mechanics[1].roles[0], 'Fofo');
+    assert.ok(card.mechanics[1].mult > 1, 'mais dano recebido de Fofos');
+
+    // O Conselho recebeu o poder dele e virou escravo: repete o mesmo veneno.
+    const council = ARCO_BOSS_FIGHTS.silversword[20];
+    const kinds = council.mechanics.map(m => m.type);
+    assert.ok(kinds.includes('dampen') && kinds.includes('weakness'));
+    const councilEffects = council.mechanics.filter(m => m.type === 'pulse').flatMap(m => m.effects.map(e => e.type));
+    for (const ef of ['curse', 'weak', 'flames']) assert.ok(councilEffects.includes(ef), `Conselho: ${ef}`);
+});
+
+t('Silversword: menos dano a Mecânicos e mais dano recebido de Fofos', () => {
+    const card = TRUE_FORMS.silversword;
+    const atkSkill = { name: 'Golpe', cost: 1, type: 'dmg', mult: 1, hits: 1, critBonus: 0, critMult: 1, effects: [] };
+    const setup = (role) => new Battle(
+        [fighter('hero', 'Herói', { role, skills: [atkSkill] })],
+        [{ ...card, skills: [atkSkill] }],
+        { seed: 3 }
+    );
+
+    const mech = setup('Mecânico');
+    mech.player('b').energy = 100;
+    mech.useSkill('b', 0);
+    const mechDamage = 200 - mech.player('a').fighter.hp;
+
+    const human = setup('Mágico');
+    human.player('b').energy = 100;
+    human.useSkill('b', 0);
+    const humanDamage = 200 - human.player('a').fighter.hp;
+    assert.ok(mechDamage < humanDamage, `Mecânico (${mechDamage}) deve levar menos que humano (${humanDamage})`);
+
+    const fofo = setup('Fofo');
+    fofo.player('a').energy = 100;
+    fofo.useSkill('a', 0);
+    const fofoDamage = card.maxHp - fofo.player('b').fighter.hp;
+
+    const normal = setup('Mágico');
+    normal.player('a').energy = 100;
+    normal.useSkill('a', 0);
+    const normalDamage = card.maxHp - normal.player('b').fighter.hp;
+    assert.ok(fofoDamage > normalDamage, `Fofo (${fofoDamage}) deve causar mais que humano (${normalDamage})`);
+});

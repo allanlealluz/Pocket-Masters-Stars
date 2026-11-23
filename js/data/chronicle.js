@@ -29,19 +29,19 @@ export const CHRONICLE = {
             restored: 'A coroa volta ao seu tempo. O rei que caiu fica caído, e o próximo herda só o reino — não os ecos.'
         },
         silversword: {
-            flux: 'Oligarcas caem, outros ascendem; as dívidas e as lâminas mudam de dono.',
-            distortion: 'Contratos assinados antes de nascer começaram a cobrar. A Nova Ordem repete a antiga com os nomes trocados.',
+            flux: 'Oligarcas caem, outros ascendem; todos repitem a mesma luxúria com nomes trocados.',
+            distortion: 'O rei voltou como monstro. Matou os sete maridos que a esposa teve depois da morte dele e espalha maldição, fraqueza e chamas. O Conselho recebeu o poder dele e virou escravo — agora replica o veneno.',
             heralds: [{
-                name: 'Asmotheus', icon: '⚖️', title: 'O Arquiteto da Sentença',
-                domain: 'a lei que se escreve sozinha — juiz e réu são a mesma pessoa',
+                name: 'Asmotheus', icon: '👑', title: 'O Rei Que Virou Monstro',
+                domain: 'a luxúria que não aceita fim — maldição, fraqueza e chamas',
                 face: 'Conselho Oligarca', bossIds: ['npc_sv_conselho', 'boss_ganesha'], stages: [20],
-                line: 'Asmotheus julga o passado com as leis do futuro.'
+                line: 'Asmodeus matou os sete maridos para que a esposa não tivesse outro.'
             }],
             trueForm: {
-                id: 'true_asmotheus', name: 'Asmotheus', title: 'O Juiz Sem Réu',
-                reveal: 'O Conselho era só o carimbo. Asmotheus escreve a lei retroativamente e julga o passado com as regras do futuro.'
+                id: 'true_asmotheus', name: 'Asmotheus', title: 'O Rei Sem Fim',
+                reveal: 'O Conselho era só a máscara: o rei fez um pacto para amar a esposa por toda a eternidade, virou monstro e matou os sete maridos que vieram depois dele. Máquinas resistem à luxúria; Fofos não — eles lembram dela.'
             },
-            restored: 'As sentenças voltam a ter autor e data. Ninguém mais paga uma dívida que nunca fez.'
+            restored: 'O pacto se desfaz. A esposa volta a ter voz e o Conselho perde o poder emprestado.'
         },
         midgard: {
             flux: 'Clãs e samurais disputam terra; o inverno passa e o gelo cede.',

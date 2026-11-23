@@ -316,15 +316,21 @@ defineMechanic('engulf', { build(d, i, f, P) {
     return { self };
 } });
 
-// ---------- FRAQUEZA: leva mais dano de um tipo (ex.: Elétrico) ----------
+// ---------- FRAQUEZA: leva mais dano de um tipo (ex.: Elétrico) ou PAPEL (ex.: Fofo) ----------
+// `roles` aceita papel(es) do atacante; `types`, afinidades. Configurar os dois vale como OU.
 defineMechanic('weakness', { build(d, i, f) {
     const types = (d.types || []).map(x => String(x).toLowerCase()).filter(Boolean);
+    const roles = (Array.isArray(d.roles) ? d.roles : d.role ? [d.role] : [])
+        .map(x => String(x).toLowerCase()).filter(Boolean);
     const mult = Number(d.mult) || 1.5;
-    if (!types.length) return {};
+    if (!types.length && !roles.length) return {};
     const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data: { mech: 'weakness' },
         onIncoming(hit) {
-            const at = hit.attacker?.fighter ? typesOf(hit.attacker.fighter) : [];
-            if (!at.some(t => types.includes(String(t).toLowerCase()))) return;
+            const foe = hit.attacker?.fighter;
+            if (!foe) return;
+            const at = typesOf(foe).map(x => String(x).toLowerCase());
+            const role = String(foe.role || '').toLowerCase();
+            if (!((types.length && at.some(t => types.includes(t))) || (roles.length && roles.includes(role)))) return;
             hit.amount = Math.max(1, Math.floor(hit.amount * mult));
         } });
     return { self, announceOnInstall: false };
@@ -523,8 +529,11 @@ export function describeMechanic(d) {
             return `${d.banner || '🛡️ Armadura'}: reduz ${pct}% do dano recebido.${off}`;
         }
         case 'weakness': {
-            const types = (d.types || []).map(typeLabel).join(', ');
-            return `${d.banner || '⚡ Fraqueza'}: leva ${d.mult || 1.5}x de dano de ${types || 'um tipo'}.`;
+            const labels = [
+                ...(d.types || []).map(typeLabel),
+                ...(Array.isArray(d.roles) ? d.roles : d.role ? [d.role] : []).map(typeLabel)
+            ];
+            return `${d.banner || '⚡ Fraqueza'}: leva ${d.mult || 1.5}x de dano de ${labels.join(', ') || 'um tipo'}.`;
         }
         case 'dampen': {
             const less = Math.round((1 - (Number(d.mult) || 0.3)) * 100);
