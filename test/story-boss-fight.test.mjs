@@ -26,7 +26,7 @@ const {
     storyBossFightInfo, storyBossCard
 } = await import('../js/data/story-bosses.js');
 const { trueFormOf, worldsWithTrueForm, heraldsOf } = await import('../js/data/chronicle.js');
-const { WORLDS } = await import('../js/data/story-data.js');
+const { WORLDS, buildStages } = await import('../js/data/story-data.js');
 const { bossMatch } = await import('../js/modes/boss-hunt.js');
 const { Battle } = await import('../js/engine/battle.js');
 const { Modifier } = await import('../js/engine/modifiers.js');
@@ -439,4 +439,19 @@ t('Midgard: o dreno passivo não fura o intangível', () => {
         b.tick(100);
     }
     assert.equal(b.player('a').fighter.hp, 200, 'a fome não machuca quem é intangível');
+});
+
+t('Cap. 2 fase 20: o mapa mostra a forma verdadeira, não o lendário sorteado', () => {
+    for (const world of WORLDS) {
+        const stages = buildStages(world, 2, CATALOG);
+        const final = stages[19];
+        const form = TRUE_FORMS[world.id];
+        if (!form) continue;                      // Tellus não tem forma verdadeira
+        assert.equal(final.name, form.name, `${world.id}: nome no mapa`);
+        assert.equal(final.bossName, form.name, `${world.id}: nome do chefe`);
+        assert.equal(final.bossId, form.id, `${world.id}: id do chefe`);
+        assert.equal(final.enemies[0], form.id, `${world.id}: inimigo da frente`);
+    }
+    const azaroth = WORLDS.find(w => w.id === 'azaroth');
+    assert.notEqual(buildStages(azaroth, 1, CATALOG)[19].bossName, 'Behemoth', 'Cap. 1 mantém a máscara');
 });

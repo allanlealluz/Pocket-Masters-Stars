@@ -1,6 +1,8 @@
 // js/story-data.js — mundos, arcos, chefes e a montagem das 20 fases de cada mundo.
 // Os ids "npc_..." estão em json/npcs.json; ids "char_..." são do catálogo (personagens.json).
 
+import { TRUE_FORMS } from './story-bosses.js';
+
 export const STAGES_PER_WORLD = 20;
 
 // true = o mundo seguinte só abre depois de vencer a fase 20 do anterior
@@ -373,9 +375,13 @@ export function buildStages(world, chapter = 1, catalog = []) {
         const arc = arcs[a], boss = j === 4;
         const b = boss ? bosses[a] : null;
         const resolved = boss && c2 ? resolveChapter2Boss(world, n, catalog) : null;
+        // Capítulo 2, fase 20: a criatura verdadeira substitui o lendário sorteado do pool
+        // (em Azaroth, Behemoth em vez de "Orfeu, Rei da Guerra"). Mapa, preview, seletor,
+        // luta e tela final passam a usar o mesmo nome.
+        const trueForm = chapter === 2 && n === STAGES_PER_WORLD ? TRUE_FORMS[world.id] : null;
         // sem catálogo, um mob do arco segura a vaga; a luta sempre resolve com o catálogo do banco
-        const bossId = resolved?.id || (boss ? (b?.id || arc.mobs[0]) : null);
-        const bossName = resolved?.name || (boss ? (b?.name || b?.title || arc.name) : null);
+        const bossId = trueForm?.id || resolved?.id || (boss ? (b?.id || arc.mobs[0]) : null);
+        const bossName = trueForm?.name || resolved?.name || (boss ? (b?.name || b?.title || arc.name) : null);
         const prev = a > 0 ? arcs[a - 1].mobs : null;
         const base = {
             n,
