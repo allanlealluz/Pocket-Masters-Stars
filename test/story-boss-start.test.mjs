@@ -48,5 +48,11 @@ const foe = document.getElementById('hud-foe').textContent.replace(/\s+/g, ' ').
 assert.match(foe, /Behemoth/i, 'o HUD inimigo deve mostrar o chefe da Crônica');
 assert.doesNotMatch(foe, /Inimigo1/, 'a boss fight tem um inimigo só, não o time comum');
 assert.match(document.title, /Behemoth/i, 'o título deve ser da boss fight');
+
+// O chefe precisa ter sprite maior que um lutador comum (classe + regra no CSS da arena).
+const foeFighter = document.querySelector('#stage .fighter.foe');
+assert.ok(foeFighter?.classList.contains('is-boss'), 'o chefe deve receber a classe is-boss');
+const arenaCss = fs.readFileSync(new URL('../CSS/arena.css', import.meta.url), 'utf8');
+assert.match(arenaCss, /\.fighter\.is-boss \.f-sprite img\s*\{[^}]*scale:/, 'CSS deve ampliar o sprite do chefe');
 console.log('story-boss-start ok:', foe.slice(0, 120));
 process.exit(0);

@@ -75,6 +75,9 @@ body { height: 100dvh; }
 .f-sprite img { max-height: 100%; max-width: 100%; object-fit: contain; image-rendering: pixelated;
     scale: var(--flip) 1; transform-origin: 50% 100%;
     filter: drop-shadow(0 6px 6px rgba(0,0,0,.6)); animation: idle 2.2s ease-in-out infinite; }
+/* Chefes ocupam todo o espaço do sprite e ainda ganham escala: não ficam do tamanho dos outros. */
+.fighter.is-boss .f-sprite img { width: 100%; height: 100%; scale: calc(var(--flip) * 1.2) 1.2; }
+.fighter.foe.is-boss .f-sprite img { scale: calc(var(--flip) * 1.32) 1.32; }
 .fighter.foe .f-sprite img { animation-delay: -1.1s; }
 @keyframes idle { 50% { transform: translateY(-3px) scaleY(1.03); } }
 .f-shadow { position: absolute; bottom: -5px; left: 15%; width: 70%; height: 14px; border-radius: 50%;

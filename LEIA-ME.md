@@ -37,8 +37,9 @@ Para o teste mais rápido, use "Batalha → Contra a IA"; depois teste a sala on
     js/ui/                  desenho da tela (ui, stage, hud, skills, info, topbar...)
     js/audio/               áudio sintetizado (Web Audio: efeitos, música, volume/mute)
     CSS/  img/  json/       estilos, imagens e dados
+                            img/bosses/ tem 11 PNGs 256x256 RGBA (6 chefes + 5 formas verdadeiras)
     test/                   testes sem navegador (node test/<nome>.test.mjs)
-    tools/                  scripts de manutenção (gerar NPCs, aplicar patches antigos)
+    tools/                  scripts de manutenção (preparar-imagem-chefe.ps1 normaliza as artes dos chefes)
     docs/                   MIGRACAO.md
     archive/                backups .bak e arquivos antigos que não são usados pelo jogo
 

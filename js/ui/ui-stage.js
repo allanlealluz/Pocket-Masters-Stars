@@ -73,6 +73,8 @@ function updateFighter(stage, role, key, otherKey) {
     const f = stage.querySelector(`.fighter.${role}`);
     const sprite = f.querySelector('.f-sprite');
     const img = f.querySelector('img');
+    // Chefes (Boss Hunt e boss fights da Crônica) têm sprite maior que um lutador comum.
+    f.classList.toggle('is-boss', c.boss === true || c.tier === 'boss');
     const dir = role === 'me' ? -1 : 1;              // para que lado o lutador "sai" da arena
     const m = mem[role] || (mem[role] = { name: null });
 

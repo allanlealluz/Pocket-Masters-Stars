@@ -14,7 +14,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/bosses/boss_cthulhu.svg",
+    "image": "img/bosses/boss_cthulhu.png",
     "icon": "🐙",
     "desc": "O Grande Antigo de Tales of Sabath. Dilata o tempo para travar a sua barra e rouba a energia que você acumulou.",
     "lore": "Dorme entre as dobras do tempo. Cada segundo que você passa acordado é um segundo que ele já devorou.",
@@ -203,7 +203,7 @@
     "types": [
       "Luz"
     ],
-    "image": "img/bosses/boss_ganesha.svg",
+    "image": "img/bosses/boss_ganesha.png",
     "icon": "🐘",
     "desc": "Guardião da luz de Silver Sword. Ergue barras de energia que precisam ser quebradas a golpes — enquanto uma estiver de pé, ele carrega energia mais rápido e bate mais forte.",
     "lore": "Onde ele passa, a luz não ilumina: ela julga. Cada barra que fica de pé é uma sentença contra você.",
@@ -406,7 +406,7 @@
       "Trevas",
       "Fogo"
     ],
-    "image": "img/bosses/boss_mefyst.svg",
+    "image": "img/bosses/boss_mefyst.png",
     "icon": "😈",
     "desc": "O demônio interdimensional de Midgard. Abre portais, queima a equipe inteira e fica mais forte quando está perto de cair.",
     "lore": "Ele não veio para conquistar Midgard. Veio para provar que nenhum mundo é grande o bastante para caber a sua fome.",
@@ -587,7 +587,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/bosses/boss_rei_demonio.svg",
+    "image": "img/bosses/boss_rei_demonio.png",
     "icon": "👑",
     "desc": "O Rei Demônio de Azaroth. Entra em postura púrpura onde devolve o golpe com parada morta, drena almas dos que batem nele e semeia o campo com Imps famintos. Critá-lo desperta a Coroa Sanguínea: dano em área e dreno de vida.",
     "lore": "Cada coroa tem um preço. Cada preço tem um sangue. Quando o Trono de Azaroth arde, é porque ele sentou de novo.",
@@ -797,7 +797,7 @@
     "types": [
       "Agua"
     ],
-    "image": "img/bosses/boss_mandragora.svg",
+    "image": "img/bosses/boss_mandragora.png",
     "icon": "🐍",
     "desc": "A serpente-raiz de Tellus. Um cascalho vivo de escamas e veneno ácido: a pele reduz 30% do dano, mas quando ela abre a goela e engole a equipe essa proteção cai — tudo fica vermelho, todo mundo sangra e ela recebe o dobro de dano. E de vez em quando cospe ácido na retaguarda, queimando a fileira de trás com veneno sem tocar em quem está na frente.",
     "lore": "Nasceu do fundo do pântano quando o mundo ainda era um ovo. As raízes sussurram mandamentos antigos; quem pisa nelas nunca mais sai.",
@@ -986,7 +986,7 @@
     "types": [
       "Neutro"
     ],
-    "image": "img/bosses/boss_aleph.svg",
+    "image": "img/bosses/boss_aleph.png",
     "icon": "🤖",
     "desc": "O construtor-chefe da Sombra do Condor. Uma fortaleza de metal e protocolo. Invoca drones que atiram sozinhos, ergue escudos de plasma e alimenta um gerador tático. Elétrico o queima por dentro; Fofos só arranham a blindagem. Abaixo da metade da vida, ele se abre e libera o núcleo.",
     "lore": "Ninguém na cidade sabe o que ele fabrica nos prédios sem janelas. Os drones sabem. Os drones sempre souberam.",
