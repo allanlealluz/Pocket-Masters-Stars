@@ -1,7 +1,7 @@
 // js/pages/seletor/awake-picker.js — modal "Escolher o despertar que você quer" no Personalizar.
 // Vale só para o SEU time (o inimigo continua com a montagem automática pelo kit).
 import { state } from './state.js';
-import { awakePool, AWAKENING } from '../../core/awaken.js';
+import { awakePool, AWAKEN_SECTIONS, AWAKEN_LABEL } from '../../core/awaken.js';
 import { refreshCharacters } from './roster.js';
 import { readAwakePicks, setAwakePick, clearAllAwakePicks, picksCount } from './custom-awake.js';
 import { esc } from './util.js';
@@ -10,7 +10,7 @@ import { imgSrc } from '../../ui/img.js';
 const $ = (id) => document.getElementById(id);
 
 const TYPE_LABEL = { dmg: 'Dano', heal: 'Cura', buff: 'Buff', debuff: 'Debuff', steal: 'Roubo' };
-const typeLabel = (t) => TYPE_LABEL[String(t || '').toLowerCase()] || String(t || '—');
+const typeLabel = (t) => TYPE_LABEL[String(t || '').toLowerCase()] || AWAKEN_LABEL(String(t || '').toLowerCase());
 
 export function awakePicksCount() {
     return picksCount(readAwakePicks());
@@ -18,12 +18,15 @@ export function awakePicksCount() {
 
 function skillRow(ch, skill, slot, current) {
     const pool = awakePool(skill, ch);
-    const options = pool
-        .map(a => {
-            const tag = a.natures ? ` [${a.natures.map(typeLabel).join('/')}]` : '';
+    const options = AWAKEN_SECTIONS.map(sec => {
+        const list = pool.filter(a => a.kind === sec.kind);
+        if (!list.length) return '';
+        const opts = list.map(a => {
+            const tag = a.natures ? ` [${a.natures.map(typeLabel).join('/')}]` : ` [${AWAKEN_LABEL(a.kind)}]`;
             return `<option value="${esc(a.id)}"${a.id === current ? ' selected' : ''}>${esc(a.icon)} ${esc(a.name)}${esc(tag)}</option>`;
-        })
-        .join('');
+        }).join('');
+        return `<optgroup label="${esc(sec.icon + ' ' + sec.label)}">${opts}</optgroup>`;
+    }).join('');
     return `<div class="awake-pick">
         <span class="awake-skill">
             <b>${esc(skill.name)}</b>

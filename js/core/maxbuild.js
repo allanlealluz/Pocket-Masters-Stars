@@ -99,7 +99,7 @@ export function bestAwake(pool) {
     if (!pool || !pool.length) return null;
     let best = pool[0], bestScore = -1;
     for (const a of pool) {
-        const s = AWAKEN_FIT[a.id] ?? 10;
+        const s = a.fit ?? AWAKEN_FIT[a.id] ?? 10;
         if (s > bestScore) { bestScore = s; best = a; }
     }
     return best;

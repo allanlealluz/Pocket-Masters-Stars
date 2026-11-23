@@ -86,6 +86,29 @@ A regra vale em três pontos:
 
 No seletor, cada opção mostra a natureza entre colchetes, por exemplo `🌊 Onda Impactante [Dano]`.
 
+#### Classes detalhadas e pools próprios
+
+`skillClasses()` em `js/core/awaken.js` classifica a habilidade pelos efeitos, indo além das
+quatro naturezas. Uma mesma habilidade pode cair em mais de uma classe (ex.: dreno + controle).
+Cada classe nova tem pool, rótulo e vitrine próprios no Treinador e no picker do Personalizar:
+
+- **Dano** e **Dreno** (dreno de vida/energia e roubo de dano em vida);
+- **Cura**, **Regeneração**, **Purificação** e **Proteção** (escudo, guarda, muralha, intangibilidade, renascimento);
+- **Buff**, **Debuff** e **Controle** (atordoar, prender, empurrar, travar energia);
+- **Invocação** (bonecos, drones e caixas) e **Roubo**;
+- **Transformação Parcial** (`ef.form`: muda atributos/skills do próprio lutador) e
+  **Transformação Total** (`ef.into`/`intoData`: vira outra criatura) — pools separados.
+
+As transformações parciais antigas mantiveram os IDs (mudou só o `kind` para `transform_partial`),
+então saves antigos continuam valendo. `total_garras` e `total_sede` gravam `formSkillBonus` no
+efeito; `attachForms()` aplica o bônus no `into` fixo e `transform.js` aplica nos modos `front` e
+`choice`, quando a ficha só é resolvida durante a luta.
+
+Os pools também cresceram: **+4 despertares por papel** (46 → 70) e **+4 por elemento**
+(59 → 95), todos com `natures` válidas. No total são **273 despertares**. Os despertares novos
+declaram `fit`, usado pela montagem automática (`bestAwake`); os antigos continuam usando a tabela
+`AWAKEN_FIT` de `js/core/maxbuild.js`.
+
 Bônus da ficha e do despertar **somam**, não substituem: Vingança (`vengeance`), Juízo (`missingHp`),
 Golpe Bruto (`brutoAtk`) e crítico/cura contínua de efeitos múltiplos. Novos despertares de dano:
 `golpe_juizo` (+12% de Juízo) e `golpe_bruto` (liga Bruto e soma +20% do ATK, teto 100%).

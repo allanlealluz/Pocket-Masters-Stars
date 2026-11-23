@@ -27,6 +27,22 @@ function* effectsOf(c) {
 }
 const wantsForm = (ef) => !!ef && ef.type === 'transform' && !!ef.into;
 
+// Despertares de transformação total podem alterar as skills da criatura (formSkillBonus).
+// Vale para o "into" fixo (resolvido em attachForms) e para front/choice (resolvido em transform.js).
+export function applyFormSkillBonus(ef) {
+    const bonus = ef?.formSkillBonus;
+    if (!bonus || !Array.isArray(ef.intoData?.skills)) return;
+    for (const sk of ef.intoData.skills) {
+        if (bonus.mult)
+            sk.mult = Math.round(((Number(sk.mult) || 0) + Number(bonus.mult)) * 100) / 100;
+        if (bonus.lifesteal) {
+            sk.effects = [...(sk.effects || []), {
+                type: 'lifesteal', target: 'self', percent: Number(bonus.lifesteal), floor1: true
+            }];
+        }
+    }
+}
+
 // Resolve "into" -> ficha completa do personagem-forma, ANTES de criar o Battle (o motor é síncrono, não busca nada).
 // team: lista de fichas; all: catálogo completo (inclui "formOnly" e NPCs).
 // Devolve uma NOVA lista (não mexe nas fichas do catálogo). Quem não tem transformação total volta como está.
@@ -40,6 +56,7 @@ export function attachForms(team, all) {
             const alt = byId.get(ef.into);
             if (!alt) throw new Error(`Transformação: "${ef.into}" não existe no catálogo (usado por ${c.name}).`);
             ef.intoData = JSON.parse(JSON.stringify(alt));
+            applyFormSkillBonus(ef);   // "into" fixo: a ficha já está resolvida antes da luta
         }
         return copy;
     });

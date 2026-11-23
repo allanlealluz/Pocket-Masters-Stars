@@ -8,7 +8,9 @@
 //   • Preço caro, pelo CUSTO DE ENERGIA da habilidade (800 a 2.000). Uma vez por habilidade.
 //   • Dá para RESETAR: devolve metade e pode despertar de novo.
 //   • Os despertares são ESPECÍFICOS:
-//       • ATAQUE | CURA | BUFF | DEBUFF | ROUBO — tipo DA HABILIDADE
+//       • DANO | DRENO | CURA | REGENERAÇÃO | PURIFICAÇÃO | PROTEÇÃO | BUFF | DEBUFF | CONTROLE |
+//         INVOCAÇÃO | ROUBO — CLASSE DETALHADA DA HABILIDADE (uma skill pode cair em mais de uma)
+//       • TRANSFORMAÇÃO PARCIAL (ef.form) e TRANSFORMAÇÃO TOTAL (ef.into/intoData) — pools SEPARADOS
 //       • HERÓI | MÁGICO | SELVAGEM | FOFO | LUTADOR | MECÂNICO — papel DO PERSONAGEM
 //       • ÁGUA | FOGO | ELÉTRICO | PLANTA | VENTO | TERRA | TREVAS | LUZ | NEUTRO — elemento(s) DO PERSONAGEM
 //   • Despertares de PAPEL e ELEMENTO também declaram `natures`: só aparecem em habilidades
@@ -86,6 +88,73 @@ const fitsNature = (a, nature) => !a.natures || a.natures.includes(nature);
 export const isDamageSkill = (s) => skillNature(s) === 'dmg' && (Number(s?.mult) || 0) > 0;
 const VENGEANCE_IDS = new Set(['heroi_vingador', 'lutador_vingador']);
 
+// CLASSES DETALHADAS: uma habilidade pode pertencer a mais de uma (ex.: dreno + controle).
+// É o que separa "cura" de "regeneração"/"purificação"/"proteção", e "debuff" de "controle",
+// além de dar um pool exclusivo para cada tipo de transformação.
+export const SKILL_CLASSES = ['dmg', 'drain', 'heal', 'regen', 'cleanse', 'protect', 'buff',
+    'debuff', 'control', 'summon', 'steal', 'transform_partial', 'transform_total'];
+
+// Rótulos únicos para o Treinador (vitrine por classe) e para o picker do Personalizar.
+// `role`/`element` vêm por último porque são filtros do personagem, não da habilidade.
+export const AWAKEN_SECTIONS = [
+    { kind: 'universal', label: 'Universal', icon: '✦' },
+    { kind: 'dmg', label: 'Dano', icon: '⚔️' },
+    { kind: 'drain', label: 'Dreno', icon: '🩸' },
+    { kind: 'heal', label: 'Cura', icon: '💚' },
+    { kind: 'regen', label: 'Regeneração', icon: '🌱' },
+    { kind: 'cleanse', label: 'Purificação', icon: '🧹' },
+    { kind: 'protect', label: 'Proteção', icon: '🛡️' },
+    { kind: 'buff', label: 'Buff', icon: '⬆️' },
+    { kind: 'debuff', label: 'Debuff', icon: '⬇️' },
+    { kind: 'control', label: 'Controle', icon: '❄️' },
+    { kind: 'summon', label: 'Invocação', icon: '🤖' },
+    { kind: 'steal', label: 'Roubo', icon: '🎭' },
+    { kind: 'transform_partial', label: 'Transformação Parcial', icon: '🔶' },
+    { kind: 'transform_total', label: 'Transformação Total', icon: '🔷' },
+    { kind: 'role', label: 'Por Papel', icon: '🏅' },
+    { kind: 'element', label: 'Por Elemento', icon: '🌈' }
+];
+export const AWAKEN_LABEL = (kind) => AWAKEN_SECTIONS.find(s => s.kind === kind)?.label || 'Outros';
+const CLASS_OF_EFFECT = {
+    heal: 'heal', heal_max: 'heal', heal_target_max: 'heal', heal_scaled: 'heal', heal_team: 'heal',
+    regen: 'regen', cleanse: 'cleanse', dispel: 'cleanse',
+    shield: 'protect', guard: 'protect', crit_resist: 'protect', counter: 'protect', bulwark: 'protect',
+    protector: 'protect', protector_inverse: 'protect', intangible: 'protect', immortal: 'protect', revive: 'protect',
+    drain: 'drain', lifesteal: 'drain', steal_energy: 'steal',
+    toxic: 'debuff', flames: 'debuff', wound: 'debuff', weak: 'debuff', curse: 'debuff',
+    vulnerable: 'debuff', nobuffs: 'debuff',
+    stun: 'control', controle: 'control', noswitch: 'control', repel: 'control', energylock: 'control',
+    freeze_half: 'control', freeze_total: 'control', shock: 'control',
+    summon: 'summon', box: 'summon'
+};
+export const skillClasses = (s) => {
+    const out = new Set();
+    if (isDamageSkill(s)) out.add('dmg');
+    if (s?.steal) out.add('steal');
+    for (const e of s?.effects || []) {
+        if (!e) continue;
+        const cls = CLASS_OF_EFFECT[e.type];
+        if (cls) out.add(cls);
+        if (e.type === 'stat' || e.type === 'stat_pct') {
+            if (Number(e.value) > 0 && e.target !== 'enemy') out.add('buff');
+            else if (Number(e.value) < 0 || e.target === 'enemy') out.add('debuff');
+        }
+        if (e.type === 'damage' && e.target !== 'self') out.add('dmg');
+        if (e.type === 'transform') {
+            if (e.form) out.add('transform_partial');       // muda atributos/skills do próprio lutador
+            if (e.into || e.intoData || e.intoMode) out.add('transform_total'); // vira outro personagem (fixo/front/choice)
+        }
+    }
+    const nature = skillNature(s);
+    if (nature === 'buff' || nature === 'debuff') out.add(nature);
+    return out;
+};
+
+// destas classes só as "novas" precisam de pool próprio; dmg/heal/buff/debuff/steal
+// continuam sendo filtrados pelo `kind` antigo (mantém compatibilidade com saves e testes).
+const CLASS_KINDS = new Set(['drain', 'regen', 'cleanse', 'protect', 'control', 'summon',
+    'transform_partial', 'transform_total']);
+
 export const awakePool = (skill, char) => awakeCandidates(skill, char).filter(a => !a.minCost || (Number(skill.cost) || 0) >= a.minCost);
 export const awakeCandidates = (skill, char) => {
     if (!skill) return [];
@@ -100,8 +169,10 @@ export const awakeCandidates = (skill, char) => {
         const el = elementOf(t);
         out.push(...AWAKENINGS.filter(a => a.kind === 'element' && a.element === el && fitsNature(a, nature)));
     }
-    const hasForm = (skill?.effects || []).some(e => e && e.type === 'transform' && e.form);
-    if (hasForm) out.push(...AWAKENINGS.filter(a => a.kind === 'transform'));
+    const classes = skillClasses(skill);
+    for (const kind of CLASS_KINDS) {
+        if (classes.has(kind)) out.push(...AWAKENINGS.filter(a => a.kind === kind));
+    }
     const seen = new Set();
     return out.filter(a => {
         if (seen.has(a.id)) return false;
@@ -111,6 +182,270 @@ export const awakeCandidates = (skill, char) => {
 };
 
 // ---------- pool diverso e criativo: sem efeitos repetidos no mesmo grupo e sem repetição entre grupos que coexistem no pool ----------
+// Helper compacto para os despertares adicionais: mantém id/kind/nome/ícone/descrição/
+// e peso do "Auto" (fit) juntos, sem repetir a sintaxe longa dos originais.
+const AW = (id, kind, name, icon, desc, fit, apply, extra = {}) =>
+    ({ id, kind, name, icon, desc, fit, ...extra, apply });
+// Modificadores aplicados às skills da criatura DEPOIS que attachForms() resolve o "into".
+const formBonus = (skill, bonus) => {
+    for (const e of skill.effects || []) {
+        if (e?.type === 'transform' && (e.into || e.intoData || e.intoMode))
+            e.formSkillBonus = { ...(e.formSkillBonus || {}), ...bonus };
+    }
+};
+
+    // ===== CATEGORIAS DETALHADAS: DRENO / REGENERAÇÃO / PURIFICAÇÃO / PROTEÇÃO / CONTROLE / INVOCAÇÃO =====
+const CLASS_EXTRAS = [
+    // --- DRENO (vida ou energia sugada do alvo) ---
+    AW('dreno_vampirico', 'drain', 'Sanguessuga', '🩸', 'Drena 6 de vida e rouba 30% do dano causado.', 62,
+        s => { s.effects = [...(s.effects || []), { type: 'drain', target: 'enemy', value: 6, percent: 30 }, { type: 'lifesteal', percent: 30, floor1: true }]; }),
+    AW('dreno_inverso', 'drain', 'Dreno Reverso', '🌀', 'Drena 30% do ATK do alvo e converte parte em cura.', 58,
+        s => { s.effects = [...(s.effects || []), { type: 'drain', target: 'enemy', atkPercent: 30, percent: 60 }, { type: 'heal_max', target: 'self', value: 8 }]; }),
+    AW('dreno_seiva', 'drain', 'Seiva Roubada', '🌿', 'Drena 10 de vida, enfraquece o alvo (-4 ATK) e cura você.', 56,
+        s => { s.effects = [...(s.effects || []), { type: 'drain', target: 'enemy', value: 10, percent: 40 }, { type: 'weak', target: 'enemy', value: 4, duration: dur(s) }]; }),
+    AW('dreno_fome', 'drain', 'Fome Insaciável', '👄', 'Rouba 50% do dano causado em vida (exige custo ≥ 40E).', 68,
+        s => { s.effects = [...(s.effects || []), { type: 'lifesteal', percent: 50, floor1: true }]; }, { minCost: 40 }),
+
+    // --- REGENERAÇÃO (cura contínua, distinta de cura direta) ---
+    AW('regen_primavera', 'regen', 'Primavera', '🌱', 'Regenera 3 HP por segundo na equipe por alguns segundos.', 64,
+        s => { s.effects = [...(s.effects || []), { type: 'regen', target: 'self', value: 3, every: 2, duration: dur(s) }]; }),
+    AW('regen_vinculo', 'regen', 'Vínculo Vital', '💞', 'Regenera 2 HP/s e cura 6 HP de cada aliado agora.', 60,
+        s => { s.effects = [...(s.effects || []), { type: 'regen', target: 'self', value: 2, every: 2, duration: dur(s) }, { type: 'heal_team', target: 'self', value: 6 }]; }),
+    AW('regen_marea', 'regen', 'Maré Vital', '🌊', 'Regeneração mais forte (4 HP/s) com duração limitada a 8s.', 66,
+        s => { s.effects = [...(s.effects || []), { type: 'regen', target: 'self', value: 4, every: 2, duration: durCap(s, 4, 8) }]; }),
+    AW('regen_fervura', 'regen', 'Fervor Regenerativo', '⚡', 'Regenera 2 HP/s e dá Pressa à equipe por alguns segundos.', 62,
+        s => { s.effects = [...(s.effects || []), { type: 'regen', target: 'self', value: 2, every: 2, duration: dur(s) }, { type: 'haste', target: 'self', duration: dur(s, 3) }]; }),
+
+    // --- PURIFICAÇÃO (limpar veneno/debuffs e buffs inimigos) ---
+    AW('cleanse_total', 'cleanse', 'Purga Total', '🌿', 'Remove todos os seus debuffs e cura 10 HP.', 66,
+        s => { s.effects = [...(s.effects || []), { type: 'cleanse', target: 'self' }, { type: 'heal', target: 'self', value: 10 }]; }),
+    AW('cleanse_dispel', 'cleanse', 'Purga Ofensiva', '🧹', 'Dissipa os buffs do inimigo e limpa os seus.', 64,
+        s => { s.effects = [...(s.effects || []), { type: 'dispel', target: 'enemy' }, { type: 'cleanse', target: 'self' }]; }),
+    AW('cleanse_barreira', 'cleanse', 'Purificação Blindada', '🛡️', 'Limpa seus debuffs e ganha um escudo.', 62,
+        s => { s.effects = [...(s.effects || []), { type: 'cleanse', target: 'self' }, { type: 'shield', target: 'self', duration: dur(s) }]; }),
+    AW('cleanse_energia', 'cleanse', 'Purga Luminosa', '✨', 'Limpa debuffs, cura 5 HP do time e devolve 12 de energia.', 60,
+        s => { s.effects = [...(s.effects || []), { type: 'cleanse', target: 'self' }, { type: 'heal_team', target: 'self', value: 5 }, { type: 'energy', target: 'self', value: 12 }]; }),
+
+    // --- PROTEÇÃO (escudo, guarda, muralha, intangibilidade, renascimento) ---
+    AW('protect_egide', 'protect', 'Égide', '🔰', 'Ganha Guarda (metade do dano) e um escudo.', 68,
+        s => { s.effects = [...(s.effects || []), { type: 'guard', target: 'self', duration: dur(s) }, { type: 'shield', target: 'self', duration: dur(s) }]; }),
+    AW('protect_muralha', 'protect', 'Muralha Viva', '🧱', 'Cada golpe recebido reduz o dano e recupera vida.', 66,
+        s => { s.effects = [...(s.effects || []), { type: 'bulwark', target: 'self', duration: dur(s), reducePerHit: 8, maxStacks: 5, maxReduce: 50, healPerHit: 2 }]; }),
+    AW('protect_pacto', 'protect', 'Pacto de Proteção', '🤝', 'Parte do dano do time vem para você, com redução.', 62,
+        s => { s.effects = [...(s.effects || []), { type: 'protector', target: 'self', duration: dur(s), share: 0.5, reduce: 0.3 }]; }),
+    AW('protect_fantasma', 'protect', 'Forma Etérea', '👻', 'Fica Intangível por 2s e marca Renascimento de 20% (exige custo ≥ 40E).', 70,
+        s => { s.effects = [...(s.effects || []), { type: 'intangible', target: 'self', duration: 2 }, { type: 'revive', target: 'self', value: 20 }]; }, { minCost: 40 }),
+
+    // --- CONTROLE (atordoar, prender, empurrar, travar energia) ---
+    AW('control_gelo', 'control', 'Gelo Profundo', '❄️', 'Atordoa o alvo e trava a regeneração de energia dele.', 66,
+        s => { s.effects = [...(s.effects || []), { type: 'stun', target: 'enemy', duration: dur(s, 2) }, { type: 'energylock', target: 'enemy', duration: dur(s, 3) }]; }),
+    AW('control_hemorragia', 'control', 'Hemorragia', '🩸', 'Causa 12% de Ferida e impede a troca por 5s.', 62,
+        s => { s.effects = [...(s.effects || []), { type: 'wound', target: 'enemy', percent: 12 }, { type: 'noswitch', target: 'enemy', duration: 5 }]; }),
+    AW('control_terra', 'control', 'Aprisionamento', '⛰️', 'Empurra o inimigo da frente e o impede de trocar por 6s.', 60,
+        s => { s.effects = [...(s.effects || []), { type: 'repel', target: 'enemy' }, { type: 'noswitch', target: 'enemy', duration: 6 }]; }),
+    AW('control_mana', 'control', 'Colapso Mágico', '🔇', 'Reduz a energia pela metade e bloqueia buffs do alvo.', 64,
+        s => { s.effects = [...(s.effects || []), { type: 'freeze_half', target: 'enemy' }, { type: 'nobuffs', target: 'enemy', duration: dur(s) }]; }),
+
+    // --- INVOCAÇÃO (bonecos e caixas) ---
+    AW('summon_ecos', 'summon', 'Ecos de Batalha', '🔁', 'Invoca um eco que ataca junto 3 vezes.', 62,
+        s => { s.effects = [...(s.effects || []), { type: 'summon', target: 'self', name: 'Eco', icon: '🔁', mode: 'assist', atkPercent: 40, attacks: 3, duration: 12 }]; }),
+    AW('summon_guarda', 'summon', 'Guarda Sombrio', '🛡️', 'Invoca um guardião que compartilha o dano recebido.', 64,
+        s => { s.effects = [...(s.effects || []), { type: 'summon', target: 'self', name: 'Guardião', icon: '🛡️', mode: 'shared', hp: 24, redirect: 0.4, share: 0.5, duration: 12 }]; }),
+    AW('summon_drones', 'summon', 'Enxame de Drones', '🤖', 'Invoca drones que disparam contra o inimigo 4 vezes.', 60,
+        s => { s.effects = [...(s.effects || []), { type: 'summon', target: 'self', name: 'Drone', icon: '🤖', mode: 'volley', atkPercent: 30, every: 3, attacks: 4, duration: 12 }]; }),
+    AW('summon_arauto', 'summon', 'Arauto da Cura', '💚', 'Invoca um auxiliar que melhora a regeneração da equipe.', 58,
+        s => { s.effects = [...(s.effects || []), { type: 'summon', target: 'self', name: 'Arauto', icon: '💚', mode: 'buff', duration: 12, buff: { stats: {}, mult: { regen: 1.2 } } }]; })
+];
+
+// ===== TRANSFORMAÇÃO PARCIAL: mexe na forma (skills/estatísticas) ou na entrada nela =====
+const PARTIAL_EXTRAS = [
+    AW('partial_pulso', 'transform_partial', 'Eco da Forma', '🌊', 'Enquanto a forma durar, causa dano em área a cada 2s.', 70,
+        s => { for (const e of s.effects || []) if (e?.type === 'transform' && e.form) { e.tickEveryMs = 2000; e.tickEffects = [{ type: 'damage', target: 'enemy', atkPercent: 8, aoe: true, source: '🌊 eco da forma' }]; } }),
+    AW('partial_escudo', 'transform_partial', 'Pele em Mutação', '🛡️', 'Ao entrar na forma, ganha escudo e 15 de energia.', 66,
+        s => { s.effects = [...(s.effects || []), { type: 'shield', target: 'self', duration: dur(s) }, { type: 'energy', target: 'self', value: 15 }]; }),
+    AW('partial_furia', 'transform_partial', 'Ímpeto da Forma', '💥', 'Ao entrar na forma, ganha +3 ATK e +12% de crítico.', 68,
+        s => { s.effects = [...(s.effects || []), { type: 'stat', stat: 'atk', value: 3, target: 'self', duration: dur(s) }, { type: 'stat', stat: 'crit', value: 12, target: 'self', duration: dur(s) }]; }),
+    AW('partial_vinculo', 'transform_partial', 'Forma Simbiótica', '🌱', 'Na forma, regenera 3 HP/s e compartilha 30% do dano do time.', 64,
+        s => { s.effects = [...(s.effects || []), { type: 'regen', target: 'self', value: 3, every: 2, duration: dur(s) }, { type: 'protector', target: 'self', duration: dur(s), share: 0.3, reduce: 0.2 }]; })
+];
+
+// ===== TRANSFORMAÇÃO TOTAL: mexe na criatura em que você se torna =====
+const TOTAL_EXTRAS = [
+    AW('total_duracao', 'transform_total', 'Forma Consumada', '🌠', 'A transformação total dura +60% de tempo.', 82,
+        s => { for (const e of s.effects || []) if (e?.type === 'transform' && (e.into || e.intoData || e.intoMode)) e.duration = Math.round((Number(e.duration) || 10) * 1.6); }),
+    AW('total_nucleo', 'transform_total', 'Núcleo Desperto', '🔋', 'Ao virar a criatura, ganha 30 de energia.', 76,
+        s => { s.effects = [...(s.effects || []), { type: 'energy', target: 'self', value: 30 }]; }),
+    AW('total_casca', 'transform_total', 'Casca Primordial', '🛡️', 'Ao virar a criatura, ganha Guarda e escudo.', 74,
+        s => { s.effects = [...(s.effects || []), { type: 'guard', target: 'self', duration: dur(s) }, { type: 'shield', target: 'self', duration: dur(s) }]; }),
+    AW('total_garras', 'transform_total', 'Garras da Forma', '🦾', 'Todas as habilidades da criatura ganham +0,20 de multiplicador.', 80,
+        s => formBonus(s, { mult: 0.2 })),
+    AW('total_sede', 'transform_total', 'Sede da Forma', '🩸', 'As habilidades da criatura roubam 35% do dano causado.', 78,
+        s => formBonus(s, { lifesteal: 35 })),
+    AW('total_pulso', 'transform_total', 'Pulso da Forma', '💫', 'Enquanto durar, a criatura causa dano em área a cada 2s.', 76,
+        s => { for (const e of s.effects || []) if (e?.type === 'transform' && (e.into || e.intoData || e.intoMode)) { e.tickEveryMs = 2000; e.tickEffects = [{ type: 'damage', target: 'enemy', atkPercent: 10, aoe: true, source: '💫 pulso da forma' }]; } }),
+    AW('total_renascer', 'transform_total', 'Renascimento Total', '🕊️', 'Ao virar a criatura, cura 15% da vida máxima e marca Renascimento de 30%.', 72,
+        s => { s.effects = [...(s.effects || []), { type: 'heal_max', target: 'self', value: 15 }, { type: 'revive', target: 'self', value: 30 }]; }),
+    AW('total_sobrecarga', 'transform_total', 'Sobrecarga da Forma', '⚡', 'Ao virar a criatura, a equipe ganha Pressa e -20% de custo.', 70,
+        s => { s.effects = [...(s.effects || []), { type: 'haste', target: 'self', duration: dur(s) }, { type: 'efficiency', target: 'self', value: 20, duration: dur(s) }]; })
+];
+
+
+// ===== EXPANSÃO DE PAPEL (+4 cada) =====
+const ROLE_EXTRAS = [
+// Herói
+AW('heroi_guardiao', 'role', 'Guardião Inabalável', '🛡️', 'Invoca um guardião que compartilha o dano do time.', 74,
+    s => { s.effects = [...(s.effects || []), { type: 'summon', target: 'self', name: 'Guardião', icon: '🛡️', mode: 'shared', hp: 30, redirect: 0.5, share: 0.5, duration: 12 }]; }, { natures: ['buff', 'heal'], role: 'heroi' }),
+AW('heroi_escudo_luz', 'role', 'Escudo da Aurora', '🌟', 'Cura 8 HP de cada aliado e ganha um escudo.', 72,
+    s => { s.effects = [...(s.effects || []), { type: 'heal_team', target: 'self', value: 8 }, { type: 'shield', target: 'self', duration: dur(s) }]; }, { natures: ['heal', 'buff'], role: 'heroi' }),
+AW('heroi_represalia', 'role', 'Represália Heroica', '⚔️', 'Entra em contra-ataque e deixa o alvo Vulnerável.', 70,
+    s => { s.effects = [...(s.effects || []), { type: 'counter', target: 'self', duration: dur(s), value: 12, reflectAtk: 0.5 }, { type: 'vulnerable', target: 'enemy', duration: dur(s) }]; }, { natures: ['dmg', 'debuff'], role: 'heroi' }),
+AW('heroi_resgate', 'role', 'Último Resgate', '🕊️', 'Marca Renascimento de 30% e cura 12% da vida máxima.', 76,
+    s => { s.effects = [...(s.effects || []), { type: 'revive', target: 'self', value: 30 }, { type: 'heal_max', target: 'self', value: 12 }]; }, { natures: ['heal'], role: 'heroi' }),
+
+// Mágico
+AW('magico_silencio', 'role', 'Silêncio Arcano', '🔇', 'Bloqueia buffs e trava a energia do alvo.', 74,
+    s => { s.effects = [...(s.effects || []), { type: 'nobuffs', target: 'enemy', duration: dur(s) }, { type: 'energylock', target: 'enemy', duration: dur(s, 3) }]; }, { natures: ['dmg', 'debuff'], role: 'magico' }),
+AW('magico_transmutar', 'role', 'Transmutação', '⚗️', 'Devolve 14 de energia e ganha um escudo.', 70,
+    s => { s.effects = [...(s.effects || []), { type: 'energy', target: 'self', value: 14 }, { type: 'shield', target: 'self', duration: dur(s) }]; }, { natures: ['buff', 'heal'], role: 'magico' }),
+AW('magico_asteroide', 'role', 'Asteroide Arcano', '☄️', 'Causa 30% do ATK em área e 8% de Ferida.', 78,
+    s => { s.effects = [...(s.effects || []), { type: 'damage', target: 'enemy', atkPercent: 30, aoe: true, source: '☄️ asteroide' }, { type: 'wound', target: 'enemy', percent: 8 }]; }, { natures: ['dmg'], role: 'magico' }),
+AW('magico_augurio', 'role', 'Augúrio', '🔮', 'Regenera 3 HP/s e dá Foco à equipe por 4s.', 72,
+    s => { s.effects = [...(s.effects || []), { type: 'regen', target: 'self', value: 3, every: 2, duration: dur(s) }, { type: 'focus', target: 'self', duration: 4 }]; }, { natures: ['heal', 'buff'], role: 'magico' }),
+
+// Selvagem
+AW('selvagem_instinto', 'role', 'Instinto Aguçado', '🐆', 'Ganha +15% de crítico e Pressa por alguns segundos.', 78,
+    s => { s.effects = [...(s.effects || []), { type: 'stat', stat: 'crit', value: 15, target: 'self', duration: dur(s) }, { type: 'haste', target: 'self', duration: dur(s, 3) }]; }, { natures: ['dmg', 'buff'], role: 'selvagem' }),
+AW('selvagem_presas', 'role', 'Presas Cruéis', '🦷', 'Rouba 45% do dano e causa 8% de Ferida.', 76,
+    s => { s.effects = [...(s.effects || []), { type: 'lifesteal', percent: 45, floor1: true }, { type: 'wound', target: 'enemy', percent: 8 }]; }, { natures: ['dmg'], role: 'selvagem' }),
+AW('selvagem_camuflagem', 'role', 'Camuflagem', '🍃', 'Ganha +20% de esquiva e limpa seus debuffs.', 68,
+    s => { s.effects = [...(s.effects || []), { type: 'stat', stat: 'eva', value: 20, target: 'self', duration: dur(s) }, { type: 'cleanse', target: 'self' }]; }, { natures: ['buff', 'heal'], role: 'selvagem' }),
+AW('selvagem_rugido', 'role', 'Rugido Aterrorizante', '😱', 'Atordoa o alvo e reduz o ATK dele em 6.', 70,
+    s => { s.effects = [...(s.effects || []), { type: 'stun', target: 'enemy', duration: dur(s, 2) }, { type: 'weak', target: 'enemy', value: 6, duration: dur(s) }]; }, { natures: ['debuff'], role: 'selvagem' }),
+
+// Fofo
+AW('fofo_cantiga', 'role', 'Cantiga de Ninar', '🎵', 'Cura 10 HP do time e reduz o custo das skills em 20%.', 76,
+    s => { s.effects = [...(s.effects || []), { type: 'heal_team', target: 'self', value: 10 }, { type: 'efficiency', target: 'self', value: 20, duration: dur(s) }]; }, { natures: ['heal', 'buff'], role: 'fofo' }),
+AW('fofo_colhe', 'role', 'Colhe Folclórica', '🍬', 'Causa 18% do ATK e atordoa o alvo.', 70,
+    s => { s.effects = [...(s.effects || []), { type: 'damage', target: 'enemy', atkPercent: 18, source: '🍬 colhe' }, { type: 'stun', target: 'enemy', duration: dur(s, 2) }]; }, { natures: ['dmg', 'debuff'], role: 'fofo' }),
+AW('fofo_abraco', 'role', 'Abraço Quentinho', '🤗', 'Cura 8% da vida máxima de cada aliado e regenera 2 HP/s.', 74,
+    s => { s.effects = [...(s.effects || []), { type: 'heal_target_max', target: 'self', value: 8, team: true }, { type: 'regen', target: 'self', value: 2, every: 2, duration: dur(s) }]; }, { natures: ['heal'], role: 'fofo' }),
+AW('fofo_brilho', 'role', 'Brilho Encantador', '💫', 'Ganha +10% de crítico e Renascimento de 20%.', 68,
+    s => { s.effects = [...(s.effects || []), { type: 'stat', stat: 'crit', value: 10, target: 'self', duration: dur(s) }, { type: 'revive', target: 'self', value: 20 }]; }, { natures: ['buff', 'heal'], role: 'fofo' }),
+
+// Lutador
+AW('lutador_combo', 'role', 'Combo de Lutador', '🥊', 'Sobe +0,15 o multiplicador e dá +8% de crítico.', 80,
+    s => { s.mult = Math.round(((Number(s.mult) || 0) + 0.15) * 100) / 100; s.effects = [...(s.effects || []), { type: 'stat', stat: 'crit', value: 8, target: 'self', duration: dur(s) }]; }, { natures: ['dmg'], role: 'lutador' }),
+AW('lutador_ferro', 'role', 'Postura de Ferro', '🛡️', 'Ganha Guarda e Muralha com reparo.', 72,
+    s => { s.effects = [...(s.effects || []), { type: 'guard', target: 'self', duration: dur(s) }, { type: 'bulwark', target: 'self', duration: dur(s), reducePerHit: 8, maxStacks: 5, maxReduce: 50, healPerHit: 1 }]; }, { natures: ['buff', 'heal'], role: 'lutador' }),
+AW('lutador_arremesso', 'role', 'Arremesso', '🌪️', 'Empurra e atordoa o inimigo e causa 8% de Ferida.', 70,
+    s => { s.effects = [...(s.effects || []), { type: 'repel', target: 'enemy' }, { type: 'stun', target: 'enemy', duration: dur(s, 2) }, { type: 'wound', target: 'enemy', percent: 8 }]; }, { natures: ['dmg', 'debuff'], role: 'lutador' }),
+AW('lutador_guarde', 'role', 'Guarda-Costas', '🤝', 'Cura 14 HP e compartilha 40% do dano do time.', 70,
+    s => { s.effects = [...(s.effects || []), { type: 'heal', target: 'self', value: 14 }, { type: 'protector', target: 'self', duration: dur(s), share: 0.4, reduce: 0.25 }]; }, { natures: ['heal', 'buff'], role: 'lutador' }),
+
+// Mecânico
+AW('mecanico_maquina', 'role', 'Máquina de Guerra', '🤖', 'Invoca um drone e ganha +4 de ATK.', 74,
+    s => { s.effects = [...(s.effects || []), { type: 'summon', target: 'self', name: 'Drone', icon: '🤖', mode: 'volley', atkPercent: 30, every: 3, attacks: 4, duration: 12 }, { type: 'stat', stat: 'atk', value: 4, target: 'self', duration: dur(s) }]; }, { natures: ['dmg', 'buff'], role: 'mecanico' }),
+AW('mecanico_reator', 'role', 'Reator Ativo', '⚛️', 'Devolve 16 de energia e reduz o custo das skills em 25%.', 72,
+    s => { s.effects = [...(s.effects || []), { type: 'energy', target: 'self', value: 16 }, { type: 'efficiency', target: 'self', value: 25, duration: dur(s) }]; }, { natures: ['buff'], role: 'mecanico' }),
+AW('mecanico_antidoto', 'role', 'Antídoto Nuclear', '🧪', 'Limpa debuffs, regenera 3 HP/s e ganha escudo.', 70,
+    s => { s.effects = [...(s.effects || []), { type: 'cleanse', target: 'self' }, { type: 'regen', target: 'self', value: 3, every: 2, duration: dur(s) }, { type: 'shield', target: 'self', duration: dur(s) }]; }, { natures: ['heal', 'buff'], role: 'mecanico' }),
+AW('mecanico_virus', 'role', 'Vírus Lógico', '🦠', 'Envenena, trava a energia e causa 15% do ATK.', 72,
+    s => { s.effects = [...(s.effects || []), { type: 'toxic', target: 'enemy', value: 3, duration: dur(s) }, { type: 'energylock', target: 'enemy', duration: dur(s, 3) }, { type: 'damage', target: 'enemy', atkPercent: 15, source: '🦠 vírus' }]; }, { natures: ['dmg', 'debuff'], role: 'mecanico' })
+];
+
+// ===== EXPANSÃO DE ELEMENTO (+4 cada) =====
+const ELEMENT_EXTRAS = [
+// Água
+AW('agua_redemoinho', 'element', 'Redemoinho', '🌊', 'Causa 26% do ATK e reduz a esquiva do alvo em 10.', 76,
+    s => { s.effects = [...(s.effects || []), { type: 'damage', target: 'enemy', atkPercent: 26, source: '🌊 redemoinho' }, { type: 'stat', stat: 'eva', value: -10, target: 'enemy', duration: dur(s) }]; }, { natures: ['dmg'], element: 'agua' }),
+AW('agua_presenca', 'element', 'Presença Serena', '💧', 'Cura 10% da vida máxima do time e regenera 2 HP/s.', 74,
+    s => { s.effects = [...(s.effects || []), { type: 'heal_target_max', target: 'self', value: 10, team: true }, { type: 'regen', target: 'self', value: 2, every: 2, duration: dur(s) }]; }, { natures: ['heal', 'buff'], element: 'agua' }),
+AW('agua_iceberg', 'element', 'Iceberg', '🧊', 'Reduz a energia pela metade e atordoa o alvo.', 72,
+    s => { s.effects = [...(s.effects || []), { type: 'freeze_half', target: 'enemy' }, { type: 'stun', target: 'enemy', duration: dur(s, 2) }]; }, { natures: ['debuff', 'dmg'], element: 'agua' }),
+AW('agua_correnteza', 'element', 'Correnteza', '🌬️', 'Dá Pressa à equipe e devolve 12 de energia.', 70,
+    s => { s.effects = [...(s.effects || []), { type: 'haste', target: 'self', duration: dur(s) }, { type: 'energy', target: 'self', value: 12 }]; }, { natures: ['buff'], element: 'agua' }),
+
+// Fogo
+AW('fogo_incendio', 'element', 'Incêndio', '🔥', 'Incendeia o alvo com Chamas fortes e o deixa Vulnerável.', 78,
+    s => { s.effects = [...(s.effects || []), { type: 'flames', target: 'enemy', value: 3, duration: dur(s), every: 1 }, { type: 'vulnerable', target: 'enemy', duration: dur(s) }]; }, { natures: ['dmg', 'debuff'], element: 'fogo' }),
+AW('fogo_brasa', 'element', 'Brasa Viva', '🕯️', 'Cura 12 HP e ganha +5 de ATK por alguns segundos.', 72,
+    s => { s.effects = [...(s.effects || []), { type: 'heal', target: 'self', value: 12 }, { type: 'stat', stat: 'atk', value: 5, target: 'self', duration: dur(s) }]; }, { natures: ['heal', 'buff'], element: 'fogo' }),
+AW('fogo_meteoro', 'element', 'Meteoro', '☄️', 'Causa 35% do ATK em área e 12% de Ferida.', 80,
+    s => { s.effects = [...(s.effects || []), { type: 'damage', target: 'enemy', atkPercent: 35, aoe: true, source: '☄️ meteoro' }, { type: 'wound', target: 'enemy', percent: 12 }]; }, { natures: ['dmg'], element: 'fogo' }),
+AW('fogo_fornalha', 'element', 'Fornalha', '🔥', 'Regenera 3 HP/s e marca Renascimento de 25%.', 68,
+    s => { s.effects = [...(s.effects || []), { type: 'regen', target: 'self', value: 3, every: 2, duration: dur(s) }, { type: 'revive', target: 'self', value: 25 }]; }, { natures: ['buff', 'heal'], element: 'fogo' }),
+
+// Elétrico
+AW('eletrico_relampago', 'element', 'Relâmpago', '⚡', 'Causa 28% do ATK e aplica Choque no alvo.', 78,
+    s => { s.effects = [...(s.effects || []), { type: 'damage', target: 'enemy', atkPercent: 28, source: '⚡ relâmpago' }, { type: 'shock', target: 'enemy', duration: dur(s), every: 2, lock: 1, damage: 2 }]; }, { natures: ['dmg'], element: 'eletrico' }),
+AW('eletrico_bateria', 'element', 'Bateria Infinita', '🔋', 'Devolve 20 de energia e reduz o custo das skills em 25%.', 74,
+    s => { s.effects = [...(s.effects || []), { type: 'energy', target: 'self', value: 20 }, { type: 'efficiency', target: 'self', value: 25, duration: dur(s) }]; }, { natures: ['buff'], element: 'eletrico' }),
+AW('eletrico_curto', 'element', 'Curto Total', '🌑', 'Zera a energia do alvo e trava a regeração dele (exige custo ≥ 50E).', 74,
+    s => { s.effects = [...(s.effects || []), { type: 'freeze_total', target: 'enemy' }, { type: 'energylock', target: 'enemy', duration: dur(s, 3) }]; }, { natures: ['dmg', 'debuff'], element: 'eletrico', minCost: 50 }),
+AW('eletrico_aurora', 'element', 'Aurora Elétrica', '🌩️', 'Cura 8 HP do time e dá Foco por 4s.', 70,
+    s => { s.effects = [...(s.effects || []), { type: 'heal_team', target: 'self', value: 8 }, { type: 'focus', target: 'self', duration: 4 }]; }, { natures: ['heal', 'buff'], element: 'eletrico' }),
+
+// Planta
+AW('planta_raiz', 'element', 'Raiz Profunda', '🌿', 'Prende o alvo por 6s, envenena e reduz a esquiva dele.', 74,
+    s => { s.effects = [...(s.effects || []), { type: 'noswitch', target: 'enemy', duration: 6 }, { type: 'toxic', target: 'enemy', value: 3, duration: dur(s) }, { type: 'stat', stat: 'eva', value: -10, target: 'enemy', duration: dur(s) }]; }, { natures: ['dmg', 'debuff'], element: 'planta' }),
+AW('planta_brotar', 'element', 'Brotar', '🌱', 'Cura 12% da vida máxima do time e regenera 2 HP/s.', 76,
+    s => { s.effects = [...(s.effects || []), { type: 'heal_target_max', target: 'self', value: 12, team: true }, { type: 'regen', target: 'self', value: 2, every: 2, duration: dur(s) }]; }, { natures: ['heal'], element: 'planta' }),
+AW('planta_carnivora', 'element', 'Planta Carnívora', '🪴', 'Drena 45% do ATK e rouba 25% do dano em vida.', 76,
+    s => { s.effects = [...(s.effects || []), { type: 'drain', target: 'enemy', atkPercent: 45, percent: 50 }, { type: 'lifesteal', percent: 25, floor1: true }]; }, { natures: ['dmg'], element: 'planta' }),
+AW('planta_bosque', 'element', 'Coração do Bosque', '🌳', 'Ganha Muralha com cura e regenera 3 HP/s.', 70,
+    s => { s.effects = [...(s.effects || []), { type: 'bulwark', target: 'self', duration: dur(s), reducePerHit: 8, maxStacks: 5, maxReduce: 50, healPerHit: 2 }, { type: 'regen', target: 'self', value: 3, every: 2, duration: dur(s) }]; }, { natures: ['buff', 'heal'], element: 'planta' }),
+
+// Vento
+AW('vento_ciclone', 'element', 'Ciclone', '🌪️', 'Causa 24% do ATK em área e empurra o inimigo.', 76,
+    s => { s.effects = [...(s.effects || []), { type: 'damage', target: 'enemy', atkPercent: 24, aoe: true, source: '🌪️ ciclone' }, { type: 'repel', target: 'enemy' }]; }, { natures: ['dmg', 'debuff'], element: 'vento' }),
+AW('vento_sopro', 'element', 'Sopro Suave', '🍃', 'Cura 8 HP do time e ganha +15% de esquiva.', 72,
+    s => { s.effects = [...(s.effects || []), { type: 'heal_team', target: 'self', value: 8 }, { type: 'stat', stat: 'eva', value: 15, target: 'self', duration: dur(s) }]; }, { natures: ['heal', 'buff'], element: 'vento' }),
+AW('vento_lamina', 'element', 'Lâmina de Vento', '🗡️', 'Sobe +0,15 o multiplicador e dá +10% de crítico.', 74,
+    s => { s.mult = Math.round(((Number(s.mult) || 0) + 0.15) * 100) / 100; s.effects = [...(s.effects || []), { type: 'stat', stat: 'crit', value: 10, target: 'self', duration: dur(s) }]; }, { natures: ['dmg'], element: 'vento' }),
+AW('vento_voo', 'element', 'Vento Ligeiro', '🕊️', 'Dá Pressa à equipe e fica Intangível por 1s.', 70,
+    s => { s.effects = [...(s.effects || []), { type: 'haste', target: 'self', duration: dur(s) }, { type: 'intangible', target: 'self', duration: 1 }]; }, { natures: ['buff'], element: 'vento' }),
+
+// Terra
+AW('terra_avalanche', 'element', 'Avalanche', '🏔️', 'Causa 32% do ATK em área e atordoa o alvo.', 78,
+    s => { s.effects = [...(s.effects || []), { type: 'damage', target: 'enemy', atkPercent: 32, aoe: true, source: '🏔️ avalanche' }, { type: 'stun', target: 'enemy', duration: dur(s, 2) }]; }, { natures: ['dmg'], element: 'terra' }),
+AW('terra_muros', 'element', 'Muros de Pedra', '🧱', 'Ganha Guarda, escudo e regenera 2 HP/s.', 74,
+    s => { s.effects = [...(s.effects || []), { type: 'guard', target: 'self', duration: dur(s) }, { type: 'shield', target: 'self', duration: dur(s) }, { type: 'regen', target: 'self', value: 2, every: 2, duration: dur(s) }]; }, { natures: ['buff', 'heal'], element: 'terra' }),
+AW('terra_fenda', 'element', 'Fenda Abissal', '⛰️', 'Causa 12% de Ferida, Vulnerabilidade e -5 ATK.', 72,
+    s => { s.effects = [...(s.effects || []), { type: 'wound', target: 'enemy', percent: 12 }, { type: 'vulnerable', target: 'enemy', duration: dur(s) }, { type: 'stat', stat: 'atk', value: -5, target: 'enemy', duration: dur(s) }]; }, { natures: ['dmg', 'debuff'], element: 'terra' }),
+AW('terra_raiz', 'element', 'Raiz de Pedra', '🪨', 'Impede a troca por 6s e trava a energia do alvo.', 68,
+    s => { s.effects = [...(s.effects || []), { type: 'noswitch', target: 'enemy', duration: 6 }, { type: 'energylock', target: 'enemy', duration: dur(s, 3) }]; }, { natures: ['debuff'], element: 'terra' }),
+
+// Trevas
+AW('trevas_sombras', 'element', 'Sombras Profanas', '🌑', 'Causa 28% do ATK e cega o alvo (-15 de crítico).', 76,
+    s => { s.effects = [...(s.effects || []), { type: 'damage', target: 'enemy', atkPercent: 28, source: '🌑 sombras' }, { type: 'stat', stat: 'crit', value: -15, target: 'enemy', duration: dur(s) }]; }, { natures: ['dmg', 'debuff'], element: 'trevas' }),
+AW('trevas_vazio', 'element', 'Vazio Reconfortante', '🕳️', 'Drena 10 de vida, limpa debuffs e fica Intangível por 1s.', 72,
+    s => { s.effects = [...(s.effects || []), { type: 'drain', target: 'enemy', value: 10, percent: 100 }, { type: 'cleanse', target: 'self' }, { type: 'intangible', target: 'self', duration: 1 }]; }, { natures: ['heal', 'buff'], element: 'trevas' }),
+AW('trevas_terror', 'element', 'Terror Noturno', '🕸️', 'Atordoa, bloqueia buffs e amaldiçoa o alvo.', 74,
+    s => { s.effects = [...(s.effects || []), { type: 'stun', target: 'enemy', duration: dur(s, 2) }, { type: 'nobuffs', target: 'enemy', duration: dur(s) }, { type: 'curse', target: 'enemy', duration: dur(s) }]; }, { natures: ['debuff'], element: 'trevas' }),
+AW('trevas_eterno', 'element', 'Trevas Eternas', '💀', 'Imortalidade curta e Renascimento de 25% (exige custo ≥ 40E).', 76,
+    s => { s.effects = [...(s.effects || []), { type: 'immortal', target: 'self', duration: durCap(s, 4, 8) }, { type: 'revive', target: 'self', value: 25 }]; }, { natures: ['buff', 'heal'], element: 'trevas', minCost: 40 }),
+
+// Luz
+AW('luz_raio', 'element', 'Raio de Luz', '🌟', 'Causa 32% do ATK em área e deixa o alvo Vulnerável.', 78,
+    s => { s.effects = [...(s.effects || []), { type: 'damage', target: 'enemy', atkPercent: 32, aoe: true, source: '🌟 raio de luz' }, { type: 'vulnerable', target: 'enemy', duration: dur(s) }]; }, { natures: ['dmg'], element: 'luz' }),
+AW('luz_bencao', 'element', 'Bênção Divina', '🙏', 'Cura 12% da vida máxima do time e limpa debuffs.', 78,
+    s => { s.effects = [...(s.effects || []), { type: 'heal_target_max', target: 'self', value: 12, team: true }, { type: 'cleanse', target: 'self' }]; }, { natures: ['heal', 'buff'], element: 'luz' }),
+AW('luz_sagrado', 'element', 'Sagrado', '✨', 'Imortalidade curta e escudo (exige custo ≥ 40E).', 74,
+    s => { s.effects = [...(s.effects || []), { type: 'immortal', target: 'self', duration: durCap(s, 4, 7) }, { type: 'shield', target: 'self', duration: dur(s) }]; }, { natures: ['buff', 'heal'], element: 'luz', minCost: 40 }),
+AW('luz_julgamento_final', 'element', 'Julgamento Final', '⚖️', 'Causa 20% do ATK, bloqueia buffs e causa 10% de Ferida.', 72,
+    s => { s.effects = [...(s.effects || []), { type: 'damage', target: 'enemy', atkPercent: 20, source: '⚖️ juízo final' }, { type: 'nobuffs', target: 'enemy', duration: dur(s) }, { type: 'wound', target: 'enemy', percent: 10 }]; }, { natures: ['dmg', 'debuff'], element: 'luz' }),
+
+// Neutro
+AW('neutro_camaleao', 'element', 'Camaleão', '🦎', 'Ganha +5 ATK, +10% de crítico e +10% de esquiva.', 74,
+    s => { s.effects = [...(s.effects || []), { type: 'stat', stat: 'atk', value: 5, target: 'self', duration: dur(s) }, { type: 'stat', stat: 'crit', value: 10, target: 'self', duration: dur(s) }, { type: 'stat', stat: 'eva', value: 10, target: 'self', duration: dur(s) }]; }, { natures: ['dmg', 'buff'], element: 'neutro' }),
+AW('neutro_espelho', 'element', 'Espelho Vivo', '🪞', 'Contra-ataca, ganha escudo e regenera 2 HP/s.', 72,
+    s => { s.effects = [...(s.effects || []), { type: 'counter', target: 'self', duration: dur(s), value: 10, reflectAtk: 0.4 }, { type: 'shield', target: 'self', duration: dur(s) }, { type: 'regen', target: 'self', value: 2, every: 2, duration: dur(s) }]; }, { natures: ['buff', 'heal'], element: 'neutro' }),
+AW('neutro_sombra', 'element', 'Sombra Neutra', '🌫️', 'Drena 10 de energia, expõe o alvo e rouba 20% do dano.', 70,
+    s => { s.effects = [...(s.effects || []), { type: 'steal_energy', target: 'enemy', value: 10 }, { type: 'vulnerable', target: 'enemy', duration: dur(s) }, { type: 'lifesteal', percent: 20, floor1: true }]; }, { natures: ['dmg', 'debuff'], element: 'neutro' }),
+AW('neutro_fluxo_vital', 'element', 'Fluxo Vital', '💚', 'Cura 14 HP, devolve 10 de energia e limpa debuffs.', 74,
+    s => { s.effects = [...(s.effects || []), { type: 'heal', target: 'self', value: 14 }, { type: 'energy', target: 'self', value: 10 }, { type: 'cleanse', target: 'self' }]; }, { natures: ['heal'], element: 'neutro' })
+];
+
 export const AWAKENINGS = [
 
     // ===== UNIVERSAL (vale para qualquer habilidade) =====
@@ -125,13 +460,13 @@ export const AWAKENINGS = [
     } },
 
     // ===== TRANSFORMAÇÃO (skill que contém transformação parcial) =====
-    { id: 'desperta_vigor', kind: 'transform', name: "Forma Duradoura", icon: "💫", desc: "A forma dura +50% de tempo.", apply(skill) { for (const e of skill.effects || []) if (e?.type === 'transform') e.duration = Math.round((Number(e.duration) || 10) * 1.5); } },
-    { id: 'desperta_cascalho', kind: 'transform', name: "Pele Reforçada", icon: "🧱", desc: "Na forma, você recebe -15% de dano.", apply(skill) { for (const e of skill.effects || []) if (e?.type === 'transform' && e.form) { e.form.mult = { ...(e.form.mult || {}), taken: Math.round(((Number(e.form.mult?.taken) || 1) * 0.85) * 100) / 100 }; } } },
-    { id: 'desperta_sangue', kind: 'transform', name: "Garras Afiadas", icon: "🪨", desc: "Na forma, você ganha +5 de ATK.", apply(skill) { for (const e of skill.effects || []) if (e?.type === 'transform' && e.form) { e.form.stats = { ...(e.form.stats || {}), atk: ((Number(e.form.stats?.atk) || 0) + 5) }; } } },
-    { id: 'desperta_evasivo', kind: 'transform', name: "Forma Ágil", icon: "💨", desc: "Na forma, você ganha +15% de esquiva.", apply(skill) { for (const e of skill.effects || []) if (e?.type === 'transform' && e.form) { e.form.stats = { ...(e.form.stats || {}), eva: ((Number(e.form.stats?.eva) || 0) + 15) }; } } },
-    { id: 'desperta_raiva', kind: 'transform', name: "Explosão de Entrada", icon: "💥", desc: "Ao entrar na forma, ganha +25 de energia.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'energy', target: 'self', value: 25 }]; } },
-    { id: 'desperta_aura', kind: 'transform', name: "Renascimento da Forma", icon: "✨", desc: "Ao entrar na forma, ganha Renascimento: se cair, volta com 30% da vida (1x por batalha).", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'revive', target: 'self', value: 30 }]; } },
-    { id: 'desperta_veia', kind: 'transform', name: "Instinto Predat?rio", icon: "??", desc: "Habilidades da forma drenam 40% do dano causado.", apply(skill) { for (const e of skill.effects || []) if (e?.type === 'transform' && e.form?.skills) { for (const k of Object.keys(e.form.skills)) { const sk = e.form.skills[k]; sk.effects = [...(sk?.effects || []), { type: 'lifesteal', percent: 40, floor1: true }]; } } } },
+    { id: 'desperta_vigor', kind: 'transform_partial', name: "Forma Duradoura", icon: "💫", desc: "A forma dura +50% de tempo.", apply(skill) { for (const e of skill.effects || []) if (e?.type === 'transform') e.duration = Math.round((Number(e.duration) || 10) * 1.5); } },
+    { id: 'desperta_cascalho', kind: 'transform_partial', name: "Pele Reforçada", icon: "🧱", desc: "Na forma, você recebe -15% de dano.", apply(skill) { for (const e of skill.effects || []) if (e?.type === 'transform' && e.form) { e.form.mult = { ...(e.form.mult || {}), taken: Math.round(((Number(e.form.mult?.taken) || 1) * 0.85) * 100) / 100 }; } } },
+    { id: 'desperta_sangue', kind: 'transform_partial', name: "Garras Afiadas", icon: "🪨", desc: "Na forma, você ganha +5 de ATK.", apply(skill) { for (const e of skill.effects || []) if (e?.type === 'transform' && e.form) { e.form.stats = { ...(e.form.stats || {}), atk: ((Number(e.form.stats?.atk) || 0) + 5) }; } } },
+    { id: 'desperta_evasivo', kind: 'transform_partial', name: "Forma Ágil", icon: "💨", desc: "Na forma, você ganha +15% de esquiva.", apply(skill) { for (const e of skill.effects || []) if (e?.type === 'transform' && e.form) { e.form.stats = { ...(e.form.stats || {}), eva: ((Number(e.form.stats?.eva) || 0) + 15) }; } } },
+    { id: 'desperta_raiva', kind: 'transform_partial', name: "Explosão de Entrada", icon: "💥", desc: "Ao entrar na forma, ganha +25 de energia.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'energy', target: 'self', value: 25 }]; } },
+    { id: 'desperta_aura', kind: 'transform_partial', name: "Renascimento da Forma", icon: "✨", desc: "Ao entrar na forma, ganha Renascimento: se cair, volta com 30% da vida (1x por batalha).", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'revive', target: 'self', value: 30 }]; } },
+    { id: 'desperta_veia', kind: 'transform_partial', name: "Instinto Predatório", icon: "🦷", desc: "Habilidades da forma drenam 40% do dano causado.", apply(skill) { for (const e of skill.effects || []) if (e?.type === 'transform' && e.form?.skills) { for (const k of Object.keys(e.form.skills)) { const sk = e.form.skills[k]; sk.effects = [...(sk?.effects || []), { type: 'lifesteal', percent: 40, floor1: true }]; } } } },
 
     // ===== ROUBO (skills com "steal") =====
     { id: 'roubo_estendido', kind: 'steal', name: "Roubo Prolongado", icon: "⏳", desc: "A habilidade roubada/copiada dura 5s a mais (12s → 17s).", apply(skill) { if (skill.steal) skill.steal.duration = (Number(skill.steal.duration) || 12) + 5; } },
@@ -341,6 +676,11 @@ export const AWAKENINGS = [
     { id: 'buff_drone', kind: 'buff', name: "Sentinela", icon: "🛰️", desc: "Ao usar, invoca um boneco que revida quando você é atingido.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'summon', target: 'self', name: 'Sentinela', icon: '🛰️', mode: 'retaliate', atkPercent: 45, attacks: 3, duration: 12 }]; } },
     { id: 'debuff_controle', kind: 'debuff', name: "Colapso Mental", icon: "😵‍💫", desc: "Ao acertar, reduz a energia do alvo pela metade e reduz seu crítico (exige custo ≥ 50E).", minCost: 50, apply(skill) { skill.effects = [...(skill.effects || []), { type: 'freeze_half', target: 'enemy' }, { type: 'stat', stat: 'crit', value: -12, target: 'enemy', duration: dur(skill) }]; } },
     { id: 'debuff_caixa_armadilha', kind: 'debuff', name: "Armadilha Surpresa", icon: "🪤", desc: "Ao usar, invoca uma Caixa Surpresa e reduz o ATK do alvo por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'box', target: 'self', count: 1 }, { type: 'stat', stat: 'atk', value: -3, target: 'enemy', duration: dur(skill) }]; } },
+    ...CLASS_EXTRAS,
+    ...PARTIAL_EXTRAS,
+    ...TOTAL_EXTRAS,
+    ...ROLE_EXTRAS,
+    ...ELEMENT_EXTRAS
 ];
 
 export function applyAwake(entry, fighter) {

@@ -10,7 +10,10 @@ globalThis.sessionStorage = { getItem: () => null, setItem: () => {}, removeItem
 const { Battle } = await import('../js/engine/battle.js');
 const { applyProgress } = await import('../js/core/progression.js');
 const { startAwaken, resetAwaken, getProfile } = await import('../js/core/save.js');
-const { applyAwake, awakePrice, awakeRefundFor, awakePool, isAwakenable, AWAKENINGS, skillNature, SKILL_NATURES } = await import('../js/core/awaken.js');
+const { applyAwake, awakePrice, awakeRefundFor, awakePool, isAwakenable, AWAKENINGS, AWAKENING,
+    skillNature, SKILL_NATURES, skillClasses, SKILL_CLASSES, AWAKEN_SECTIONS, AWAKEN_LABEL } = await import('../js/core/awaken.js');
+const { bestAwake } = await import('../js/core/maxbuild.js');
+const { attachForms } = await import('../js/engine/form.js');
 const { copiedCost } = await import('../js/engine/steal.js');
 
 const S = (name, cost, type, mult, hits, effects = [], extra = {}) => ({ name, cost, type, mult, hits, critBonus: 0, critMult: 1, effects, ...extra });
@@ -302,6 +305,102 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
     b.tick(2000);
     assert.equal(b.player('a').fighter.hp, 85, 'as duas regenerações curam 2 + 3 HP juntas');
     console.log('ok - vingança/juízo/bruto/crítico/cura somam em vez de substituir');
+}
+
+// --- 17) transformação parcial e total são classes e pools separados ---
+{
+    const partial = S('Metamorfose', 40, 'buff', 0, 0, [{ type: 'transform', form: { name: 'Lobo' }, duration: 10 }]);
+    const total = S('Transmutar', 40, 'buff', 0, 0, [{ type: 'transform', into: 'Criatura', duration: 10 }]);
+    assert.ok(skillClasses(partial).has('transform_partial'), 'ef.form é parcial');
+    assert.ok(!skillClasses(partial).has('transform_total'), 'parcial não é total');
+    assert.ok(skillClasses(total).has('transform_total'), 'ef.into é total');
+    assert.ok(!skillClasses(total).has('transform_partial'), 'total não é parcial');
+
+    const c = fighter();
+    const p = awakePool(partial, c).map(a => a.id);
+    const t = awakePool(total, c).map(a => a.id);
+    assert.ok(p.includes('desperta_vigor') && p.includes('partial_pulso'), 'pool parcial tem os dois grupos');
+    assert.ok(!p.includes('total_duracao'), 'pool parcial não vê total');
+    assert.ok(t.includes('total_duracao') && t.includes('total_garras'), 'pool total tem os dele');
+    assert.ok(!t.includes('desperta_vigor') && !t.includes('partial_pulso'), 'pool total não vê parcial');
+    assert.deepEqual(AWAKENINGS.filter(a => a.kind === 'transform_partial').length, 11);
+    assert.deepEqual(AWAKENINGS.filter(a => a.kind === 'transform_total').length, 8);
+    console.log('ok - transformação parcial vs total');
+}
+
+// --- 18) classes detalhadas têm pools próprios ---
+{
+    const c = fighter();
+    const cases = [
+        ['drain', S('Suco', 20, 'dmg', 1, 1, [{ type: 'lifesteal', percent: 20 }]), 'dreno_vampirico'],
+        ['regen', S('Cura contínua', 20, 'heal', 0, 0, [{ type: 'regen', value: 2, every: 2 }]), 'regen_primavera'],
+        ['cleanse', S('Purificar', 20, 'heal', 0, 0, [{ type: 'cleanse' }]), 'cleanse_total'],
+        ['protect', S('Escudo', 20, 'buff', 0, 0, [{ type: 'shield' }]), 'protect_egide'],
+        ['control', S('Atordoar', 20, 'debuff', 0, 0, [{ type: 'stun', duration: 2 }]), 'control_gelo'],
+        ['summon', S('Invocar', 20, 'buff', 0, 0, [{ type: 'summon', name: 'Eco', mode: 'assist' }]), 'summon_ecos']
+    ];
+    for (const [cls, skill, expected] of cases) {
+        assert.ok(skillClasses(skill).has(cls), `${skill.name} é da classe ${cls}`);
+        const pool = awakePool(skill, c).map(a => a.id);
+        assert.ok(pool.includes(expected), `${cls} vê ${expected}`);
+        for (const [otherCls, , otherId] of cases) {
+            if (otherCls === cls) continue;
+            assert.ok(!pool.includes(otherId), `${cls} não vê ${otherId} (classe ${otherCls})`);
+        }
+    }
+    for (const cls of SKILL_CLASSES) assert.ok(AWAKEN_LABEL(cls), `${cls} precisa de rótulo`);
+    assert.equal(AWAKEN_SECTIONS.length, 16, 'todas as classes + universal + papel/elemento na UI');
+    console.log('ok - pools de dreno/regen/purificação/proteção/controle/invocação');
+}
+
+// --- 19) expansão de papel e elemento cobre todos os grupos ---
+{
+    const roles = ['heroi', 'magico', 'selvagem', 'fofo', 'lutador', 'mecanico'];
+    const elements = ['agua', 'fogo', 'eletrico', 'planta', 'vento', 'terra', 'trevas', 'luz', 'neutro'];
+    assert.equal(AWAKENINGS.filter(a => a.kind === 'role').length, 70, '46 + 4 por papel');
+    assert.equal(AWAKENINGS.filter(a => a.kind === 'element').length, 95, '59 + 4 por elemento');
+    for (const r of roles) assert.ok(AWAKENINGS.filter(a => a.kind === 'role' && a.role === r).length >= 10, `papel ${r}`);
+    for (const e of elements) assert.ok(AWAKENINGS.filter(a => a.kind === 'element' && a.element === e).length >= 10, `elemento ${e}`);
+    assert.equal(AWAKENINGS.length, 273);
+    const ids = AWAKENINGS.map(a => a.id);
+    assert.equal(new Set(ids).size, ids.length, 'nenhum ID repetido');
+    console.log('ok - papel 70, elemento 95, 273 despertares sem duplicata');
+}
+
+// --- 20) formSkillBonus altera as skills da criatura depois do attachForms ---
+{
+    const alt = F('Criatura', 'Selvagem', ['Terra'], 120, 12, 0, 0, [S('Garra', 10, 'dmg', 1, 1)]);
+    const src = () => F('Druida', 'Magico', ['Planta'], 100, 10, 0, 0, [
+        S('Metamorfose', 50, 'buff', 0, 0, [{ type: 'transform', into: 'Criatura', duration: 10, target: 'self' }])
+    ]);
+    const intoData = (id) => {
+        const f = applyAwake({ awake: { '0': id } }, src());
+        const [ready] = attachForms([f], [f, alt]);
+        return ready.skills[0].effects.find(e => e.type === 'transform').intoData;
+    };
+    assert.equal(intoData('total_garras').skills[0].mult, 1.2, '+0,20 de multiplicador na forma');
+    assert.ok(intoData('total_sede').skills[0].effects.some(e => e.type === 'lifesteal' && e.percent === 35),
+        'roubo de 35% do dano na forma');
+    assert.equal(intoData('total_duracao').skills[0].mult, 1, 'sem bônus nas skills');
+
+    // "front" resolve a ficha dentro da luta — o bônus precisa valer também aí
+    const front = applyAwake({ awake: { '0': 'total_garras' } }, F('Druida', 'Magico', ['Planta'], 100, 10, 0, 0, [
+        S('Metamorfose', 50, 'buff', 0, 0, [{ type: 'transform', intoMode: 'front', duration: 10, target: 'self' }])
+    ]));
+    const b = new Battle([front], [alt]);
+    b.player('a').energy = 999;
+    assert.equal(b.useSkill('a', 0), true);
+    assert.equal(b.player('a').fighter.skills[0].mult, 1.2, '+0,20 também em into front');
+    console.log('ok - bônus de habilidade da forma total via attachForms (fixo e front)');
+}
+
+// --- 21) "Auto" usa o fit declarado nos despertares novos ---
+{
+    assert.equal(bestAwake([AWAKENING('total_duracao'), AWAKENING('universal_eficiencia')]).id, 'total_duracao');
+    assert.equal(bestAwake([{ id: 'teste', fit: 99 }, AWAKENING('golpe_pesado')]).id, 'teste');
+    for (const a of AWAKENINGS) if (a.kind !== 'universal') assert.ok(Number.isFinite(a.fit) || Object.hasOwn(a, 'fit') === false,
+        `${a.id}: fit inválido`);
+    console.log('ok - fit no melhor encaixe automático');
 }
 
 console.log('\nDespertar: tudo ok');

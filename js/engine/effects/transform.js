@@ -1,7 +1,7 @@
 // js/engine/effects/transform.js — transformação, bonecos, renascimento.
 import { defineEffect } from './registry.js';
 import { ms, give, frac, grant, scaleDuration, dur } from './helpers.js';
-import { enterForm, leaveForm } from '../form.js';
+import { enterForm, leaveForm, applyFormSkillBonus } from '../form.js';
 import { normalize, runEffects } from '../effects.js';
 
 // Skills que vêm da própria ficha (formas parciais e transformação total) precisam passar pelo mesmo
@@ -58,6 +58,7 @@ defineEffect('transform', {
         ef.intoData = cloneAlt(alt);
     }
     b.pendingInto = null;
+    if (mode !== 'fixed') applyFormSkillBonus(ef);   // front/choice resolvem a ficha aqui, não no attachForms
     const tickEveryMs = Math.max(0, Number(ef.tickEveryMs) || 0);
     const tickEffects = Array.isArray(ef.tickEffects) ? ef.tickEffects.slice().map(normalize) : [];
     if (tickEveryMs > 0 && tickEffects.length)
