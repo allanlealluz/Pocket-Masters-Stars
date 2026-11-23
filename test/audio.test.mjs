@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { Battle } from '../js/engine/battle.js';
 import audio, {
-    initAudio, attachBattleAudio, onBattleEvent, onBattleEnd, playCue,
+    initAudio, unlock, attachBattleAudio, onBattleEvent, onBattleEnd, playCue,
     playHit, playHeal, playFaint, setTheme, getTheme, setVolume, getVolume,
     toggleMute, isMuted, stopMusic
 } from '../js/audio/audio.js';
@@ -97,6 +97,56 @@ t('tema é escolhido pelo fundo ou pelo modo', () => {
     for (const [opts, expected] of cases) {
         attachBattleAudio(b, opts);
         assert.equal(getTheme(), expected, JSON.stringify(opts));
+    }
+});
+
+const ta = async (name, fn) => { await fn(); n++; console.log('ok -', name); };
+
+await ta('temas agendam groove e golpes continuam pesados', async () => {
+    const ramps = [];
+    let starts = 0;
+    class Param {
+        constructor(label) { this.label = label; }
+        setValueAtTime() {}
+        exponentialRampToValueAtTime(v) { if (this.label === 'osc') ramps.push(v); }
+        setTargetAtTime() {}
+    }
+    const node = (extra = {}) => Object.assign({ connect() {} }, extra);
+    class FakeAudioContext {
+        constructor() { this._start = Date.now(); this.state = 'running'; this.destination = node(); }
+        get currentTime() { return (Date.now() - this._start) / 1000; }
+        resume() { this.state = 'running'; return Promise.resolve(); }
+        createGain() { return node({ gain: new Param('gain') }); }
+        createOscillator() { return node({ frequency: new Param('osc'), start() { starts++; }, stop() {} }); }
+        createBufferSource() { return node({ buffer: null, start() {}, stop() {} }); }
+        createBiquadFilter() { return node({ type: 'lowpass', frequency: new Param('filter'), Q: new Param('q') }); }
+        createBuffer(_ch, len) { return { getChannelData: () => new Float32Array(len) }; }
+    }
+    const prevWindow = globalThis.window;
+    globalThis.window = { AudioContext: FakeAudioContext };
+    try {
+        attachBattleAudio({ on: () => {} }, {});
+        unlock();
+        for (const name of ['battle', 'azaroth', 'silversword', 'midgard', 'sabath', 'condor', 'tellus', 'boss', 'arena', 'pvp']) {
+            setTheme(name);
+            assert.equal(getTheme(), name);
+            const before = starts;
+            await new Promise((r) => setTimeout(r, 220));  // lookahead de 120ms: deixa o agendador avançar
+            assert.ok(starts > before, `${name} não agendou notas`);
+        }
+        stopMusic();
+
+        ramps.length = 0;
+        playHit({ mag: 0.9 });
+        assert.ok(ramps.some((f) => f <= 40), 'golpe pesado precisa de sub-grave');
+        ramps.length = 0;
+        playHit({ crit: true, mag: 0.4 });
+        assert.ok(ramps.some((f) => f <= 40), 'crítico precisa de sub-grave');
+        assert.ok(!ramps.some((f) => f >= 800), 'crítico não pode subir como power-up');
+    } finally {
+        stopMusic();
+        if (prevWindow === undefined) delete globalThis.window;
+        else globalThis.window = prevWindow;
     }
 });
 

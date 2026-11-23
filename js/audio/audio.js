@@ -11,7 +11,7 @@ let ctx = null;
 let master = null, sfxBus = null, musicBus = null, noiseBuf = null;
 let volume = 0.7, muted = false;
 let gestureInstalled = false, controlsInstalled = false, paintControls = null;
-let unlocked = false, musicWanted = false, musicTimer = null, step = 0, endPlayed = false;
+let unlocked = false, musicWanted = false, musicTimer = null, step = 0, nextNoteTime = 0, endPlayed = false;
 let battleOff = null;
 const lastAt = {};
 
@@ -22,17 +22,79 @@ const MIN_GAP = {
     win: 500, lose: 500, select: 60
 };
 
+// Cada tema é um compasso de 16 semi-tempos. `tempo` é ms por semi-tempo (quanto menor, mais animado).
+// `bass`/`lead`/`chords` são índices da escala; null = silêncio. `kick`/`snare` marcam os passos.
 const THEMES = {
-    battle:     { root: 45, scale: [0, 2, 3, 5, 7, 8, 10], tempo: 215, wave: 'square',   bass: [0, null, 0, null, 3, null, 4, null], lead: [0, 2, 4, 2, 5, 4, 2, 0, 4, 5, 7, 5, 4, 2, 0, null], drum: true },
-    azaroth:    { root: 40, scale: [0, 2, 3, 5, 7, 8, 10], tempo: 235, wave: 'sawtooth', bass: [0, null, 0, 0, 3, null, 1, null], lead: [0, null, 2, 1, 0, 3, 2, null, 4, 3, 2, 1, 0, null, 1, null], drum: true },
-    silversword:{ root: 48, scale: [0, 2, 3, 5, 7, 8, 11], tempo: 195, wave: 'triangle', bass: [0, null, 4, null, 5, null, 3, null], lead: [0, 2, 4, 7, 6, 4, 2, 4, 5, 4, 2, 1, 0, 2, 4, null], drum: true },
-    midgard:    { root: 43, scale: [0, 2, 3, 5, 7, 8, 10], tempo: 225, wave: 'square',   bass: [0, null, 3, null, 4, null, 2, null], lead: [0, 3, 5, 4, 2, 5, 4, 3, 0, 2, 4, 6, 5, 3, 2, null], drum: true },
-    sabath:     { root: 41, scale: [0, 1, 3, 5, 6, 8, 10], tempo: 205, wave: 'sawtooth', bass: [0, null, 0, 1, 3, null, 2, null], lead: [0, 1, 3, 2, 0, 4, 3, 1, 5, 4, 3, 1, 0, 1, 2, null], drum: true },
-    condor:     { root: 47, scale: [0, 2, 4, 5, 7, 9, 11], tempo: 185, wave: 'triangle', bass: [0, null, 4, null, 5, null, 4, null], lead: [0, 4, 7, 4, 2, 5, 4, 2, 0, 2, 4, 7, 6, 4, 2, null], drum: true },
-    tellus:     { root: 50, scale: [0, 2, 4, 7, 9, 11, 12], tempo: 245, wave: 'sine',    bass: [0, null, 4, null, 2, null, 4, null], lead: [0, 2, 4, 6, 5, 4, 2, null, 4, 5, 6, 4, 2, 1, 0, null], drum: false },
-    boss:       { root: 38, scale: [0, 1, 3, 5, 6, 8, 10], tempo: 175, wave: 'sawtooth', bass: [0, 0, null, 1, 0, null, 3, null], lead: [0, 1, 0, 3, 2, 1, 0, 4, 3, 2, 1, 0, 5, 4, 2, 1], drum: true },
-    arena:      { root: 45, scale: [0, 2, 4, 5, 7, 9, 11], tempo: 190, wave: 'square',   bass: [0, null, 4, null, 0, null, 5, null], lead: [0, 4, 2, 5, 4, 7, 5, 4, 0, 2, 4, 7, 5, 4, 2, null], drum: true },
-    pvp:        { root: 43, scale: [0, 2, 4, 5, 7, 9, 11], tempo: 200, wave: 'square',   bass: [0, null, 5, null, 4, null, 2, null], lead: [0, 2, 4, 5, 7, 5, 4, 2, 4, 5, 7, 9, 7, 5, 4, null], drum: true }
+    battle: {
+        root: 45, scale: [0, 2, 4, 5, 7, 9, 11], tempo: 138, wave: 'square', swing: 0.014, hat: 'even',
+        bass:   [0, 0, null, 3, 4, 4, null, 3, 0, 0, null, 4, 3, 3, 2, null],
+        lead:   [0, 2, 4, 6, 5, 4, 2, 4, 4, 5, 6, 5, 3, 2, 0, 2],
+        chords: [0, null, null, 3, 4, null, null, 5, 0, null, null, 4, 3, null, 2, null],
+        kick: [0, 6, 8, 14], snare: [4, 12]
+    },
+    azaroth: {
+        root: 40, scale: [0, 2, 3, 5, 7, 8, 10], tempo: 145, wave: 'sawtooth', swing: 0.012, hat: 'even',
+        bass:   [0, 0, 0, null, 3, 3, null, 1, 0, 0, 4, null, 3, 2, 1, 0],
+        lead:   [0, 3, 2, 1, 0, 4, 3, 2, 5, 4, 3, 1, 2, 1, 0, null],
+        chords: [0, null, 3, null, 4, null, 1, null, 0, null, 5, null, 3, null, 1, null],
+        kick: [0, 7, 8, 14], snare: [4, 12]
+    },
+    silversword: {
+        root: 48, scale: [0, 2, 3, 5, 7, 8, 11], tempo: 150, wave: 'square', swing: 0.016, hat: 'even',
+        bass:   [0, 0, 4, null, 5, 5, null, 3, 0, 0, 5, null, 4, 3, 2, null],
+        lead:   [0, 2, 4, 6, 5, 4, 2, 4, 5, 6, 4, 2, 3, 2, 0, 2],
+        chords: [0, null, 3, null, 4, null, 5, null, 0, null, 3, null, 5, null, 2, null],
+        kick: [0, 6, 8, 12], snare: [4, 12]
+    },
+    midgard: {
+        root: 43, scale: [0, 2, 3, 5, 7, 8, 10], tempo: 155, wave: 'sawtooth', swing: 0.018, hat: 'even',
+        bass:   [0, 0, 3, null, 4, 4, null, 2, 0, 0, 4, null, 3, 2, 1, 0],
+        lead:   [0, 3, 5, 4, 2, 5, 4, 3, 0, 2, 4, 6, 5, 3, 2, null],
+        chords: [0, null, 3, null, 4, null, 2, null, 0, null, 5, null, 3, null, 1, null],
+        kick: [0, 6, 8, 14], snare: [4, 12]
+    },
+    sabath: {
+        root: 41, scale: [0, 1, 3, 5, 7, 8, 10], tempo: 142, wave: 'sawtooth', swing: 0.01, hat: 'even',
+        bass:   [0, 0, 1, null, 3, 3, null, 2, 0, 0, 4, null, 3, 2, 1, 0],
+        lead:   [0, 1, 3, 2, 0, 4, 3, 1, 5, 4, 3, 1, 2, 1, 0, null],
+        chords: [0, null, 1, null, 3, null, 2, null, 0, null, 4, null, 3, null, 1, null],
+        kick: [0, 3, 8, 11, 14], snare: [4, 12]
+    },
+    condor: {
+        root: 47, scale: [0, 2, 4, 5, 7, 9, 11], tempo: 160, wave: 'square', swing: 0.012, hat: 'even',
+        bass:   [0, 0, 4, null, 5, 5, null, 4, 0, 0, 5, null, 4, 4, 2, null],
+        lead:   [0, 4, 6, 4, 2, 5, 4, 2, 0, 2, 4, 6, 5, 4, 2, null],
+        chords: [0, null, 4, null, 5, null, 2, null, 0, null, 5, null, 4, null, 2, null],
+        kick: [0, 6, 8, 14], snare: [4, 12]
+    },
+    tellus: {
+        root: 50, scale: [0, 2, 4, 7, 9, 11, 12], tempo: 150, wave: 'triangle', swing: 0.016, hat: 'even',
+        bass:   [0, 0, 4, null, 2, 2, null, 4, 0, 0, 5, null, 4, 4, 2, null],
+        lead:   [0, 2, 4, 6, 5, 4, 2, null, 4, 5, 6, 4, 2, 1, 0, null],
+        chords: [0, null, 4, null, 2, null, 5, null, 0, null, 4, null, 5, null, 2, null],
+        kick: [0, 8], snare: [4, 12]
+    },
+    boss: {
+        root: 38, scale: [0, 1, 3, 5, 7, 8, 10], tempo: 130, wave: 'sawtooth', swing: 0.008, hat: 'all',
+        bass:   [0, 0, 0, 1, 0, 0, 3, null, 0, 0, 4, 1, 3, 2, 1, 0],
+        lead:   [0, 1, 0, 3, 2, 1, 0, 4, 3, 2, 1, 0, 5, 4, 2, 1],
+        chords: [0, null, 1, null, 0, null, 3, null, 0, null, 4, null, 3, null, 1, null],
+        kick: [0, 3, 6, 8, 11, 14], snare: [4, 12]
+    },
+    arena: {
+        root: 45, scale: [0, 2, 4, 5, 7, 9, 11], tempo: 145, wave: 'square', swing: 0.012, hat: 'even',
+        bass:   [0, 0, 4, null, 0, 0, 5, null, 0, 0, 4, null, 5, 5, 2, null],
+        lead:   [0, 4, 2, 5, 4, 6, 5, 4, 0, 2, 4, 6, 5, 4, 2, null],
+        chords: [0, null, 4, null, 0, null, 5, null, 0, null, 4, null, 5, null, 2, null],
+        kick: [0, 6, 8, 14], snare: [4, 12]
+    },
+    pvp: {
+        root: 43, scale: [0, 2, 4, 5, 7, 9, 11], tempo: 150, wave: 'square', swing: 0.014, hat: 'even',
+        bass:   [0, 0, 5, null, 4, 4, null, 2, 0, 0, 5, null, 4, 4, 2, null],
+        lead:   [0, 2, 4, 5, 6, 5, 4, 2, 4, 5, 6, 4, 2, 4, 2, null],
+        chords: [0, null, 5, null, 4, null, 2, null, 0, null, 5, null, 4, null, 2, null],
+        kick: [0, 6, 8, 14], snare: [4, 12]
+    }
 };
 
 let themeName = 'battle';
@@ -134,25 +196,31 @@ function hiss({ dur = 0.1, gain = 0.1, type = 'lowpass', freq = 1200, toFreq = 0
 // ---------- receitas ----------
 
 const SFX = {
+    // Golpes: sub-grave + corpo de ruído filtrado. Sem sweep ascendente (isso soa como "power-up").
     hit(mag = 0.5) {
-        tone({ freq: 150, to: 60, dur: 0.12, wave: 'sine', gain: 0.1 + mag * 0.12 });
-        hiss({ dur: 0.08, gain: 0.06 + mag * 0.06, freq: 900 });
+        const g = 0.18 + mag * 0.16;
+        tone({ freq: 115, to: 52, dur: 0.18, wave: 'sine', gain: g });
+        tone({ freq: 175, to: 70, dur: 0.12, wave: 'triangle', gain: g * 0.32 });
+        hiss({ dur: 0.15, gain: 0.1 + mag * 0.08, type: 'lowpass', freq: 700, toFreq: 220 });
+        hiss({ dur: 0.05, gain: 0.045, type: 'bandpass', freq: 1600, Q: 0.7 });
     },
     heavy(mag = 1) {
-        tone({ freq: 95, to: 35, dur: 0.26, wave: 'sine', gain: 0.18 + mag * 0.05 });
-        hiss({ dur: 0.2, gain: 0.14, type: 'bandpass', freq: 260, Q: 0.8 });
-        tone({ freq: 220, to: 110, dur: 0.16, wave: 'square', gain: 0.05 });
+        tone({ freq: 82, to: 32, dur: 0.32, wave: 'sine', gain: 0.3 });
+        tone({ freq: 140, to: 50, dur: 0.22, wave: 'triangle', gain: 0.14 });
+        hiss({ dur: 0.28, gain: 0.18, type: 'lowpass', freq: 950, toFreq: 180 });
+        hiss({ dur: 0.09, gain: 0.09, type: 'bandpass', freq: 2000, Q: 0.6 });
+        tone({ freq: 190, to: 95, dur: 0.2, wave: 'sawtooth', gain: 0.05 });
     },
     crit() {
-        tone({ freq: 90, to: 40, dur: 0.2, wave: 'sine', gain: 0.2 });
-        tone({ freq: 880, to: 1320, dur: 0.22, wave: 'triangle', gain: 0.15, when: 0.02 });
-        tone({ freq: 1320, to: 1760, dur: 0.16, wave: 'sine', gain: 0.07, when: 0.06 });
-        hiss({ dur: 0.14, gain: 0.09, type: 'highpass', freq: 2200, when: 0.02 });
+        tone({ freq: 70, to: 30, dur: 0.38, wave: 'sine', gain: 0.32 });
+        [220, 277, 330].forEach((f, i) => tone({ freq: f, to: f * 0.55, dur: 0.26, wave: 'square', gain: 0.055, when: i * 0.008 }));
+        hiss({ dur: 0.22, gain: 0.14, type: 'bandpass', freq: 1600, Q: 0.5 });
+        hiss({ dur: 0.08, gain: 0.07, type: 'highpass', freq: 4000, when: 0.02 });
     },
     fire() {
         hiss({ dur: 0.55, gain: 0.13, type: 'bandpass', freq: 700, Q: 0.6 });
         for (let i = 0; i < 5; i++) hiss({ dur: 0.06, gain: 0.05, type: 'highpass', freq: 2600 + Math.random() * 1600, when: 0.05 + i * 0.09 });
-        tone({ freq: 180, to: 90, dur: 0.35, wave: 'sawtooth', gain: 0.04 });
+        tone({ freq: 150, to: 70, dur: 0.4, wave: 'sawtooth', gain: 0.06 });
     },
     wind() {
         hiss({ dur: 0.5, gain: 0.12, type: 'bandpass', freq: 400, toFreq: 1800, Q: 0.7 });
@@ -168,17 +236,18 @@ const SFX = {
         tone({ freq: 1046.5, dur: 0.34, wave: 'sine', gain: 0.05, when: 0.27 });
     },
     buff() {
-        tone({ freq: 330, to: 660, dur: 0.28, wave: 'triangle', gain: 0.1 });
-        hiss({ dur: 0.2, gain: 0.04, type: 'highpass', freq: 3000, when: 0.05 });
+        [196, 246.9, 293.7].forEach((f, i) => tone({ freq: f, dur: 0.3, wave: 'triangle', gain: 0.06, when: i * 0.01 }));
+        hiss({ dur: 0.22, gain: 0.05, type: 'bandpass', freq: 600, toFreq: 1400 });
     },
     shield() {
-        tone({ freq: 520, to: 780, dur: 0.18, wave: 'square', gain: 0.06 });
-        tone({ freq: 1040, dur: 0.26, wave: 'sine', gain: 0.05, when: 0.02 });
+        tone({ freq: 700, to: 280, dur: 0.22, wave: 'square', gain: 0.06 });
+        tone({ freq: 350, to: 175, dur: 0.28, wave: 'triangle', gain: 0.05, when: 0.01 });
+        hiss({ dur: 0.14, gain: 0.05, type: 'bandpass', freq: 2200, Q: 1 });
     },
     summon() {
-        tone({ freq: 55, to: 150, dur: 0.6, wave: 'sawtooth', gain: 0.11 });
-        tone({ freq: 220, to: 440, dur: 0.5, wave: 'triangle', gain: 0.07, when: 0.1 });
-        hiss({ dur: 0.5, gain: 0.07, type: 'bandpass', freq: 500, Q: 0.5 });
+        tone({ freq: 120, to: 42, dur: 0.6, wave: 'sawtooth', gain: 0.14 });
+        tone({ freq: 90, to: 60, dur: 0.5, wave: 'sine', gain: 0.12, when: 0.05 });
+        hiss({ dur: 0.55, gain: 0.09, type: 'lowpass', freq: 600, toFreq: 180 });
     },
     corrupt() {
         tone({ freq: 110, dur: 0.7, wave: 'sawtooth', gain: 0.08 });
@@ -191,11 +260,11 @@ const SFX = {
         hiss({ dur: 0.35, gain: 0.08, type: 'highpass', freq: 3200 });
     },
     channel() {
-        tone({ freq: 300, to: 420, dur: 0.16, wave: 'sine', gain: 0.07 });
+        tone({ freq: 240, to: 180, dur: 0.16, wave: 'triangle', gain: 0.07 });
     },
     phase() {
-        tone({ freq: 70, to: 45, dur: 0.5, wave: 'sine', gain: 0.18 });
-        [220, 261.6, 329.6].forEach((f, i) => tone({ freq: f, dur: 0.5, wave: 'sawtooth', gain: 0.045, when: i * 0.02 }));
+        tone({ freq: 70, to: 40, dur: 0.55, wave: 'sine', gain: 0.24 });
+        [220, 261.6, 329.6].forEach((f, i) => tone({ freq: f, to: f * 0.9, dur: 0.5, wave: 'sawtooth', gain: 0.045, when: i * 0.02 }));
         hiss({ dur: 0.4, gain: 0.09, type: 'lowpass', freq: 1200 });
     },
     reaper() {
@@ -203,16 +272,20 @@ const SFX = {
         hiss({ dur: 0.7, gain: 0.06, type: 'bandpass', freq: 300, Q: 2 });
     },
     down() {
-        tone({ freq: 300, to: 80, dur: 0.45, wave: 'triangle', gain: 0.11 });
+        tone({ freq: 180, to: 45, dur: 0.5, wave: 'sawtooth', gain: 0.13 });
+        hiss({ dur: 0.3, gain: 0.06, type: 'lowpass', freq: 500 });
     },
     win() {
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone({ freq: f, dur: 0.45, wave: 'triangle', gain: 0.12, when: i * 0.12 }));
+        tone({ freq: 65, to: 45, dur: 0.4, wave: 'sine', gain: 0.22 });
+        [261.6, 329.6, 392, 523.25].forEach((f, i) => tone({ freq: f, dur: 0.55, wave: 'square', gain: 0.07, when: i * 0.02 }));
+        hiss({ dur: 0.3, gain: 0.06, type: 'bandpass', freq: 1800, Q: 0.6 });
     },
     lose() {
-        [440, 349.23, 293.66, 220].forEach((f, i) => tone({ freq: f, dur: 0.5, wave: 'sawtooth', gain: 0.08, when: i * 0.14 }));
+        tone({ freq: 80, to: 35, dur: 0.6, wave: 'sine', gain: 0.22 });
+        [220, 207.65, 174.61, 130.81].forEach((f, i) => tone({ freq: f, to: f * 0.85, dur: 0.55, wave: 'sawtooth', gain: 0.06, when: i * 0.05 }));
     },
     select() {
-        tone({ freq: 700, to: 900, dur: 0.07, wave: 'square', gain: 0.05 });
+        tone({ freq: 520, to: 360, dur: 0.06, wave: 'square', gain: 0.04 });
     }
 };
 
@@ -228,21 +301,48 @@ function play(name, args = []) {
 // ---------- música ----------
 
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
+const LOOKAHEAD_MS = 25;                         // relógio do agendador
+const SCHEDULE_AHEAD = 0.12;                     // segundos de música agendados à frente
 
-function scheduleStep() {
-    if (!musicTimer || !ctx || endPlayed) return;
-    const i = step % theme.lead.length;
-    const n = theme.lead[i];
-    if (n != null) tone({ freq: midi(theme.root + 12 + theme.scale[n]), dur: theme.tempo / 1000 * 0.82, wave: theme.wave, gain: 0.1, bus: musicBus });
-    const b = step % theme.bass.length;
-    const bn = theme.bass[b];
-    if (bn != null) tone({ freq: midi(theme.root + theme.scale[bn]), dur: theme.tempo / 1000 * 0.9, wave: 'triangle', gain: 0.16, bus: musicBus });
-    if (theme.drum && step % 4 === 0) {
-        tone({ freq: 90, to: 45, dur: 0.12, wave: 'sine', gain: 0.14, bus: musicBus });
-        hiss({ dur: 0.05, gain: 0.035, type: 'lowpass', freq: 900, bus: musicBus });
+function drumKick(when) {
+    tone({ freq: 120, to: 45, dur: 0.14, wave: 'sine', gain: 0.24, bus: musicBus, when });
+    hiss({ dur: 0.03, gain: 0.05, type: 'lowpass', freq: 800, bus: musicBus, when });
+}
+function drumSnare(when) {
+    hiss({ dur: 0.13, gain: 0.1, type: 'highpass', freq: 1600, bus: musicBus, when });
+    tone({ freq: 190, to: 120, dur: 0.09, wave: 'triangle', gain: 0.05, bus: musicBus, when });
+}
+function drumHat(when, accent) {
+    hiss({ dur: 0.035, gain: accent ? 0.045 : 0.025, type: 'highpass', freq: 7000, bus: musicBus, when });
+}
+
+function scheduleStepAt(i, time) {
+    const when = Math.max(0, time - ctx.currentTime);
+    const pos = i % 16;
+    const beat = theme.tempo / 1000;
+    const lead = theme.lead[pos];
+    if (lead != null) tone({ freq: midi(theme.root + 12 + theme.scale[lead]), dur: beat * 0.72, wave: theme.wave, gain: 0.085, bus: musicBus, when });
+    const chord = theme.chords[pos];
+    if (chord != null) {
+        const triad = [chord, (chord + 2) % theme.scale.length, (chord + 4) % theme.scale.length];
+        triad.forEach((d, k) => tone({ freq: midi(theme.root + 12 + theme.scale[d]), dur: beat * 1.6, wave: 'triangle', gain: 0.028, bus: musicBus, when: when + k * 0.006 }));
     }
-    if (theme.drum && step % 8 === 4) hiss({ dur: 0.09, gain: 0.05, type: 'bandpass', freq: 1800, Q: 0.7, bus: musicBus });
-    step++;
+    const bass = theme.bass[pos];
+    if (bass != null) tone({ freq: midi(theme.root + theme.scale[bass]), dur: beat * 0.85, wave: 'triangle', gain: 0.17, bus: musicBus, when });
+    if (theme.kick.includes(pos)) drumKick(when);
+    if (theme.snare.includes(pos)) drumSnare(when);
+    if (theme.hat === 'all' || (theme.hat === 'even' && pos % 2 === 0)) drumHat(when, pos % 4 === 2);
+}
+
+function scheduleAhead() {
+    if (!musicTimer || !ctx || endPlayed) return;
+    // aba em segundo plano: não despeja todos os compassos perdidos de uma vez ao voltar
+    if (nextNoteTime < ctx.currentTime - 0.2) nextNoteTime = ctx.currentTime + 0.04;
+    while (nextNoteTime < ctx.currentTime + SCHEDULE_AHEAD) {
+        scheduleStepAt(step, nextNoteTime + (step % 2 ? theme.swing || 0 : 0));
+        nextNoteTime += theme.tempo / 1000;
+        step++;
+    }
 }
 
 function startMusic() {
@@ -251,8 +351,9 @@ function startMusic() {
     if (!c) return;
     if (c.state === 'suspended') c.resume().catch(() => {});
     step = 0;
-    musicTimer = setInterval(scheduleStep, theme.tempo);
-    scheduleStep();                              // começa no compasso 1, sem esperar o 1º intervalo
+    nextNoteTime = c.currentTime + 0.04;
+    musicTimer = setInterval(scheduleAhead, LOOKAHEAD_MS);
+    scheduleAhead();                             // começa no compasso 1, sem esperar o 1º intervalo
 }
 
 export function stopMusic() {
