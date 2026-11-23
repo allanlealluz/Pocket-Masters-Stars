@@ -126,7 +126,8 @@ body::after {
 #log-area::-webkit-scrollbar-thumb { background: rgba(0, 210, 211, .35); border-radius: 4px; }
 
 /* ============ COMPACTAÇÃO (tudo precisa caber em 100dvh) ============ */
-.hud.foe { padding: 6px 10px 8px !important; }
+/* topo reservado para os botões fixos (✨/⌨️/áudio), que antes cobriam os stats do oponente */
+.hud.foe { padding: 40px 10px 8px !important; }
 .hud.foe .hud-top { gap: 6px; }
 .hud.foe .team-roster { gap: 6px; }
 .hud.foe .team-icon { width: 30px; height: 30px; }

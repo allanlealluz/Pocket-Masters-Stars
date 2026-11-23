@@ -13,8 +13,14 @@
     color: #00d2d3; font-size: 1.05rem; line-height: 1;
 }
 #audio-toggle:hover { filter: brightness(1.25); }
-#audio-volume { width: 64px; margin: 0; accent-color: #00d2d3; cursor: pointer; }
+/* o CSS global de luta.css dá padding/borda/largura a todo input; aqui o range precisa ser neutro
+   para o thumb chegar até o fim da trilha. */
+#audio-volume {
+    flex: 0 0 72px; width: 72px; height: 18px; margin: 0; padding: 0;
+    border: 0; border-radius: 0; background: transparent; box-shadow: none;
+    accent-color: #00d2d3; cursor: pointer;
+}
 @media (max-width: 620px) {
     #audio-controls { top: 4px; right: 180px; gap: 4px; padding: 2px 7px 2px 4px; }
-    #audio-volume { width: 48px; }
+    #audio-volume { flex-basis: 56px; width: 56px; }
 }
