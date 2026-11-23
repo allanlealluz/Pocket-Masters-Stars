@@ -27,6 +27,9 @@ const announce = (b, P, d, fallbackTitle) =>
 
 // ---------- FASE: abaixo de X% da vida ----------
 defineMechanic('phase', { build(d, i, f) {
+    // `effects` opcional: a fase também pode disparar efeitos do effects.js no próprio chefe
+    // (imortalidade de último suspiro, pressa, energia...). Normaliza uma vez, como em `pulse`.
+    const effects = (d.effects || []).map(normalize);
     let on = false;
     const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data: { mech: 'phase' },
         onTick(dt, m, owner, b) {
@@ -42,6 +45,7 @@ defineMechanic('phase', { build(d, i, f) {
                 flags: (d.immune || []).map(x => `immune:${x}`) }));
             if ((d.immune || []).includes('stunned')) owner.removeMods(x => x.key === 'stun');
             if (d.heal) b.heal(owner, f, d.heal);
+            if (effects.length) runEffects(b, owner, owner, effects, { forceTarget: 'self' });
             announce(b, owner, d, '👹 FASE FINAL');
         } });
     return { self };
@@ -100,6 +104,7 @@ defineMechanic('rift', { build(d, i, f) {
                 if (drainEnergy > 0 && Q.fighter?.alive && Q.energy > 0) {
                     Q.energy = Math.max(0, Q.energy - drainEnergy);
                 }
+                b.checkDeaths(Q);                              // dreno passivo também pode derrubar alguém
             }
 
             acc += dt;
@@ -524,6 +529,7 @@ export function describeMechanic(d) {
             if (d.evaBonus) bits.push(`+${d.evaBonus} esquiva`);
             if (d.regenMult) bits.push(`energia ×${d.regenMult}`);
             if (d.heal) bits.push(`cura ${d.heal} HP`);
+            for (const ef of (d.effects || [])) bits.push(describeEffect(ef));
             if ((d.immune || []).length) bits.push(`imune a ${d.immune.map(x => IMMUNE[x] || x).join(', ')}`);
             return `${d.banner || '👹 Fase final'}: abaixo de ${Math.round((d.hpBelow ?? 0.5) * 100)}% de vida — ${bits.join(', ') || 'muda de forma'}`;
         }
@@ -593,8 +599,10 @@ export function describeMechanic(d) {
             return `${d.banner || '🧸 Freio'}: causa ${less}% menos dano a personagens ${typeLabel(d.role)}.`;
         }
         case 'rift': {
-            const hp = Number(d.drainHp) || 0, energy = Number(d.drainEnergy) || 0;
-            const drain = hp || energy ? ` Drena ${hp} HP${energy ? ` e ${energy} energia` : ''} a cada ${d.drainEvery || 2}s.` : '';
+            const hp = Number(d.drainHp) || 0, pct = Number(d.drainPct) || 0, energy = Number(d.drainEnergy) || 0;
+            const drain = hp || pct || energy
+                ? ` Drena ${hp} HP${pct ? ` + ${pct}% da vida máxima` : ''}${energy ? ` e ${energy} energia` : ''} a cada ${d.drainEvery || 2}s.`
+                : '';
             return `${d.banner || '🕳️ Ruptura'}:${drain} A cada ${d.every || 24}s invoca um personagem de outro mundo corrompido para Trevas por ${d.duration || 14}s.`;
         }
         default: return `Mecânica: ${d.type}`;

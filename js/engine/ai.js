@@ -204,8 +204,8 @@ export class AI {
         const bruto = s.bruto === true;
         const atk = f.atk * A.mult('atk');
         const graze = bruto ? Math.max(0, atk * clamp(Number(s.brutoAtk) || 0, 0, 1)) : 0;
-        const hpScale = clamp(Number(s.hpScale) || 0, 0, 0.1);
-        const evaScale = clamp(Number(s.evaScale) || 0, 0, 0.1);
+        const hpScale = clamp(Number(s.hpScale) || 0, 0, 0.2);
+        const evaScale = clamp(Number(s.evaScale) || 0, 0, 0.2);
         const evasion = (A.stat('eva') || 0) * A.mult('eva');
         const crit = bruto ? 0 : critChance((A.stat('crit') + (s.critBonus || 0)) * (s.critMult || 1) * A.mult('crit'));
         const targets = s.aoe ? D.team.filter(x => x.alive) : [t];
@@ -228,7 +228,7 @@ export class AI {
         for (const tg of targets) {
             const tm = typeMult(typesOf(f), typesOf(tg));
             const vg = s.vengeance > 0 ? Math.max(0, f.maxHp - f.hp) * s.vengeance : 0;   // 🔥 vingança: vida que EU perdi
-            const core = atk * s.mult + f.maxHp * hpScale + evasion * evaScale;            // mesma regra do strike(): soma com teto de 10%
+            const core = atk * s.mult + f.maxHp * hpScale + evasion * evaScale;            // mesma regra do strike(): soma com teto de 20%
             const grazeDmg = graze * tm * A.mult('dealt') * D.mult('taken') * spread;
             const raw = Math.max(1, Math.floor(
                 (core + vg) * tm * A.mult('dealt') * D.mult('taken') * spread

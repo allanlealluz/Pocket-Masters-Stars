@@ -104,10 +104,10 @@ function strike(b, ctx, target, nTargets) {
     const brutoPct = bruto ? Math.max(0, Math.min(1, Number(skill.brutoAtk) || 0)) : 0;
     const atk = A.fighter.atk * A.mult('atk');
     const brutoAtk = brutoPct > 0 ? atk * brutoPct : 0;
-    // Escalonamento por atributo: % pequena da VIDA MÁXIMA e da ESQUIVA soma ao núcleo de ATK.
-    // Teto de 10% de cada para não virar multiplicador escondido (no banco, 30 de HP e 5 de dano).
-    const hpScale = Math.max(0, Math.min(0.1, Number(skill.hpScale) || 0));
-    const evaScale = Math.max(0, Math.min(0.1, Number(skill.evaScale) || 0));
+    // Escalonamento por atributo: % da VIDA MÁXIMA e da ESQUIVA soma ao núcleo de ATK.
+    // Teto de 20% de cada (antes era 10%) para abrir builds de tanque/esquiva sem virar multiplicador solto.
+    const hpScale = Math.max(0, Math.min(0.2, Number(skill.hpScale) || 0));
+    const evaScale = Math.max(0, Math.min(0.2, Number(skill.evaScale) || 0));
     const evasion = (A.stat('eva') || 0) * A.mult('eva');
 
     // Predador: a habilidade roubada/copiada calcula a vantagem de tipo com o papel/tipos do dono original.

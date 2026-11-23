@@ -498,8 +498,8 @@ $('skills').innerHTML = SK_TITLES.map((t, i) => `
                 ${skField(i, 'drain', 'Drena energia por golpe', `<input type="number" id="s${i}_drain" placeholder="0" min="1">`)}
                 ${skField(i, 'missing', 'Juízo: % da vida perdida do alvo', `<input type="number" id="s${i}_missing" placeholder="40" min="1">`)}
                 ${skField(i, 'vengeance', 'Vingança: % da SUA vida perdida', `<input type="number" id="s${i}_vengeance" placeholder="60" min="1">`)}
-                ${skField(i, 'hpscale', '% da SUA vida máxima', `<input type="number" id="s${i}_hpscale" placeholder="5" min="0" max="10" step="0.5">`, 'Teto 10%')}
-                ${skField(i, 'evascale', '% da SUA esquiva', `<input type="number" id="s${i}_evascale" placeholder="5" min="0" max="10" step="0.5">`, 'Teto 10%')}
+                ${skField(i, 'hpscale', '% da SUA vida máxima', `<input type="number" id="s${i}_hpscale" placeholder="5" min="0" max="20" step="0.5">`, 'Teto 20%')}
+                ${skField(i, 'evascale', '% da SUA esquiva', `<input type="number" id="s${i}_evascale" placeholder="5" min="0" max="20" step="0.5">`, 'Teto 20%')}
             `)}
             ${skAdv('💪 Estilo e risco', 'Bruto não critica nem gera caixas', `
                 <div class="fld fld-wide">
@@ -773,8 +773,8 @@ function buildSkill(i) {
         const dr = parseInt(n('drain')); if (dr > 0) s.drainEnergy = dr;
         const ms = parseFloat(n('missing')); if (ms > 0) s.missingHp = ms / 100;          // 40 -> 0.4
         const vg = parseFloat(n('vengeance')); if (vg > 0) s.vengeance = vg / 100;        // 60 -> 0.6
-        const hs = parseFloat(n('hpscale')); if (hs > 0) s.hpScale = Math.min(0.1, hs / 100); // 5% da vida máxima
-        const es = parseFloat(n('evascale')); if (es > 0) s.evaScale = Math.min(0.1, es / 100); // 5% da esquiva final
+        const hs = parseFloat(n('hpscale')); if (hs > 0) s.hpScale = Math.min(0.2, hs / 100); // até 20% da vida máxima
+        const es = parseFloat(n('evascale')); if (es > 0) s.evaScale = Math.min(0.2, es / 100); // até 20% da esquiva final
         const rc = parseInt(n('recoil')); if (rc > 0) s.recoil = rc;
         if ($(`s${i}_bruto`).checked) {
             const pct = Math.max(1, Math.min(100, parseInt(n('brutoAtk')) || 0));
@@ -1110,8 +1110,8 @@ function fillSkill(i, s) {
         set('carga', s.chargeRequired ?? ''); set('drain', s.drainEnergy ?? '');
         set('missing', s.missingHp != null ? Math.round(s.missingHp * 100) : '');
         set('vengeance', s.vengeance != null ? Math.round(s.vengeance * 100) : '');
-        set('hpscale', s.hpScale != null ? Math.min(10, Math.round(s.hpScale * 100)) : '');
-        set('evascale', s.evaScale != null ? Math.min(10, Math.round(s.evaScale * 100)) : '');
+        set('hpscale', s.hpScale != null ? Math.min(20, Math.round(s.hpScale * 100)) : '');
+        set('evascale', s.evaScale != null ? Math.min(20, Math.round(s.evaScale * 100)) : '');
         set('recoil', s.recoil ?? '');
         $('s' + i + '_inev').checked = !!s.unavoidable;
         $('s' + i + '_bruto').checked = !!s.bruto;

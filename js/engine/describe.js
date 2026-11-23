@@ -201,8 +201,8 @@ export function describeSkill(s, atkOrFighter) {
     }
     if (s.mult > 0 && s.type !== 'heal') {
         const hits = s.hits || 1;
-        const hpPct = Math.round(clamp01(Math.min(0.1, s.hpScale)) * 100);
-        const evaPct = Math.round(clamp01(Math.min(0.1, s.evaScale)) * 100);
+        const hpPct = Math.round(clamp01(Math.min(0.2, s.hpScale)) * 100);
+        const evaPct = Math.round(clamp01(Math.min(0.2, s.evaScale)) * 100);
         const brutoPct = Math.round(clamp01(s.brutoAtk) * 100);
         const atkPart = (Number(atk) || 0) * s.mult;
         const hpPart = f ? (Number(f.maxHp ?? f.hp) || 0) * hpPct / 100 : 0;

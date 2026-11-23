@@ -14,14 +14,17 @@ export const BOSS = {
     // ASCENSÃO: cada vitória conta como um piso a mais para a próxima caça. Vida +20% e ATK +3% por
     // vitória (teto 15) — o chefe que você derrotou uma vez já não é o mesmo na próxima vez.
     // No teto (15/15) o chefe também desperta o PROTOCOLO FINAL: joga no nível de IA Mestre (4) e as
-    // mecânicas pulsadas ficam ~15% mais frequentes (cadência do chefe acelera um pouquinho).
-    ascension: { hpPerWin: 0.20, atkPerWin: 0.03, maxLevel: 15, masterAi: 4, pulseMult: 0.85 },
-    // A vida do chefe acompanha o número de lutadores (cada um tem a própria energia, então o dano
-    // do time cresce quase linear): 1 lutador = 40%, 2 = 70%, 3 = 100% da vida base.
-    hpTeam: (n) => 0.40 + 0.30 * (Math.min(3, Math.max(1, n)) - 1),   // 0.40 · 0.70 · 1.00
+    // mecânicas pulsadas disparam em 58% do intervalo original (~42% mais frequentes). É a curva de
+    // dificuldade do "conforme passa o jogo": a Dilatação do Cthulhu demora a chegar no início e depois
+    // passa a apertar a barra com cada vitória sua.
+    ascension: { hpPerWin: 0.20, atkPerWin: 0.03, maxLevel: 15, masterAi: 4, pulseMult: 0.58 },
+    // PISO DE DIFICULDADE: o chefe não pode ser uma formalidade quando você vai sozinho.
+    // O time ainda cresce com a energia de cada lutador, mas a faixa ficou bem mais estreita:
+    // 1 lutador = 80%, 2 = 100%, 3 = 120% da vida base (antes era 40% / 70% / 100%).
+    hpTeam: (n) => 0.80 + 0.20 * (Math.min(3, Math.max(1, n)) - 1),   // 0.80 · 1.00 · 1.20
     hpPerLevel: 0.05,      // +5% de vida por nível médio acima de 1 (o dano do time também cresce devagar)
     atkPerLevel: 0.05,     // +5% de ataque por nível médio acima de 1
-    atkTeam: (n) => 0.90 + 0.05 * (Math.min(3, Math.max(1, n)) - 1),   // 0.90 · 0.95 · 1.00
+    atkTeam: (n) => 0.95 + 0.05 * (Math.min(3, Math.max(1, n)) - 1),   // 0.95 · 1.00 · 1.05
     aiLevel: 3             // a IA do chefe joga no Difícil (3) — ver js/ai-levels.js
 };
 
@@ -60,7 +63,7 @@ export function scaleBoss(boss, team, ascension = 0) {
     // mecânicas com números próprios (barras de luz) crescem só com o nível/team-sizing, não com a ascensão
     const lvGrowth = 1 + BOSS.hpPerLevel * (lv - 1);
     // PROTOCOLO FINAL (teto de ascensão): as mecânicas pulsadas (ex.: Dilatação Temporal, ácido, engulf)
-    // ficam mais frequentes — o intervalo encurta em ~15% (teto de 1s entre pulsos, "first" acompanha).
+    // ficam mais frequentes — o intervalo cai para 58% do original (teto de 1s, "first" acompanha).
     const maxed = Math.floor(Number(ascension) || 0) >= BOSS.ascension.maxLevel;
     const mechanics = (f.mechanics || []).map(m => {
         if (m.type === 'ward') return { ...m, hp: Math.max(1, Math.round((Number(m.hp) || 40) * lvGrowth)) };
@@ -76,7 +79,7 @@ export function scaleBoss(boss, team, ascension = 0) {
 
 // Monta a luta inteira. `team` = seu time já com nível/pontos aplicados.
 // `ascension` = vitórias que você já tem contra este chefe (teto BOSS.ascension.maxLevel).
-// No teto o chefe joga no IA Mestre (4) e as mecânicas pulsadas ficam ~15% mais frequentes.
+// No teto o chefe joga no IA Mestre (4) e as mecânicas pulsadas ficam ~42% mais frequentes.
 export function bossMatch({ boss, team, aiLevel = BOSS.aiLevel, ascension = 0 }) {
     if (!boss) throw new Error('Boss Hunt: chefe não informado.');
     const asc = Math.min(Math.max(0, Math.floor(ascension) || 0), BOSS.ascension.maxLevel);

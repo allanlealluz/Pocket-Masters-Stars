@@ -428,4 +428,66 @@ test('barras por golpes: 5 hits quebram, bônus enquanto de pé, vulnerável ao 
     assert.ok(b.player('b').fighter.hp < bossHp, 'as barras por golpes nao absorvem dano');
 });
 
+// ---------- rebalanceamento dos chefes da Caçada ----------
+test('fase pode conceder efeitos ao chefe (último suspiro)', () => {
+    const b = new Battle(
+        [F('Herói', 100, 1, [S('Golpe', 10, 'dmg', 1, 1)])],
+        [boss([{ type: 'phase', hpBelow: 0.5, effects: [{ type: 'immortal', target: 'self', duration: 5 }] }])]
+    );
+    b.player('b').fighter.hp = 400;                       // 40% da barra: dispara a fase
+    run(b, 100);
+    const mod = b.player('b').mods.find(m => m.key === 'immortal');
+    assert.ok(mod, 'a fase aplicou imortalidade no chefe');
+    assert.equal(mod.total, 5000, '5s viraram 5000ms');
+    b.damageFighter(b.player('b'), b.player('b').fighter, 9999, {});
+    assert.equal(b.player('b').fighter.hp, 1, 'a imortalidade segurou a queda');
+});
+
+test('piso de dificuldade maior: solárico não derrete mais o chefe', () => {
+    const byId = (id) => BOSSES.find(b => b.id === id);
+    assert.ok(BOSS.hpTeam(1) >= 0.75, 'o solo deixou de ser 40% da vida');
+    assert.ok(BOSS.hpTeam(3) > BOSS.hpTeam(1), 'o time ainda aumenta a vida');
+    assert.ok(BOSS.atkTeam(1) >= 0.95, 'ataque base também subiu');
+    assert.ok(BOSS.ascension.pulseMult <= 0.6, 'pulsos aceleram bastante no teto');
+    for (const b of BOSSES) assert.ok(b.maxHp >= 180, `${b.id}: vida base reforçada`);
+    const mef = byId('boss_mefyst');
+    assert.ok(scaleBoss(mef, team(1), 0).maxHp >= mef.maxHp * 0.75, 'solo recebe pelo menos 75% da vida base');
+});
+
+test('Mefyst: dreno passivo, juízo, vingança e último suspiro imortal', () => {
+    const mef = BOSSES.find(b => b.id === 'boss_mefyst');
+    const rift = mef.mechanics.find(m => m.type === 'rift');
+    assert.ok(rift && rift.drainHp >= 4 && rift.drainEvery <= 3 && rift.drainEnergy > 0, 'fome passiva configurada');
+    assert.ok(mef.mechanics.some(m => m.type === 'phase' && (m.effects || []).some(e => e.type === 'immortal')), 'fase imortal');
+    assert.ok(mef.mechanics.some(m => m.type === 'pulse' && m.stopAbove != null && (m.effects || []).some(e => e.type === 'damage')), 'pulse só no último suspiro');
+    assert.ok(mef.skills.some(s => s.missingHp > 0), 'skill com Juízo');
+    assert.ok(mef.skills.some(s => s.vengeance > 0), 'skill com Vingança');
+
+    const b = new Battle(
+        [F('Herói', 200, 1, [S('Golpe', 10, 'dmg', 0.1, 1)])],
+        [boss([{ type: 'rift', every: 9999, drainEvery: 1, drainHp: 5, drainEnergy: 40 }])]
+    );
+    b.player('a').energy = 50;
+    const hp = b.player('a').fighter.hp;
+    run(b, 1200);
+    assert.ok(b.player('a').fighter.hp < hp, 'a fome tira vida sem precisar de skill');
+    assert.ok(b.player('a').energy < 50, 'a fome também morde a energia');
+});
+
+test('Rei Demônio pune crítico e carrega golpe; Cthulhu demora mais e acelera com a Ascensão', () => {
+    const rei = BOSSES.find(b => b.id === 'boss_rei_demonio');
+    assert.ok(rei.mechanics.some(m => m.type === 'charge'), 'golpe carregado de vez em quando');
+    const crown = rei.mechanics.find(m => m.type === 'crit_react');
+    assert.ok(crown.reflect >= 0.3 && crown.cooldown <= 5, 'coroa reflete e responde rápido');
+
+    const cth = BOSSES.find(b => b.id === 'boss_cthulhu');
+    const dil = cth.mechanics.find(m => m.banner === '⏳ DILATAÇÃO TEMPORAL');
+    assert.ok(dil.every >= 30 && dil.first >= 16, 'a primeira dilatação demora mais');
+    assert.ok((dil.effects || []).some(e => e.type === 'energylock' && e.duration >= 4), 'a trava dura mais');
+    const fast = scaleBoss(cth, team(1, 1, 1), BOSS.ascension.maxLevel)
+        .mechanics.find(m => m.banner === '⏳ DILATAÇÃO TEMPORAL');
+    assert.equal(fast.every, Math.max(1, Math.ceil(dil.every * BOSS.ascension.pulseMult)));
+    assert.ok(fast.every <= 18, 'no PROTOCOLO FINAL a dilatação volta bem antes');
+});
+
 console.log(`\n${n} testes ok`);

@@ -25,13 +25,13 @@ const fight = (skill, attacker = {}, defender = {}, rng = (p) => p > 0) => {
 };
 const hit = (b) => { b.useSkill('a', 0); return b.player('b').fighter.hp; };
 
-t('% da vida máxima soma ao ATK, com teto de 10%', () => {
+t('% da vida máxima soma ao ATK, com teto de 20%', () => {
     const normal = hit(fight(S('Golpe', 'dmg', [], { mult: 1 })));
     const escalado = hit(fight(S('Golpe', 'dmg', [], { mult: 1, hpScale: 0.05 })));
     const clampado = hit(fight(S('Golpe', 'dmg', [], { mult: 1, hpScale: 0.5 })));
     assert.equal(normal, 290);                  // 10 de ATK
     assert.equal(escalado, 285);                // 10 + 5% de 100 = 15
-    assert.equal(clampado, 280);                // save antigo 50% cai no teto de 10%: 10 + 10
+    assert.equal(clampado, 270);                // save antigo 50% cai no teto de 20%: 10 + 20
 });
 
 t('% da esquiva soma ao ATK e usa a esquiva final', () => {
@@ -40,6 +40,8 @@ t('% da esquiva soma ao ATK e usa a esquiva final', () => {
     const withBuff = fight(S('Golpe', 'dmg', [], { mult: 1, evaScale: 0.1 }), { eva: 30 });
     withBuff.player('a').addMod(new Modifier({ key: 'buff', tag: 'buff', durationMs: 5000, stats: { eva: 10 } }));
     assert.equal(hit(withBuff), 286);           // 10 + 10% de 40 = 14
+    assert.equal(hit(fight(S('Golpe', 'dmg', [], { mult: 1, evaScale: 0.5 }), { eva: 30 })), 284);
+    // 50% cai no teto de 20%: 10 + 6
 });
 
 t('as escalas somam e entram antes de tipo e crítico', () => {
@@ -218,9 +220,11 @@ t('info do personagem detalha ATK + bônus + bruto em números reais', () => {
     assert.match(puro, /Dano por golpe: 2\b/);
     assert.doesNotMatch(puro, /\(ATK\)/);
     assert.doesNotMatch(describeSkill(sk, 10).join('\n'), /Dano por golpe/);
-    // descrição mostra o teto de 10%, não o valor bruto de um save antigo
+    // descrição mostra o teto de 20%, não o valor bruto de um save antigo
     assert.match(describeSkill(S('Golpe', 'dmg', [], { mult: 1, hpScale: 0.5 }), 10).join('\n'),
-        /VIDA MÁXIMA: \+10% da sua vida máxima/);
+        /VIDA MÁXIMA: \+20% da sua vida máxima/);
+    assert.match(describeSkill(S('Golpe', 'dmg', [], { mult: 1, evaScale: 0.5 }), 10).join('\n'),
+        /ESQUIVA: \+20% da sua esquiva final/);
 });
 
 t('IA contabiliza as escalas ao avaliar a skill', () => {
@@ -233,6 +237,9 @@ t('IA contabiliza as escalas ao avaliar a skill', () => {
     const scaled = ai.dmgOf(A, D, S('Golpe', 'dmg', [], { mult: 1, hpScale: 0.1, evaScale: 0.1 })).exp;
     // 10 de ATK + 10 de vida + 1 de esquiva = 21; nada de 50% solto
     assert.ok(scaled > base + 5 && scaled < base + 15, `dano esperado ${base} -> ${scaled}`);
+    const capado = ai.dmgOf(A, D, S('Golpe', 'dmg', [], { mult: 1, hpScale: 0.5, evaScale: 0.5 })).exp;
+    const limite = ai.dmgOf(A, D, S('Golpe', 'dmg', [], { mult: 1, hpScale: 0.2, evaScale: 0.2 })).exp;
+    assert.equal(capado, limite, 'a IA usa o mesmo teto de 20% do motor');
 });
 
 t('Criador expõe os novos campos e efeitos', () => {
@@ -247,9 +254,9 @@ t('Criador expõe os novos campos e efeitos', () => {
     }
     assert.match(skillJs, /s\$\{i\}_hpscale/);
     assert.match(skillJs, /s\$\{i\}_evascale/);
-    assert.match(skillJs, /s\.hpScale = Math\.min\(0\.1, hs \/ 100\)/);
-    assert.match(skillJs, /s\.evaScale = Math\.min\(0\.1, es \/ 100\)/);
-    assert.match(skillJs, /max="10"/);
+    assert.match(skillJs, /s\.hpScale = Math\.min\(0\.2, hs \/ 100\)/);
+    assert.match(skillJs, /s\.evaScale = Math\.min\(0\.2, es \/ 100\)/);
+    assert.match(skillJs, /max="20"/);
     assert.match(skillJs, /data-healadd/);
     // carregar ficha antiga usa o catálogo cheio (sem filtro de legacy) — só o menu filtra
     assert.match(skillJs, /if \(!FX\[n\.type\]\) return null/);

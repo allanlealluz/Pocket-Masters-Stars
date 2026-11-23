@@ -243,7 +243,7 @@ t('Mandragora: a engolhida real desliga a armadura e ela volta ao terminar', () 
     let hp = b.player('b').fighter.hp; b.useSkill('a', 0);
     assert.equal(hp - b.player('b').fighter.hp, 20, '2x do engolhida, sem armadura');
 
-    b.tick(8000);                                   // duration: 8s
+    b.tick(9500);                                   // duration: 9s
     assert.equal(engulf(), false);
     hp = b.player('b').fighter.hp; b.useSkill('a', 0);
     assert.equal(hp - b.player('b').fighter.hp, 7, 'armadura de 30% voltou');
@@ -261,7 +261,7 @@ t('Rei Demônio: crítico nele causa dano em área e drena vida', () => {
     const b = yes(new Battle([critter()], [boss]));
     const evs = EVENTS(b); fill(b); b.useSkill('a', 0);
     assert.equal(b.player('b').fighter.hp, 166, 'levou 15 do crítico, curou 1 do dreno');
-    assert.equal(b.player('a').fighter.hp, 97, 'levou 2 de área + 1 de dreno');
+    assert.equal(b.player('a').fighter.hp, 91, 'levou 5 de reflexo + 2 de área + 2 de dreno');
     assert.equal(evs.filter(e => e.type === 'critReact').length, 1);
 });
 

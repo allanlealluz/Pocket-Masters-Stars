@@ -157,18 +157,18 @@ elas continuam como estão. Para usar as mecânicas, edite/crie o personagem no 
 Além do ATK, uma habilidade pode ganhar **dano extra** da **vida máxima** ou da **esquiva**
 de quem a lança. No Criador, os campos ficam ao lado de Vingança, na ficha da skill:
 
-- `hpScale` — "Dano extra: % da SUA vida máxima" (0 a 10%). `5` vira `0.05`: cada golpe
+- `hpScale` — "Dano extra: % da SUA vida máxima" (0 a 20%). `5` vira `0.05`: cada golpe
   soma 5% da vida máxima de quem ataca. É a vida de **quem bate**, não a do alvo; para
   dano baseado na vida perdida do alvo existe o Juízo (`missingHp`).
-- `evaScale` — "Dano extra: % da SUA esquiva" (0 a 10%). Usa a **esquiva final** (inclui
+- `evaScale` — "Dano extra: % da SUA esquiva" (0 a 20%). Usa a **esquiva final** (inclui
   buffs): 5% de 60 esquiva = 3 de dano. Não é "2 por ponto", para não explodir o dano
   de quem investiu muito em esquiva.
 
 A base do golpe é `ATK × mult + vidaMáx × hpScale + esquiva × evaScale`, mais os extras
-explícitos (Bruto, Juízo e Vingança). O teto de 10% em cada escala mantém o ATK como eixo:
+explícitos (Bruto, Juízo e Vingança). O teto de 20% em cada escala mantém o ATK como eixo:
 com 10 de ATK, `mult: 0.2` e `hpScale: 0.05` numa ficha de 30 de vida, o dano é
-`2 + 1,5 = 3,5` — um reforço, não um multiplicador escondido. Valores antigos de save
-acima de 10% são automaticamente limitados a 10%. A IA (`dmgOf`) usa a mesma regra, e as
+`2 + 1,5 = 3,5` — um reforço, não um multiplicador solto. Valores antigos de save
+acima de 20% são automaticamente limitados a 20%. A IA (`dmgOf`) usa a mesma regra, e as
 descrições automáticas mostram os selos `🩸 Vida máx.` e `🌀 Esquiva`.
 
 Para cura, o Criador (e o Criador de Artefatos) tem um **cartão único**, `heal_scaled`,
@@ -236,14 +236,27 @@ Nenhum artefato pronto foi adicionado em `json/auxiliares.json`: monte o seu no 
 
 ### Ajustes nos chefes da Caçada
 
+- **Piso de dificuldade** — a vida do chefe não começa mais em 40% quando você vai sozinho:
+  `BOSS.hpTeam` agora é `0.80 / 1.00 / 1.20` para 1/2/3 lutadores (antes `0.40 / 0.70 / 1.00`),
+  e o ataque base subiu junto. As fichas de `json/bosses.json` também foram reforçadas
+  (180 a 260 de vida base). O time ainda escala com o número de caçadores, mas a diferença
+  entre ir sozinho e ir em trio deixou de transformar o chefe em Formalidade.
+- **Cthulhu** — a Dilatação Temporal demora mais para aparecer (primeira aos 16s, intervalo de
+  30s) e trava a barra por 4s. Com a Ascensão no teto, `pulseMult: 0.58` encurta os pulsos em
+  ~42% (30s → 18s): o chefe fica chato de propósito só no fim da progressão.
+- **Mefyst** — `rift` com dreno passivo (4 HP + 1,2% da vida máxima e 8 energia a cada 2,5s,
+  inclusive durante o aquecimento), skills com **Juízo** (`missingHp`) e **Vingança**
+  (`vengeance`), e uma fase de Último Suspiro abaixo de 15% que concede **imortalidade por 6s**,
+  pressa e energia. Um pulso com `stopAbove: 0.15` continua batendo enquanto ele está nessa fase.
+  A fase genérica agora aceita `effects`, normalizados como os de `pulse`.
+- **Rei Demônio** — golpe carregado a cada 18s (`charge`), fases reforçadas e `crit_react` com
+  `reflect: 0.35`, dano em área, dreno e vulnerabilidade (cooldown 5s). Quando você crita, a
+  Coroa Sanguínea devolve parte do golpe **e** responde; é dano direto, sem reação em cascata.
 - **Mandragora** — mecânica `armor` com `reduction: 30` e `suspendedBy: 'engulf'`. A pele de
   cascalho reduz 30% de todo o dano recebido, mas some enquanto a goela está aberta. Somado ao
-  `takenMult: 2` da engolhida, ela passa a levar o dano **cheio dobrado** durante os 8s e volta
+  `takenMult: 2` da engolhida, ela passa a levar o dano **cheio dobrado** durante os 9s e volta
   aos 30% de redução quando a arena respira. A mecânica `armor` é genérica: `suspendedBy` aceita
   qualquer tipo de mecânica que exponha `data.active === true`.
-- **Rei Demônio** — `crit_react` com `cooldown: 6` e `effectsTarget: 'critter'`. Quando alguém
-  crita nele, a Coroa Sanguínea causa 20% do ATK em **área** na equipe e drena 15% do ATK,
-  curando 50% do dreno. É dano direto (sem crítico), então não há reação em cascata.
 
 ### A Crônica (enredo do Modo História)
 

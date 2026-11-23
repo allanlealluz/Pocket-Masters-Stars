@@ -16,15 +16,15 @@
     ],
     "image": "img/bosses/boss_cthulhu.png",
     "icon": "🐙",
-    "desc": "O Grande Antigo de Tales of Sabath. Dilata o tempo para travar a sua barra e rouba a energia que você acumulou.",
+    "desc": "O Grande Antigo de Tales of Sabath. Demora a dilatar o tempo no início, mas cada vitória sua encurta o intervalo: a barra trava por mais tempo e ele volta a apertar mais cedo.",
     "lore": "Dorme entre as dobras do tempo. Cada segundo que você passa acordado é um segundo que ele já devorou.",
     "phases": [
       0.66,
       0.33
     ],
-    "hp": 120,
-    "maxHp": 120,
-    "atk": 6,
+    "hp": 190,
+    "maxHp": 190,
+    "atk": 8,
     "crit": 5,
     "eva": 5,
     "mechanics": [
@@ -80,41 +80,41 @@
       },
       {
         "type": "pulse",
-        "every": 26,
-        "first": 12,
+        "every": 30,
+        "first": 16,
         "banner": "⏳ DILATAÇÃO TEMPORAL",
         "effects": [
           {
             "type": "steal_energy",
             "target": "enemy",
-            "value": 20
+            "value": 28
           },
           {
             "type": "energylock",
             "target": "enemy",
-            "duration": 2
+            "duration": 4
           }
         ],
-        "desc": "A cada 26s rouba 20 de energia e trava a sua barra por 2s."
+        "desc": "A cada 30s rouba 28 de energia e trava a sua barra por 4s. Com a Ascensão no teto, o intervalo cai para 18s."
       },
       {
         "type": "pulse",
-        "every": 34,
-        "first": 18,
+        "every": 38,
+        "first": 22,
         "banner": "🌀 DESTRUIÇÃO TEMPORAL",
         "effects": [
           {
             "type": "curse",
             "target": "enemy",
-            "duration": 6
+            "duration": 8
           },
           {
             "type": "vulnerable",
             "target": "enemy",
-            "duration": 4
+            "duration": 5
           }
         ],
-        "desc": "A cada 34s amaldiçoa a regeneração e deixa você vulnerável por 4s."
+        "desc": "A cada 38s amaldiçoa a regeneração por 8s e deixa você vulnerável por 5s. Com a Ascensão no teto, o intervalo cai para 23s."
       }
     ],
     "skills": [
@@ -210,9 +210,9 @@
     "phases": [
       0.5
     ],
-    "hp": 115,
-    "maxHp": 115,
-    "atk": 6,
+    "hp": 180,
+    "maxHp": 180,
+    "atk": 8,
     "crit": 5,
     "eva": 10,
     "mechanics": [
@@ -241,20 +241,20 @@
       },
       {
         "type": "ward",
-        "every": 24,
-        "first": 8,
+        "every": 20,
+        "first": 7,
         "count": 2,
-        "hits": 5,
-        "window": 12,
-        "atkPerBar": 2,
+        "hits": 6,
+        "window": 14,
+        "atkPerBar": 3,
         "regenMult": 1.3,
-        "atkPerAliveBar": 2,
-        "breakVulnerable": 5,
-        "takenMult": 0.5,
+        "atkPerAliveBar": 3,
+        "breakVulnerable": 6,
+        "takenMult": 0.55,
         "banner": "⚡ BARRAS DE ENERGIA",
         "failBanner": "⚡ ENERGIA ENDURECIDA",
         "breakBanner": "💥 BARRAS QUEBRADAS",
-        "desc": "A cada 24s ergue 2 barra(s) de 5 golpes por 12s: dano não as quebra, só golpe conectado. Enquanto estiverem de pé, o chefe recebe 50% menos dano, carrega energia 30% mais rápido e ganha +2 ATK por barra viva. Quebrar todas deixa o chefe vulnerável."
+        "desc": "A cada 20s ergue 2 barras de 6 golpes por 14s: dano não as quebra, só golpe conectado. Enquanto estiverem de pé, o chefe recebe 55% menos dano, carrega energia 30% mais rápido e ganha +3 ATK por barra viva. Quebrar todas deixa o chefe vulnerável por 6s."
       },
       {
         "type": "phase",
@@ -263,11 +263,11 @@
         "atkBonus": 3,
         "critBonus": 8,
         "regenMult": 1.3,
-        "heal": 10,
+        "heal": 15,
         "immune": [
           "stunned"
         ],
-        "desc": "Abaixo de 50% de vida: +3 ATK, +8 crítico, cura 10 e imune a atordoamento."
+        "desc": "Abaixo de 50% de vida: +3 ATK, +8 crítico, cura 15 e imune a atordoamento."
       },
       {
         "type": "pulse",
@@ -408,15 +408,15 @@
     ],
     "image": "img/bosses/boss_mefyst.png",
     "icon": "😈",
-    "desc": "O demônio interdimensional de Midgard. Abre portais, queima a equipe inteira e fica mais forte quando está perto de cair.",
+    "desc": "O demônio interdimensional de Midgard. Drena vida e energia sem parar, abre portais, julga a ferida e se vinga do próprio sangue. Perto de cair, se recusa a morrer: fica imortal por 6s e continua atacando.",
     "lore": "Ele não veio para conquistar Midgard. Veio para provar que nenhum mundo é grande o bastante para caber a sua fome.",
     "phases": [
       0.7,
       0.4
     ],
-    "hp": 130,
-    "maxHp": 130,
-    "atk": 7,
+    "hp": 210,
+    "maxHp": 210,
+    "atk": 9,
     "crit": 8,
     "eva": 5,
     "mechanics": [
@@ -444,6 +444,17 @@
         "desc": "Enquanto está acima de 80% de vida, o chefe não usa skills e causa menos dano — ele acorda na primeira fase."
       },
       {
+        "type": "rift",
+        "every": 9999,
+        "drainEvery": 2.5,
+        "drainHp": 4,
+        "drainPct": 1.2,
+        "drainEnergy": 8,
+        "drainSource": "🕳️ Fome Interdimensional",
+        "banner": "🕳️ FOME INTERDIMENSIONAL",
+        "desc": "Drena 4 HP + 1,2% da vida máxima e 8 de energia de cada lutador vivo a cada 2,5s. É passivo: nem o aquecimento segura a fome."
+      },
+      {
         "type": "phase",
         "hpBelow": 0.7,
         "banner": "🕳️ O PORTAL SE ABRE",
@@ -469,7 +480,7 @@
       },
       {
         "type": "pulse",
-        "every": 26,
+        "every": 24,
         "first": 8,
         "banner": "🕳️ PORTAIS GÊMEOS",
         "effects": [
@@ -488,18 +499,77 @@
       },
       {
         "type": "pulse",
-        "every": 16,
-        "first": 9,
+        "every": 14,
+        "first": 8,
         "banner": "🔥 CHAMAS INTERDIMENSIONAIS",
         "effects": [
           {
             "type": "drain",
             "target": "enemy",
-            "atkPercent": 30,
-            "percent": 50
+            "atkPercent": 35,
+            "percent": 60,
+            "aoe": true
           }
         ],
-        "desc": "A cada 16s causa dano e cura 50% do que causou."
+        "desc": "A cada 14s causa 35% do ATK em área e cura 60% do que causou."
+      },
+      {
+        "type": "phase",
+        "hpBelow": 0.15,
+        "banner": "😈 ÚLTIMO SUSPIRO",
+        "atkBonus": 6,
+        "critBonus": 15,
+        "regenMult": 1.6,
+        "mult": {
+          "dealt": 1.35,
+          "taken": 0.85
+        },
+        "immune": [
+          "stunned",
+          "shocked"
+        ],
+        "effects": [
+          {
+            "type": "immortal",
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "energy",
+            "target": "self",
+            "value": 60
+          }
+        ],
+        "desc": "Abaixo de 15% de vida: entra em IMORTALIDADE por 6s, ganha +6 ATK, +15% crítico, pressa e 60 de energia. Continua atacando mesmo com 1 HP."
+      },
+      {
+        "type": "pulse",
+        "every": 3,
+        "first": 1.5,
+        "stopAbove": 0.15,
+        "banner": "😈 GARRAS DO FIM",
+        "effects": [
+          {
+            "type": "damage",
+            "target": "enemy",
+            "atkPercent": 45,
+            "aoe": true,
+            "source": "😈 Garras do Fim"
+          },
+          {
+            "type": "drain",
+            "target": "enemy",
+            "atkPercent": 20,
+            "percent": 50,
+            "aoe": true
+          }
+        ],
+        "desc": "Enquanto está abaixo de 15% de vida, ataca a equipe inteira a cada 3s e se cura com o dreno."
       },
       {
         "type": "enrage",
@@ -569,6 +639,41 @@
             "duration": 6
           }
         ]
+      },
+      {
+        "name": "Sentença do Abismo",
+        "cost": 32,
+        "type": "dmg",
+        "mult": 0.55,
+        "hits": 1,
+        "critBonus": 5,
+        "critMult": 1,
+        "missingHp": 0.22,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Fome Vingativa",
+        "cost": 45,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 5,
+        "critMult": 1,
+        "vengeance": 0.4,
+        "effects": [
+          {
+            "type": "drain",
+            "target": "enemy",
+            "atkPercent": 20,
+            "percent": 60
+          }
+        ]
       }
     ]
   },
@@ -589,14 +694,14 @@
     ],
     "image": "img/bosses/boss_rei_demonio.png",
     "icon": "👑",
-    "desc": "O Rei Demônio de Azaroth. Entra em postura púrpura onde devolve o golpe com parada morta, drena almas dos que batem nele e semeia o campo com Imps famintos. Critá-lo desperta a Coroa Sanguínea: dano em área e dreno de vida.",
+    "desc": "O Rei Demônio de Azaroth. Ataca de vez em quando com a Coroa carregada, entra em postura púrpura para devolver golpes, drena almas e semeia o campo com Imps. Critá-lo desperta a Coroa Sanguínea: reflete parte do dano, revira a equipe em área e se cura.",
     "lore": "Cada coroa tem um preço. Cada preço tem um sangue. Quando o Trono de Azaroth arde, é porque ele sentou de novo.",
     "phases": [
       0.5
     ],
-    "hp": 160,
-    "maxHp": 160,
-    "atk": 6,
+    "hp": 240,
+    "maxHp": 240,
+    "atk": 9,
     "crit": 6,
     "eva": 5,
     "mechanics": [
@@ -624,38 +729,51 @@
         "desc": "Enquanto está acima de 66% de vida, o chefe não usa skills e causa menos dano — ele acorda na primeira fase."
       },
       {
+        "type": "phase",
+        "hpBelow": 0.75,
+        "banner": "🟣 O TRONO SE ERGUE",
+        "atkBonus": 2,
+        "regenMult": 1.15,
+        "mult": {
+          "dealt": 1.08
+        },
+        "desc": "Abaixo de 75% de vida: +2 ATK, energia 15% mais rápida e dano reforçado."
+      },
+      {
         "type": "pulse",
-        "every": 14,
-        "first": 4,
+        "every": 10,
+        "first": 5,
         "banner": "🟣 POSTURA PÚRPURA",
         "effects": [
           {
             "type": "counter",
             "target": "self",
-            "duration": 4,
-            "value": 15
+            "duration": 5,
+            "value": 18,
+            "reflectAtk": 0.3
           }
         ],
-        "desc": "A cada 14s entra em postura púrpura por 4s: recebe o golpe com parada de língua, devolve 70% e ganha energia a cada pancada."
+        "desc": "A cada 10s entra em postura púrpura por 5s: recebe o golpe com parada de língua, devolve o dano e ainda soma 30% do próprio ATK na resposta."
       },
       {
         "type": "pulse",
-        "every": 17,
-        "first": 9,
+        "every": 13,
+        "first": 7,
         "banner": "🔥 CEIA DE ALMAS",
         "effects": [
           {
             "type": "drain",
             "target": "enemy",
-            "atkPercent": 30,
-            "percent": 60
+            "atkPercent": 40,
+            "percent": 70,
+            "aoe": true
           }
         ],
-        "desc": "A cada 17s drena as almas da equipe e cura 60% do dano causado."
+        "desc": "A cada 13s drena as almas da equipe inteira e cura 70% do dano causado."
       },
       {
         "type": "pulse",
-        "every": 20,
+        "every": 16,
         "first": 6,
         "banner": "👿 LEGIÓN DE IMPS",
         "effects": [
@@ -665,34 +783,54 @@
             "mode": "retaliate",
             "name": "Imp Infernal",
             "icon": "👿",
-            "atkPercent": 45,
-            "duration": 10,
-            "attacks": 4
+            "atkPercent": 55,
+            "duration": 12,
+            "attacks": 5
           }
         ],
-        "desc": "A cada 20s invoca um Imp que revida 3 golpes."
+        "desc": "A cada 16s invoca um Imp que revida 5 golpes por 12s."
       },
       {
         "type": "crit_react",
         "banner": "👑 COROA SANGUÍNEA",
-        "cooldown": 6,
+        "reflect": 0.35,
+        "cooldown": 5,
         "effectsTarget": "critter",
         "effects": [
           {
             "type": "damage",
             "target": "enemy",
-            "atkPercent": 20,
+            "atkPercent": 28,
             "aoe": true,
             "source": "👑 Coroa Sanguínea"
           },
           {
             "type": "drain",
             "target": "enemy",
-            "atkPercent": 15,
-            "percent": 50
+            "atkPercent": 20,
+            "percent": 60,
+            "aoe": true
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
           }
         ],
-        "desc": "Quando alguém crita nele, a coroa revolve o campo: 20% do ATK de dano em área na sua equipe e um dreno de 15% do ATK que cura 50% do causado (no máximo a cada 6s)."
+        "desc": "Quando alguém crita nele, a coroa devolve 35% do dano, revolve o campo com 28% do ATK em área, drena 20% e deixa quem criticou vulnerável por 3s (no máximo a cada 5s)."
+      },
+      {
+        "type": "charge",
+        "every": 18,
+        "first": 10,
+        "windup": 2.2,
+        "atkPercent": 210,
+        "value": 6,
+        "vulnMult": 2,
+        "vulnS": 4,
+        "banner": "👑 COROA EM CARGA",
+        "dodgeBanner": "💥 O REI ERRA O GOLPE",
+        "desc": "A cada 18s ele avisa e carrega por 2,2s um golpe de 210% do ATK + 6. Se você evitar com escudo ou intangível, ele fica exposto e leva o dobro por 4s."
       },
       {
         "type": "phase",
@@ -711,12 +849,12 @@
       },
       {
         "type": "enrage",
-        "afterS": 70,
-        "everyS": 14,
+        "afterS": 50,
+        "everyS": 12,
         "atk": 1,
-        "max": 5,
+        "max": 6,
         "banner": "👿 FÚRIA DO TRONO",
-        "desc": "Depois de 70s de luta, ganha +1 ATK a cada 14s (até 5x)."
+        "desc": "Depois de 50s de luta, ganha +1 ATK a cada 12s (até 6x)."
       }
     ],
     "skills": [
@@ -799,15 +937,15 @@
     ],
     "image": "img/bosses/boss_mandragora.png",
     "icon": "🐍",
-    "desc": "A serpente-raiz de Tellus. Um cascalho vivo de escamas e veneno ácido: a pele reduz 30% do dano, mas quando ela abre a goela e engole a equipe essa proteção cai — tudo fica vermelho, todo mundo sangra e ela recebe o dobro de dano. E de vez em quando cospe ácido na retaguarda, queimando a fileira de trás com veneno sem tocar em quem está na frente.",
+    "desc": "A serpente-raiz de Tellus. Um cascalho vivo de escamas e veneno ácido: a pele reduz 30% do dano, mas quando ela abre a goela e engole a equipe essa proteção cai — tudo fica vermelho, todo mundo sangra e ela recebe o dobro de dano por 9s. E cospe ácido na retaguarda com frequência, queimando a fileira de trás sem tocar em quem está na frente.",
     "lore": "Nasceu do fundo do pântano quando o mundo ainda era um ovo. As raízes sussurram mandamentos antigos; quem pisa nelas nunca mais sai.",
     "phases": [
       0.66,
       0.33
     ],
-    "hp": 175,
-    "maxHp": 175,
-    "atk": 7,
+    "hp": 260,
+    "maxHp": 260,
+    "atk": 9,
     "crit": 5,
     "eva": 6,
     "mechanics": [
@@ -844,24 +982,24 @@
       },
       {
         "type": "engulf",
-        "every": 28,
+        "every": 24,
         "first": 12,
-        "duration": 8,
-        "dps": 3,
+        "duration": 9,
+        "dps": 4,
         "takenMult": 2,
         "banner": "🟥 GOELA ABAIXO",
         "endBanner": "🟥 A TERRA ENGOLE DE VOLTA",
-        "desc": "A cada 28s engole a equipe por 8s: a arena fica vermelha, todo mundo leva 3 de dano por segundo, ela perde a Pele de Cascalho e recebe 2x de dano enquanto durar."
+        "desc": "A cada 24s engole a equipe por 9s: a arena fica vermelha, todo mundo leva 4 de dano por segundo, ela perde a Pele de Cascalho e recebe 2x de dano enquanto durar."
       },
       {
         "type": "acidSpit",
-        "every": 16,
+        "every": 14,
         "first": 7,
-        "damage": 55,
+        "damage": 65,
         "toxicDmg": 3,
         "toxicDuration": 5,
         "banner": "🧪 CUSPE DE ÁCIDO",
-        "desc": "A cada 16s cospe ácido na retaguarda: toda a linha de trás leva 55% do ATK e 3 de veneno por segundo por 5s. Quem está na frente não é atingido."
+        "desc": "A cada 14s cospe ácido na retaguarda: toda a linha de trás leva 65% do ATK e 3 de veneno por segundo por 5s. Quem está na frente não é atingido."
       },
       {
         "type": "phase",
@@ -993,9 +1131,9 @@
     "phases": [
       0.5
     ],
-    "hp": 165,
-    "maxHp": 165,
-    "atk": 6,
+    "hp": 250,
+    "maxHp": 250,
+    "atk": 8,
     "crit": 6,
     "eva": 5,
     "mechanics": [
