@@ -33,30 +33,30 @@ export const CHRONICLE = {
             distortion: 'O rei voltou como monstro. Matou os sete maridos que a esposa teve depois da morte dele e espalha maldição, fraqueza e chamas. O Conselho recebeu o poder dele e virou escravo — agora replica o veneno.',
             heralds: [{
                 name: 'Asmotheus', icon: '👑', title: 'O Rei Que Virou Monstro',
-                domain: 'a luxúria que não aceita fim — maldição, fraqueza e chamas',
+                domain: 'a luxúria que não aceita fim — maldição, fraqueza, chamas e um corpo que quase não é material',
                 face: 'Conselho Oligarca', bossIds: ['npc_sv_conselho', 'boss_ganesha'], stages: [20],
                 line: 'Asmodeus matou os sete maridos para que a esposa não tivesse outro.'
             }],
             trueForm: {
                 id: 'true_asmotheus', name: 'Asmotheus', title: 'O Rei Sem Fim',
-                reveal: 'O Conselho era só a máscara: o rei fez um pacto para amar a esposa por toda a eternidade, virou monstro e matou os sete maridos que vieram depois dele. Máquinas resistem à luxúria; Fofos não — eles lembram dela.'
+                reveal: 'O Conselho era só a máscara: o rei fez um pacto para amar a esposa por toda a eternidade, virou monstro e matou os sete maridos que vieram depois dele. Ele quase não tem corpo — fica intangível boa parte da luta, e só um Dispel arranca esse estado. Máquinas resistem à luxúria; Fofos não — eles lembram dela.'
             },
             restored: 'O pacto se desfaz. A esposa volta a ter voz e o Conselho perde o poder emprestado.'
         },
         midgard: {
-            flux: 'Clãs e samurais disputam terra; o inverno passa e o gelo cede.',
-            distortion: 'O inverno não termina. Cada estação repete a anterior, e o Senhor da Energia Sombria renasce sempre do mesmo gelo.',
+            flux: 'Clãs e samurais disputam terra; todos acabam adorando a mesma fome.',
+            distortion: 'O inverno não termina porque Mefyst devora a energia vital do planeta. Seus adoradores, o Senhor da Energia Sombria à frente, abrem rupturas por onde chegam personagens de outros mundos — todos corrompidos para Trevas.',
             heralds: [{
                 name: 'Mefyst', icon: '🌀', title: 'A Fome Interdimensional',
-                domain: 'portais que engolem o amanhã de Midgard antes dele acontecer',
+                domain: 'a energia sombria que devora planetas; adoradores e rupturas que corrompem quem cruza',
                 face: 'Senhor da Energia Sombria', bossIds: ['npc_mg_senhor_sombra', 'boss_mefyst'], stages: [20],
                 line: 'Mefyst não veio conquistar o mundo: veio provar que ele cabe inteiro dentro da sua fome.'
             }],
             trueForm: {
-                id: 'true_mefyst', name: 'Mefyst', title: 'A Goela do Inverno',
-                reveal: 'O Senhor da Energia Sombria era o portal. Mefyst devora o amanhã de Midgard antes que a primavera chegue.'
+                id: 'true_mefyst', name: 'Mefyst', title: 'A Fome dos Mundos',
+                reveal: 'O Senhor da Energia Sombria era só o adorador que segurava a porta. Mefyst é um ser interdimensional que drena a energia vital de planetas inteiros, e abre rupturas que trazem heróis de outros mundos já corrompidos — com o tipo trocado por Trevas.'
             },
-            restored: 'A primavera volta a chegar. O gelo guarda só o que já passou.'
+            restored: 'As rupturas se fecham. A energia do planeta volta a circular e a primavera encontra caminho.'
         },
         sabath: {
             flux: 'As redomas foram erguidas depois do demônio ancestral; Inquisição, Oposição e Umbra disputam o que fazer com as trevas.',

@@ -133,7 +133,9 @@ case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades do
                 : 'ataca junto com a equipe';
             const attacks = e.mode === 'buff' || e.mode === 'shared' ? ''
                 : ` (${e.atkPercent ?? 50}% do ATK${e.value ? ` + ${e.value}` : ''})${e.attacks ? `, até ${e.attacks} disparos` : ''}`;
-            return `🪆 Invoca ${e.name || 'um boneco'}: ${mode}${attacks} por ${e.duration || 15}s`;
+            const corruptTypes = e.corruptedTypes?.length ? e.corruptedTypes : e.types?.length ? e.types : null;
+            const corrupt = corruptTypes ? ` TIPO CORROMPIDO: ${corruptTypes.join(', ')}.` : '';
+            return `🪆 Invoca ${e.name || 'um boneco'}: ${mode}${attacks} por ${e.duration || 15}s.${corrupt}`;
         }
         case 'box':          return `🎁 Faz surgir ${e.count || 1} Caixa(s) Surpresa`;
         case 'wound': {

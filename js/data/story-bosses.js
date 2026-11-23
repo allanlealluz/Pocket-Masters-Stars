@@ -28,11 +28,24 @@ const starve = (mult) => ({ type: 'starve', mult });
 const acid = (extra) => ({ type: 'acidSpit', ...extra });
 const dampen = (role, mult) => ({ type: 'dampen', role, mult });
 const charge = (extra) => ({ type: 'charge', ...extra });
+const rift = (extra) => ({ type: 'rift', ...extra });
+
+// Personagens de outros mundos que as rupturas de Mefyst podem trazer. Todos viram Trevas ao cruzar.
+const RIFT_ROSTER = [
+    { name: 'Zarg Corrompido', icon: '👹', world: 'Azaroth' },
+    { name: 'Koudra Corrompida', icon: '🌀', world: 'Tellus' },
+    { name: 'Jarl Corrompido', icon: '❄️', world: 'Midgard' },
+    { name: 'Inquisidor Corrompido', icon: '⛓️', world: 'Sabath' },
+    { name: 'Cobrador Corrompido', icon: '⚔️', world: 'Silversword' },
+    { name: 'Capanga Corrompido', icon: '🗡️', world: 'Condor' }
+];
+const riftRoster = (n) => RIFT_ROSTER.slice(0, n);
 
 const steal = (value) => ({ type: 'steal_energy', target: 'enemy', value });
 const lock = (duration) => ({ type: 'energylock', target: 'enemy', duration });
 const curse = (duration) => ({ type: 'curse', target: 'enemy', duration });
 const weak = (duration, value = 8) => ({ type: 'weak', target: 'enemy', duration, value });
+const intangible = (duration) => ({ type: 'intangible', target: 'self', duration });
 const flames = (duration, atkPercent = 10) => ({ type: 'flames', target: 'enemy', duration, atkPercent });
 const vuln = (duration) => ({ type: 'vulnerable', target: 'enemy', duration });
 const stat = (name, value, duration) => ({ type: 'stat', stat: name, value, target: 'enemy', duration });
@@ -141,7 +154,9 @@ export const ARCO_BOSS_FIGHTS = {
                 { ...pulse(14, '💀 MALDIÇÃO DO EXECUTOR', [curse(6), weak(6, 9)], { first: 5,
                     desc: 'A cada 14s amaldiçoa energia e tira 9 de ATK por 6s.' }) },
                 { ...pulse(18, '🔥 CHAMAS DO PACTO', [flames(5, 12)], { first: 9,
-                    desc: 'A cada 18s acende chamas por 5s.' }) }
+                    desc: 'A cada 18s acende chamas por 5s.' }) },
+                { ...pulse(16, '👻 SOMBRA IMATERIAL', [intangible(5)], { first: 8,
+                    desc: 'Fica intangível 5 em cada 16s: DISPEL arranca o buff.' }) }
             ]
         },
         20: {
@@ -154,51 +169,65 @@ export const ARCO_BOSS_FIGHTS = {
                 { ...pulse(12, '💀 MALDIÇÃO DO CONSELHO', [curse(6), weak(6, 10)], { first: 5,
                     desc: 'A cada 12s amaldiçoa a energia e tira 10 de ATK por 6s.' }) },
                 { ...pulse(16, '🔥 LUXÚRIA CORROMPIDA', [curse(5), weak(5, 6), flames(5, 12)], { first: 9,
-                    desc: 'A cada 16s junta maldição, fraqueza e chamas.' }) }
+                    desc: 'A cada 16s junta maldição, fraqueza e chamas.' }) },
+                { ...pulse(12, '👻 MÁSCARA IMATERIAL', [intangible(8)], { first: 4,
+                    desc: 'Fica intangível 8 em cada 12s: use DISPEL para arrancar o buff e atacar.' }) }
             ]
         }
     },
 
     midgard: {
         5: {
-            npcId: 'npc_mg_batedor_nivargar', herald: 'Mefyst', title: 'Batedor do Portal',
-            phases: [0.66, 0.3], hpScale: 2.0, atkScale: 1.05, aiLevel: 2,
-            line: 'Mefyst manda o batedor para medir o gelo que ainda não existe.',
+            npcId: 'npc_mg_batedor_nivargar', herald: 'Mefyst', title: 'Batedor dos Adoradores',
+            phases: [], hpScale: 2.0, atkScale: 1.05, aiLevel: 2,
+            line: 'Os adoradores de Mefyst medem o gelo que ainda não existe.',
             mechanics: [
-                { ...phase(0.66, '❄️ GELO QUE NÃO DERRETE', { atkBonus: 2, evaBonus: 5 }), desc: 'Abaixo de 66%: +2 ATK e +5 esquiva.' },
-                { ...pulse(20, '🌀 CORRENTE DO NORTE', [stat('eva', -10, 6)], { desc: 'A cada 20s reduz sua esquiva em 10 por 6s.' }) }
+                { ...rift({ every: 34, first: 16, drainEvery: 3, drainHp: 1, drainEnergy: 2,
+                    atkPercent: 30, summonEvery: 4, duration: 10, roster: riftRoster(2),
+                    banner: '🕳️ FISSURA: {name}', sub: '{world} · corrompido para Trevas' }),
+                    desc: 'Drena 1 HP e 2 energia a cada 3s. A cada 34s abre uma fissura e traz um corrompido de outro mundo por 10s.' },
+                { ...pulse(22, '🩸 FOME DO BATEDOR', [lifeDrain(20, 50)], { first: 10,
+                    desc: 'A cada 22s drena vida e se cura com metade do dreno.' }) }
             ]
         },
         10: {
-            npcId: 'npc_mg_jarl', herald: 'Mefyst', title: 'Jarl do Inverno Repetido',
-            phases: [0.68, 0.34], hpScale: 2.2, atkScale: 1.1, aiLevel: 2,
-            line: 'Cada estação repete a anterior, e o Jarl nunca envelhece.',
+            npcId: 'npc_mg_jarl', herald: 'Mefyst', title: 'Jarl, Adorador do Inverno',
+            phases: [], hpScale: 2.2, atkScale: 1.1, aiLevel: 2,
+            line: 'O Jarl se curvou ao símbolo da energia sombria para que o inverno nunca acabasse.',
             mechanics: [
-                { ...phase(0.68, '🌨️ NEVE SEM FIM', { atkBonus: 3, regenMult: 1.15 }), desc: 'Abaixo de 68%: +3 ATK e regeneração acelerada.' },
-                { ...engulf({ every: 30, first: 16, duration: 6, dps: 2, takenMult: 1.6,
-                    banner: '🌪️ TEMPESTADE DE GELO', endBanner: '❄️ A NEVE ASSENTA' }), desc: 'A cada 30s a tempestade ferroa todos por 6s; ele recebe 60% mais dano nela.' },
-                { ...weakness(['Fogo'], 1.4), desc: 'Leva 40% mais dano de fogo.' }
+                { ...rift({ every: 30, first: 13, drainEvery: 3, drainHp: 2, drainEnergy: 3,
+                    atkPercent: 35, summonEvery: 4, duration: 12, roster: riftRoster(3),
+                    banner: '🕳️ FISSURA: {name}', sub: '{world} · corrompido para Trevas' }),
+                    desc: 'Drena 2 HP e 3 energia a cada 3s; a cada 30s invoca um corrompido de outro mundo por 12s.' },
+                { ...pulse(18, '🩸 FOME DO JARL', [lifeDrain(28, 60), steal(8)], { first: 8,
+                    desc: 'A cada 18s drena vida em área, cura-se e rouba 8 energia.' }) }
             ]
         },
         15: {
-            npcId: 'npc_mg_samurai_corrompido', herald: 'Mefyst', title: 'Samurai Sem Amanhã',
-            phases: [0.66, 0.3], hpScale: 2.3, atkScale: 1.12, aiLevel: 3,
-            line: 'O samurai já perdeu a luta que ainda vai travar.',
+            npcId: 'npc_mg_samurai_corrompido', herald: 'Mefyst', title: 'Samurai Devorado',
+            phases: [], hpScale: 2.3, atkScale: 1.12, aiLevel: 3,
+            line: 'Ele já trocou sua natureza por Trevas — e ainda serve o deus que o corrompeu.',
             mechanics: [
-                { ...warmup(0.85, '🗡️ O SABRE DESPERTA', { dealt: 0.45, atk: 4 }), desc: 'Começa contido e desperta ao perder vida.' },
-                { ...phase(0.66, '⚔️ CORTE FORA DO TEMPO', { atkBonus: 4, critBonus: 8 }), desc: 'Abaixo de 66%: +4 ATK e +8 crítico.' },
-                { ...critReact('💢 CONTRA-CORTE', { reflect: 0.18, cooldown: 5 }), desc: 'Reflete 18% do crítico recebido.' }
+                { ...rift({ every: 26, first: 11, drainEvery: 2, drainHp: 2, drainEnergy: 4,
+                    atkPercent: 40, summonEvery: 3, duration: 13, roster: riftRoster(4),
+                    banner: '🕳️ FISSURA: {name}', sub: '{world} · corrompido para Trevas' }),
+                    desc: 'Drena 2 HP e 4 energia a cada 2s; a cada 26s traz um corrompido por 13s.' },
+                { ...pulse(15, '🩸 SAMURAI DEVORADO', [lifeDrain(30, 65), steal(10)], { first: 7,
+                    desc: 'A cada 15s drena vida e rouba 10 energia.' }) }
             ]
         },
         20: {
-            npcId: 'npc_mg_senhor_sombra', herald: 'Mefyst', title: 'Senhor da Energia Sombria, a Máscara',
-            phases: [0.7, 0.4, 0.15], hpScale: 2.8, atkScale: 1.15, aiLevel: 3,
-            line: 'Mefyst não veio conquistar Midgard: veio provar que ele cabe inteiro na sua fome.',
+            npcId: 'npc_mg_senhor_sombra', herald: 'Mefyst', title: 'Senhor da Energia Sombria, o Adorador',
+            phases: [], hpScale: 2.8, atkScale: 1.15, aiLevel: 3,
+            line: 'O sumo adorador abre as rupturas por onde a fome de Mefyst entra em Midgard.',
             mechanics: [
-                { ...starve(0.6), desc: 'Regenera energia mais devagar enquanto você concentra o time.' },
-                { ...phase(0.7, '🌀 PORTAL DE GELO', { atkBonus: 3, immune: ['stunned'] }), desc: 'Abaixo de 70%: +3 ATK e imunidade a atordoamento.' },
-                { ...phase(0.4, '❄️ INVERNO SOMBRIO', { atkBonus: 5, critBonus: 8, heal: 20 }), desc: 'Abaixo de 40%: +5 ATK, +8 crítico e cura 20.' },
-                { ...pulse(26, '🕳️ FOME INTERDIMENSIONAL', [steal(15), curse(5)], { desc: 'A cada 26s rouba 15 energia e amaldiçoa por 5s.' }) }
+                { ...rift({ every: 24, first: 10, drainEvery: 2, drainHp: 3, drainEnergy: 5,
+                    atkPercent: 45, summonEvery: 3, duration: 14, roster: riftRoster(5),
+                    banner: '🕳️ RUPTURA: {name}', sub: '{world} · corrompido para Trevas' }),
+                    desc: 'Drena 3 HP e 5 energia a cada 2s; a cada 24s invoca um corrompido de outro mundo por 14s.' },
+                { ...pulse(14, '🩸 FOME DE PLANETAS', [lifeDrain(35, 70), steal(15)], { first: 6,
+                    desc: 'A cada 14s drena vida em área, cura-se com 70% e rouba 15 energia.' }) },
+                { ...starve(0.6), desc: 'Sua regeneração de energia é mais lenta enquanto ele concentra o time.' }
             ]
         }
     },
@@ -377,8 +406,8 @@ export const TRUE_FORMS = {
         world: 'silversword', bg: 'world-silversword', rarity: 'legendary', level: 1,
         role: 'Magico', types: ['Trevas'],
         image: 'img/bosses/boss_ganesha.svg',
-        desc: 'Um rei que virou monstro por amor: matou os sete maridos que a esposa teve depois dele.',
-        lore: 'Para amá-la por toda a eternidade ele fez um pacto e perdeu a forma humana. Matou os sete maridos que ela teve depois da morte dele.',
+        desc: 'Um rei que virou monstro por amor: não é material, e matou os sete maridos que a esposa teve depois dele.',
+        lore: 'Para amá-la por toda a eternidade ele fez um pacto e perdeu a forma humana — e a material. Matou os sete maridos que ela teve depois da morte dele.',
         phases: [], hp: 300, maxHp: 300, atk: 20, crit: 12, eva: 10,
         mechanics: [
             { ...dampen('Mecânico', 0.4), desc: 'Máquinas não são tão atingidas pela luxúria: causa 60% menos dano a Mecânicos.' },
@@ -388,7 +417,9 @@ export const TRUE_FORMS = {
             { ...pulse(15, '🔥 CHAMAS DO PACTO', [flames(6, 14)], { first: 8,
                 desc: 'A cada 15s acende chamas por 6s: quebram escudos e bloqueiam cura.' }) },
             { ...pulse(20, '🩸 LUXÚRIA ETERNA', [curse(6), weak(6, 8), flames(5, 10)], { first: 14,
-                desc: 'A cada 20s junta maldição, fraqueza e chamas num só ataque.' }) }
+                desc: 'A cada 20s junta maldição, fraqueza e chamas num só ataque.' }) },
+            { ...pulse(8, '👻 FORMA IMATERIAL', [intangible(6)], { first: 2,
+                desc: 'Passa 6 em cada 8 segundos INTANGÍVEL: golpes e efeitos passam direto. Use DISPEL nele para arrancar o buff e abrir a janela de dano.' }) }
         ],
         skills: [
             skill('Maldição do Viúvo', 25, 'debuff', 0, 0, [curse(6), weak(6, 8)]),
@@ -402,22 +433,24 @@ export const TRUE_FORMS = {
         world: 'midgard', bg: 'world-midgard', rarity: 'legendary', level: 1,
         role: 'Mistico', types: ['Trevas'],
         image: 'img/bosses/boss_mefyst.svg',
-        desc: 'A Fome Interdimensional. Portais que engolem o amanhã de Midgard.',
-        lore: 'Mefyst veio provar que nenhum mundo é grande o bastante para caber a sua fome.',
-        phases: [0.75, 0.5, 0.25], hp: 320, maxHp: 320, atk: 21, crit: 10, eva: 8,
+        desc: 'Um ser interdimensional cuja fome devora a energia vital de planetas inteiros.',
+        lore: 'Em Midgard é adorado como o símbolo da energia sombria. Suas rupturas trazem personagens de outros mundos — corrompidos, com o tipo trocado por Trevas.',
+        phases: [], hp: 320, maxHp: 320, atk: 21, crit: 10, eva: 8,
         mechanics: [
-            { ...starve(0.4), desc: 'Sua regeneração de energia cai bastante.' },
-            { ...aura('🌀 FOME INTERDIMENSIONAL', { foeFlags: ['noSwitch'] }), desc: 'Enquanto ele está em campo, você não troca de lutador.' },
-            { ...phase(0.75, '🕳️ PORTAL DE GELO', { atkBonus: 4, regenMult: 1.2, immune: ['stunned'] }), desc: 'Abaixo de 75%: +4 ATK, energia rápida e imune a atordoamento.' },
-            { ...phase(0.5, '❄️ INVERNO DEVORADO', { atkBonus: 6, heal: 25, mult: { dealt: 1.15 } }), desc: 'Abaixo de 50%: +6 ATK, cura 25 e +15% de dano.' },
-            { ...phase(0.25, '🌀 FIM DO AMANHÃ', { atkBonus: 8, critBonus: 10, mult: { dealt: 1.25 } }), desc: 'Abaixo de 25%: +8 ATK, +10 crítico e +25% de dano.' },
-            { ...engulf({ every: 32, first: 16, duration: 8, dps: 3, takenMult: 2,
-                banner: '🕳️ GOELA DO PORTAL', endBanner: '❄️ A ARENA RESPIRA' }), desc: 'A cada 32s a goela se abre por 8s: todos sangram, mas ele leva o dobro de dano.' }
+            { ...rift({ every: 22, first: 10, drainEvery: 2, drainHp: 3, drainEnergy: 5,
+                atkPercent: 45, summonEvery: 3, duration: 14, roster: RIFT_ROSTER,
+                banner: '🕳️ RUPTURA: {name}', sub: '{world} · corrompido para Trevas' }),
+                desc: 'Drena 3 HP e 5 energia de todos a cada 2s. A cada 22s abre uma ruptura e invoca um personagem aleatório de outro mundo, corrompido para Trevas, que dispara por 14s.' },
+            { ...pulse(14, '🩸 FOME DE PLANETAS', [lifeDrain(40, 75), steal(18)], { first: 7,
+                desc: 'A cada 14s drena vida em área, cura-se com 75% do dreno e rouba 18 energia.' }) },
+            { ...starve(0.4), desc: 'Sua regeneração de energia cai bastante — a fome é dele, não sua.' }
         ],
         skills: [
-            skill('Sucção', 25, 'dmg', 0.8, 1, [steal(15)]),
-            skill('Portal', 45, 'debuff', 0, 0, [lock(2), curse(5)]),
-            skill('Fome Total', 65, 'dmg', 1.3, 1, [vuln(4), stun(1)], { channel: true, channelMult: 3, aoe: true })
+            skill('Sucção de Energia', 25, 'dmg', 0.8, 1, [steal(15)]),
+            skill('Ruptura', 45, 'debuff', 0, 0, [{ type: 'summon', target: 'self', mode: 'volley',
+                name: 'Zarg Corrompido', icon: '👹', atkPercent: 40, every: 3, duration: 14,
+                corruptedTypes: ['Trevas'], world: 'Azaroth' }]),
+            skill('Fome Total', 65, 'dmg', 1.25, 1, [lifeDrain(35, 70), vuln(4)], { channel: true, channelMult: 3, aoe: true })
         ]
     },
 

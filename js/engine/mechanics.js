@@ -8,6 +8,7 @@
 //   enrage  depois de X segundos de luta, o ATK dele sobe aos poucos (evita empate com escudo/contra-ataque)
 //   crit_react quando um crítico acontece na luta (nele, por padrão), dispara reflexo/efeitos/banner
 //   charge     avisa, carrega um golpe pesado; se evitado com intangível/escudo, ele fica vulnerável
+//   rift       drena vida/energia passivamente e abre rupturas: invoca corrompidos de outros mundos (Trevas)
 //   armor      reduz X% do dano recebido; "suspendedBy" desliga a redução enquanto outra mecânica estiver ativa
 //
 // Imunidade: "immune": ["stunned"] bloqueia qualquer modificador que carregue essa flag.
@@ -65,6 +66,58 @@ defineMechanic('pulse', { build(d, i, f) {
             if (d.stopAbove != null && f.hp / f.maxHp >= Number(d.stopAbove)) return;
             if (d.banner) announce(b, owner, d, '');
             runEffects(b, owner, b.foe(owner.side), effects);
+        } });
+    return { self };
+} });
+
+// ---------- RUPTURA: fome passiva + invocação de corrompidos de outros mundos ----------
+// O dreno passivo usa damageFighter (respeita intangível) e tira energia da barra do time inimigo.
+// A ruptura escolhe um nome do `roster` com o RNG da partida e invoca um boneco volley com
+// `corruptedTypes`: o tipo do personagem vem trocado por Trevas, como pede a lore de Mefyst.
+defineMechanic('rift', { build(d, i, f) {
+    const every = sec(d.every, 24);
+    let acc = d.first > 0 ? every - d.first * 1000 : 0;
+    const roster = (d.roster || []).filter(x => x && x.name);
+    const drainMs = Math.max(0.5, Number(d.drainEvery ?? 2)) * 1000;
+    const drainHp = Math.max(0, Number(d.drainHp ?? 0));
+    const drainPct = Math.max(0, Number(d.drainPct ?? 0));
+    const drainEnergy = Math.max(0, Number(d.drainEnergy ?? 0));
+    const source = d.drainSource || '🕳️ Fome Interdimensional';
+    let drainAcc = 0;
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data: { mech: 'rift' },
+        onTick(dt, m, owner, b) {
+            if (b.winner || !f.alive || owner.fighter !== f) return;
+            const Q = b.foe(owner.side);
+
+            drainAcc += dt;
+            while (drainAcc >= drainMs) {
+                drainAcc -= drainMs;
+                for (const t of Q.team) {
+                    if (!t.alive) continue;
+                    const amount = Math.floor(drainHp + (drainPct / 100) * (t.maxHp || 1));
+                    if (amount > 0) b.damageFighter(Q, t, amount, { source });
+                }
+                if (drainEnergy > 0 && Q.fighter?.alive && Q.energy > 0) {
+                    Q.energy = Math.max(0, Q.energy - drainEnergy);
+                }
+            }
+
+            acc += dt;
+            if (acc < every) return;
+            acc -= every;
+            if (!roster.length) return;
+            const pick = b.rng.pick(roster);
+            b.emit('mech', { side: owner.side, name: f.name,
+                title: (d.banner || '🕳️ RUPTURA').replace('{name}', pick.name),
+                sub: (d.sub || '{world} · corrompido para Trevas').replace('{world}', pick.world || 'outro mundo'),
+                tone: d.tone || 'dmg' });
+            runEffects(b, owner, Q, [normalize({
+                type: 'summon', target: 'self', mode: 'volley',
+                name: pick.name, icon: pick.icon || '🌀',
+                atkPercent: d.atkPercent ?? 45, every: d.summonEvery ?? 3,
+                duration: d.duration ?? 14, hp: d.hp ?? 0,
+                corruptedTypes: ['Trevas'], world: pick.world
+            })]);
         } });
     return { self };
 } });
@@ -538,6 +591,11 @@ export function describeMechanic(d) {
         case 'dampen': {
             const less = Math.round((1 - (Number(d.mult) || 0.3)) * 100);
             return `${d.banner || '🧸 Freio'}: causa ${less}% menos dano a personagens ${typeLabel(d.role)}.`;
+        }
+        case 'rift': {
+            const hp = Number(d.drainHp) || 0, energy = Number(d.drainEnergy) || 0;
+            const drain = hp || energy ? ` Drena ${hp} HP${energy ? ` e ${energy} energia` : ''} a cada ${d.drainEvery || 2}s.` : '';
+            return `${d.banner || '🕳️ Ruptura'}:${drain} A cada ${d.every || 24}s invoca um personagem de outro mundo corrompido para Trevas por ${d.duration || 14}s.`;
         }
         default: return `Mecânica: ${d.type}`;
     }

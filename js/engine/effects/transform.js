@@ -83,6 +83,9 @@ defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
         attacksLeft: Number(ef.attacks) > 0 ? Number(ef.attacks) : null,
         hp: Math.max(0, Math.floor(Number(ef.hp) || 0)), maxHp: Math.max(0, Math.floor(Number(ef.hp) || 0)),
         redirect: frac(ef.redirect ?? 0.5, 0.5), share: frac(ef.share ?? 0.5, 0.5),
+        // Corrompido: o tipo original foi trocado por Trevas (rupturas do Mefyst).
+        types: Array.isArray(ef.corruptedTypes) ? [...ef.corruptedTypes] : null,
+        world: ef.world || null,
         every: Math.max(1, Number(ef.every) || 3) * 1000
     };
     const dur = (Number(ef.duration) > 0 ? Number(ef.duration) : 15) * 1000;
@@ -158,7 +161,8 @@ defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
         onExpire(mod, owner) { if (buffMod) { owner.removeMods(x => x === buffMod); buffMod = null; } }
     });
     if (buffSpec) grantBuff(src);
-    b.emit('summon', { side: src.side, name: d.name, icon: d.icon, mode: d.mode, hp: d.hp });
+    b.emit('summon', { side: src.side, name: d.name, icon: d.icon, mode: d.mode, hp: d.hp,
+        types: d.types, world: d.world });
 } });
 
 // Renascimento (marca pessoal): quando o lutador marcado cai — front ou reserva, mesmo num golpe que

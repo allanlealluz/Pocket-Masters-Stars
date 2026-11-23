@@ -70,7 +70,7 @@ const T = {
     wound:       (e) => e.cut > 0
         ? [`🩸 ${e.name} sofreu FERIDA: -${e.cut} de vida máxima (total ${e.totalPct}%)!`, C.dmg]
         : [`🩸 ${e.name} já está com a ferida no máximo (${e.totalPct}%).`, C.dim],
-    summon:      (e) => [`${e.icon} ${e.name} foi invocado! (${e.mode === 'assist' ? 'ataca junto com a equipe' : 'revida quando a equipe é atacada'})`, C.buff],
+    summon:      (e) => [`${e.icon} ${e.name} foi invocado! ${e.types?.length ? `(CORROMPIDO: ${e.types.join(', ')}) ` : ''}(${e.mode === 'assist' ? 'ataca junto com a equipe' : e.mode === 'volley' ? 'dispara sozinho' : e.mode === 'buff' ? 'dará buff à equipe' : 'revida quando a equipe é atacada'})`, C.buff],
     summonEnd:   (e) => [`${e.icon} ${e.name} se desfez.`, C.dim],
     mech:        (e) => [`👑 ${e.name}: ${e.title}${e.sub ? ' — ' + e.sub : ''}`, C.dmg],
     drop:        (e) => [e.kind === 'battery' ? `🔋 Uma Bateria apareceu para a equipe ${team(e.side)}!` : `🎁 Uma Caixa Surpresa apareceu para a equipe ${team(e.side)}!`, C.buff],
@@ -136,7 +136,7 @@ export function cueOf(e) {
         case 'protector':   return [tag(e.side, '🛡️ ABSORVEU', 'good')];
         case 'protectorInverse': return [tag(e.side === 'a' ? 'b' : 'a', '🪞 DANO DESVIADO', 'bad')];
         case 'wound':       return e.cut > 0 ? [tag(e.side, `🩸 FERIDA -${e.totalPct}%`, 'bad')] : [tag(e.side, '🩸 FERIDA MÁXIMA', 'info')];
-        case 'summon':      return [tag(e.side, `${e.icon} ${e.name}`, 'good')];
+        case 'summon':      return [tag(e.side, `${e.icon} ${e.name}${e.types?.length ? ' ☠️' : ''}`, 'bad')];
         case 'transform':   return [{ side: e.side, kind: 'banner', text: e.name, sub: e.total ? '✨ TRANSFORMAÇÃO!' : '✨ MUDOU DE FORMA!', tone: 'buff' }, tag(e.side, '✨ TRANSFORMADO', 'good')];
         case 'formEnd':     return [tag(e.side, '↩️ FORMA ACABOU', 'info')];
         case 'charging':    return [tag(e.side, `⏳ CARGA ${e.n}/${e.of}`, 'info')];

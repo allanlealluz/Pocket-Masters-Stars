@@ -233,7 +233,7 @@ fica em `js/data/chronicle.js` (`CHRONICLE` + helpers `heraldsOf`, `heraldsAtSta
 |---|---|---|---|
 | Azaroth | **Behemoth** | meio anjo, meio demônio — a mistura dos dois lados, uma força que desafia a lógica | Rei Demônio |
 | Silversword | **Asmotheus** | o rei virou monstro por amor e matou os sete maridos da esposa; maldição, fraqueza e chamas | Conselho Oligarca (escravo dele) |
-| Midgard | **Mefyst** | portais que engolem o amanhã antes dele acontecer | Senhor da Energia Sombria |
+| Midgard | **Mefyst** | ser interdimensional que devora a energia vital de planetas; adorado como símbolo da energia sombria, abre rupturas que corrompem quem cruza para Trevas | Senhor da Energia Sombria (adorador) |
 | Tales of Sabath | **Cthullu** (tempo) e **Nidere** (Limbo) | o tempo recua um segundo e o Limbo respira na fresta das redomas | Mestre de Umbra / Guardião da Redoma |
 | Sombra do Condor | **Belzebu** | a corrupção que já sabe o desfecho e reescreve as pistas | O Condor |
 | Tellus | — (sem arauto por enquanto) | fluxo intacto; nenhum arauto identificado | — |
@@ -255,12 +255,14 @@ fases e mecânicas próprias. As recompensas e a progressão continuam sendo do 
 
 - **Capítulo 1** — fases **5, 10, 15 e 20** viram boss fight. O inimigo é o **arauto usando a
   máscara visível do arco** (Zarg, Gladus, Cavaleiro de Valmont, Rei Demônio em Azaroth; e os
-  equivalentes dos outros mundos). IA 2–3, 2–4 fases, HP e ATK escalados a partir da ficha do NPC.
+  equivalentes dos outros mundos). IA 2–3, HP e ATK escalados a partir da ficha do NPC. As
+  mecânicas seguem a diretriz de cada mundo: aura/contra-ataque e imps em Azaroth, maldição/
+  fraqueza/chamas e imaterialidade em Silversword, dreno e rupturas em Midgard.
 - **Capítulo 2** — só a **fase 20**. A máscara cai e entra a **criatura verdadeira**:
   `true_behemoth`, `true_asmotheus`, `true_mefyst`, `true_cthullu` e `true_belzebu`.
-  IA Mestre (4), ficha nova, 3 fases e combinações de mecânicas mais duras (juramentos
-  quebráveis, fome interdimensional, dilatação temporal, corrupção total...).
-  **Tellus não tem Capítulo 2** — sem arauto, não há forma verdadeira.
+  IA Mestre (4) e ficha nova. Behemoth é tank com carga evitável e fases Luz/Trevas; Asmodeus
+  é um debuffer imaterial que exige Dispel recorrente; Mefyst drena e invoca corrompidos de
+  outros mundos para Trevas. **Tellus não tem Capítulo 2** — sem arauto, não há forma verdadeira.
 
 As fichas ficam em código em `js/data/story-bosses.js` (`ARCO_BOSS_FIGHTS`, `TRUE_FORMS` e
 `storyBossCard()`), e não em `json/bosses.json`: assim não aparecem na seleção do Boss Hunt

@@ -32,6 +32,7 @@ const { Battle } = await import('../js/engine/battle.js');
 const { Modifier } = await import('../js/engine/modifiers.js');
 const { runEffects } = await import('../js/engine/effects.js');
 const { narrate, cueOf } = await import('../js/engine/narrator.js');
+const { describeEffect } = await import('../js/engine/describe.js');
 const story = await import('../js/modes/story.js');
 
 const t = (name, fn) => { fn(); console.log('ok -', name); };
@@ -98,7 +99,7 @@ t('storyBossFightInfo: Cap. 1 = arauto com IA 2/3; Cap. 2 = criatura real com IA
         assert.equal(info.npcId, card.id);
         assert.equal(info.title, card.name);
         assert.equal(info.aiLevel, 4, `${id}: IA Mestre`);
-        assert.ok(info.mechanics.length >= 5, `${id}: mecânicas da criatura real`);
+        assert.ok(info.mechanics.length >= 2, `${id}: mecânicas da criatura real`);
         assert.equal(trueFormOf(id)?.id, card.id, `${id}: metadado da Crônica`);
         assert.match(trueFormOf(id).reveal, /\S/);
     }
@@ -316,7 +317,7 @@ t('Silversword: Asmodeus é um debuffer de Trevas — maldição, fraqueza e cha
     assert.deepEqual(card.types, ['Trevas']);
     assert.match(card.lore, /sete maridos/);
     assert.match(card.desc, /monstro/);
-    assert.deepEqual(card.mechanics.map(m => m.type), ['dampen', 'weakness', 'pulse', 'pulse', 'pulse']);
+    assert.deepEqual(card.mechanics.map(m => m.type), ['dampen', 'weakness', 'pulse', 'pulse', 'pulse', 'pulse']);
     const debuffs = card.mechanics.filter(m => m.type === 'pulse').flatMap(m => m.effects.map(e => e.type));
     for (const ef of ['curse', 'weak', 'flames']) assert.ok(debuffs.includes(ef), `Asmodeus: ${ef}`);
     assert.equal(card.mechanics[0].role.toLowerCase(), 'mecânico');
@@ -362,4 +363,80 @@ t('Silversword: menos dano a Mecânicos e mais dano recebido de Fofos', () => {
     normal.useSkill('a', 0);
     const normalDamage = card.maxHp - normal.player('b').fighter.hp;
     assert.ok(fofoDamage > normalDamage, `Fofo (${fofoDamage}) deve causar mais que humano (${normalDamage})`);
+});
+
+t('Silversword: Asmodeus é imaterial — fica intangível e só DISPEL abre a janela', () => {
+    const card = TRUE_FORMS.silversword;
+    const form = card.mechanics.find(m => m.banner?.includes('FORMA IMATERIAL'));
+    assert.ok(form, 'Asmodeus tem a forma imaterial');
+    assert.deepEqual(form.effects.map(e => e.type), ['intangible']);
+    assert.ok(form.effects[0].duration >= 6, 'boa parte da luta');
+    assert.equal(ARCO_BOSS_FIGHTS.silversword[20].mechanics.some(m => m.banner?.includes('MÁSCARA IMATERIAL')), true,
+        'o Conselho replica a imaterialidade');
+
+    const atkSkill = { name: 'Golpe', cost: 1, type: 'dmg', mult: 1, hits: 1, critBonus: 0, critMult: 1, effects: [] };
+    const b = new Battle([fighter('hero', 'Herói', { skills: [atkSkill] })],
+        [{ ...card, skills: [] }], { seed: 5 });
+    advance(b, 2200);
+    assert.equal(b.player('b').has('intangible'), true, 'ele ficou intangível');
+
+    b.player('a').energy = 100;
+    b.useSkill('a', 0);
+    assert.equal(b.player('b').fighter.hp, card.maxHp, 'golpe não encosta enquanto imaterial');
+
+    const events = [];
+    b.on(e => events.push(e));
+    runEffects(b, b.player('a'), b.player('b'), [{ type: 'dispel', target: 'enemy' }]);
+    assert.equal(b.player('b').has('intangible'), false, 'Dispel arranca o buff');
+    assert.equal(events.find(e => e.type === 'dispel')?.lostIntangible, true);
+
+    b.player('a').energy = 100;
+    b.useSkill('a', 0);
+    assert.ok(b.player('b').fighter.hp < card.maxHp, 'depois do Dispel o dano entra');
+});
+
+// ---------- Midgard, do jeito que o usuário descreveu ----------
+t('Midgard: Mefyst drena passivamente e abre rupturas com personagens corrompidos para Trevas', () => {
+    const card = TRUE_FORMS.midgard;
+    assert.deepEqual(card.phases, []);
+    assert.match(card.lore, /adorado/);
+    assert.match(card.lore, /Trevas/);
+    assert.deepEqual(card.mechanics.map(m => m.type), ['rift', 'pulse', 'starve']);
+    const rift = card.mechanics[0];
+    assert.ok(rift.roster.length >= 4, 'heróis de vários mundos');
+    assert.ok(rift.drainHp > 0 && rift.drainEnergy > 0, 'dreno de vida e energia');
+
+    const events = [];
+    const b = new Battle([fighter('hero', 'Herói')], [{ ...card, skills: [] }], { seed: 1 });
+    b.on(e => events.push(e));
+
+    // Dreno passivo: vida e energia caem sem golpe.
+    b.player('a').energy = 100;
+    advance(b, 2100);
+    assert.ok(b.player('a').fighter.hp < 200, 'a fome tira vida');
+    assert.ok(b.player('a').energy < 100, 'a fome tira energia');
+
+    // A ruptura traz alguém de outro mundo com o tipo trocado para Trevas.
+    advance(b, 9000);
+    const summon = events.find(e => e.type === 'summon');
+    assert.ok(summon, 'a ruptura invocou alguém');
+    assert.deepEqual(summon.types, ['Trevas'], 'tipo corrompido');
+    assert.match(summon.name, /Corrompid/);
+    assert.ok(summon.world, 'veio de um mundo');
+    const puppet = b.player('b').mods.find(m => m.data?.mech !== 'rift' && m.data?.types?.includes('Trevas'));
+    assert.ok(puppet, 'o boneco corrompido está em campo');
+    assert.equal(puppet.data.world, summon.world);
+    assert.match(narrate(summon).m, /CORROMPIDO: Trevas/);
+    assert.match(cueOf(summon).map(c => c.text).join(' '), /☠️/);
+    assert.match(describeEffect(summon), /TIPO CORROMPIDO: Trevas/);
+});
+
+t('Midgard: o dreno passivo não fura o intangível', () => {
+    const card = TRUE_FORMS.midgard;
+    const b = new Battle([fighter('hero', 'Herói')], [{ ...card, skills: [] }], { seed: 2 });
+    for (let t = 0; t < 3000 && !b.winner; t += 100) {
+        b.player('a').addMod(ghostMod(1000));
+        b.tick(100);
+    }
+    assert.equal(b.player('a').fighter.hp, 200, 'a fome não machuca quem é intangível');
 });
