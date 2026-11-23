@@ -19,6 +19,18 @@
         .world .tag { color: var(--c); font-size: .75rem; font-weight: 700; margin-bottom: 6px; }
         .world small { color: var(--dim); }
         .lore { padding: 12px 14px; margin-bottom: 18px; border-left: 4px solid var(--c); background: var(--surface); border-radius: 8px; color: #c9c9d3; font-size: .9rem; line-height: 1.5; }
+        /* A Crônica: o fio condutor dos 6 mundos e os arautos da distorção */
+        .chronicle { padding: 12px 14px; margin-bottom: 16px; border: 1px solid #6c3fb0; border-radius: 10px;
+            background: rgba(162,155,254,.09); color: #d5cdf5; font-size: .88rem; line-height: 1.5; }
+        .chronicle b { color: #d2a8ff; }
+        .world .herald-tag { display: block; margin-top: 6px; color: #d2a8ff; font-size: .7rem; font-weight: 700; }
+        .lore.distortion { border-left-color: #a29bfe; background: rgba(162,155,254,.08); }
+        .lore.restored { border-left-color: var(--ok); background: rgba(0,210,211,.07); color: #b7f5ef; }
+        .herald-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .herald { flex: 1 1 240px; border: 1px solid #6c3fb0; border-radius: 8px; padding: 8px 10px; background: #201c2c; font-size: .82rem; }
+        .herald b { color: #fff; }
+        .herald small { color: var(--dim); }
+        .stage-preview .herald-note { color: #d2a8ff; }
 
         .arc { margin: 20px 0 8px; font-size: .95rem; color: var(--c); }
         .arc small { color: var(--dim); font-weight: 400; }
@@ -51,6 +63,8 @@
 <script type="module">
     import { getCharacters, getNpcs, getAux } from './js/data/catalog.js';
     import { WORLDS, buildStages, STAGES_PER_WORLD, CHAPTER2 } from './js/data/story-data.js';
+    import { CHRONICLE, chronicleOf, heraldsOf, heraldsAtStage, heraldNames, trueFormOf } from './js/data/chronicle.js';
+    import { isStoryBossFight, storyBossFightInfo } from './js/data/story-bosses.js';
     import { getProfile, chooseBase, resetAll } from './js/core/save.js';
     import { isCommon } from './js/core/progression.js';
     import { podeObter } from './js/core/acquisition.js';
@@ -137,6 +151,8 @@
             const open = worldUnlocked(i, chapter), done = clearedOf(w.id, chapter);
             const name = info?.[w.id]?.name || w.name;
             const tag = info?.[w.id]?.desc || w.tagline;
+            const hs = heraldsOf(w.id);
+            const heraldTag = hs.length ? `<small class="herald-tag">🜏 Arauto: ${esc(heraldNames(hs))}</small>` : '';
             const locked = chapter === 2
                 ? 'Capítulo 1 incompleto'
                 : (i > 0 ? `Conclua ${esc(WORLDS[i - 1].name)} para abrir` : 'Disponível');
@@ -144,12 +160,14 @@
                 <div class="ico">${open ? w.icon : '🔒'}</div>
                 <h2>${esc(name)}</h2>
                 <div class="tag">${esc(tag)}</div>
+                ${heraldTag}
                 <small>${open ? `${done} de ${STAGES_PER_WORLD} fases` : locked}</small>
                 <div class="bar"><i style="width:${(done / STAGES_PER_WORLD) * 100}%; background:${w.color}"></i></div>
             </button>`;
         }).join('') + `</div>`;
 
         $('view').innerHTML = tabs +
+            `<div class="chronicle">🜏 <b>A Crônica</b> — ${esc(CHRONICLE.premise)}</div>` +
             (msg ? `<div class="hint">${esc(msg)}</div>` : '') +
             (pend && !pend.started ? `<div class="event-wrap">${eventCardHtml(pend)}</div>` : '') +
             worlds;
@@ -165,10 +183,22 @@
 
     // ---------- preview da fase: mostra os inimigos antes de escolher o time ----------
     async function showStagePreview(w, s) {
+        const hs = s.boss ? heraldsAtStage(w.id, s.n) : [];
+        const heraldNote = hs.length
+            ? `<p class="hint herald-note" style="margin:10px 0 0">🜏 <b>Arauto da distorção:</b> ${hs.map(h => `${esc(h.name)} — ${esc(h.domain)}`).join(' · ')}</p>`
+            : '';
+        const bfInfo = storyBossFightInfo(w.id, s.n, chapter);
+        const reveal = bfInfo?.kind === 'trueForm' ? trueFormOf(w.id)?.reveal : null;
+        const bossFightNote = bfInfo
+            ? `<p class="hint herald-note" style="margin:10px 0 0">⚔️ <b>BOSS FIGHT</b> · ${bfInfo.kind === 'trueForm' ? 'Forma verdadeira' : (bfInfo.herald ? 'Arauto' : 'Chefe do arco')}: <b>${esc(bfInfo.title)}</b><br>
+                ${esc(reveal || bfInfo.line)}<br><small>Fases: ${bfInfo.phases.length} · mecânicas: ${bfInfo.mechanics.length} · IA ${bfInfo.aiLevel} — um lutador só, sem artefato inimigo.</small></p>`
+            : '';
         const ov = document.createElement('div');
         ov.className = 'modal stage-preview';
         ov.innerHTML = `<div class="panel"><h2>${esc(w.icon)} Fase ${s.n}</h2>
             <p class="sub" style="margin:6px 0 0">${esc(s.name)}</p>
+            ${heraldNote}
+            ${bossFightNote}
             <p class="hint" style="margin:10px 0 0">Inimigos desta fase. Toque numa carta para ver a ficha, como na Coleção.</p>
             <div class="mgrid" id="preview-enemies"><p class="msg">Carregando inimigos…</p></div>
             <div class="actions"><button class="ghost" id="preview-close">Fechar</button>
@@ -219,7 +249,23 @@
             return `<h3 class="arc">Arco ${a + 1} · ${esc(arc.name)} <small>(fases ${a * 5 + 1}–${a * 5 + 5})</small></h3><div class="stages">${items}</div>`;
         }).join('');
 
-        $('view').innerHTML = `<div style="--c:${w.color}"><div class="lore">${esc(info?.desc || w.desc)}</div>
+        const ch = chronicleOf(w.id), hs = heraldsOf(w.id);
+        const distortion = ch ? `<div class="lore distortion"><b>🜏 A DISTORÇÃO EM ${esc(w.name.toUpperCase())}</b><br>${esc(ch.distortion)}
+            ${hs.length ? `<div class="herald-list">${hs.map(h => `<div class="herald">${esc(h.icon)} <b>${esc(h.name)}</b> · ${esc(h.title)}<br>
+                ${esc(h.domain)}<br><small>Rosto em ${esc(w.name)}: ${esc(h.face)}</small></div>`).join('')}</div>` : ''}</div>` : '';
+        const restored = ch && done >= STAGES_PER_WORLD
+            ? `<div class="lore restored">✅ <b>FLUXO RESTAURADO</b><br>${esc(ch.restored)}</div>` : '';
+        // Capítulo 2: a fase 20 não é o chefe do arco — é a criatura de verdade por trás dele.
+        const trueForm = chapter === 2 && isStoryBossFight(w.id, STAGES_PER_WORLD, 2)
+            ? storyBossFightInfo(w.id, STAGES_PER_WORLD, 2) : null;
+        const trueFormNote = trueForm
+            ? `<div class="lore distortion" style="border-color:#ffeaa7"><b>⚔️ FORMA VERDADEIRA · FASE ${STAGES_PER_WORLD}</b><br>
+                A máscara cai: <b>${esc(trueForm.title)}</b> entra com ficha própria, IA Mestre e ${trueForm.mechanics.length} mecânicas.<br>
+                <small>${esc(trueFormOf(w.id)?.reveal || trueForm.line)}</small></div>` : '';
+
+        $('view').innerHTML = `<div style="--c:${w.color}">${distortion}${trueFormNote}
+            <div class="lore">${esc(info?.desc || w.desc)}</div>
+            ${restored}
             <div class="hint">💡 Vencer dá 🪙 moedas (para a Loja) e XP para o seu time. Fases já vencidas pagam menos. Os inimigos ficam mais fortes a cada fase. De vez em quando surge uma emboscada ou um minichefe depois de uma vitória.</div>
             ${arcs}</div>`;
 

@@ -2,6 +2,8 @@
 // Nos modos genéricos (IA/PvP) quem manda no título é o match-panel.
 
 import { AI_LEVELS } from '../../core/ai-levels.js';
+import { heraldsAtStage, heraldNames, heraldForBoss } from '../../data/chronicle.js';
+import { isStoryBossFight, storyBossFightInfo } from '../../data/story-bosses.js';
 import { state } from './state.js';
 import { esc } from './util.js';
 
@@ -18,10 +20,19 @@ const showInfo = (html, css = 'display:flex; flex-direction:column; align-items:
 export async function renderIntro(mode) {
     const title = $('titulo');
     if (mode.kind === 'historia' && state.story) {
-        const { world, stage } = state.story;
+        const { world, stage, chapter } = state.story;
         const lv = AI_LEVELS[stage.level];
+        const hs = stage.boss ? heraldsAtStage(world.id, stage.n) : [];
+        const heraldLine = hs.length ? `<span style="color:#d2a8ff;font-size:.85rem">🜏 Arauto da distorção: <b>${esc(heraldNames(hs))}</b> — ${esc(hs[0].domain)}</span>` : '';
+        const bf = isStoryBossFight(world.id, stage.n, chapter);
+        const bfInfo = bf ? storyBossFightInfo(world.id, stage.n, chapter) : null;
+        const bossFightLine = bfInfo
+            ? `<span style="color:#ffeaa7;font-size:.85rem">⚔️ <b>BOSS FIGHT</b> · ${bfInfo.kind === 'trueForm' ? 'Forma verdadeira' : (bfInfo.herald ? 'Arauto' : 'Chefe do arco')}: ${esc(bfInfo.title)} · ${bfInfo.mechanics.length} mecânica(s) · IA ${bfInfo.aiLevel}</span>`
+            : '';
         if (title) title.textContent = `${world.icon} ${world.name} — ${stage.name}`;
         showInfo(`<span style="color:#ccc;font-weight:bold">Inimigos: ${lv.icon} ${lv.name}${stage.boss ? ' · 👑 Chefe: ' + esc(stage.name) : ''}</span>
+            ${bossFightLine}
+            ${heraldLine}
             <a href="pages/historia.html" style="color:#8b8b99;font-size:.85rem">← Voltar ao mapa</a>
             <a href="pages/colecao.html" style="color:#8b8b99;font-size:.85rem">⭐ = tem pontos para distribuir (Coleção)</a>
             <a href="pages/treinador.html" style="color:#8b8b99;font-size:.85rem">🏋️ Treinador (quem está treinando não aparece aqui)</a>`);
@@ -69,7 +80,9 @@ export async function renderIntro(mode) {
         if (title) title.textContent = '👹 Boss Hunt — monte seu time';
         let boss = null;
         try { boss = (await loadBosses()).find(b => b.id === mode.boss); } catch (e) { console.warn('[boss-hunt]', e); }
+        const herald = boss ? heraldForBoss(boss.world, boss.id) : null;
         showInfo(`<span style="color:#ccc;font-weight:bold">${boss ? esc(boss.icon || '👹') + ' ' + esc(boss.name) : 'Chefe'} · de 1 a 3 lutadores (mais lutadores = chefe com mais vida)</span>
+            ${herald ? `<span style="color:#d2a8ff;font-size:.85rem">🜏 Arauto: <b>${esc(herald.name)}</b> — ${esc(herald.domain)}</span>` : ''}
             <span style="color:#8b8b99;font-size:.85rem">${boss ? esc(boss.desc || '') : ''}</span>
             <a href="pages/boss-hunt.html" style="color:#8b8b99;font-size:.85rem">← Voltar ao Boss Hunt</a>
             <a href="pages/colecao.html" style="color:#8b8b99;font-size:.85rem">⭐ = tem pontos para distribuir (Coleção)</a>`);

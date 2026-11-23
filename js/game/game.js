@@ -16,6 +16,7 @@ import { getStageSetup } from '../modes/story.js';
 import { AI_LEVELS, clampLevel, getAILevel, rarityAllowed } from '../core/ai-levels.js';
 import { isColiseu, buildColiseuMatch } from '../modes/coliseu-run.js';
 import { isBossHunt, buildBossMatch } from '../modes/boss-hunt-run.js';
+import { bossMatch } from '../modes/boss-hunt.js';
 import { isRaid, buildRaidEnemy, startRaidRun, getRaidTarget, getRaidRun } from '../modes/raid-run.js';
 import { isDomination, buildDominationMatch, getDominationTarget } from '../modes/domination-run.js';
 import { resolveFortressDefenseAux, resolveFortressDefenseAuxes } from '../data/fortress-defenses.js';
@@ -324,13 +325,26 @@ export async function startAIMatch() {
             const owned = getProfile().chars;
             teamA = myLocalTeam.map(m => applyProgress(c.list.find(x => x.id === m.id) || m, owned[m.id]));
             auxA = ownAux(myLocalAux, a.list);                               // só artefatos COM VOCÊ (mochila)
-            // Inimigos: catálogo + NPCs, já com os pontos extras da fase.
-            teamB = story.enemyTeam(await withNpcs(c.list));
-            auxB = story.auxId ? a.list.find(x => x.id === story.auxId) || null : null;
-            if (story.auxId && !auxB) console.warn(`[game] auxiliar da fase "${story.auxId}" não existe em auxiliares`);
-            lvl = AI_LEVELS[clampLevel(story.level)];
-            bg = story.bg;                                                   // fundo do mundo/área (js/arena-bg.js)
-            document.title = story.title;
+            if (story.bossFight) {
+                // BOSS FIGHT DA CRÔNICA: um chefe só, fases e mecânicas próprias (mesmo motor do Boss Hunt),
+                // mas com progressão/recompensas do Modo História. Cap. 1 = arauto; Cap. 2 = criatura real.
+                const card = story.bossCard(await withNpcs(c.list));   // NPC do Cap. 1 / criatura do Cap. 2
+                const m = bossMatch({ boss: card, team, aiLevel: story.bossAiLevel });
+                teamA = m.teamA; teamB = m.teamB;
+                auxB = null;                                                 // chefe não leva artefato
+                boss = m.boss;                                               // nome/fases para a arena e o HUD
+                bg = m.bg || story.bg;
+                lvl = AI_LEVELS[m.aiLevel];
+                document.title = m.title + (story.bossInfo ? ` — ${story.bossInfo.title}` : '');
+            } else {
+                // Inimigos: catálogo + NPCs, já com os pontos extras da fase.
+                teamB = story.enemyTeam(await withNpcs(c.list));
+                auxB = story.auxId ? a.list.find(x => x.id === story.auxId) || null : null;
+                if (story.auxId && !auxB) console.warn(`[game] auxiliar da fase "${story.auxId}" não existe em auxiliares`);
+                lvl = AI_LEVELS[clampLevel(story.level)];
+                bg = story.bg;                                               // fundo do mundo/área (js/arena-bg.js)
+                document.title = story.title;
+            }
         } else {
             // CONTRA A IA (aleatório) — no modo Tudo no Máximo, time inimigo vem maximizado e o seu já vem transformado da seleção
             const isMax = isMaxMode();

@@ -26,6 +26,7 @@
     import { describeMechanic } from './js/engine/mechanics.js';
     import { REWARD, bossRewards, ascensionDisplay, BOSS } from './js/modes/boss-hunt.js';
     import { WORLDS } from './js/data/story-data.js';
+    import { heraldForBoss } from './js/data/chronicle.js';
     import { resolveArenaBg } from './js/data/arena-bg.js';
 
     const $ = (id) => document.getElementById(id);
@@ -62,6 +63,10 @@
         const raw = bgId ? resolveArenaBg(bgId).img : null;
         const first = Array.isArray(raw) ? raw[0] : raw;
         const worldImg = first ? `url("${new URL(first, document.baseURI).href}")` : 'none';
+        const herald = heraldForBoss(b.world, b.id);
+        const heraldTag = herald ? `<p class="boss-herald">🜏 Arauto de ${esc(worldName(b.world))}: <b>${esc(herald.name)}</b> · ${esc(herald.domain)}<br>
+            <small>${esc(herald.title)} · máscara visível: ${esc(herald.face)}</small></p>` : '';
+        const lore = b.lore ? `<p class="boss-lore">${esc(b.lore)}</p>` : '';
         return `<div class="boss-card ${clears ? 'done' : ''}" style="--world-img:${esc(worldImg)}">
             <div class="boss-head">
                 <img src="${esc(b.image)}" alt="" onerror="this.style.visibility='hidden'">
@@ -72,6 +77,8 @@
                 </div>
             </div>
             <p class="boss-desc">${esc(b.desc || '')}</p>
+            ${heraldTag}
+            ${lore}
             ${phaseBar(b.phases)}
             <div class="boss-stats">
                 <div title="Vida base: ${baseHp}${clears ? ` · Ascensão ${disp.level}/${BOSS.ascension.maxLevel}` : ''}"><b>${disp.hp}</b><small>${clears ? `VIDA ${times(disp.hpMult)}` : 'VIDA BASE'}</small></div>

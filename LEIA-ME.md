@@ -220,6 +220,54 @@ Nenhum artefato pronto foi adicionado em `json/auxiliares.json`: monte o seu no 
   crita nele, a Coroa Sanguínea causa 20% do ATK em **área** na equipe e drena 15% do ATK,
   curando 50% do dreno. É dano direto (sem crítico), então não há reação em cascata.
 
+### A Crônica (enredo do Modo História)
+
+Cada mundo tem um **fluxo**, a história que deveria acontecer. Algo está interferindo nisso e
+corrompendo tudo: os mesmos nomes voltam fora de ordem, o passado se repete antes de acontecer.
+Os **arautos** são a boca dessa distorção (às vezes são a própria fonte). Vencer o chefe de um
+arco não é só passar de fase — é recolocar aquele trecho da Crônica no lugar certo. O texto
+fica em `js/data/chronicle.js` (`CHRONICLE` + helpers `heraldsOf`, `heraldsAtStage`,
+`heraldForBoss`, `trueFormOf`, `worldsWithTrueForm`); não altera regra de batalha nem progressão.
+
+| Mundo | Arauto(s) | Natureza da distorção | Rosto visível na luta |
+|---|---|---|---|
+| Azaroth | **Behemoth** | meio anjo, meio demônio — a mistura dos dois lados, uma força que desafia a lógica | Rei Demônio |
+| Silversword | **Asmotheus** | a lei que se escreve sozinha; juiz e réu são o mesmo | Conselho Oligarca |
+| Midgard | **Mefyst** | portais que engolem o amanhã antes dele acontecer | Senhor da Energia Sombria |
+| Tales of Sabath | **Cthullu** (tempo) e **Nidere** (Limbo) | o tempo recua um segundo e o Limbo respira na fresta das redomas | Mestre de Umbra / Guardião da Redoma |
+| Sombra do Condor | **Belzebu** | a corrupção que já sabe o desfecho e reescreve as pistas | O Condor |
+| Tellus | — (sem arauto por enquanto) | fluxo intacto; nenhum arauto identificado | — |
+
+A lore aparece em: cartões de mundo e painel "A DISTORÇÃO" em `pages/historia.html`
+(inclusive "FLUXO RESTAURADO" ao zerar o mundo), aviso no preview da fase e no seletor
+(`js/pages/seletor/intro.js`), linha de "arauto recua / fluxo restaurado" na tela de vitória
+(`js/modes/story.js`) e tag + `lore` no cartão do Boss Hunt (`pages/boss-hunt.html`).
+As fichas dos chefes continuam com seus nomes de sempre — o arauto é a camada narrativa por
+trás deles (`bossIds` liga o arauto ao chefe da História e ao do Boss Hunt). O campo `lore`
+de `json/bosses.json`, que antes não era lido, agora aparece no cartão.
+
+#### Boss fights da Crônica
+
+Os chefes da História deixaram de ser "3 inimigos comuns com um nome diferente": as fases de
+chefe agora usam o **mesmo motor do Boss Hunt** (`bossMatch`), com um lutador só, cartão de chefe,
+fases e mecânicas próprias. As recompensas e a progressão continuam sendo do Modo História
+(`storyGameOver`), não do Boss Hunt — não há ascensão nem poeira estelar por aqui.
+
+- **Capítulo 1** — fases **5, 10, 15 e 20** viram boss fight. O inimigo é o **arauto usando a
+  máscara visível do arco** (Zarg, Gladus, Cavaleiro de Valmont, Rei Demônio em Azaroth; e os
+  equivalentes dos outros mundos). IA 2–3, 2–4 fases, HP e ATK escalados a partir da ficha do NPC.
+- **Capítulo 2** — só a **fase 20**. A máscara cai e entra a **criatura verdadeira**:
+  `true_behemoth`, `true_asmotheus`, `true_mefyst`, `true_cthullu` e `true_belzebu`.
+  IA Mestre (4), ficha nova, 3 fases e combinações de mecânicas mais duras (juramentos
+  quebráveis, fome interdimensional, dilatação temporal, corrupção total...).
+  **Tellus não tem Capítulo 2** — sem arauto, não há forma verdadeira.
+
+As fichas ficam em código em `js/data/story-bosses.js` (`ARCO_BOSS_FIGHTS`, `TRUE_FORMS` e
+`storyBossCard()`), e não em `json/bosses.json`: assim não aparecem na seleção do Boss Hunt
+(que continua com seus 6 chefes) e não dependem de `fetch`. Os metadados narrativos da criatura
+real (`trueForm` por mundo, com `reveal`) ficam em `js/data/chronicle.js`, aparecem no painel
+do mundo, no preview da fase e na tela de vitória, além do aviso "⚔️ BOSS FIGHT" no seletor.
+
 ### Eventos sazonais
 
 `pages/eventos.html` (ícone na topbar e botão 🎄 no menu inicial) lista os eventos ativos

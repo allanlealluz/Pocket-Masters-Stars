@@ -33,6 +33,12 @@
 .boss-head .tags span { font-size: .62rem; font-weight: 800; letter-spacing: .04em; padding: 2px 6px; border-radius: 999px; background: #262a36; color: #cfd3e0; }
 
 .boss-desc { color: #c9c9d3; font-size: .84rem; line-height: 1.4; }
+/* lore da Crônica: o chefe é a máscara visível do arauto daquele mundo */
+.boss-herald { margin: 8px 0 0; padding: 7px 9px; border: 1px solid #6c3fb0; border-left-width: 3px; border-radius: 8px;
+    background: rgba(162,155,254,.09); color: #d2a8ff; font-size: .78rem; line-height: 1.4; }
+.boss-herald b { color: #fff; }
+.boss-herald small { color: var(--dim); }
+.boss-lore { margin: 6px 0 0; color: #9d93c4; font-size: .78rem; font-style: italic; line-height: 1.4; }
 
 .boss-phases { display: flex; gap: 6px; align-items: center; }
 .boss-phases small { color: var(--dim); font-size: .7rem; }
