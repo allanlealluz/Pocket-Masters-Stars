@@ -7,6 +7,7 @@
 //   aura    enquanto ele está em campo, o INIMIGO recebe flags/atributos (ex.: não recebe buffs)
 //   enrage  depois de X segundos de luta, o ATK dele sobe aos poucos (evita empate com escudo/contra-ataque)
 //   crit_react quando um crítico acontece na luta (nele, por padrão), dispara reflexo/efeitos/banner
+//   charge     avisa, carrega um golpe pesado; se evitado com intangível/escudo, ele fica vulnerável
 //   armor      reduz X% do dano recebido; "suspendedBy" desliga a redução enquanto outra mecânica estiver ativa
 //
 // Imunidade: "immune": ["stunned"] bloqueia qualquer modificador que carregue essa flag.
@@ -214,6 +215,62 @@ defineMechanic('warmup', { build(d, i, f, P) {
             owner.removeMods(x => x === m);
             b.emit('mech', { side: owner.side, name: f.name, title: banner, sub, tone: 'dmg' });
         } });
+    return { self };
+} });
+
+// ---------- CARGA: avisa, carrega um golpe pesado e o desfere ----------
+// Se o golpe for evitado com INTANGÍVEL ou ESCUDO, o chefe "bate a cabeça": fica exposto
+// (mult.taken alto) por alguns segundos. É a resposta para quem só defendia — o jogador
+// precisa escolher entre bloquear e explorar a janela.
+defineMechanic('charge', { build(d, i, f, P) {
+    const every = sec(d.every, 22);
+    const windup = sec(d.windup ?? d.chargeS, 2.5);
+    const first = Number(d.first) > 0 ? every - Number(d.first) * 1000 : 0;
+    const pct = Number(d.atkPercent ?? 180);
+    const flat = Math.max(0, Number(d.value) || 0);
+    const vulnMult = Number(d.vulnMult ?? 2.25);
+    const vulnMs = sec(d.vulnS ?? 5, 5);
+    let acc = first, left = 0, charging = false;
+    const data = { mech: 'charge', charging: false };
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data,
+        onTick(dt, m, owner, b) {
+            if (b.winner || !f.alive || owner.fighter !== f) return;
+            if (charging) {
+                left -= dt;
+                if (left > 0) return;
+                charging = false;
+                data.charging = false;
+                const Q = b.foe(owner.side);
+                if (!Q.fighter.alive) return;
+                const raw = Math.max(1, Math.floor(owner.stat('atk') * pct / 100) + flat);
+                const hit = {
+                    amount: Math.max(1, Math.floor(raw * owner.mult('dealt') * Q.mult('taken'))),
+                    crit: false, blocked: false, attacker: owner, defender: Q, target: Q.fighter,
+                    direct: true, source: d.banner || '💥 GOLPE CARREGADO'
+                };
+                // A defesa é decidida ANTES de deliver: intangível e escudo saem cedo e não
+                // chegam ao hook "after" do golpe.
+                const dodged = Q.isIntangible?.(Q.fighter) || Q.mods.some(x => x.key === 'shield');
+                b.deliver(hit);
+                b.checkDeaths(Q);
+                if (dodged && !b.winner) {
+                    owner.addMod(new Modifier({ key: 'chargeStun', tag: 'debuff', durationMs: vulnMs,
+                        mult: { taken: vulnMult }, data: { mech: 'charge', exposed: true } }));
+                    b.emit('mech', { side: owner.side, name: f.name,
+                        title: d.dodgeBanner || '💥 ELE BATE A CABEÇA!',
+                        sub: `exposto por ${Math.round(vulnMs / 1000)}s — leva ${vulnMult}x de dano`, tone: 'good' });
+                }
+                return;
+            }
+            acc += dt;
+            if (acc < every) return;
+            acc = 0;
+            charging = true;
+            left = windup;
+            data.charging = true;
+            announce(b, owner, d, '⚡ CARREGANDO ATAQUE');
+        }
+    });
     return { self };
 } });
 
@@ -431,6 +488,10 @@ export function describeMechanic(d) {
         case 'warmup': {
             const until = Math.round((d.until ?? 0.66) * 100);
             return `${d.banner || '👹 Contido'}: até ${until}% de vida ele não usa skills e causar menos dano — ele acorda nas fases.`;
+        }
+        case 'charge': {
+            const mult = d.vulnMult ?? 2.25;
+            return `${d.banner || '⚡ Ataque carregado'}: a cada ${d.every || 22}s ele avisa e carrega por ${d.windup || d.chargeS || 2.5}s. Se você evitar com intangível ou escudo, ${d.dodgeBanner || 'ele bate a cabeça'} e leva ${mult}x de dano por ${d.vulnS || 5}s.`;
         }
         case 'enrage':
             return `${d.banner || '🔥 Fúria'}: depois de ${d.afterS || 60}s de luta, ganha +${d.atk ?? 1} ATK a cada ${d.everyS || 10}s (até ${d.max ?? 8}x)`;

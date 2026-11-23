@@ -26,6 +26,7 @@ const engulf = (extra) => ({ type: 'engulf', ...extra });
 const starve = (mult) => ({ type: 'starve', mult });
 const acid = (extra) => ({ type: 'acidSpit', ...extra });
 const dampen = (role, mult) => ({ type: 'dampen', role, mult });
+const charge = (extra) => ({ type: 'charge', ...extra });
 
 const steal = (value) => ({ type: 'steal_energy', target: 'enemy', value });
 const lock = (duration) => ({ type: 'energylock', target: 'enemy', duration });
@@ -35,6 +36,12 @@ const stat = (name, value, duration) => ({ type: 'stat', stat: name, value, targ
 const stun = (duration) => ({ type: 'stun', target: 'enemy', duration });
 const healSelf = (value) => ({ type: 'heal', target: 'self', value });
 const shieldSelf = (duration) => ({ type: 'shield', target: 'self', duration });
+const hasteSelf = (duration) => ({ type: 'haste', target: 'self', duration });
+const dispelFoe = () => ({ type: 'dispel', target: 'enemy' });
+const counterAura = (duration, value, reflectAtk) => ({ type: 'counter', target: 'self', duration, value, reflectAtk });
+const impVolley = () => ({ type: 'summon', target: 'self', mode: 'volley', name: 'Imp Infernal', icon: '👹', atkPercent: 38, every: 3, duration: 13 });
+const burst = (atkPercent) => ({ type: 'damage', target: 'enemy', atkPercent, aoe: true });
+const lifeDrain = (atkPercent, percent) => ({ type: 'drain', target: 'enemy', atkPercent, percent, aoe: true });
 
 const skill = (name, cost, type, mult, hits, effects = [], extra = {}) =>
     ({ name, cost, type, mult, hits, critBonus: 0, critMult: 1, effects, ...extra });
@@ -77,13 +84,22 @@ export const ARCO_BOSS_FIGHTS = {
         },
         20: {
             npcId: 'npc_az_rei_demonio', herald: 'Behemoth', title: 'Rei Demônio, a Máscara',
-            phases: [0.7, 0.4, 0.15], hpScale: 2.6, atkScale: 1.15, aiLevel: 3,
+            phases: [], hpScale: 2.6, atkScale: 1.15, aiLevel: 3,
             line: 'Por trás do trono, Behemoth decidiu que nenhuma coroa terá começo nem fim.',
             mechanics: [
-                { ...phase(0.7, '👑 COROA SANGUÍNEA', { atkBonus: 3, mult: { dealt: 1.1 } }), desc: 'Abaixo de 70%: +3 ATK e +10% de dano.' },
-                { ...phase(0.4, '🜏 MEIO ANJO, MEIO DEMÔNIO', { atkBonus: 4, critBonus: 8, heal: 20, immune: ['stunned'] }), desc: 'Abaixo de 40%: +4 ATK, +8 crítico, cura 20 e imunidade a atordoamento.' },
-                { ...phase(0.15, '🔥 FIM DA LINHAGEM', { atkBonus: 6, mult: { dealt: 1.2 } }), desc: 'Abaixo de 15%: +6 ATK e +20% de dano.' },
-                { ...pulse(26, '🩸 ECOS DA COROA', [steal(12), vuln(3)], { desc: 'A cada 26s rouba 12 energia e deixa você vulnerável por 3s.' }) }
+                { ...pulse(14, '💜 AURA RÓXEA', [counterAura(5, 18, 0.9)], {
+                    first: 6,
+                    desc: 'A cada 14s fica 5s com a aura roxa: recebe só 30% do golpe e devolve o resto + 90% do ATK.'
+                }) },
+                { ...pulse(16, '👹 INVOCÇÃO INFERNAL', [impVolley()], {
+                    first: 9,
+                    desc: 'A cada 16s invoca imps que disparam contra a sua frente a cada 3s por 13s.'
+                }) },
+                { ...critReact('💢 FÚRIA DO CRÍTICO', {
+                    cooldown: 6, effectsTarget: 'critter',
+                    effects: [burst(22), lifeDrain(15, 60)],
+                    desc: 'Quando você crita, ele revira: dano em área no seu time e se cura com 60% do dreno (a cada 6s).'
+                }) }
             ]
         }
     },
@@ -315,22 +331,32 @@ export const TRUE_FORMS = {
         world: 'azaroth', bg: 'world-azaroth', rarity: 'legendary', level: 1,
         role: 'Mistico', types: ['Trevas', 'Luz'],
         image: 'img/bosses/boss_rei_demonio.svg',
-        desc: 'Metade anjo, metade demônio. A criatura que desafia a lógica da coroa.',
+        desc: 'Uma criatura titânica: pele de ferro, força descomunal e duas naturezas em conflito.',
         lore: 'Behemoth não quer o trono: quer que nenhuma coroa tenha começo nem fim.',
-        phases: [0.75, 0.5, 0.25], hp: 300, maxHp: 300, atk: 20, crit: 10, eva: 8,
+        phases: [0.5], hp: 420, maxHp: 420, atk: 26, crit: 10, eva: 8,
         mechanics: [
-            { ...warmup(0.85, '🜏 AS DUAS NATUREZAS', { dealt: 0.4, atk: 6 }), desc: 'Acorda ao perder 15% da vida: antes disso não usa skills.' },
-            { ...phase(0.75, '👑 A COROA NÃO ESCOLHE', { atkBonus: 4, critBonus: 6, immune: ['stunned'] }), desc: 'Abaixo de 75%: +4 ATK, +6 crítico, imune a atordoamento.' },
-            { ...phase(0.5, '😇😈 LADO ANJO / LADO DEMÔNIO', { atkBonus: 6, heal: 25, mult: { dealt: 1.15 } }), desc: 'Abaixo de 50%: +6 ATK, cura 25 e +15% de dano.' },
-            { ...phase(0.25, '🜏 CONTRADIÇÃO TOTAL', { atkBonus: 8, critBonus: 10, mult: { dealt: 1.25 } }), desc: 'Abaixo de 25%: +8 ATK, +10 crítico e +25% de dano.' },
-            { ...ward({ every: 26, first: 12, count: 3, hp: 30, window: 10, atkPerBar: 4, atkPerAliveBar: 1,
-                banner: '🛡️ COROAS SOBREPOSTAS', breakBanner: '💥 COROAS CAÍDAS' }), desc: 'Levanta 3 coroas: cada uma viva reforça o ATK. Quebre todas para expô-lo.' },
-            { ...pulse(28, '🩸 ECO DA LINHAGEM', [steal(18), vuln(4)], { desc: 'A cada 28s rouba 18 energia e deixa você vulnerável por 4s.' }) }
+            { ...armor(18), desc: 'Pele titânica: reduz 18% de todo o dano recebido. Sem escudo, é uma parede.' },
+            { ...charge({
+                every: 20, first: 9, windup: 2.5, atkPercent: 220, vulnMult: 2.5, vulnS: 6,
+                banner: '💥 CABEÇADA TITÂNICA', sub: 'ele recua para o golpe — use intangível ou escudo!',
+                dodgeBanner: '💥 ELE BATE A CABEÇA!',
+                desc: 'A cada 20s avisa e carrega por 2,5s um golpe de 220% do ATK. Se você evitar com intangível ou escudo, ele bate a cabeça e leva 2,5x de dano por 6s.'
+            }) },
+            { ...pulse(12, '😇 TOQUE DA LUZ', [hasteSelf(6), healSelf(18), dispelFoe()], {
+                stopBelow: 0.5,
+                desc: 'Na fase Luz (acima de 50%): dá pressa, cura 18 e DISSIPA seus buffs a cada 12s — inclusive o intangível! Cuidado com a cabeçada em seguida.'
+            }) },
+            { ...phase(0.5, '😈 LADO TREVAS', { atkBonus: 6, critBonus: 8, immune: ['stunned'] }),
+                desc: 'Ao cair abaixo de 50%: +6 ATK, +8 crítico e imunidade a atordoamento.' },
+            { ...pulse(12, '🌑 JUÍZO DAS TREVAS', [lifeDrain(35, 60), curse(5)], {
+                stopAbove: 0.5,
+                desc: 'Na fase Trevas (abaixo de 50%): drena vida em área e amaldiçoa sua regeneração a cada 12s.'
+            }) }
         ],
         skills: [
-            skill('Édito da Coroa', 25, 'dmg', 0.85, 1, [stun(1.5)]),
-            skill('Contradição', 40, 'dmg', 1.0, 2, [stat('atk', -12, 6)]),
-            skill('Fim da Linhagem', 65, 'dmg', 1.3, 1, [vuln(4), curse(5)], { channel: true, channelMult: 3, aoe: true })
+            skill('Toque da Luz', 25, 'dmg', 0.9, 1, [healSelf(10)]),
+            skill('Dreno de Vida', 40, 'dmg', 0.95, 1, [{ type: 'drain', target: 'enemy', atkPercent: 40, percent: 70 }]),
+            skill('Juízo das Trevas', 65, 'dmg', 1.25, 1, [vuln(4), curse(5)], { channel: true, channelMult: 3, aoe: true })
         ]
     },
 

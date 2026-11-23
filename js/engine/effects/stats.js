@@ -198,8 +198,12 @@ defineEffect('immortal', { target: 'self', apply({ b, dst, ef }) {
 } });
 
 defineEffect('dispel', { target: 'enemy', apply({ b, dst }) {
+    // Aviso explícito: Dispel é a contra-jogada do intangível. Sem isto, o jogador vê o
+    // buff sumir e leva a cabeçada em seguida sem entender por que o "intangível não funcionou".
+    const hadIntangible = dst.isIntangible?.() === true;
     const n = dst.removeMods(m => m.tag === 'buff');
-    b.emit('dispel', { side: dst.side, name: dst.fighter.name, count: n });
+    b.emit('dispel', { side: dst.side, name: dst.fighter.name, count: n,
+        lostIntangible: hadIntangible && dst.isIntangible?.() !== true });
 } });
 
 const CURE_KEYS = { cursed: 'curse', stunned: 'stun', buffBlock: 'nobuffs', switchBlock: 'noswitch' };

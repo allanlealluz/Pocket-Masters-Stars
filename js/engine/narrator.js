@@ -57,7 +57,9 @@ const T = {
     steal:       (e) => [`🌀 ${e.name} teve ${e.amount} de energia ROUBADA${e.to ? ' por ' + e.to : ''}!`, C.dmg],
     ward:        (e) => [e.failed ? `🔆 ${e.name}: ${e.failed} barra(s) de luz resistiram e endureceram o chefe!` : `🔆 ${e.name}: ${(e.bars || []).length} barra(s) de luz — quebre todas antes que endureçam!`, e.failed ? C.dmg : C.buff],
     wardBreak:   (e) => [`💥 Barra de luz quebrada! Restam ${e.left} de ${e.total}.`, C.buff],
-    dispel:      (e) => [e.count ? `🧹 ${e.name} perdeu ${e.count} buff(s)!` : `🧹 ${e.name} não tinha buffs.`, e.count ? C.buff : C.dim],
+    dispel:      (e) => e.lostIntangible
+        ? [`🚫 ${e.name} teve o INTANGÍVEL DISSIPADO — agora pode ser atingido!`, C.dmg]
+        : [e.count ? `🧹 ${e.name} perdeu ${e.count} buff(s)!` : `🧹 ${e.name} não tinha buffs.`, e.count ? C.buff : C.dim],
     cleanse:     (e) => [e.count ? `✨ ${e.name} foi purificado de ${e.count} debuff(s)!` : `✨ ${e.name} não tinha debuffs.`, e.count ? C.buff : C.dim],
     buffBlocked: (e) => [`🚫 Buff bloqueado em ${e.name}!`, C.dmg],
     healBlocked: (e) => [`🚫 ${e.name} NÃO conseguiu se curar (chamas)!`, C.dmg],
@@ -125,7 +127,7 @@ export function cueOf(e) {
         case 'controleLocked': return [tag(e.side, '😵 CONTROLE BLOQUEADO', 'bad')];
         case 'controleBlocked': return [tag(e.side, '😵 BLOQUEADO PELO CONTROLE', 'bad')];
         case 'shockStart':  return [tag(e.side, '🔌 CHOQUE', 'bad')];
-        case 'dispel':      return e.count ? [tag(e.side, '🧹 BUFFS REMOVIDOS', 'bad')] : [];
+        case 'dispel':      return e.count ? [tag(e.side, e.lostIntangible ? '🚫 INTANGÍVEL DISSIPADO' : '🧹 BUFFS REMOVIDOS', 'bad')] : [];
         case 'cleanse':     return e.count ? [tag(e.side, '✨ PURIFICADO', 'good')] : [];
         case 'buffBlocked': return [tag(e.side, '🚫 BUFF BLOQUEADO', 'bad')];
         case 'healBlocked': return [tag(e.side, '🚫 SEM CURA!', 'bad')];

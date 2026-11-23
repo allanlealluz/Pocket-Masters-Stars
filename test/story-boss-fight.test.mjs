@@ -28,6 +28,10 @@ const {
 const { trueFormOf, worldsWithTrueForm, heraldsOf } = await import('../js/data/chronicle.js');
 const { WORLDS } = await import('../js/data/story-data.js');
 const { bossMatch } = await import('../js/modes/boss-hunt.js');
+const { Battle } = await import('../js/engine/battle.js');
+const { Modifier } = await import('../js/engine/modifiers.js');
+const { runEffects } = await import('../js/engine/effects.js');
+const { narrate, cueOf } = await import('../js/engine/narrator.js');
 const story = await import('../js/modes/story.js');
 
 const t = (name, fn) => { fn(); console.log('ok -', name); };
@@ -75,7 +79,7 @@ t('storyBossFightInfo: Cap. 1 = arauto com IA 2/3; Cap. 2 = criatura real com IA
             assert.equal(info.kind, 'herald');
             assert.equal(info.n, n);
             assert.ok(info.aiLevel >= 2 && info.aiLevel <= 3, `${id} ${n}: IA do arauto`);
-            assert.ok(info.phases.length >= 2, `${id} ${n}: fases`);
+            assert.ok(Array.isArray(info.phases), `${id} ${n}: fases`);
             assert.ok(info.mechanics.length >= 2, `${id} ${n}: mecânicas`);
             assert.ok(info.line.length > 10, `${id} ${n}: linha narrativa`);
             if (info.herald) {
@@ -198,4 +202,109 @@ t('os 6 chefes do Boss Hunt continuam intactos (formas verdadeiras não entram n
     assert.equal(BOSSES.length, 6);
     assert.equal(BOSSES.some(b => b.id.startsWith('true_')), false);
     for (const id of Object.keys(TRUE_FORMS)) assert.ok(WORLD_IDS.includes(id));
+});
+
+// ---------- Azaroth, do jeito que o usuário descreveu ----------
+const fighter = (id, name, extra = {}) => ({
+    id, name, rarity: 'normal', level: 1, role: 'X', types: ['Y'],
+    hp: 200, maxHp: 200, atk: 10, crit: 0, eva: 0, skills: [], ...extra
+});
+const advance = (b, ms) => { for (let t = 0; t < ms && !b.winner; t += 100) b.tick(100); };
+const ghostMod = (ms = 30000) => new Modifier({ key: 'intangible', tag: 'buff', flags: ['intangible'],
+    mult: { regen: 0.5 }, durationMs: ms });
+
+t('Azaroth Cap. 1: o Rei Demônio só tem aura roxa, imps e reação a crítico', () => {
+    const info = storyBossFightInfo('azaroth', 20, 1);
+    assert.deepEqual(info.phases, []);
+    assert.deepEqual(info.mechanics.map(m => m.type), ['pulse', 'pulse', 'crit_react']);
+    const [aura, imps, crit] = info.mechanics;
+    assert.equal(aura.effects[0].type, 'counter');
+    assert.equal(aura.effects[0].reflectAtk, 0.9, 'contra-ataque pesado');
+    assert.equal(imps.effects[0].mode, 'volley');
+    assert.equal(imps.effects[0].name, 'Imp Infernal');
+    assert.equal(crit.effectsTarget, 'critter');
+    assert.deepEqual(crit.effects.map(e => e.type), ['damage', 'drain']);
+    assert.equal(crit.effects[0].aoe, true, 'crítico causa dano em área');
+    assert.equal(crit.effects[1].percent, 60, 'e se cura com o dreno');
+});
+
+t('Azaroth Cap. 2: Behemoth é tank, tem carga evitável e fases Luz/Trevas', () => {
+    const card = TRUE_FORMS.azaroth;
+    assert.equal(card.maxHp, 420);
+    assert.equal(card.atk, 26);
+    assert.deepEqual(card.phases, [0.5]);
+    assert.deepEqual(card.mechanics.map(m => m.type), ['armor', 'charge', 'pulse', 'phase', 'pulse']);
+    const charge = card.mechanics[1];
+    assert.equal(charge.atkPercent, 220);
+    assert.equal(charge.windup, 2.5);
+    assert.equal(charge.vulnMult, 2.5);
+    assert.equal(charge.vulnS, 6);
+    const [light, , dark] = card.mechanics.slice(2);
+    assert.equal(light.stopBelow, 0.5);
+    assert.deepEqual(light.effects.map(e => e.type), ['haste', 'heal', 'dispel']);
+    assert.equal(dark.stopAbove, 0.5);
+    assert.deepEqual(dark.effects.map(e => e.type), ['drain', 'curse']);
+    assert.ok(card.skills.some(s => s.name === 'Juízo das Trevas'));
+});
+
+t('carga do Behemoth: intangível evita o golpe e deixa o chefe exposto', () => {
+    const charge = { type: 'charge', every: 2, first: 1, windup: 0.5, atkPercent: 200,
+        vulnMult: 2.5, vulnS: 5, banner: '💥 CABEÇADA TITÂNICA' };
+    const boss = () => fighter('boss', 'Behemoth', { atk: 20, mechanics: [charge] });
+
+    const dodge = new Battle([fighter('hero', 'Herói')], [boss()], { seed: 1 });
+    dodge.player('a').addMod(ghostMod());
+    const hp = dodge.player('a').fighter.hp;
+    advance(dodge, 3000);
+    assert.equal(dodge.player('a').fighter.hp, hp, 'intangível não leva a cabeçada');
+    const exposed = dodge.player('b').mods.find(m => m.key === 'chargeStun');
+    assert.ok(exposed, 'ele bateu a cabeça');
+    assert.equal(exposed.mult.taken, 2.5, 'leva 2,5x de dano');
+
+    const hit = new Battle([fighter('hero', 'Herói')], [boss()], { seed: 1 });
+    advance(hit, 3000);
+    assert.ok(hit.player('a').fighter.hp < 200, 'sem defesa a cabeçada machuca');
+    assert.equal(hit.player('b').mods.some(m => m.key === 'chargeStun'), false);
+});
+
+t('intangível: mecânicas e reações dos chefes da Crônica também não furam', () => {
+    const faces = [
+        ['azaroth', 20, 1], ['azaroth', 20, 2],
+        ['midgard', 10, 1], ['midgard', 20, 2], ['condor', 10, 1]
+    ];
+    for (const [worldId, n, chapter] of faces) {
+        const card = storyBossCard({ worldId, n, chapter, catalog: CATALOG });
+        const b = new Battle([fighter('hero', 'Herói')], [{ ...card, skills: [] }], { seed: 7 });
+        // O jogador renova o intangível enquanto luta. (Dispel da fase Luz pode tirá-lo —
+        // aqui ele é reaplicado a cada tick para isolar o dano das mecânicas.)
+        for (let t = 0; t < 30000 && !b.winner; t += 100) {
+            b.player('a').addMod(ghostMod(1000));
+            b.tick(100);
+        }
+        b.player('a').addMod(ghostMod());
+        assert.equal(b.player('a').fighter.hp, 200, `${worldId} ${n} c${chapter}: nenhuma mecânica causou dano`);
+
+        // A reação a crítico dispara efeitos pelo mesmo caminho (runEffects com forceTarget).
+        const crit = card.mechanics.find(m => m.type === 'crit_react');
+        if (crit) {
+            b.player('a').addMod(ghostMod());                       // renova: o pulso de 30s já tinha expirado
+            runEffects(b, b.player('b'), b.player('a'), crit.effects, { forceTarget: 'foe' });
+            assert.equal(b.player('a').fighter.hp, 200, `${worldId}: dano/reação em área não encosta`);
+        }
+    }
+});
+
+t('Dispel avisa quando tira o intangível, para o dano seguinte não parecer bug', () => {
+    const b = new Battle([fighter('hero', 'Herói')], [fighter('foe', 'Feiticeiro')], { seed: 1 });
+    const P = b.player('a');
+    P.addMod(ghostMod());
+    const events = [];
+    b.on(e => events.push(e));
+    runEffects(b, b.player('b'), P, [{ type: 'dispel', target: 'enemy' }]);
+
+    assert.equal(P.has('intangible'), false, 'Dispel é a contra-jogada');
+    const ev = events.find(e => e.type === 'dispel');
+    assert.equal(ev?.lostIntangible, true);
+    assert.match(narrate(ev).m, /INTANGÍVEL DISSIPADO/);
+    assert.ok(cueOf(ev).some(c => /INTANGÍVEL DISSIPADO/.test(c.text)));
 });
