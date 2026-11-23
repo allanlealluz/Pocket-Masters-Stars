@@ -319,6 +319,12 @@ reconstrói os mesmos sons a partir dos `cues` e dos deltas de HP do snapshot (s
 A música é um loop procedural com um tema por mundo (azaroth, silversword, midgard, sabath,
 condor, tellus), Boss Hunt, Coliseu e PvP.
 
+Os golpes passam por um compressor no barramento de efeitos e usam transiente curto com saturação
+(WaveShaper) para soar como pancada. Regeneração, dreno, roubo de vida e fontes parecidas tocam um
+fio discreto e espaçado, não o acorde cheio a cada tick. Na Boss Hunt cada chefe tem uma voz
+sintetizada própria: o rugido toca ao entrar na luta (ou no primeiro gesto, se o navegador ainda
+estava travado) e um grunido curto marca banners de fase/transformação.
+
 O navegador só permite áudio depois de um gesto: o `AudioContext` é criado/despertado no
 primeiro clique ou tecla. Na arena, os controles `🔊/🔇` e a barra de volume ficam ao lado
 de `✨` (efeitos visuais) e `⌨️` (teclas); volume e mute são salvos no `localStorage`.

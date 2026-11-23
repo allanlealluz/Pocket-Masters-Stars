@@ -348,7 +348,7 @@ function sideEffects(role, key, otherKey) {
         const amount = Math.floor(d), mag = magOf(amount);
         const seed = nextSeed();
         pop(role, `+${amount}`, 'j-heal', { seed, mag });
-        if (ctx.myRole !== 'host') playHeal();
+        if (ctx.myRole !== 'host') playHeal(amount);
         ring(role, '#55efc4', 400 + Math.round(h1(seed) * 180));
         sparks(role, '#55efc4', 4 + Math.round(mag * 7), { mag, seed });
     }

@@ -8,18 +8,18 @@ const VOL_KEY = 'pocketAudioVolume';
 const MUTE_KEY = 'pocketAudioMuted';
 
 let ctx = null;
-let master = null, sfxBus = null, musicBus = null, noiseBuf = null;
+let master = null, sfxBus = null, musicBus = null, noiseBuf = null, driveCurves = null;
 let volume = 0.7, muted = false;
 let gestureInstalled = false, controlsInstalled = false, paintControls = null;
 let unlocked = false, musicWanted = false, musicTimer = null, step = 0, nextNoteTime = 0, endPlayed = false;
-let battleOff = null;
+let battleOff = null, bossVoice = null, pendingRoar = false;
 const lastAt = {};
 
 const MIN_GAP = {
     hit: 45, heavy: 70, crit: 90, fire: 180, wind: 150, ice: 150,
-    heal: 150, buff: 120, shield: 140, summon: 240, corrupt: 220,
+    heal: 600, trickle: 1200, buff: 120, shield: 140, summon: 240, corrupt: 220,
     dispel: 160, channel: 120, phase: 220, reaper: 300, down: 200,
-    win: 500, lose: 500, select: 60
+    win: 500, lose: 500, select: 60, roar: 2500
 };
 
 // Cada tema é um compasso de 16 semi-tempos. `tempo` é ms por semi-tempo (quanto menor, mais animado).
@@ -139,7 +139,17 @@ function ensure() {
     musicBus = ctx.createGain();
     sfxBus.gain.value = 0.9;
     musicBus.gain.value = 0.22;                 // música acompanha, não tampa os efeitos
-    sfxBus.connect(master);
+    // Compressor no barramento de efeitos: o transiente dos golpes passa, o conjunto não estoura o volume.
+    if (ctx.createDynamicsCompressor) {
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -16;
+        comp.knee.value = 12;
+        comp.ratio.value = 6;
+        comp.attack.value = 0.003;
+        comp.release.value = 0.12;
+        sfxBus.connect(comp);
+        comp.connect(master);
+    } else sfxBus.connect(master);
     musicBus.connect(master);
     master.connect(ctx.destination);
     applyGain();
@@ -154,7 +164,22 @@ function noise() {
     return noiseBuf;
 }
 
-function tone({ freq, to = 0, dur = 0.15, wave = 'sine', gain = 0.15, bus = null, when = 0, attack = 0.005 }) {
+// Curva de saturação em cache: dá "corpo" ao golpe sem depender de arquivos de áudio.
+function driveCurve(amount = 12) {
+    if (!ctx) return null;
+    driveCurves ||= new Map();
+    const key = Math.max(1, Math.round(amount));
+    if (driveCurves.has(key)) return driveCurves.get(key);
+    const n = 1024, curve = new Float32Array(n), k = key;
+    for (let i = 0; i < n; i++) {
+        const x = (i * 2) / n - 1;
+        curve[i] = ((1 + k) * x) / (1 + k * Math.abs(x));
+    }
+    driveCurves.set(key, curve);
+    return curve;
+}
+
+function tone({ freq, to = 0, dur = 0.15, wave = 'sine', gain = 0.15, bus = null, when = 0, attack = 0.005, drive = 0, tremolo = 0 }) {
     const c = ensure();
     if (!c) return;
     const t0 = c.currentTime + when;
@@ -165,8 +190,26 @@ function tone({ freq, to = 0, dur = 0.15, wave = 'sine', gain = 0.15, bus = null
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain), t0 + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    let tail = g;
+    if (drive > 0 && c.createWaveShaper) {
+        const ws = c.createWaveShaper();
+        ws.curve = driveCurve(drive);
+        if ('oversample' in ws) ws.oversample = '2x';
+        g.connect(ws);
+        tail = ws;
+    }
+    if (tremolo > 0) {
+        const lfo = c.createOscillator(), lg = c.createGain();
+        lfo.type = 'sine';
+        lfo.frequency.value = 26 + tremolo * 40;
+        lg.gain.value = Math.min(0.12, tremolo);
+        lfo.connect(lg);
+        lg.connect(g.gain);
+        lfo.start(t0);
+        lfo.stop(t0 + dur + 0.02);
+    }
     o.connect(g);
-    g.connect(bus || sfxBus || c.destination);
+    tail.connect(bus || sfxBus || c.destination);
     o.start(t0);
     o.stop(t0 + dur + 0.02);
 }
@@ -196,26 +239,28 @@ function hiss({ dur = 0.1, gain = 0.1, type = 'lowpass', freq = 1200, toFreq = 0
 // ---------- receitas ----------
 
 const SFX = {
-    // Golpes: sub-grave + corpo de ruído filtrado. Sem sweep ascendente (isso soa como "power-up").
+    // Golpes: transiente curto + sub-grave + corpo saturado. Sem sweep ascendente (isso soa como "power-up").
     hit(mag = 0.5) {
-        const g = 0.18 + mag * 0.16;
-        tone({ freq: 115, to: 52, dur: 0.18, wave: 'sine', gain: g });
-        tone({ freq: 175, to: 70, dur: 0.12, wave: 'triangle', gain: g * 0.32 });
-        hiss({ dur: 0.15, gain: 0.1 + mag * 0.08, type: 'lowpass', freq: 700, toFreq: 220 });
-        hiss({ dur: 0.05, gain: 0.045, type: 'bandpass', freq: 1600, Q: 0.7 });
+        const g = 0.26 + mag * 0.22;
+        tone({ freq: 150, to: 46, dur: 0.19, wave: 'sine', gain: g, attack: 0.001 });
+        tone({ freq: 210, to: 62, dur: 0.11, wave: 'triangle', gain: g * 0.42, drive: 8, attack: 0.001 });
+        hiss({ dur: 0.055, gain: 0.12 + mag * 0.09, type: 'bandpass', freq: 2200, Q: 0.8 });
+        hiss({ dur: 0.14, gain: 0.14 + mag * 0.1, type: 'lowpass', freq: 900, toFreq: 180 });
     },
     heavy(mag = 1) {
-        tone({ freq: 82, to: 32, dur: 0.32, wave: 'sine', gain: 0.3 });
-        tone({ freq: 140, to: 50, dur: 0.22, wave: 'triangle', gain: 0.14 });
-        hiss({ dur: 0.28, gain: 0.18, type: 'lowpass', freq: 950, toFreq: 180 });
-        hiss({ dur: 0.09, gain: 0.09, type: 'bandpass', freq: 2000, Q: 0.6 });
-        tone({ freq: 190, to: 95, dur: 0.2, wave: 'sawtooth', gain: 0.05 });
+        const g = 0.34 + mag * 0.08;
+        tone({ freq: 105, to: 30, dur: 0.34, wave: 'sine', gain: g, attack: 0.001 });
+        tone({ freq: 165, to: 44, dur: 0.24, wave: 'sawtooth', gain: g * 0.34, drive: 18, tremolo: 0.05, attack: 0.001 });
+        tone({ freq: 320, to: 90, dur: 0.09, wave: 'square', gain: g * 0.16, drive: 10, attack: 0.001 });
+        hiss({ dur: 0.075, gain: 0.18, type: 'bandpass', freq: 2600, Q: 0.7 });
+        hiss({ dur: 0.3, gain: 0.22, type: 'lowpass', freq: 1100, toFreq: 150 });
     },
     crit() {
-        tone({ freq: 70, to: 30, dur: 0.38, wave: 'sine', gain: 0.32 });
-        [220, 277, 330].forEach((f, i) => tone({ freq: f, to: f * 0.55, dur: 0.26, wave: 'square', gain: 0.055, when: i * 0.008 }));
-        hiss({ dur: 0.22, gain: 0.14, type: 'bandpass', freq: 1600, Q: 0.5 });
-        hiss({ dur: 0.08, gain: 0.07, type: 'highpass', freq: 4000, when: 0.02 });
+        tone({ freq: 92, to: 28, dur: 0.42, wave: 'sine', gain: 0.4, attack: 0.001 });
+        tone({ freq: 190, to: 52, dur: 0.28, wave: 'sawtooth', gain: 0.2, drive: 22, tremolo: 0.07, attack: 0.001 });
+        [180, 233, 293].forEach((f, i) => tone({ freq: f * 1.7, to: f * 0.6, dur: 0.2, wave: 'square', gain: 0.08, drive: 12, when: i * 0.006, attack: 0.001 }));
+        hiss({ dur: 0.09, gain: 0.16, type: 'highpass', freq: 3800 });
+        hiss({ dur: 0.24, gain: 0.16, type: 'bandpass', freq: 1800, Q: 0.5 });
     },
     fire() {
         hiss({ dur: 0.55, gain: 0.13, type: 'bandpass', freq: 700, Q: 0.6 });
@@ -234,6 +279,20 @@ const SFX = {
     heal() {
         [523.25, 659.25, 783.99].forEach((f, i) => tone({ freq: f, dur: 0.28, wave: 'sine', gain: 0.09, when: i * 0.09 }));
         tone({ freq: 1046.5, dur: 0.34, wave: 'sine', gain: 0.05, when: 0.27 });
+    },
+    // Regen/dreno: um fio curto e baixo, sem acorde — não "enche" a cada tick.
+    trickle() {
+        tone({ freq: 620, to: 720, dur: 0.14, wave: 'sine', gain: 0.032 });
+        tone({ freq: 940, dur: 0.09, wave: 'sine', gain: 0.014, when: 0.04 });
+    },
+    // Voz do chefe: cada id tem frequência/timbre próprios; `short` é o grunido de banco de fase.
+    roar(v = {}, short = false) {
+        const base = v.base || 70, dur = (v.dur || 0.9) * (short ? 0.45 : 1), sweep = v.sweep || 1;
+        tone({ freq: base, to: base * 0.45, dur, wave: v.wave || 'sawtooth', gain: 0.22, drive: 16, tremolo: 0.06, attack: 0.02 });
+        tone({ freq: base * 1.5, to: base * 0.6 * sweep, dur: dur * 0.8, wave: 'square', gain: 0.09, drive: 10, attack: 0.02 });
+        tone({ freq: base * 0.5, to: base * 0.3, dur: dur * 1.1, wave: 'sine', gain: 0.16, attack: 0.02 });
+        hiss({ dur: dur * 0.7, gain: 0.1, type: 'bandpass', freq: v.hiss || 600, Q: 0.8, toFreq: (v.hiss || 600) * 0.5 });
+        hiss({ dur: dur * 0.35, gain: 0.06, type: 'highpass', freq: 2200, when: 0.04 });
     },
     buff() {
         [196, 246.9, 293.7].forEach((f, i) => tone({ freq: f, dur: 0.3, wave: 'triangle', gain: 0.06, when: i * 0.01 }));
@@ -386,6 +445,32 @@ export function setTheme(name) {
 
 export function getTheme() { return themeName; }
 
+// ---------- vozes da Boss Hunt ----------
+
+// Parâmetros de cada chefe de json/bosses.json. Nada aqui altera regra: é só timbre do rugido sintetizado.
+const BOSS_VOICES = {
+    boss_cthulhu:     { base: 58, sweep: 0.55, wave: 'sawtooth', hiss: 420,  dur: 1.0 },
+    boss_ganesha:     { base: 96, sweep: 1.25, wave: 'square',   hiss: 900,  dur: 0.85 },
+    boss_mefyst:      { base: 74, sweep: 0.8,  wave: 'sawtooth', hiss: 600,  dur: 0.95 },
+    boss_rei_demonio: { base: 66, sweep: 1.4,  wave: 'sawtooth', hiss: 700,  dur: 1.1 },
+    boss_mandragora:  { base: 82, sweep: 0.65, wave: 'triangle', hiss: 350,  dur: 0.9 },
+    boss_aleph:       { base: 52, sweep: 1.6,  wave: 'square',   hiss: 1100, dur: 1.2 }
+};
+
+function voiceFor(opts = {}) {
+    const id = String(opts.id || opts.boss?.id || (typeof opts.boss === 'string' ? opts.boss : '') || '');
+    if (BOSS_VOICES[id]) return { id, ...BOSS_VOICES[id] };
+    const text = String(opts.name || opts.boss?.name || '') + ' ' + String(opts.bg || '');
+    const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const hay = norm(text);
+    const key = Object.keys(BOSS_VOICES).find(k => k.slice(5).split('_')
+        .some(part => part.length > 3 && hay.includes(norm(part))));
+    return key ? { id: key, ...BOSS_VOICES[key] }
+               : { id: 'generic', base: 70, sweep: 1, wave: 'sawtooth', hiss: 600, dur: 0.9 };
+}
+
+const TRICKLE_SOURCES = new Set(['regeneração', 'dreno', 'roubo de vida', 'sangue quente', 'ceifa']);
+
 // ---------- eventos do host ----------
 
 const BUFF_KINDS = new Set(['shield', 'guard', 'haste', 'counter', 'regen', 'bulwark', 'protector', 'protector_inverse', 'focus', 'efficiency', 'crit_resist']);
@@ -421,7 +506,13 @@ export function onBattleEvent(e) {
             break;
         }
         case 'cast': case 'charging': play('channel'); break;
-        case 'heal': play('heal'); break;
+        case 'heal': {
+            const amount = Number(e.amount) || 0;
+            const source = String(e.source || '').toLowerCase();
+            if (amount <= 3 || TRICKLE_SOURCES.has(source)) play('trickle');
+            else play('heal');
+            break;
+        }
         case 'summon':
             play('summon');
             if ((e.types || []).length) play('corrupt');
@@ -431,13 +522,17 @@ export function onBattleEvent(e) {
         case 'reaper': play('reaper'); break;
         case 'down': play('down'); break;
         case 'controle': case 'toxic': play('corrupt'); break;
-        case 'transform': play('phase'); break;
+        case 'transform':
+            play('phase');
+            if (bossVoice) play('roar', [bossVoice, true]);
+            break;
         case 'wardBreak': play('heavy', [0.7]); break;
         case 'mech': {
             const t = String(e.title || '');
             if (/RUPTURA|FISSURA|CORROMP|☠️|TREVAS|ESCURO/i.test(t)) play('corrupt');
             else if (/CABEÇADA|CARGA|GOLPE PESADO|IMPACTO|ERUÇÃO|MURALHA/i.test(t)) play('heavy', [1]);
             else if (/LUZ|BARRA|ENDURECIDA|FASE/i.test(t)) play('phase');
+            if (bossVoice && /FASE|TRANSFORMA|RUPTURA|CABEÇADA|ERUÇÃO|DESPERTAR/i.test(t)) play('roar', [bossVoice, true]);
             break;
         }
         case 'winner': onBattleEnd(e.side); break;
@@ -451,8 +546,11 @@ export function attachBattleAudio(battle, opts = {}) {
     setTheme(themeFrom(opts));
     endPlayed = false;
     musicWanted = true;
+    bossVoice = opts.mode === 'bosshunt' ? voiceFor(opts) : null;
+    pendingRoar = !!bossVoice;                   // toca no 1º gesto se a música ainda não destravou
     battleOff = battle.on(onBattleEvent);
     startMusic();                                // se já houve gesto, começa agora
+    if (bossVoice && unlocked) { play('roar', [bossVoice]); pendingRoar = false; }
 }
 
 // ---------- convidado: reconstrói os fatos pelos cues ----------
@@ -482,7 +580,7 @@ export function playCue(c) {
 }
 
 export function playHit({ crit = false, mag = 0.5 } = {}) { play(crit ? 'crit' : mag > 0.55 ? 'heavy' : 'hit', [mag]); }
-export function playHeal() { play('heal'); }
+export function playHeal(amount = 999) { play(Number(amount) > 0 && Number(amount) <= 3 ? 'trickle' : 'heal'); }
 export function playFaint() { play('down'); }
 
 export function onBattleEnd(side) {
@@ -500,6 +598,10 @@ export function unlock() {
     if (c.state === 'suspended') c.resume().catch(() => {});
     unlocked = true;
     startMusic();
+    if (pendingRoar && bossVoice) {
+        play('roar', [bossVoice]);
+        pendingRoar = false;
+    }
 }
 
 function installGesture() {
