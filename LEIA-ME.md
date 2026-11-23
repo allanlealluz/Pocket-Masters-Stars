@@ -88,6 +88,24 @@ Bônus da ficha e do despertar **somam**, não substituem: Vingança (`vengeance
 Golpe Bruto (`brutoAtk`) e crítico/cura contínua de efeitos múltiplos. Novos despertares de dano:
 `golpe_juizo` (+12% de Juízo) e `golpe_bruto` (liga Bruto e soma +20% do ATK, teto 100%).
 
+### Habilidade roxa e Ceifador
+
+A opção **🟣 Skill roxa (canaliza)** do Criador agora vale para as quatro naturezas — dano, cura,
+buff e debuff. A energia é gasta na hora, não volta ao terminar nem se interrompida, e a barra
+enquanto carrega não regenera energia. O campo `channelMult` controla a velocidade (padrão 3).
+
+Junto dela ficaram os campos do **💀 Ceifador**, também válidos para qualquer natureza:
+
+- `reaperEnergy` — energia ganha na hora em que a habilidade derrota um alvo;
+- `reaperDuration` — segundos extras em **todos os buffs ativos de quem atacou** (pessoais e de equipe),
+  até 10s no Criador.
+  Debuffs do próprio lutador e efeitos do inimigo não são estendidos.
+
+O gatilho fica em `Battle.damageFighter()`: toda queda causada pela habilidade conta — golpe normal,
+bruto, dreno e dano de efeito. Custo em vida, recuo e dano de veneno não ativam o Ceifador.
+Há também o despertar universal `universal_ceifador` (**Ceifador**, +20E e +3s), que **soma** aos
+campos da ficha e aparece no pool das quatro naturezas.
+
 ### Golpe bruto e resistência a crítico
 
 No Criador, a habilidade de dano tem a opção **💪 Bruto (sem crítico/caixa)** com um campo

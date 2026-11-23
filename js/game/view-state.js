@@ -2,10 +2,23 @@ import { isStealMod } from '../engine/steal.js';
 
 const KEY = { a: 'p1', b: 'p2' };
 
+// Estados que a UI mostra com contagem regressiva. Quando a chave do STATUS é diferente
+// da chave do Modifier (ex.: "stunned" vem do mod "stun"), a tradução fica aqui.
+const TIMER_ALIAS = {
+    stunned: 'stun', critResist: 'crit_resist', protectorInverse: 'protector_inverse',
+    buffBlock: 'nobuffs', switchBlock: 'noswitch'
+};
+const TIMER_KEYS = ['stunned', 'cursed', 'vulnerable', 'weak', 'shield', 'haste', 'guard', 'critResist',
+    'counter', 'focus', 'efficiency', 'intangible', 'bulwark', 'protector', 'protectorInverse',
+    'revive', 'immortal', 'controle', 'shock', 'flames', 'buffBlock', 'switchBlock'];
+
 function side(S, statics) {
     const find = (k) => S.mods.find(m => m.key === k);
     const has = (k) => !!find(k);
     const flag = (f) => S.mods.some(m => m.flags.includes(f));
+    // ms restantes; Infinity (revive, por exemplo) vira 0 e não ganha número na tela
+    const leftMs = (k) => { const m = find(k); return m && Number.isFinite(m.left) ? m.left : 0; };
+    const timers = Object.fromEntries(TIMER_KEYS.map(k => [k, leftMs(TIMER_ALIAS[k] || k)]));
     // charges: cargas guardadas de cada skill (por lutador), na mesma ordem de skills
     // snapshot pode trazer dados dinâmicos (ex.: transformação); eles têm prioridade sobre os estáticos
     const team = statics.team.map((d, i) => {
@@ -47,6 +60,8 @@ function side(S, statics) {
         buffs: S.stats,                                   // já inclui buffs, debuffs e passivos de auxiliar
         mods: [], consumables: [],
         status: {
+            // timers: ms restantes de cada status, no mesmo vocabulário de `status` (usado pelos selos do battle)
+            timers,
             stunned: flag('stunned'), cursed: has('curse'), vulnerable: has('vulnerable'), weak: has('weak') ? 1 : 0,
             shield: has('shield'), haste: has('haste'), guard: has('guard'), critResist: has('crit_resist'), counter: has('counter'),
             focus: has('focus'), efficiency: has('efficiency'),

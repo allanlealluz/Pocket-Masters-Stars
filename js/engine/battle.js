@@ -237,6 +237,28 @@ export class Battle {
         }
     }
 
+    // CEIFADOR: ao derrotar um alvo com uma habilidade marcada, quem atacou ganha energia e
+    // estende TODOS os seus buffs ativos (incluindo os de equipe). O gatilho fica aqui porque
+    // toda queda passa por damageFighter — golpe comum, bruto, dreno e dano de efeito.
+    // Dano em si mesmo/recuo não tem `skill`/`attacker` de golpe, então não dispara.
+    reap(P, victim, skill) {
+        if (!P?.team || P.team.includes(victim) || !skill) return;
+        const energy = Math.max(0, Number(skill.reaperEnergy) || 0);
+        const extra = Math.max(0, Number(skill.reaperDuration) || 0) * 1000;
+        if (!energy && !extra) return;
+        let buffs = 0;
+        if (extra) {
+            for (const m of P.mods) {
+                if (m.tag !== 'buff' || !Number.isFinite(m.left)) continue;
+                if (Number.isFinite(m.total)) m.total += extra;
+                m.left += extra;                       // renova sem zerar o progresso da barra
+                buffs++;
+            }
+        }
+        if (energy) P.gain(energy);
+        this.emit('reaper', { side: P.side, name: P.fighter.name, target: victim.name, energy, duration: extra / 1000, buffs });
+    }
+
     damageFighter(P, f, amount, info = {}) {
         // INTANGÍVEL: última linha de defesa do HP. Cobre tudo que não passa por deliver()
         // (veneno, chamas, choque, arena, mecânicas de chefe, dano compartilhado...).
@@ -256,7 +278,11 @@ export class Battle {
         f.hp = newHp;
         this.emit('damage', { side: P.side, name: f.name, amount, crit: !!info.crit, source: info.source || null, eff: info.typeMult });
         if (immortalSave) this.emit('immortal', { side: P.side, name: f.name, hp: f.hp });
-        if (was && f.hp <= 0) { f.toxic = null; this.emit('down', { side: P.side, name: f.name }); }
+        if (was && f.hp <= 0) {
+            f.toxic = null;
+            this.emit('down', { side: P.side, name: f.name });
+            this.reap(info.attacker, f, info.skill);
+        }
         if (info.crit) this.notifyCrit(P, f, amount, info);
         return amount;
     }
@@ -277,7 +303,7 @@ export class Battle {
         const amount = Math.max(o.min ?? 1, Math.floor(raw * (o.dealt === false ? 1 : A.mult('dealt')) * D.mult('taken')));
         let total = 0;
         for (const t of targets) {
-            const hit = { amount, crit: false, blocked: false, attacker: A, defender: D, target: t, direct: true, pierce: !!o.pierce, source: o.source };
+            const hit = { amount, crit: false, blocked: false, attacker: A, defender: D, target: t, direct: true, pierce: !!o.pierce, source: o.source, skill: o.skill };
             total += this.deliver(hit);
             if (hit.blocked) break;                                  // escudo bloqueia a rajada inteira
         }

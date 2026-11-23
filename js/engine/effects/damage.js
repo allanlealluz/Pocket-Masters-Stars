@@ -58,7 +58,7 @@ defineEffect('shock', { target: 'enemy', apply({ b, dst, ef }) {
 // Dano direto. Em inimigo: sem esquiva/crítico, respeita escudo, vulnerável, guarda e "pierce".
 // Em si mesmo (target "self"): é CUSTO, não golpe. Ignora escudo/guarda e não interrompe a canalização.
 //   aoe: true     = toda a sua equipe     nonlethal: true = nunca passa de (vida - 1)
-defineEffect('damage', { target: 'enemy', apply({ b, src, dst, ef }) {
+defineEffect('damage', { target: 'enemy', apply({ b, src, dst, ef, skill }) {
     const raw = Math.floor(src.stat('atk') * (ef.atkPercent || 0) / 100) + (Number(ef.value) || 0);
     if (dst === src) {
         if (b.winner) return;
@@ -71,12 +71,12 @@ defineEffect('damage', { target: 'enemy', apply({ b, src, dst, ef }) {
         b.checkDeaths(dst);
         return;
     }
-    b.direct(src, dst, raw, { source: ef.source, pierce: ef.pierce, aoe: ef.aoe, min: ef.min });
+    b.direct(src, dst, raw, { source: ef.source, pierce: ef.pierce, aoe: ef.aoe, min: ef.min, skill });
 } });
 // Dreno: dano direto + cura em % do dano causado. Com "aoe": true acerta toda a equipe inimiga e cura pela SOMA dos danos.
-defineEffect('drain', { target: 'enemy', apply({ b, src, dst, ef }) {
+defineEffect('drain', { target: 'enemy', apply({ b, src, dst, ef, skill }) {
     const raw = Math.max(1, Math.floor(src.stat('atk') * (ef.atkPercent || 0) / 100) + (ef.value || 0));
-    const dealt = b.direct(src, dst, raw, { source: '🩸 Dreno', aoe: ef.aoe });
+    const dealt = b.direct(src, dst, raw, { source: '🩸 Dreno', aoe: ef.aoe, skill });
     if (dealt > 0 && src.fighter.alive) b.heal(src, src.fighter, Math.max(1, Math.floor(dealt * (ef.percent ?? 50) / 100)), 'dreno');
 } });
 

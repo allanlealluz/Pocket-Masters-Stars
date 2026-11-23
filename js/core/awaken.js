@@ -117,6 +117,12 @@ export const AWAKENINGS = [
     { id: 'universal_eficiencia', kind: 'universal', name: "Eficiência", icon: "🍃", desc: "A habilidade custa 25% a menos de energia (ex.: 40E → 30E).", apply(skill) { skill.cost = Math.max(1, Math.floor((Number(skill.cost) || 0) * 0.75)); } },
     { id: 'universal_foco', kind: 'universal', name: "Foco Absoluto", icon: "🎯", desc: "Por alguns segundos, toda a equipe acerta com 100% de certeza (ignora esquiva).", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'focus', target: 'self', duration: dur(skill, 4) }]; } },
     { id: 'universal_eficiencia_team', kind: 'universal', name: "Sinergia Eficiente", icon: "⚡", desc: "Por alguns segundos, as habilidades dos aliados custam 25% a menos de energia.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'efficiency', target: 'self', value: 25, duration: dur(skill, 6) }]; } },
+    // Vale para QUALQUER natureza (dano, cura, buff, debuff): o gatilho é a queda do alvo, não o tipo de golpe.
+    // Soma com o Ceifador configurado na ficha — nunca substitui.
+    { id: 'universal_ceifador', kind: 'universal', name: "Ceifador", icon: "💀", desc: "Ao derrotar um alvo com esta habilidade, ganha +20 de energia e estende em +3s todos os seus buffs ativos. Soma com o Ceifador da ficha.", apply(skill) {
+        skill.reaperEnergy = Math.max(0, (Number(skill.reaperEnergy) || 0) + 20);
+        skill.reaperDuration = Math.max(0, (Number(skill.reaperDuration) || 0) + 3);
+    } },
 
     // ===== TRANSFORMAÇÃO (skill que contém transformação parcial) =====
     { id: 'desperta_vigor', kind: 'transform', name: "Forma Duradoura", icon: "💫", desc: "A forma dura +50% de tempo.", apply(skill) { for (const e of skill.effects || []) if (e?.type === 'transform') e.duration = Math.round((Number(e.duration) || 10) * 1.5); } },

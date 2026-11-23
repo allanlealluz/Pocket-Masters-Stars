@@ -419,72 +419,120 @@ $('stats').innerHTML = STATS.map(([k, lbl, cls]) => `
         <div class="stat-header"><label>${lbl} (Pts x${PER_PT[k]})</label><span id="r_${k}" class="stat-val" style="color:var(--${cls})"></span></div>
         <input type="number" id="p_${k}" value="0" min="0">
     </div>`).join('');
+// Um campo por linha, com rótulo e dica curta. Antes eram só placeholders lado a lado.
+const skField = (i, f, label, input, hint = '') => `
+    <div class="fld" id="s${i}_${f}fld">
+        <label for="s${i}_${f}">${label}</label>
+        ${input}
+        ${hint ? `<small class="fld-hint">${hint}</small>` : ''}
+    </div>`;
+// Painéis opcionais ficam fechados: quem só quer o básico não vê 15 campos de uma vez.
+const skAdv = (title, sub, body) => `
+    <details class="sk-adv">
+        <summary><b>${title}</b><small>${sub}</small></summary>
+        <div class="sk-fields">${body}</div>
+    </details>`;
+
 $('skills').innerHTML = SK_TITLES.map((t, i) => `
-    <div class="sk" id="s${i}_box"><label>${t}</label>
-        <div class="row2">
-            <input id="s${i}_nome" placeholder="Nome" style="flex:3">
-            <input type="number" id="s${i}_custo" placeholder="Custo (energia)" min="1" max="100" style="flex:2">
-            <select id="s${i}_tipo" style="flex:2"><option value="dmg">Dano</option><option value="heal">Cura</option><option value="buff">Buff</option><option value="debuff">Debuff</option></select>
+    <section class="sk" id="s${i}_box">
+        <header class="sk-head">
+            <span class="sk-index">${String(i + 1).padStart(2, '0')}</span>
+            <h3>${t}</h3>
+            <small>Básico primeiro — o resto é opcional</small>
+        </header>
+
+        <div class="sk-fields">
+            ${skField(i, 'nome', 'Nome da habilidade', `<input id="s${i}_nome" placeholder="Ex.: Bola de Fogo">`)}
+            ${skField(i, 'custo', 'Custo de energia', `<input type="number" id="s${i}_custo" placeholder="20" min="1" max="100">`, 'De 1 a 100')}
+            <div class="fld" id="s${i}_tipofld">
+                <label for="s${i}_tipo">Natureza</label>
+                <select id="s${i}_tipo"><option value="dmg">⚔️ Dano</option><option value="heal">💚 Cura</option><option value="buff">📈 Buff</option><option value="debuff">📉 Debuff</option></select>
+            </div>
         </div>
         <p class="fx-form-banner" id="s${i}_typehint" style="display:none"></p>
-        <div class="row2">
-            <label class="chk"><input type="checkbox" id="s${i}_wild"> 🎲 Skill coringa (magia caótica)</label>
-            <select id="s${i}_wfrom" title="De quem pode sair a skill sorteada"><option value="all">Sorteia de: todos</option><option value="allies">Sorteia de: aliados</option><option value="foes">Sorteia de: inimigos</option></select>
-            <select id="s${i}_word" title="Como a skill é escolhida"><option value="random">Ordem: aleatória</option><option value="cycle">Ordem: sequência fixa</option></select>
+
+        <div class="sk-modes">
+            <label class="chk mode-toggle"><input type="checkbox" id="s${i}_wild"> 🎲 Coringa</label>
+            <label class="chk mode-toggle"><input type="checkbox" id="s${i}_steal"> 🌀 Roubo / 📋 Cópia</label>
+            <small>Escolha no máximo um. Nesses modos o resto da ficha é ignorado.</small>
         </div>
-        <p class="fx-empty" id="s${i}_whint" style="margin:0 0 6px;display:none"></p>
-        <div class="row2">
-            <label class="chk"><input type="checkbox" id="s${i}_steal"> 🌀 Roubo / 📋 Cópia de habilidade (escolhido)</label>
-            <select id="s${i}_stmode" title="Roubo bloqueia a skill no dono; cópia é 25% mais barata"><option value="steal">🌀 Roubo: bloqueia o dono</option><option value="copy">📋 Cópia: 25% mais barata</option></select>
-            <select id="s${i}_stfrom" title="De quem pode roubar/copiar"><option value="foes">Pega de: inimigos</option><option value="allies">Pega de: aliados</option><option value="all">Pega de: todos</option></select>
-            <select id="s${i}_stpick" title="Quem escolhe a skill"><option value="choice">Quem usa escolhe</option><option value="strongest">Automático: a mais forte</option><option value="cheapest">Automático: a mais barata</option></select>
-            <input type="number" id="s${i}_stdur" placeholder="Duração (s)" min="1" max="60" value="${STEAL_DURATION}">
+        <div class="sk-mode-panel" id="s${i}_wildcfg" style="display:none">
+            <div class="sk-fields">
+                ${skField(i, 'wfrom', 'Sorteia de', `<select id="s${i}_wfrom"><option value="all">Todos</option><option value="allies">Aliados</option><option value="foes">Inimigos</option></select>`)}
+                ${skField(i, 'word', 'Ordem do sorteio', `<select id="s${i}_word"><option value="random">Aleatória</option><option value="cycle">Sequência fixa</option></select>`)}
+            </div>
+            <p class="fx-empty" id="s${i}_whint" style="display:none"></p>
         </div>
-        <p class="fx-empty" id="s${i}_sthint" style="margin:0 0 6px;display:none"></p>
+        <div class="sk-mode-panel" id="s${i}_stealcfg" style="display:none">
+            <div class="sk-fields">
+                ${skField(i, 'stmode', 'Modo', `<select id="s${i}_stmode"><option value="steal">🌀 Roubo: bloqueia o dono</option><option value="copy">📋 Cópia: 25% mais barata</option></select>`)}
+                ${skField(i, 'stfrom', 'Pega de', `<select id="s${i}_stfrom"><option value="foes">Inimigos</option><option value="allies">Aliados</option><option value="all">Todos</option></select>`)}
+                ${skField(i, 'stpick', 'Qual skill', `<select id="s${i}_stpick"><option value="choice">Quem usa escolhe</option><option value="strongest">Automático: a mais forte</option><option value="cheapest">Automático: a mais barata</option></select>`)}
+                ${skField(i, 'stdur', 'Duração (s)', `<input type="number" id="s${i}_stdur" value="${STEAL_DURATION}" min="1" max="60">`)}
+            </div>
+            <p class="fx-empty" id="s${i}_sthint" style="display:none"></p>
+        </div>
+
+        <div class="sk-geral" id="s${i}_geral">
+            ${skAdv('🟣 Roxa e 💀 Ceifador', 'Opcional · vale para qualquer natureza', `
+                <div class="fld fld-wide">
+                    <label class="chk"><input type="checkbox" id="s${i}_roxa" title="Vale para dano, cura, buff e debuff"> 🟣 Canalizar (skill roxa)</label>
+                    <small class="fld-hint">Gasta a energia na hora e conjura sozinha; não devolve energia se for interrompida.</small>
+                </div>
+                ${skField(i, 'cmult', 'Velocidade da roxa', `<input type="number" id="s${i}_cmult" placeholder="3" step="0.5" min="0.5">`, 'Padrão 3')}
+                ${skField(i, 'reaperE', 'Ceifador: +energia', `<input type="number" id="s${i}_reaperE" placeholder="0" min="0" max="100">`, 'Ao derrotar um alvo')}
+                ${skField(i, 'reaperD', 'Ceifador: +segundos de buff', `<input type="number" id="s${i}_reaperD" placeholder="0" min="0" max="10" step="0.5">`, 'Estende todos os seus buffs ativos')}
+            `)}
+        </div>
+
         <div id="s${i}_dmg">
-            <div class="row2">
-                <input type="number" id="s${i}_mult" placeholder="Mult. de dano (ex: 0.4)" step="0.1" min="0">
-                <input type="number" id="s${i}_hits" placeholder="Hits" min="1">
-                <input type="number" id="s${i}_cb" placeholder="Bônus crítico">
-                <label class="chk"><input type="checkbox" id="s${i}_aoe"> Em área</label>
-            </div>
-            <div class="row2">
-                <input type="number" id="s${i}_carga" placeholder="Cargas p/ disparar (2+)" min="2">
-                <input type="number" id="s${i}_drain" placeholder="Drena energia por golpe" min="1">
-                <input type="number" id="s${i}_missing" placeholder="Juízo: % da vida perdida (ex: 40)" min="1">
-                <input type="number" id="s${i}_vengeance" placeholder="Vingança: % da SUA vida perdida (ex: 60)" min="1">
-            </div>
-            <div class="row2">
-                <input type="number" id="s${i}_hpscale" placeholder="Dano extra: % da SUA vida máxima (ex: 5)" min="0" max="10" step="0.5" title="Soma ao dano do ATK. Teto de 10% — 5% de 30 de vida = 1,5 de dano extra">
-                <input type="number" id="s${i}_evascale" placeholder="Dano extra: % da SUA esquiva (ex: 5)" min="0" max="10" step="0.5" title="Soma ao dano do ATK. Usa a esquiva final, com buffs; teto de 10%">
-            </div>
-            <div class="row2">
-                <label class="chk"><input type="checkbox" id="s${i}_roxa"> Skill roxa (canaliza)</label>
-                <input type="number" id="s${i}_cmult" placeholder="Velocidade da roxa (padrão 3)" step="0.5" min="0.5">
-                <input type="number" id="s${i}_recoil" placeholder="Recuo: % do dano que você sofre" min="1">
-                <label class="chk"><input type="checkbox" id="s${i}_inev"> 🎯 Inesquivável</label>
-            </div>
-            <div class="row2">
-                <label class="chk"><input type="checkbox" id="s${i}_bruto" title="Não critica, não gera caixas e acrescenta dano fixo baseado no ATK"> 💪 Bruto (sem crítico/caixa)</label>
-                <input type="number" id="s${i}_brutoAtk" placeholder="Bruto: % do ATK extra (ex: 25)" min="1" max="100" step="1" value="25">
-            </div>
+            ${skAdv('⚔️ Golpe', 'O que define o dano base', `
+                ${skField(i, 'mult', 'Multiplicador do ATK', `<input type="number" id="s${i}_mult" placeholder="0.4" step="0.1" min="0">`)}
+                ${skField(i, 'hits', 'Golpes', `<input type="number" id="s${i}_hits" placeholder="1" min="1">`)}
+                ${skField(i, 'cb', 'Bônus de crítico (%)', `<input type="number" id="s${i}_cb" placeholder="0">`)}
+                <div class="fld fld-wide"><label class="chk"><input type="checkbox" id="s${i}_aoe"> 🌪️ Em área</label><small class="fld-hint">Atinge toda a equipe inimiga; cada alvo leva metade do dano.</small></div>
+                <div class="fld fld-wide"><label class="chk"><input type="checkbox" id="s${i}_inev"> 🎯 Inesquivável</label><small class="fld-hint">O golpe nunca é esquivado.</small></div>
+            `)}
+            ${skAdv('🔥 Bônus de dano', 'Somam entre si · em branco = não usar', `
+                ${skField(i, 'carga', 'Cargas para disparar', `<input type="number" id="s${i}_carga" placeholder="2+" min="2">`, 'As primeiras só carregam')}
+                ${skField(i, 'drain', 'Drena energia por golpe', `<input type="number" id="s${i}_drain" placeholder="0" min="1">`)}
+                ${skField(i, 'missing', 'Juízo: % da vida perdida do alvo', `<input type="number" id="s${i}_missing" placeholder="40" min="1">`)}
+                ${skField(i, 'vengeance', 'Vingança: % da SUA vida perdida', `<input type="number" id="s${i}_vengeance" placeholder="60" min="1">`)}
+                ${skField(i, 'hpscale', '% da SUA vida máxima', `<input type="number" id="s${i}_hpscale" placeholder="5" min="0" max="10" step="0.5">`, 'Teto 10%')}
+                ${skField(i, 'evascale', '% da SUA esquiva', `<input type="number" id="s${i}_evascale" placeholder="5" min="0" max="10" step="0.5">`, 'Teto 10%')}
+            `)}
+            ${skAdv('💪 Estilo e risco', 'Bruto não critica nem gera caixas', `
+                <div class="fld fld-wide">
+                    <label class="chk"><input type="checkbox" id="s${i}_bruto" title="Não critica, não gera caixas e acrescenta dano fixo baseado no ATK"> 💪 Golpe bruto (sem crítico/caixa)</label>
+                    <small class="fld-hint">Acerta mesmo na esquiva; o bônus abaixo soma ao ATK.</small>
+                </div>
+                ${skField(i, 'brutoAtk', '% extra de ATK no golpe bruto', `<input type="number" id="s${i}_brutoAtk" value="25" min="1" max="100" step="1">`, 'Padrão 25%')}
+                ${skField(i, 'recoil', 'Recuo: % do dano sofrido', `<input type="number" id="s${i}_recoil" placeholder="0" min="1">`)}
+            `)}
         </div>
+
         <div id="s${i}_heal" style="display:none">
-            <p class="fx-form-banner" style="margin-bottom:6px">
+            <p class="fx-form-banner">
                 💚 <b>Cura escalada</b>: escolha a base no efeito abaixo — <b>ATK</b> (de quem usa),
                 <b>vida máxima de quem usa</b> ou <b>vida máxima de quem recebe</b>.
                 <button type="button" class="fx-inline" data-healadd="${i}">+ Adicionar cura escalada</button>
             </p>
         </div>
-        <textarea id="s${i}_desc" placeholder="Descrição (efeito/dano)"></textarea>
+
+        <div class="fld fld-desc">
+            <label for="s${i}_desc">Descrição livre da habilidade</label>
+            <textarea id="s${i}_desc" placeholder="Texto que aparece na ficha do personagem"></textarea>
+        </div>
+
         <div class="fx-box">
             <div class="fx-bar">
                 <select id="s${i}_fxsel">${FX_OPTIONS}</select>
                 <button type="button" data-add="${i}">+ Adicionar efeito</button>
             </div>
+            <p class="fx-empty" style="margin:4px 0 8px">Os efeitos são aplicados na ordem da lista — use ↑/↓ para reorganizar.</p>
             <div id="s${i}_fxlist"></div>
         </div>
-    </div>`).join('');
+    </section>`).join('');
 
 // custo da coringa -> teto do sorteio (WILD_MULT vem de js/engine/wild.js, a mesma regra do motor)
 const wildCost = (i) => Math.min(100, Math.max(1, parseInt($(`s${i}_custo`).value) || 20));
@@ -516,6 +564,7 @@ SK_TITLES.forEach((_, i) => {
         const special = wild || steal;
         $(`s${i}_box`).classList.toggle('is-wild', wild);
         $(`s${i}_box`).classList.toggle('is-steal', steal);
+        $(`s${i}_geral`).style.display = special ? 'none' : '';
         const tipo = $(`s${i}_tipo`).value;
         $(`s${i}_dmg`).style.display = !special && tipo === 'dmg' ? '' : 'none';
         $(`s${i}_heal`).style.display = !special && tipo === 'heal' ? '' : 'none';
@@ -527,9 +576,9 @@ SK_TITLES.forEach((_, i) => {
             buff: '📈 Buff: use os efeitos de atributo/buff abaixo. Nenhum golpe será rolado.',
             debuff: '📉 Debuff: use os efeitos de controle/nerf abaixo. Nenhum golpe será rolado.'
         })[tipo] || '';
-        $(`s${i}_tipo`).style.display = special ? 'none' : '';
-        $(`s${i}_wfrom`).style.display = $(`s${i}_word`).style.display = wild ? '' : 'none';
-        $(`s${i}_stmode`).style.display = $(`s${i}_stfrom`).style.display = $(`s${i}_stpick`).style.display = $(`s${i}_stdur`).style.display = steal ? '' : 'none';
+        $(`s${i}_tipofld`).style.display = special ? 'none' : '';
+        $(`s${i}_wildcfg`).style.display = wild ? '' : 'none';
+        $(`s${i}_stealcfg`).style.display = steal ? '' : 'none';
         $(`s${i}_fxlist`).closest('.fx-box').style.display = special ? 'none' : '';
         dica(); dicaRoubo();
     };
@@ -713,6 +762,10 @@ function buildSkill(i) {
         hits: dmg ? Math.max(1, parseInt(n('hits')) || 1) : 0,
         critBonus: dmg ? (parseInt(n('cb')) || 0) : 0, critMult: 1, effects, desc: n('desc').trim()
     };
+    // Roxa e Ceifador valem para QUALQUER natureza (dano, cura, buff, debuff) — não só para ataques.
+    if ($(`s${i}_roxa`).checked) { s.channel = true; s.channelMult = parseFloat(n('cmult')) || 3; }
+    const reE = parseInt(n('reaperE')); if (reE > 0) s.reaperEnergy = Math.min(100, reE);
+    const reD = parseFloat(n('reaperD')); if (reD > 0) s.reaperDuration = Math.min(10, reD);
     if (dmg) {
         if ($(`s${i}_aoe`).checked) s.aoe = true;
         if ($(`s${i}_inev`).checked) s.unavoidable = true;
@@ -729,7 +782,6 @@ function buildSkill(i) {
             s.bruto = true;
             s.brutoAtk = pct / 100;                       // 25 -> 0.25 (fração do ATK somada a cada golpe)
         }
-        if ($(`s${i}_roxa`).checked) { s.channel = true; s.channelMult = parseFloat(n('cmult')) || 3; }
     }
     return s;
 }
@@ -1019,6 +1071,20 @@ function fxFromEffectRaw(raw) {
     }
     return { type: n.type, vals };
 }
+// Ao carregar uma ficha, abre só os painéis avançados que realmente têm dados —
+// os campos vazios continuam escondidos para não assustar quem está começando.
+function openUsedSections(i, s) {
+    const ignore = new Set([`s${i}_brutoAtk`, `s${i}_stdur`]);   // sempre vêm preenchidos, mas são só padrão
+    $(`s${i}_box`).querySelectorAll('.sk-adv').forEach(d => {
+        const used = [...d.querySelectorAll('input,select')].some(el => {
+            if (ignore.has(el.id)) return false;
+            if (el.type === 'checkbox') return el.checked;
+            return String(el.value ?? '').trim() !== '';
+        });
+        d.open = !!s && used;
+    });
+}
+
 function fillSkill(i, s) {
     const set = (f, v) => { $('s' + i + '_' + f).value = v ?? ''; };
     const c = $('s' + i + '_wild'), st = $('s' + i + '_steal');
@@ -1026,6 +1092,7 @@ function fillSkill(i, s) {
         set('nome', ''); set('custo', ''); set('tipo', 'dmg');
         c.checked = false; st.checked = false;
         fx[i].length = 0; drawFx(i);
+        openUsedSections(i, null);
         $('s' + i + '_tipo').dispatchEvent(new Event('change'));
         return;
     }
@@ -1033,6 +1100,10 @@ function fillSkill(i, s) {
     c.checked = !!s.wild; st.checked = !!s.steal;
     if (s.wild) { set('wfrom', s.wild?.from ?? 'all'); set('word', s.wild?.order ?? 'random'); }
     if (s.steal) { set('stmode', s.steal?.mode ?? 'steal'); set('stfrom', s.steal?.from ?? 'foes'); set('stpick', s.steal?.pick ?? 'choice'); set('stdur', s.steal?.duration ?? STEAL_DURATION); }
+    $('s' + i + '_roxa').checked = !!s.channel;
+    set('cmult', s.channelMult ?? '');
+    set('reaperE', s.reaperEnergy ?? '');
+    set('reaperD', s.reaperDuration ?? '');
     if (s.type === 'dmg') {
         set('mult', s.mult ?? 0.5); set('hits', s.hits ?? 1); set('cb', s.critBonus ?? 0);
         $('s' + i + '_aoe').checked = !!s.aoe;
@@ -1041,7 +1112,6 @@ function fillSkill(i, s) {
         set('vengeance', s.vengeance != null ? Math.round(s.vengeance * 100) : '');
         set('hpscale', s.hpScale != null ? Math.min(10, Math.round(s.hpScale * 100)) : '');
         set('evascale', s.evaScale != null ? Math.min(10, Math.round(s.evaScale * 100)) : '');
-        $('s' + i + '_roxa').checked = !!s.channel; set('cmult', s.channelMult ?? '');
         set('recoil', s.recoil ?? '');
         $('s' + i + '_inev').checked = !!s.unavoidable;
         $('s' + i + '_bruto').checked = !!s.bruto;
@@ -1067,6 +1137,7 @@ function fillSkill(i, s) {
     st.dispatchEvent(new Event('change'));
     $('s' + i + '_tipo').dispatchEvent(new Event('change'));
     $('s' + i + '_custo').dispatchEvent(new Event('input'));
+    openUsedSections(i, s);
     $('s' + i + '_stmode').dispatchEvent(new Event('change'));
     $('s' + i + '_stfrom').dispatchEvent(new Event('change'));
     $('s' + i + '_stpick').dispatchEvent(new Event('change'));

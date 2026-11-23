@@ -16,7 +16,7 @@ import { AWAKENINGS, awakePool } from './awaken.js';
 // Ordem de peso usada pela montagem automática (a IA e o seu time no Personalizar).
 const AWAKEN_FIT = {
     // UNIVERSAL
-    universal_eficiencia: 22, universal_foco: 18, universal_eficiencia_team: 16,
+    universal_eficiencia: 22, universal_foco: 18, universal_eficiencia_team: 16, universal_ceifador: 24,
 
     // TRANSFORMAÇÃO
     desperta_vigor: 80, desperta_veia: 76, desperta_cascalho: 66, desperta_sangue: 62,

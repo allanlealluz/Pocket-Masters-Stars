@@ -36,6 +36,7 @@ const T = {
     damage:      (e) => [`${e.crit ? '💥 CRÍTICO! ' : ''}${e.source ? e.source + ': ' : ''}${e.name} sofreu ${e.amount} de dano!${e.eff > 1 ? ' (Efetivo 🔥)' : e.eff < 1 ? ' (Pouco Efetivo 🛡️)' : ''}`, e.eff > 1 ? C.buff : C.dmg],
     heal:        (e) => e.amount > 0 ? [`${e.name} recuperou ${e.amount} HP!`, C.heal] : null,
     down:        (e) => [`☠️ ${e.name} foi derrotado!`, C.dmg],
+    reaper:      (e) => [`💀 ${e.name} CEIFOU ${e.target}!${e.energy ? ` +${e.energy} de energia` : ''}${e.duration ? ` · buffs +${e.duration}s` : ''}`, C.buff],
     repel:       (e) => [`💨 ${e.by || 'O oponente'} EMPURROU ${e.name} para fora de campo! (${e.swapLock}s sem poder trocar)`, C.buff],
     controle:    (e) => [`😵 ${e.name} está sob CONTROLE MENTAL! ${e.pending ? `Armando por ${e.pending}s...` : 'Fulga os seus golpes!'} Só habilidades de custo ≤ ${e.maxCost}E.`, C.dmg],
     controleLock: (e) => [`😵 ${e.name} TRAVOU no controle — o ataque dele agora volta contra o time dele!`, C.dmg],
@@ -115,6 +116,7 @@ export function cueOf(e) {
         case 'reviveMark': return [tag(e.side, '🔥 MARCA DO RENASCIMENTO', 'good')];
         case 'immortal':   return [tag(e.side, '✨ IMORTAL!', 'good')];
         case 'immortalMark': return [tag(e.side, '✨ IMORTALIDADE', 'good')];
+        case 'reaper':      return [tag(e.side, '💀 CEIFADOR!', 'good')];
         case 'repel':      return [tag(e.side === 'a' ? 'b' : 'a', '💨 EMPURROU!', 'good'), tag(e.side, '💨 EMPURRADO!', 'bad')];
         case 'toxic':       return e.renewed ? [] : [tag(e.side, '🦠 INFECTADO', 'bad')];
         case 'controle':    return [tag(e.side, e.pending ? '😵 CONTROLE (2s)' : '😵 CONTROLE MENTAL', 'bad')];

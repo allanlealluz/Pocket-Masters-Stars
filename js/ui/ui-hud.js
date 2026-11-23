@@ -5,6 +5,7 @@ import { skillsGrid, auxPanel, structPanel, summonPanel } from './ui-skills.js';
 import { ph, tagSpan } from './ui-util.js';
 import { imgSrc } from './img.js';
 import { woundPct } from './ui-wound.js';
+import { secs } from './ui-util.js';
 
 function rosterHtml(p, key, mine) {
     return p.team.map((c, i) => {
@@ -25,6 +26,8 @@ function rosterHtml(p, key, mine) {
 
 function statusTags(p, c) {
     const st = p.status;
+    const tm = st.timers || {};
+    const cd = (k) => { const s = secs(tm[k]); return s ? ` <b class="cd">${s}s</b>` : ''; };
     const steals = Array.isArray(c.stolen) ? c.stolen : c.stolen ? [c.stolen] : [];
     let h = '';
     [['atk', '⚔️', '#f6b93b'], ['crit', '🎯', '#f1c40f'], ['eva', '💨', '#a55eea']].forEach(([k, ico, col]) => {
@@ -32,14 +35,14 @@ function statusTags(p, c) {
         if (v) h += tagSpan(v > 0 ? col : '#ff5e57', `${ico}${v > 0 ? '+' : ''}${v}`);
     });
     [
-        [st.stunned, '#b2bec3', '⛔STUN'], [st.cursed, '#a29bfe', '☠️CURSE'], [st.vulnerable, '#ff7675', '💔VULN'],
-        [st.weak > 0, '#fab1a0', '📉WEAK'], [c.isToxic, '#2ecc71', '🦠TOXIC'], [st.guard, '#74b9ff', '🛡️GUARD'],
-        [st.counter, '#ff9f43', '⚔️CONTRA-ATAQUE'], [st.shield, '#55efc4', '🔰SHIELD'], [st.haste, '#f1c40f', '⚡HASTE'], [st.focus, '#00d2d3', '🎯FOCO'], [st.efficiency, '#f39c12', '⚡EFICIÊNCIA'], [st.shock, '#f9ca24', '🔌SHOCK'],        [st.bulwark, '#e17055', `🧱MURALHA${st.bulwark ? ' ' + st.bulwark.stacks + '/' + st.bulwark.max : ''}`],
-        [st.flames, '#ff6b35', '🔥CHAMAS'],
-        [st.protector, '#0984e3', '🛡️PROTETOR'], [st.protectorInverse, '#8e44ad', '🔁INVERSO'],
-        [st.intangible, '#74b9ff', '👻INTANGÍVEL'],
-        [steals.length > 0, '#1dd1a1', steals.map(s => `${s.mode === 'copy' ? '📋CÓPIA' : '🌀ROUBO'} ${Math.max(0, Math.ceil((s.left || 0) / 1000))}s`).join(' · ')],
-        [st.channel, '#c58cff', '🟣CANALIZANDO'], [st.buffBlock, '#ff7675', '🚫SEM BUFFS'], [st.switchBlock, '#ff7675', '⛓️SEM TROCA']
+        [st.stunned, '#b2bec3', `⛔STUN${cd('stunned')}`], [st.cursed, '#a29bfe', `☠️CURSE${cd('cursed')}`], [st.vulnerable, '#ff7675', `💔VULN${cd('vulnerable')}`],
+        [st.weak > 0, '#fab1a0', `📉WEAK${cd('weak')}`], [c.isToxic, '#2ecc71', '🦠TOXIC'], [st.guard, '#74b9ff', `🛡️GUARD${cd('guard')}`],
+        [st.counter, '#ff9f43', `⚔️CONTRA-ATAQUE${cd('counter')}`], [st.shield, '#55efc4', `🔰SHIELD${cd('shield')}`], [st.haste, '#f1c40f', `⚡HASTE${cd('haste')}`], [st.focus, '#00d2d3', `🎯FOCO${cd('focus')}`], [st.efficiency, '#f39c12', `⚡EFICIÊNCIA${cd('efficiency')}`], [st.shock, '#f9ca24', `🔌SHOCK${cd('shock')}`],        [st.bulwark, '#e17055', `🧱MURALHA${st.bulwark ? ' ' + st.bulwark.stacks + '/' + st.bulwark.max : ''}${cd('bulwark')}`],
+        [st.flames, '#ff6b35', `🔥CHAMAS${cd('flames')}`],
+        [st.protector, '#0984e3', `🛡️PROTETOR${cd('protector')}`], [st.protectorInverse, '#8e44ad', `🔁INVERSO${cd('protectorInverse')}`],
+        [st.intangible, '#74b9ff', `👻INTANGÍVEL${cd('intangible')}`], [st.immortal, '#dff9fb', `✨IMORTAL${cd('immortal')}`],
+        [steals.length > 0, '#1dd1a1', steals.map(s => `${s.mode === 'copy' ? '📋CÓPIA' : '🌀ROUBO'} ${secs(s.left)}s`).join(' · ')],
+        [st.channel, '#c58cff', '🟣CANALIZANDO'], [st.buffBlock, '#ff7675', `🚫SEM BUFFS${cd('buffBlock')}`], [st.switchBlock, '#ff7675', `⛓️SEM TROCA${cd('switchBlock')}`]
     ].forEach(([on, col, txt]) => { if (on) h += tagSpan(col, txt); });
     const wound = woundPct(c.name);
     if (wound > 0) h += tagSpan('#ff5e57', `🩸FERIDA -${Math.round(wound * 100)}%`);

@@ -4,6 +4,7 @@ import { state } from '../game/state.js';
 import { imgSrc } from './img.js';
 import { typeMult, typesOf } from '../engine/types.js';
 import { woundPct } from './ui-wound.js';
+import { secs } from './ui-util.js';
 
 const mem = {};   // memória por lado: quem estava em campo, HP e energia no frame anterior
 const STATUS_CLS = ['stunned', 'shield', 'haste', 'focus', 'efficiency', 'cursed', 'guard', 'critResist', 'vulnerable', 'counter', 'intangible', 'bulwark', 'protector', 'protectorInverse', 'flames', 'immortal'];
@@ -16,6 +17,30 @@ const BADGES = [
     ['controle', '😵 CONTROLE MENTAL', 'bad'],
     ['shock', '🔌 CHOQUE', 'bad'], ['buffBlock', '🚫 SEM BUFFS', 'bad'], ['switchBlock', '⛓️ SEM TROCA', 'bad'], ['flames', '🔥 CHAMAS', 'bad']
 ];
+
+// Selos do palco. `status.timers` traz os ms restantes de cada efeito (view-state.js),
+// então "✨ IMORTAL 6s", "⚡ PRESSA 4s", "🛡️ GUARDA 3s"... contam junto com a luta.
+export function badgeHtml(st = {}, c = {}) {
+    const tm = st.timers || {};
+    const tail = (k) => { const s = secs(tm[k]); return s ? ` <b class="cd">${s}s</b>` : ''; };
+    const chips = BADGES.filter(([k]) => st[k] && st[k] !== 0).map(([k, txt, tone]) => {
+        if (k === 'bulwark') {
+            const b = st.bulwark || {};
+            const extra = b.reduce ? ` -${Math.round(b.reduce)}%` : '';
+            return `<span class="${tone}">🧱 MURALHA ${b.stacks ?? 0}/${b.max ?? 0}${extra}${tail(k)}</span>`;
+        }
+        if (k === 'protector') return `<span class="${tone}">🛡️ PROTETOR ${Math.round((st.protector?.share ?? 0) * 100)}%${tail(k)}</span>`;
+        if (k === 'protectorInverse') return `<span class="${tone}">🪞 REFLEXÃO${tail(k)}</span>`;
+        if (k === 'controle') {
+            const label = st.controle === 'pending' ? '😵 CONTROLE' : '😵 CONTROLE MENTAL';
+            return `<span class="${tone}">${label}${tail(k)}</span>`;
+        }
+        return `<span class="${tone}">${txt}${tail(k)}</span>`;
+    });
+    if (c.isToxic) chips.push('<span class="bad">🦠 VENENO</span>');
+    if (st.channel) chips.push('<span class="chan">🟣 CANALIZANDO</span>');
+    return chips.join('');
+}
 
 const play = (el, frames, ms, fill) =>
     el.animate(frames, { duration: ms, easing: 'ease-out', fill: fill || 'none' });
@@ -123,20 +148,7 @@ function updateFighter(stage, role, key, otherKey) {
     // ----- AURAS DE STATUS -----
     const st = p.status || {};
     STATUS_CLS.forEach(s => f.classList.toggle(`st-${s}`, !!st[s]));
-    const chips = BADGES.filter(([k]) => st[k] && st[k] !== 0).map(([k, t, tone]) => {
-        if (k === 'bulwark') {
-            const b = st.bulwark || {};
-            const extra = b.reduce ? ` -${Math.round(b.reduce)}%` : '';
-            return `<span class="${tone}">🧱 MURALHA ${b.stacks ?? 0}/${b.max ?? 0}${extra}</span>`;
-        }
-        if (k === 'protector') return `<span class="${tone}">🛡️ PROTETOR ${Math.round((st.protector?.share ?? 0) * 100)}%</span>`;
-        if (k === 'protectorInverse') return `<span class="${tone}">🪞 REFLEXÃO</span>`;
-        if (k === 'controle') { const txt = st.controle === 'pending' ? '😵 CONTROLE (2s)' : '😵 CONTROLE MENTAL'; return `<span class="${tone}">${txt}</span>`; }
-        return `<span class="${tone}">${t}</span>`;
-    });
-    if (c.isToxic) chips.push('<span class="bad">🦠 VENENO</span>');
-    if (st.channel) chips.push('<span class="chan">🟣 CANALIZANDO</span>');
-    const html = chips.join('');
+    const html = badgeHtml(st, c);
     const bd = f.querySelector('.f-badges');
     if (bd._h !== html) { bd.innerHTML = html; bd._h = html; }
     f.classList.toggle('st-toxic', !!c.isToxic);

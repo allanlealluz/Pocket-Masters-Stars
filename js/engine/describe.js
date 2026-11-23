@@ -232,6 +232,12 @@ export function describeSkill(s, atkOrFighter) {
             : `⚠️ VINGANÇA (${pct}%) INATIVA: este despertar só funciona em habilidades de dano, e esta não causa dano. Escolha outra habilidade ou outro despertar para aproveitar o efeito.`);
     }
     if (s.channel) lines.push('🟣 SKILL ROXA: gasta a energia na hora e conjura sozinha; a energia NÃO é devolvida nem ao terminar nem se for interrompida. Enquanto carrega, você não regenera energia');
+    if ((Number(s.reaperEnergy) || 0) > 0 || (Number(s.reaperDuration) || 0) > 0) {
+        const gains = [];
+        if ((Number(s.reaperEnergy) || 0) > 0) gains.push(`+${Number(s.reaperEnergy)} de energia`);
+        if ((Number(s.reaperDuration) || 0) > 0) gains.push(`+${Number(s.reaperDuration)}s em TODOS os seus buffs ativos`);
+        lines.push(`💀 CEIFADOR: ao derrotar um alvo com esta habilidade, ganha ${gains.join(' e ')}`);
+    }
     if (s.chargeRequired) lines.push(`⏳ Precisa ser usada ${s.chargeRequired} vezes para disparar (as primeiras só carregam)`);
     for (const ef of s.effects || []) { const t = describeEffect(ef); if (t) lines.push(t); }
 
@@ -263,6 +269,7 @@ export function skillBadges(s) {
     if (s.evaScale > 0 && s.mult > 0) b.push('🌀 Esquiva');
     if (s.vengeance > 0) b.push(dealsDamage(s) ? '🔥 Vingança' : '⚠️ Vingança inativa');
     if (s.channel) b.push('🟣 Roxa');
+    if ((Number(s.reaperEnergy) || 0) > 0 || (Number(s.reaperDuration) || 0) > 0) b.push('💀 Ceifador');
     if (s.chargeRequired) b.push(`⏳ ${s.chargeRequired} cargas`);
     if (s.type === 'heal') b.push('💚 Cura');
     if (s.type === 'buff') b.push('⬆️ Buff');
