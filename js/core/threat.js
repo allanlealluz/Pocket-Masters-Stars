@@ -60,7 +60,9 @@ export function threatLevel(guards, catalog, opts = {}) {
     const struct = structThreat(normDefenses(opts));
     const auxBonus = opts.defenseAux ? 2 : 0; // artefato de defesa selecionado
     const countBonus = gList.length >= 3 ? 2 : gList.length === 2 ? 1 : 0;
-    const total = Math.round((guardsTotal + struct.total + auxBonus + countBonus) * 10) / 10;
+    // Academia aprimorada = soldados automáticos mais fortes, mesmo sem protetores.
+    const trainingBonus = Math.max(0, Math.min(3, Number(opts.trainingLevel) || 0)) * 4;
+    const total = Math.round((guardsTotal + struct.total + auxBonus + countBonus + trainingBonus) * 10) / 10;
 
     let label, color;
     if (total <= 0) { label = 'Sem defesa'; color = '#8b8b99'; }
@@ -71,7 +73,7 @@ export function threatLevel(guards, catalog, opts = {}) {
 
     return {
         total, label, color, guards: details,
-        extras: { fortressDefenses: struct.total, defenseAux: auxBonus, count: countBonus }
+        extras: { fortressDefenses: struct.total, defenseAux: auxBonus, count: countBonus, training: trainingBonus }
     };
 }
 

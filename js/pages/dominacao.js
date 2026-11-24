@@ -8,7 +8,8 @@ import { DOMINATION_WORLDS, DOMINATION_WORLD_ORDER, TERRITORY_TYPES, territoryIn
 import {
     activeDomination, startDomination, abandonDomination, switchDominationWorld, isConquered,
     requirementsMet, pendingIncome, collectAll, collectTerritory, getPendingAmbush, fleeAmbush,
-    addToGarrison, removeFromGarrison, storyWorldCleared, agiotaOffer, buyAgiotaProtection
+    addToGarrison, removeFromGarrison, storyWorldCleared, agiotaOffer, buyAgiotaProtection,
+    academyInfo, upgradeAcademy, effectiveAmbushChance
 } from '../core/domination.js';
 import { buildTerritoryDefense } from '../modes/domination-run.js';
 import { FORTRESS_DEFENSES, fortressDefenseById } from '../data/fortress-defenses.js';
@@ -55,7 +56,8 @@ function defenseThreatFor(target) {
         : (target.guards?.length ? target.guards : baseDefenseEntries(target, catalog));
     return threatLevel(entries, catalog, {
         fortressDefenses: target.fortressDefenses || (target.fortressDefense ? [target.fortressDefense] : []),
-        defenseAux: target.defenseAux || null
+        defenseAux: target.defenseAux || null,
+        trainingLevel: target.trainingLevel || 0
     });
 }
 
@@ -110,13 +112,21 @@ async function startRaidAgainst(target, label) {
 async function attackRivalTerritory(rival, t, world) {
     const hold = holdOf(rival, t.id);
     const garrison = (hold?.garrison || []).filter(Boolean);
-    let defenders = [];
-    if (!garrison.length) {
+    const academyLevel = Number(hold?.trainingLevel) || 0;
+    let soldiers = [];
+    if (!garrison.length || academyLevel > 0) {
         try {
-            defenders = await buildTerritoryDefense({ worldId: world.id, territory: t, catalog, seed: Date.now() });
+            // Mesmo com protetores, uma academia aprimorada acrescenta soldados automáticos.
+            soldiers = await buildTerritoryDefense({ worldId: world.id, territory: t, catalog, seed: Date.now(), trainingLevel: academyLevel });
         } catch (e) { console.warn('[dominação] não consegui montar a defesa do território', e); }
     }
-    if (!garrison.length && !defenders.length) {
+    // buildRaidEnemy prioriza `defenders` e espera fichas completas, não só {id,lv}.
+    const garrisonDefs = garrison.map(g => {
+        const ficha = catalog.find(c => c.id === g.id);
+        return ficha ? applyProgress(ficha, { lv: g.lv || 1, spent: g.spent || {}, awake: g.awake || {}, xp: 0 }) : null;
+    }).filter(Boolean);
+    const defenders = [...garrisonDefs, ...soldiers];
+    if (!defenders.length) {
         toast('Não há defensores disponíveis neste território.');
         return;
     }
@@ -124,7 +134,8 @@ async function attackRivalTerritory(rival, t, world) {
         ...rival,
         kind: 'territory', territoryId: t.id, territoryName: t.name,
         worldId: world.id, bg: `world-${world.id}`,
-        guards: garrison, defenders, exposed: [], defenseAux: null, capture: true,
+        guards: [], defenders, exposed: [], defenseAux: null, capture: true,
+        trainingLevel: academyLevel,
         fortressDefenses: hold?.fortressDefenses || (hold?.fortressDefense ? [hold.fortressDefense] : []),
         fortressDefense: (hold?.fortressDefenses || (hold?.fortressDefense ? [hold.fortressDefense] : []))[0] || null
     }, `à ${t.name}`);
@@ -155,7 +166,8 @@ function render() {
         rules.innerHTML = `• <b>Requisito:</b> conclua todas as fases de ${esc(world.name)} no Modo História para iniciar a dominação deste mundo.<br>
         • <b>Mapa:</b> ${world.territories.length} bases em ${(world.regions || []).length} regiões, divididas em locais e áreas (Acesso → Interior → Reduto). Dificuldade cresce de Fácil a Chefe.<br>
         • <b>Artefatos:</b> cada região guarda um artefato exclusivo, que só pode ser encontrado ao conquistar bases daqui (o castelo final tem o seu próprio).<br>
-        • <b>Emboscadas:</b> algumas bases armam uma luta extra depois de conquistadas. Enfrente-a para ganhar moedas extras; recuar não custa nada além da recompensa.<br>
+        • <b>Emboscadas:</b> ao conquistar uma base (além da luta contra a equipe local), outros grupos podem atacar logo em seguida. Enfrente os atacantes para ganhar moedas extras; recuar não custa nada além da recompensa.<br>
+        • <b>Centros de treino:</b> academias/chancarias de algumas regiões podem ser aprimoradas com moedas. Cada nível gera soldados automáticos mais fortes para defender a base — sem precisar usar seus personagens como protetores.<br>
         • <b>Guarnição exclusiva:</b> personagens alocados em um território não podem ser usados em mais nada enquanto estiverem lá.<br>
         • <b>Fadiga de invasão:</b> personagens usados para conquistar/invadir ficam cansados e não podem participar de <b>raids/Coliseu até o dia seguinte</b> (Modo História continua normal).<br>
         • <b>Renda:</b> territórios conquistados geram moedas por dia (acumula até 3 dias). Colete aqui.<br>
@@ -222,7 +234,7 @@ function renderAmbush(world) {
     const t = world.territories.find(x => x.id === a.territoryId);
     box.innerHTML = `
         <h2 style="margin:0 0 6px;color:#ff7675">⚠️ Emboscada pendente</h2>
-        <p class="hint" style="margin:0 0 10px">Uma emboscada foi armada em <b style="color:#fff">${esc(t?.name || a.name || a.territoryId)}</b> logo após a conquista. Enfrente os atacantes para garantir <b style="color:#f1c40f">${fmt(a.rewardCoins)} 🪙</b>; se perder, até <b style="color:#ff7675">${fmt(a.penaltyCoins)} 🪙</b> podem ser tomados. O território continua seu de qualquer forma.</p>
+        <p class="hint" style="margin:0 0 10px"><b style="color:#ff9b9b">${esc(a.attackerName || 'Outros atacantes')}</b> armou uma emboscada em <b style="color:#fff">${esc(t?.name || a.name || a.territoryId)}</b> logo após a conquista: além da equipe local, você vai enfrentar quem tentou te surpreender. Enfrente os atacantes para garantir <b style="color:#f1c40f">${fmt(a.rewardCoins)} 🪙</b>; se perder, até <b style="color:#ff7675">${fmt(a.penaltyCoins)} 🪙</b> podem ser tomados. O território continua seu de qualquer forma.</p>
         <div class="row">
             <button id="btn-ambush-fight" class="btn primary" type="button">⚔️ Enfrentar emboscada</button>
             <button id="btn-ambush-flee" class="btn ghost" type="button">Recuar (sem recompensa)</button>
@@ -616,7 +628,8 @@ function renderPanel(world) {
     statusTags += `<span class="tag ${conquered ? 'ok' : open ? 'warn' : 'bad'}">${conquered ? 'Conquistado' : open ? 'Disponível para conquista' : 'Bloqueado (conquiste os anteriores)'}</span>`;
     if (income) statusTags += `<span class="tag">Renda: ${fmt(income)} 🪙/dia</span>`;
     if (conquered && income) statusTags += `<span class="tag ${pend ? 'warn' : ''}">Pendente: ${fmt(pend)} 🪙</span>`;
-    if (t.ambushChance) statusTags += `<span class="tag warn">⚠️ Emboscada: ${Math.round(t.ambushChance * 100)}%</span>`;
+    const ambushChance = effectiveAmbushChance(t);
+    if (ambushChance) statusTags += `<span class="tag warn">⚠️ Emboscada: ${Math.round(ambushChance * 100)}%</span>`;
     if (holders.length) statusTags += `<span class="tag bad">⚑ ${holders.length} rival(is)</span>`;
     if (t.bossFight) statusTags += `<span class="tag bad">Boss fight</span>`;
     const art = territoryArtifact(t);
@@ -650,7 +663,7 @@ function renderPanel(world) {
         garrisonHtml = `
             <hr style="border:none;border-top:1px solid rgba(255,255,255,.08);margin:12px 0">
             <h4 style="margin:0 0 4px;color:#ffeaa7">Protetores (guarnição exclusiva)</h4>
-            <p class="hint" style="margin-bottom:6px">Eles defendem esta vila/castelo se um rival atacar. Não podem treinar, defender a Fortaleza nem lutar em outros modos.</p>
+            <p class="hint" style="margin-bottom:6px">Eles defendem esta vila/castelo se um rival atacar. Estão indisponíveis em invasões/expedições e na própria Dominação; em História, Coliseu, Boss Hunt e PvP você pode usá-los normalmente. Não podem treinar nem defender a Fortaleza.</p>
             <div class="garrison-list">${gItems || '<span class="hint">Nenhum protetor: a defesa fica com monstros locais.</span>'}</div>
             <details>
                 <summary style="cursor:pointer;color:#00d2d3;font-weight:700">Adicionar protetor</summary>
@@ -767,6 +780,21 @@ function renderPanel(world) {
         }
     }
 
+    let facilityHtml = '';
+    const academy = conquered ? academyInfo(t.id) : null;
+    if (academy) {
+        const b = academy.bonus;
+        const costTxt = academy.cost === null ? 'Nível máximo' : `${fmt(academy.cost)} 🪙`;
+        const perks = [`+${b.level} de nível`, `+${b.points} pontos`];
+        if (b.extraSoldier) perks.push('+1 soldado');
+        facilityHtml = `
+            <hr style="border:none;border-top:1px solid rgba(255,255,255,.08);margin:12px 0">
+            <h4 style="margin:0 0 4px;color:#9be0a0">🎓 ${esc(academy.name)}</h4>
+            <p class="hint" style="margin-bottom:6px">Aprimore esta base para treinar soldados automáticos mais fortes. Eles defendem o território por você — <b>não precisam ser seus protetores</b> e não ocupam personagens.</p>
+            <p class="hint" style="margin-bottom:6px">Nível <b>${academy.level}/${academy.maxLevel}</b> · defesa atual: ${esc(perks.join(' · '))}</p>
+            <div class="row" style="margin:10px 0"><button class="btn primary" id="act-academy" ${academy.canUpgrade ? '' : 'disabled'}>⬆️ Aprimorar (${costTxt})</button></div>`;
+    }
+
     let rivalHtml = '';
     if (holders.length) {
         rivalHtml = `<hr style="border:none;border-top:1px solid rgba(255,255,255,.08);margin:12px 0">
@@ -779,7 +807,8 @@ function renderPanel(world) {
                 : '🏗️ Sem defesa estrutural';
             return `<div class="rival-hold">
                 <b>${esc(rival.username || 'Rival')}</b>
-                <small>${protectors.length ? `🛡️ Protetores: ${esc(names)}` : 'Sem protetores — monstros locais defendem.'}</small>
+                <small>${protectors.length ? `🛡️ Protetores: ${esc(names)}` : 'Sem protetores — soldados/autómatos locais defendem.'}</small>
+                ${hold?.facility ? `<small>🎓 ${esc(t.facilityName || 'Academia')} nível ${Number(hold.trainingLevel) || 0}/3 — soldados automáticos mais fortes.</small>` : ''}
                 <small>${esc(defTxt)}</small>
                 <button class="btn danger" type="button" data-attack-territory="${esc(rival.uid)}">⚔️ Atacar ${t.bossFight ? 'castelo' : 'vila'}</button>
             </div>`;
@@ -794,6 +823,7 @@ function renderPanel(world) {
         ${t.rewards?.coins && !conquered ? `<p class="hint">Recompensa ao conquistar: <b>${fmt(t.rewards.coins)} 🪙</b></p>` : ''}
         ${art ? `<p class="hint">🧩 <b>Artefato exclusivo daqui:</b> ${esc(art.name)} — ${esc(art.desc || '')} ${ownsAux(art.id) ? '✅ Você já possui.' : 'Conquiste uma base desta região para encontrá-lo.'}</p>` : ''}
         ${garrisonHtml}
+        ${facilityHtml}
         ${structHtml}
         ${rivalHtml}
     `;
@@ -806,6 +836,16 @@ function renderPanel(world) {
         const r = collectTerritory(t.id);
         if (r.ok) { toast(`Coletado ${fmt(r.amount)} 🪙.`); render(); }
         else toast('Nada para coletar agora.');
+    });
+    panel.querySelector('#act-academy')?.addEventListener('click', () => {
+        const r = upgradeAcademy(t.id);
+        if (!r.ok) {
+            const msg = { max: 'Esta academia já está no nível máximo.', coins: `Faltam moedas (${fmt(r.cost || 0)} 🪙).`, facility: 'Esta base não tem academia.' };
+            toast(msg[r.reason] || 'Não foi possível aprimorar.');
+            return;
+        }
+        toast(`🎓 ${academy.name} agora é nível ${r.level}! Soldados automáticos mais fortes defendem ${t.name}.`);
+        render();
     });
     panel.querySelectorAll('[data-ung]').forEach(btn => btn.addEventListener('click', () => {
         removeFromGarrison(btn.dataset.ung, t.id);

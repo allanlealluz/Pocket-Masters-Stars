@@ -5,7 +5,7 @@ import { getProfile } from '../core/save.js';
 import { applyProgress, buildEnemyTeam, enemyPoints } from '../core/progression.js';
 import { withNpcs } from '../data/npcs.js';
 import { makeRng } from '../engine/rng.js';
-import { getTerritory, npcWorldMatches } from '../data/domination-data.js';
+import { getTerritory, npcWorldMatches, trainingDefenseBonus } from '../data/domination-data.js';
 import { canConquer, conquerTerritory, getPendingAmbush, startAmbush, resolveAmbush } from '../core/domination.js';
 import { bossMatch } from './boss-hunt.js';
 import { FORTRESS_DEFENSES } from '../data/fortress-defenses.js';
@@ -85,13 +85,15 @@ function worldPool(pool, worldId) {
 
 // Defesa de um território rival SEM protetores: monstros do próprio mundo (a vila não fica indefesa).
 // Com protetores, a defesa é a guarnição pública do dono — montada em raid-run.buildRaidEnemy.
-export async function buildTerritoryDefense({ worldId, territory, catalog = [], seed = Date.now() }) {
+export async function buildTerritoryDefense({ worldId, territory, catalog = [], seed = Date.now(), trainingLevel = 0 }) {
     const pool = worldPool(await withNpcs(catalog), worldId);
     if (!pool.length) return [];
-    const picks = sample(pool, Math.min(3, pool.length), makeRng(seed)).map(c => c.id);
+    const bonus = trainingDefenseBonus(trainingLevel);
+    const count = Math.min(3 + bonus.soldiers, pool.length);
+    const picks = sample(pool, count, makeRng(seed)).map(c => c.id);
     const g = diffToG(territory?.difficulty);
-    const level = 4 + Math.max(1, Number(territory?.difficulty) || 1) * 3; // 7..19
-    const bonusPts = Math.max(0, level - 1 - enemyPoints(g, false));
+    const level = 4 + Math.max(1, Number(territory?.difficulty) || 1) * 3 + bonus.level; // 7..19 + academia
+    const bonusPts = Math.max(0, level - 1 - enemyPoints(g, false)) + bonus.points;
     return buildEnemyTeam(pool, picks, g, false, {}, bonusPts);
 }
 
@@ -138,7 +140,7 @@ export async function buildDominationMatch({ team, catalog, worldId, territoryId
         const bonusPts = Math.max(0, targetLevel - 1 - enemyPoints(g, false));
         teamB = buildEnemyTeam(source, picks, g, false, {}, bonusPts);
         aiLevel = ambush ? 4 : Math.min(4, 2 + Math.max(0, diff - 1)); // 2..4
-        if (ambush) title = `⚠️ Emboscada — ${t.name}`;
+        if (ambush) title = `⚠️ Emboscada — ${ambush.attackerName || 'Atacantes'} em ${t.name}`;
     }
 
     const structBs = ambush ? [] : neutralTerritoryDefense(worldId, t);

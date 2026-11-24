@@ -4,6 +4,8 @@
 import '../data/cloud.js'; // registra sync para a conta
 import { isDomination, settleDomination } from './domination-run.js';
 
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 function handle(overlay) {
     if (overlay.dataset.domination) return;
     if (!isDomination()) return;
@@ -29,7 +31,7 @@ function handle(overlay) {
     const artifact = r.artifactGained && r.artifact
         ? `<p style="margin:0;color:#a29bfe">🧩 Artefato exclusivo encontrado: <b style="color:#fff">${r.artifact.icon || ''} ${r.artifact.name}</b></p>` : '';
     const ambushPend = r.ambush?.territoryId && r.ambush?.rewardCoins && r.kind !== 'ambush'
-        ? `<p style="margin:0;color:#ff7675;font-weight:700">⚠️ Emboscada! Você foi emboscado ao conquistar esta base. Enfrente os atacantes na tela de Dominação para garantir a recompensa extra.</p>` : '';
+        ? `<p style="margin:0;color:#ff7675;font-weight:700">⚠️ Emboscada! ${esc(r.ambush.attackerName || 'Outros atacantes')} atacou logo após a conquista. Enfrente os atacantes na tela de Dominação para garantir a recompensa extra.</p>` : '';
     let body;
     if (r.kind === 'ambush') {
         body = r.win

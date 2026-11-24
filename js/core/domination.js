@@ -1,6 +1,6 @@
 // js/core/domination.js — lógica da Dominação (1 mundo ativo por vez; troca abandona o anterior).
 import { getProfile, saveProfile, adoptAux, isGarrisoned, isTraining, owns, isRaidFatigued, STORY_KEY } from './save.js';
-import { getDominationWorld, getTerritory, territoryIncome } from '../data/domination-data.js';
+import { getDominationWorld, getTerritory, territoryIncome, trainingDefenseBonus } from '../data/domination-data.js';
 import { findDominationArtifact } from '../data/domination-artifacts.js';
 import { STAGES_PER_WORLD, CHAPTER2 } from '../data/story-data.js';
 
@@ -96,8 +96,39 @@ export function canConquer(territoryId) {
     return { ok: true, territory: t };
 }
 
-function rollAmbush(territory, now) {
-    const chance = Math.max(0, Math.min(0.9, Number(territory?.ambushChance) || 0));
+// Grupos que podem emboscar o jogador ao conquistar uma base (nomes por mundo).
+const AMBUSH_GROUPS = {
+    azaroth: ['Bandeiros da Estrada', 'Lobos das Colinas', 'Saqueadores de Valmont'],
+    silversword: ['Capangas da Oligarquia', 'Guardas Renegados', 'Espiões dos Nobres'],
+    midgard: ['Clã dos Fiordes', 'Lobos de Gelo', 'Samurais Corrompidos'],
+    sabath: ['Inquisidores Fanáticos', 'Sombras de Umbra', 'Capangas da Redoma'],
+    tellus: ['Caçadores de Mana', 'Cavaleiros Renegados', 'Ladrões de Grimório'],
+    condor: ['Milícia Corrompida', 'Tráfico do Condor', 'Policiais Suspeitos'],
+};
+
+export function effectiveAmbushChance(territory) {
+    let chance = Number(territory?.ambushChance) || 0;
+    // Centros de treino e bases com artefato valem mais: mais gente tenta tomá-las.
+    if (territory?.facility) chance += 0.05;
+    if (territory?.artifactId) chance += 0.03;
+    // A proteção paga reduz (mas não elimina) a chance de ataques.
+    if (hasAgiotaProtection()) chance *= 0.35;
+    return Math.max(0, Math.min(0.5, chance));
+}
+
+function pickAmbushAttackers(territory, worldId) {
+    const groups = AMBUSH_GROUPS[worldId] || ['Atacantes desconhecidos'];
+    let h = 2166136261;
+    const key = String(territory?.id || '');
+    for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return {
+        attackerName: groups[(h >>> 0) % groups.length],
+        attackerKind: 'npc',
+    };
+}
+
+function rollAmbush(territory, now, worldId) {
+    const chance = effectiveAmbushChance(territory);
     if (!chance) return null;
     const diff = Math.max(1, Number(territory?.difficulty) || 1);
     return {
@@ -108,6 +139,7 @@ function rollAmbush(territory, now) {
         difficulty: Math.min(5, diff + 1),
         rewardCoins: Math.round(120 + diff * 90 + (territory.bossFight ? 300 : 0)),
         penaltyCoins: Math.round(50 + diff * 35),
+        ...pickAmbushAttackers(territory, worldId),
         createdAt: now,
     };
 }
@@ -122,6 +154,7 @@ export function conquerTerritory(territoryId, now = Date.now(), rng = Math.rando
         conquered: true,
         conqueredAt: now,
         garrison: [],
+        trainingLevel: 0,
         lastCollect: now,
     };
     // recompensas imediatas simples (moedas do castelo, se houver)
@@ -138,14 +171,16 @@ export function conquerTerritory(territoryId, now = Date.now(), rng = Math.rando
         artifactGained = !had || wasLost;
     }
 
-    // Certas bases deixam uma emboscada pendente (nova luta opcional com recompensa extra).
-    let ambush = null;
-    if (typeof rng === 'function' && rng() < Math.max(0, Math.min(0.9, Number(chk.territory.ambushChance) || 0))) {
-        ambush = rollAmbush(chk.territory, now);
+    // Além de enfrentar a equipe da base, outros grupos podem atacar logo depois da conquista.
+    let ambush = null, replacedAmbush = null;
+    const chance = effectiveAmbushChance(chk.territory);
+    if (typeof rng === 'function' && rng() < chance) {
+        replacedAmbush = d.pendingAmbush || null;
+        ambush = rollAmbush(chk.territory, now, d.worldId);
         d.pendingAmbush = ambush;
     }
     saveProfile(p);
-    return { ok: true, coins, territory: chk.territory, artifact, artifactGained, ambush };
+    return { ok: true, coins, territory: chk.territory, artifact, artifactGained, ambush, replacedAmbush };
 }
 
 // ---------- emboscadas ----------
@@ -280,6 +315,49 @@ export function removeFromGarrison(charId, territoryId = null) {
     }
     if (changed) saveProfile(p);
     return changed;
+}
+
+// ---------- centros de treino / academias ----------
+// Uma base com facility 'academy' pode ser aprimorada. Isso NÃO ocupa personagens:
+// o aprimoramento melhora os soldados automáticos que defendem o território.
+export const ACADEMY_MAX_LEVEL = 3;
+
+export function academyCost(level) {
+    const l = Math.max(0, Number(level) || 0);
+    return 700 * (l + 1); // 700 / 1400 / 2100
+}
+
+export function academyBonus(level) {
+    return trainingDefenseBonus(level);
+}
+
+export function academyInfo(territoryId) {
+    const d = activeDomination();
+    if (!d) return null;
+    const st = d.territories?.[territoryId];
+    if (!st?.conquered) return null;
+    const t = getTerritory(d.worldId, territoryId);
+    if (!t?.facility) return null;
+    const level = Math.max(0, Math.min(ACADEMY_MAX_LEVEL, Number(st.trainingLevel) || 0));
+    const cost = level >= ACADEMY_MAX_LEVEL ? null : academyCost(level);
+    const p = getProfile();
+    return {
+        territory: t, name: t.facilityName || 'Centro de Treinamento',
+        level, maxLevel: ACADEMY_MAX_LEVEL, cost, bonus: academyBonus(level),
+        canUpgrade: cost !== null && (p.coins || 0) >= cost,
+    };
+}
+
+export function upgradeAcademy(territoryId) {
+    const info = academyInfo(territoryId);
+    if (!info) return { ok: false, reason: 'facility' };
+    if (info.cost === null) return { ok: false, reason: 'max' };
+    const p = getProfile();
+    if ((p.coins || 0) < info.cost) return { ok: false, reason: 'coins', cost: info.cost };
+    p.coins -= info.cost;
+    p.domination.territories[territoryId].trainingLevel = info.level + 1;
+    saveProfile(p);
+    return { ok: true, level: info.level + 1, cost: info.cost, bonus: academyBonus(info.level + 1) };
 }
 
 export function hasAgiotaProtection(worldId = null) {

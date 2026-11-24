@@ -67,9 +67,11 @@ export function buildNpcRaid(profile, catalog = [], opts = {}) {
         : (profile?.base?.guards || []).map(id => { const e = profile?.chars?.[id]; return e ? { id, lv: e.lv, spent: e.spent, awake: e.awake } : null; }).filter(Boolean);
 
     const defenseTarget = isTerritory
-        ? { worldId, guards, domination: { conquered: territories.map(t => t.id) } }
+        ? { worldId, guards, domination: { conquered: territories.map(t => t.id) }, trainingLevel: targetTerritory?.trainingLevel || 0 }
         : { worldId, vault: profile?.base?.vault || 0, guards };
-    const defGuards = guards.length ? guards : baseDefenseEntries(defenseTarget, catalog);
+    // Protetores + soldados automáticos da academia (quando aprimorada). Nenhum deles precisa
+    // ser um personagem do jogador: a academia gera a tropa extra.
+    const defGuards = [...guards, ...baseDefenseEntries(defenseTarget, catalog)].slice(0, 4);
     const defDefs = isTerritory
         ? (targetTerritory?.fortressDefenses || (targetTerritory?.fortressDefense ? [targetTerritory.fortressDefense] : []))
         : (profile?.base?.fortressDefenses || (profile?.base?.fortressDefense ? [profile.base.fortressDefense] : []));

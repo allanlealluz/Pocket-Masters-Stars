@@ -94,7 +94,7 @@ export async function renderIntro(mode) {
         if (title) title.textContent = ambush ? `⚠️ Emboscada — ${t?.name || 'Dominação'}` : `⚔️ Dominação — ${t?.name || 'Conquista'}`;
         if (ambush) {
             showInfo(`<span style="color:#ff7675;font-weight:bold">Emboscada em território seu · de 1 a 3 lutadores</span>
-                <span style="color:#8b8b99;font-size:.85rem">Inimigos surpreenderam a guarnição de ${esc(t?.name || 'sua base')}.</span>
+                <span style="color:#8b8b99;font-size:.85rem">${esc(ambush.attackerName || 'Outros atacantes')} surpreendeu a guarnição de ${esc(t?.name || 'sua base')} depois da conquista.</span>
                 <span style="color:#f1c40f;font-size:.85rem">Vitória: <b>+${ambush.rewardCoins} 🪙</b> · Derrota: <b>−${ambush.penaltyCoins} 🪙</b>. O território continua seu.</span>
                 <a href="pages/dominacao.html" style="color:#8b8b99;font-size:.85rem">← Voltar à Dominação</a>`);
             return;

@@ -5,7 +5,7 @@
 import { getProfile, ownedAuxIds, adoptAux, saveProfile } from '../core/save.js';
 import { applyProgress, enemyPoints, enemySpent } from '../core/progression.js';
 import { makeRng } from '../engine/rng.js';
-import { npcWorldMatches } from '../data/domination-data.js';
+import { npcWorldMatches, trainingDefenseBonus } from '../data/domination-data.js';
 
 export const NOW = 'pocketRaidTarget';                  // sessionStorage: a luta lê daqui
 export const isRaid = () => sessionStorage.getItem('pocketMode') === 'raid';
@@ -65,10 +65,11 @@ export function baseDefenseEntries(target, catalog = []) {
     const sameWorld = worldId ? pool.filter(c => npcWorldMatches(c, worldId)) : [];
     const source = sameWorld.length ? sameWorld : pool;
     const rng = makeRng(seedFrom(target?.uid || target?.username || 'base'));
-    const picks = sample(source, Math.min(3, source.length), rng);
+    const bonus = trainingDefenseBonus(target?.trainingLevel);
+    const picks = sample(source, Math.min(3 + bonus.soldiers, source.length), rng);
     const conquests = Array.isArray(target?.domination?.conquered) ? target.domination.conquered.length : 0;
-    const level = Math.max(4, Math.min(30, 4 + Math.floor(Number(target?.vault || 0) / 400) + conquests));
-    const pts = Math.max(0, level - 1 - enemyPoints(13, false));
+    const level = Math.max(4, Math.min(30, 4 + Math.floor(Number(target?.vault || 0) / 400) + conquests + bonus.level));
+    const pts = Math.max(0, level - 1 - enemyPoints(13, false)) + bonus.points;
     return picks.map(c => ({ id: c.id, lv: level, spent: enemySpent(pts), awake: {}, rarity: c.rarity }));
 }
 

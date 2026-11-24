@@ -35,9 +35,13 @@ export function buildMine() {
     const holds = [];
     for (const [id, st] of Object.entries(dom?.territories || {})) {
         if (!st?.conquered) continue;
+        const territory = getTerritory(dom?.worldId, id);
         holds.push({
             id,
             garrison: (st.garrison || []).map(cid => publicFighter(cid, p.chars[cid])).filter(Boolean),
+            // Academia aprimorada gera soldados automáticos mais fortes (visível para rivais).
+            facility: territory?.facility || null,
+            trainingLevel: Math.max(0, Math.min(3, Math.floor(Number(st.trainingLevel) || 0))),
             fortressDefenses: (Array.isArray(st.fortressDefenses) ? st.fortressDefenses : (st.fortressDefense ? [st.fortressDefense] : [])).filter(d => d && d.id).map(d => ({ ...d }))
         });
     }

@@ -11,7 +11,8 @@ import { getCharacters, getAux, resolveTeam, resolveAux } from '../data/catalog.
 import { withNpcs } from '../data/npcs.js';
 import { applyProgress } from '../core/progression.js';
 import { maxBuild } from '../core/maxbuild.js';
-import { getProfile, isTraining, isGarrisoned, isRaidFatigued, setRaidFatigued, carriedAuxIds } from '../core/save.js';
+import { getProfile, isTraining, isRaidFatigued, setRaidFatigued, carriedAuxIds } from '../core/save.js';
+import { assertGarrisonAvailable } from '../core/availability.js';
 import { getStageSetup } from '../modes/story.js';
 import { AI_LEVELS, clampLevel, getAILevel, rarityAllowed } from '../core/ai-levels.js';
 import { isColiseu, buildColiseuMatch } from '../modes/coliseu-run.js';
@@ -219,8 +220,6 @@ export async function startAIMatch() {
             // MODO COLISEU: rival de nível/raridade parecidos + dinâmica de arena (ou campeão a cada 5 lutas)
             const busy = myLocalTeam.find(m => isTraining(m.id));
             if (busy) throw new Error(`${busy.name} está em treino com o Treinador.`);
-            const garrisoned = myLocalTeam.find(m => isGarrisoned(m.id));
-            if (garrisoned) throw new Error(`${garrisoned.name} está defendendo um território na Dominação.`);
             const fatigued = myLocalTeam.find(m => isRaidFatigued(m.id));
             if (fatigued) throw new Error(`${fatigued.name} está cansado e só pode participar de raids/Coliseu/Dominação novamente amanhã.`);
             const m = await buildColiseuMatch({ team: myLocalTeam, catalog: c.list, seed });
@@ -234,8 +233,6 @@ export async function startAIMatch() {
             // MODO BOSS HUNT: um time (1 a 3) contra UM chefe com vida enorme, fases e mecânicas próprias
             const busy = myLocalTeam.find(m => isTraining(m.id));
             if (busy) throw new Error(`${busy.name} está em treino com o Treinador.`);
-            const garrisoned = myLocalTeam.find(m => isGarrisoned(m.id));
-            if (garrisoned) throw new Error(`${garrisoned.name} está defendendo um território na Dominação.`);
             const owned = getProfile().chars;
             const team = myLocalTeam.map(m => applyProgress(c.list.find(x => x.id === m.id) || m, owned[m.id]));
             const m = await buildBossMatch({ team });
@@ -252,8 +249,7 @@ export async function startAIMatch() {
             if (!target) throw new Error('Alvo da Fortaleza não selecionado (abra o seletor pela Fortaleza).');
             const busy = myLocalTeam.find(m => isTraining(m.id));
             if (busy) throw new Error(`${busy.name} está em treino com o Treinador.`);
-            const garrisoned = myLocalTeam.find(m => isGarrisoned(m.id));
-            if (garrisoned) throw new Error(`${garrisoned.name} está defendendo um território na Dominação.`);
+            assertGarrisonAvailable('raid', myLocalTeam);
             const fatigued = myLocalTeam.find(m => isRaidFatigued(m.id));
             if (fatigued) throw new Error(`${fatigued.name} está cansado e só pode participar de raids/Coliseu/Dominação novamente amanhã.`);
             const npcRaid = target.kind === 'npc' || target.kind === 'npc_territory' || target.npcRaid;
@@ -305,8 +301,7 @@ export async function startAIMatch() {
             if (!target) throw new Error('Território da Dominação não selecionado (abra pelo mapa de Dominação).');
             const busy = myLocalTeam.find(m => isTraining(m.id));
             if (busy) throw new Error(`${busy.name} está em treino com o Treinador.`);
-            const garrisoned = myLocalTeam.find(m => isGarrisoned(m.id));
-            if (garrisoned) throw new Error(`${garrisoned.name} está defendendo um território na Dominação.`);
+            assertGarrisonAvailable('dominacao', myLocalTeam);
             const fatigued = myLocalTeam.find(m => isRaidFatigued(m.id));
             if (fatigued) throw new Error(`${fatigued.name} está cansado e só pode participar de raids/Coliseu/Dominação novamente amanhã.`);
             const m = await buildDominationMatch({ team: myLocalTeam, catalog: c.list, worldId: target.worldId, territoryId: target.territoryId, seed });
@@ -322,8 +317,7 @@ export async function startAIMatch() {
             // Quem está com o Treinador não pode lutar (o time pode estar desatualizado no sessionStorage).
             const busy = myLocalTeam.find(m => isTraining(m.id));
             if (busy) throw new Error(`${busy.name} está em treino com o Treinador.`);
-            const garrisoned = myLocalTeam.find(m => isGarrisoned(m.id));
-            if (garrisoned) throw new Error(`${garrisoned.name} está defendendo um território na Dominação.`);
+            // Protetores de Dominação podem lutar normalmente no Modo História.
             // Seu time: catálogo + nível/pontos salvos no perfil (a evolução entra aqui).
             const owned = getProfile().chars;
             teamA = myLocalTeam.map(m => applyProgress(c.list.find(x => x.id === m.id) || m, owned[m.id]));

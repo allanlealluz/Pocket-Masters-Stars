@@ -100,6 +100,9 @@ const normalizeDomination = (d) => {
             conquered: !!t.conquered,
             conqueredAt: Math.max(0, Number(t.conqueredAt) || 0),
             garrison: strList(t.garrison),
+            // Nível do centro de treino/academia da base (0..3). Gera soldados mais fortes
+            // para a defesa automática, sem precisar usar personagens do jogador como protetores.
+            trainingLevel: Math.max(0, Math.min(3, Math.floor(Number(t.trainingLevel) || 0))),
             lastCollect: Math.max(0, Number(t.lastCollect) || 0),
             fortressDefenses: normalizeFortressDefenses(t),
         };
@@ -118,6 +121,8 @@ const normalizeDomination = (d) => {
                 difficulty: Math.max(1, Math.min(5, Number(a.difficulty) || 1)),
                 rewardCoins: Math.max(0, Math.floor(Number(a.rewardCoins) || 0)),
                 penaltyCoins: Math.max(0, Math.floor(Number(a.penaltyCoins) || 0)),
+                attackerName: typeof a.attackerName === 'string' ? a.attackerName : '',
+                attackerKind: a.attackerKind === 'rival' ? 'rival' : 'npc',
                 createdAt: Math.max(0, Number(a.createdAt) || Date.now()),
             };
         }

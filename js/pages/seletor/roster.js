@@ -6,6 +6,7 @@ import { maxBuild } from '../../core/maxbuild.js';
 import { awakePicksFor } from './custom-awake.js';
 import { effectiveList } from '../../ui/skin.js';
 import { getProfile, getAuxLocations } from '../../core/save.js';
+import { garrisonBlocks } from '../../core/availability.js';
 import { applyProgress, freePoints } from '../../core/progression.js';
 import { showCharInfo, showAuxInfo } from '../../ui/ui-info.js';
 import { auxSource } from '../../data/story-data.js';
@@ -16,15 +17,18 @@ import { renderTeamBar, toggleSelect, toggleAux, clearAux } from './team.js';
 const artifactEnabled = () => state.cfg.build !== 'custom' || state.cfg.artifact !== false;
 
 // Modos com conta: só os personagens que o jogador TEM e que não estão presos
-// no Treinador, guardando a Fortaleza, em guarnição de Dominação ou (em raid/Coliseu) cansados.
+// no Treinador ou guardando a Fortaleza. Protetores de Dominação só ficam de fora
+// em invasões/expedições (raid e dominação); História, Coliseu, Boss Hunt e PvP usam todos.
 function ownedCharacters(list) {
     const profile = getProfile();
     const locked = new Set([...(profile.training || []).map(t => t.id), ...(profile.base?.guards || [])]);
-    const dom = profile.domination;
-    if (dom?.territories) {
-        for (const t of Object.values(dom.territories)) for (const id of (t.garrison || [])) locked.add(id);
-    }
     const kind = state.flags.kind;
+    if (garrisonBlocks(kind)) {
+        const dom = profile.domination;
+        if (dom?.territories) {
+            for (const t of Object.values(dom.territories)) for (const id of (t.garrison || [])) locked.add(id);
+        }
+    }
     // Fadiga pós-batalha: raids, Coliseu e Dominação deixam os personagens cansados até o dia seguinte.
     const fatigueBlocked = (kind === 'raid' || kind === 'coliseu' || kind === 'dominacao');
     const d = new Date();
@@ -76,7 +80,7 @@ export function renderCharacters() {
     }
 
     if (state.flags.owned && !state.allCharacters.length) {
-        roster.innerHTML = "<p style='color:#f1c40f; text-align:center;'>Nenhum personagem disponível no momento. Personagens no Treinador, guardando a Fortaleza, em guarnição de Dominação ou cansados (raids/Coliseu/Dominação) não podem ser usados. <a href='pages/fortaleza.html' style='color:#00d2d3; text-decoration:underline;'>Abrir Fortaleza</a></p>";
+        roster.innerHTML = "<p style='color:#f1c40f; text-align:center;'>Nenhum personagem disponível no momento. Personagens no Treinador, guardando a Fortaleza ou (em invasões/expedições) em guarnição de Dominação não podem ser usados. <a href='pages/fortaleza.html' style='color:#00d2d3; text-decoration:underline;'>Abrir Fortaleza</a></p>";
         return;
     }
 

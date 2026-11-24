@@ -357,6 +357,23 @@ for (const world of WORLDS) {
     };
 }
 
+// Instalações especiais: some bases viram centros de treino/academia e podem ser aprimoradas
+// para gerar soldados mais fortes sem ocupar personagens do jogador.
+// Bônus dos soldados automáticos gerados por uma academia aprimorada (0..3).
+export function trainingDefenseBonus(level) {
+    const l = Math.max(0, Math.min(3, Math.floor(Number(level) || 0)));
+    return { level: l * 2, points: l * 6, soldiers: l >= 2 ? 1 : 0 };
+}
+
+const ACADEMY_NAMES = {
+    azaroth: 'Centro de Treinamento',
+    silversword: 'Academia da Oligarquia',
+    midgard: 'Templo de Treino dos Clãs',
+    sabath: 'Convento de Treino',
+    tellus: 'Academia de Magia',
+    condor: 'Academia de Polícia',
+};
+
 // ---------- enriquecimento final ----------
 // Preenche hierarquia, dificuldade legível, artefato da região e chance de emboscada em TODA base.
 function enrichTerritory(world, t, counters) {
@@ -369,7 +386,6 @@ function enrichTerritory(world, t, counters) {
     const art = dominationArtifactsFor(world.id, t.bossFight ? 'castle' : regionId)[0] || null;
     const idx = counters[regionId] || 0;
     counters[regionId] = idx + 1;
-
     return {
         ...t,
         regionId,
@@ -391,6 +407,15 @@ for (const world of Object.values(DOMINATION_WORLDS)) {
     for (const region of world.regions) {
         region.baseCount = world.territories.filter(t => t.regionId === region.id).length;
         region.artifact = dominationArtifactsFor(world.id, region.id)[0] || null;
+        // Duas bases por região viram centro de treino/academia (nunca o castelo do chefe).
+        const candidates = world.territories.filter(t => t.regionId === region.id && !t.bossFight);
+        for (const t of candidates) { t.facility = null; t.facilityName = null; }
+        for (const i of [2, 7]) {
+            const t = candidates[i];
+            if (!t) continue;
+            t.facility = 'academy';
+            t.facilityName = ACADEMY_NAMES[world.id] || 'Centro de Treinamento';
+        }
     }
 }
 
