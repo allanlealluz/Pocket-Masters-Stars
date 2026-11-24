@@ -95,7 +95,7 @@
     "id": "camp_banshee", "name": "Banshee Uivante", "npc": true, "champion": true, "tier": "champion", "order": 7,
     "rarity": "legendary", "level": 1, "role": "Selvagem", "types": ["Vento"],
     "image": "img/npcs/camp_banshee.svg", "icon": "😱", "rule": "storm",
-    "desc": "A cada 14s um lamento drena 25 de energia de quem está na frente.",
+    "desc": "A cada 18s um lamento drena 20 de energia de quem está na frente.",
     "hp": 34, "maxHp": 34, "atk": 14, "crit": 9, "eva": 13,
     "skills": [
       { "name": "Garras Etéreas", "cost": 20, "type": "dmg", "mult": 0.3, "hits": 2, "critBonus": 10, "critMult": 1, "effects": [] },
@@ -105,14 +105,14 @@
         "effects": [{ "type": "stun", "target": "enemy", "duration": 2 }] }
     ],
     "mechanics": [
-      { "type": "pulse", "every": 14, "first": 8, "banner": "😱 LAMENTO", "sub": "−25 de energia", "effects": [{ "type": "energy", "target": "enemy", "value": -25 }] }
+      { "type": "pulse", "every": 18, "first": 10, "banner": "😱 LAMENTO", "sub": "−20 de energia", "effects": [{ "type": "energy", "target": "enemy", "value": -20 }] }
     ]
   },
   {
     "id": "camp_conde_carmesim", "name": "Conde Carmesim", "npc": true, "champion": true, "tier": "champion", "order": 8,
     "rarity": "legendary", "level": 1, "role": "Magico", "types": ["Trevas"],
     "image": "img/npcs/camp_conde_carmesim.svg", "icon": "🦇", "rule": "bloodthirst",
-    "desc": "A cada 16s drena a vida de quem está na frente. Abaixo de 40% de vida fica mais letal.",
+    "desc": "A cada 20s drena um pouco da vida de quem está na frente. Abaixo de 40% de vida fica mais letal.",
     "hp": 38, "maxHp": 38, "atk": 15, "crit": 7, "eva": 7,
     "skills": [
       { "name": "Mordida Carmesim", "cost": 25, "type": "dmg", "mult": 0.5, "hits": 1, "critBonus": 0, "critMult": 1,
@@ -120,30 +120,30 @@
       { "name": "Névoa de Sangue", "cost": 40, "type": "debuff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
         "effects": [{ "type": "weak", "target": "enemy", "value": 5, "duration": 6 }, { "type": "vulnerable", "target": "enemy", "duration": 4 }] },
       { "name": "Banquete Sombrio", "cost": 75, "type": "dmg", "mult": 0.45, "hits": 3, "critBonus": 5, "critMult": 1,
-        "effects": [{ "type": "lifesteal", "target": "self", "percent": 60, "floor1": true }] }
+        "effects": [{ "type": "lifesteal", "target": "self", "percent": 40, "floor1": true }] }
     ],
     "mechanics": [
-      { "type": "pulse", "every": 16, "first": 9, "banner": "🦇 SEDE DE SANGUE", "effects": [{ "type": "drain", "target": "enemy", "atkPercent": 30, "percent": 100 }] },
-      { "type": "phase", "hpBelow": 0.4, "atkBonus": 3, "critBonus": 15, "banner": "🩸 FRENESI CARMESIM" }
+      { "type": "pulse", "every": 20, "first": 11, "banner": "🦇 SEDE DE SANGUE", "effects": [{ "type": "drain", "target": "enemy", "atkPercent": 20, "percent": 100 }] },
+      { "type": "phase", "hpBelow": 0.4, "atkBonus": 3, "critBonus": 10, "banner": "🩸 FRENESI CARMESIM" }
     ]
   },
   {
     "id": "camp_colosso_glacial", "name": "Colosso Glacial", "npc": true, "champion": true, "tier": "champion", "order": 9,
     "rarity": "legendary", "level": 1, "role": "Lutador", "types": ["Agua"],
     "image": "img/npcs/camp_colosso_glacial.svg", "icon": "🧊", "rule": "silence",
-    "desc": "A sua energia regenera 20% mais devagar. A cada 22s uma tempestade de gelo congela 50 de energia.",
-    "hp": 46, "maxHp": 46, "atk": 13, "crit": 1, "eva": 1,
+    "desc": "A sua energia regenera 10% mais devagar. A cada 28s a tempestade de gelo tira 20 de energia; a Era Glacial também congela 20 e tem recarga.",
+    "hp": 42, "maxHp": 42, "atk": 12, "crit": 1, "eva": 1,
     "skills": [
       { "name": "Martelo de Gelo", "cost": 25, "type": "dmg", "mult": 0.6, "hits": 1, "critBonus": 0, "critMult": 1,
         "effects": [{ "type": "weak", "target": "enemy", "value": 4, "duration": 5 }] },
       { "name": "Muralha de Gelo", "cost": 40, "type": "buff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
         "effects": [{ "type": "shield", "target": "self", "duration": 6 }, { "type": "guard", "target": "self", "duration": 5, "value": 0.6 }] },
-      { "name": "Era Glacial", "cost": 60, "type": "dmg", "mult": 0.9, "hits": 1, "critBonus": 0, "critMult": 1, "aoe": true,
-        "effects": [{ "type": "freeze_half", "target": "enemy" }] }
+      { "name": "Era Glacial", "cost": 70, "cooldown": 18, "type": "dmg", "mult": 0.9, "hits": 1, "critBonus": 0, "critMult": 1, "aoe": true,
+        "effects": [{ "type": "freeze_half", "target": "enemy", "value": 20 }] }
     ],
     "mechanics": [
-      { "type": "aura", "foeMult": { "regen": 0.8 }, "banner": "❄️ FRIO ETERNO", "sub": "sua energia regenera mais devagar", "desc": "❄️ Frio Eterno: enquanto ele estiver em campo, sua energia regenera 20% mais devagar" },
-      { "type": "pulse", "every": 22, "first": 12, "banner": "🧊 TEMPESTADE DE GELO", "effects": [{ "type": "freeze_half", "target": "enemy" }] }
+      { "type": "aura", "foeMult": { "regen": 0.9 }, "banner": "❄️ FRIO ETERNO", "sub": "sua energia regenera mais devagar", "desc": "❄️ Frio Eterno: enquanto ele estiver em campo, sua energia regenera 10% mais devagar" },
+      { "type": "pulse", "every": 28, "first": 16, "banner": "🧊 TEMPESTADE DE GELO", "effects": [{ "type": "freeze_half", "target": "enemy", "value": 20 }] }
     ]
   },
   {

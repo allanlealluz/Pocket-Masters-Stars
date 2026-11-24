@@ -78,7 +78,11 @@ defineEffect('energy', { target: 'self', apply({ b, dst, ef }) {
     dst.gain(v);
 } });
 
-defineEffect('freeze_half',  { target: 'enemy', apply({ b, dst }) { dst.energy = Math.max(0, dst.energy - 50); b.emit('freeze', { side: dst.side, name: dst.fighter.name, amount: 50 }); } });
+defineEffect('freeze_half',  { target: 'enemy', apply({ b, dst, ef }) {
+    const amount = Math.max(0, Number(ef.value ?? 50));   // padrão continua 50; fichas podem configurar
+    dst.energy = Math.max(0, dst.energy - amount);
+    b.emit('freeze', { side: dst.side, name: dst.fighter.name, amount });
+} });
 defineEffect('freeze_total', { target: 'enemy', apply({ b, dst }) { dst.energy = 0; b.emit('freeze', { side: dst.side, name: dst.fighter.name, amount: 100 }); } });
 
 // Roubo de energia (chefes): tira da barra do alvo e passa para quem usou.

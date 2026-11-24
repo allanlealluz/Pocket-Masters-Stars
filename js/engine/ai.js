@@ -516,7 +516,7 @@ export class AI {
                 return impact * S.avgDmg * 0.55 * smart * threat;
             }
             case 'cleanse': return (P.mods.filter(m => m.tag === 'debuff').length + P.team.filter(x => x.toxic).length) * S.avgDmg * 0.8;
-            case 'freeze_half': return Math.min(F.energy, 50) * S.foeDpe;
+            case 'freeze_half': return Math.min(F.energy, Math.max(0, Number(ef.value ?? 50))) * S.foeDpe;
             case 'freeze_total': return F.energy * S.foeDpe;
             case 'toxic': {                                                        // dano por segundo; renovar só vale pela parte nova
                 const dot = typeof ef.value === 'number' ? Math.max(1, ef.value) : Math.max(1, 0.2 * S.avgDmg);

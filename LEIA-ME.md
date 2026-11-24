@@ -283,6 +283,21 @@ Nenhum artefato pronto foi adicionado em `json/auxiliares.json`: monte o seu no 
   aos 30% de redução quando a arena respira. A mecânica `armor` é genérica: `suspendedBy` aceita
   qualquer tipo de mecânica que exponha `data.active === true`.
 
+### Ajustes nos campeões do Coliseu
+
+- **Colosso Glacial** — o problema era a soma de Silêncio Arcano (sem buffs), aura de −20% de
+  regeneração e dois congelamentos de 50 energia (pulso a cada 22s + Era Glacial spamável).
+  Agora a aura é de −10%, a Tempestade de Gelo vem aos 16s e se repete a cada 28s, e tanto o pulso
+  quanto a Era Glacial tiram **20** de energia (era 50). A Era Glacial custa 70 e tem recarga de
+  18s; a ficha caiu para 42 HP e 12 ATK. O chefe continua sendo o campeão do controle de energia,
+  mas deixa de travar o time o jogo inteiro.
+- **Congelar configurável** — o efeito `freeze_half` aceita `value` (padrão 50, sem mudança para
+  quem já usa). O motor, a IA e a descrição leem o valor da ficha, então campeões podem congelar
+  menos sem criar um efeito novo.
+- **Conde Carmesim** — o dreno da Sede de Sangue caiu de 30% do ATK a cada 16s para 20% a cada
+  20s, o Banquete Sombrio rouba 40% do dano (antes 60%) e o frenesi dá +10 de crítico (antes +15).
+- **Banshee Uivante** — o Lamento drena 20 de energia (antes 25) e passou para cada 18s (antes 14s).
+
 ### A Crônica (enredo do Modo História)
 
 Cada mundo tem um **fluxo**, a história que deveria acontecer. Algo está interferindo nisso e

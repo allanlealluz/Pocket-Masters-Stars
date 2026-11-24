@@ -4,6 +4,8 @@ import fs from 'node:fs';
 import { Battle } from '../js/engine/battle.js';
 import { AI } from '../js/engine/ai.js';
 import { RULES, MECH } from '../js/engine/arena.js';
+import { EFFECTS } from '../js/engine/effects.js';
+import { describeEffect } from '../js/engine/describe.js';
 import { makeRng } from '../js/engine/rng.js';
 import { coliseuMatch, buildOpponents, pickRule, rewardsFor, isChampionFight, championFor, avgLevel,
     CHAMPION_EVERY, championHpMult, CHAMPION_LEVEL_BONUS } from '../js/modes/coliseu.js';
@@ -149,6 +151,52 @@ test('oráculo: remove os buffs do jogador; sela buffs aos 20s', () => {
 test('tempestade viva: choque no jogador aos 6s', () => {
     const { b } = champBattle(by('camp_tempestade'));
     run(b, 6100); assert.ok(b.player('a').mods.some(m => m.key === 'shock'));
+});
+
+test('congelar aceita valor configurado (o padrão continua 50)', () => {
+    const b = new Battle([F('A', 100, 1, 0, 0, [])], [F('B', 100, 1, 0, 0, [])]);
+    const P = b.player('a');
+    P.energy = 90;
+    EFFECTS.freeze_half.apply({ b, dst: P, ef: { type: 'freeze_half', target: 'enemy' } });
+    assert.equal(P.energy, 40, 'sem valor: congela 50');
+    P.energy = 90;
+    EFFECTS.freeze_half.apply({ b, dst: P, ef: { type: 'freeze_half', target: 'enemy', value: 20 } });
+    assert.equal(P.energy, 70, 'com valor: congela só o configurado');
+    assert.match(describeEffect({ type: 'freeze_half', value: 20 }), /20 de energia/);
+});
+
+test('colosso glacial: dreno fraco, pulso espaçado e Era Glacial com recarga', () => {
+    const c = by('camp_colosso_glacial');
+    const aura = c.mechanics.find(m => m.type === 'aura');
+    const pulse = c.mechanics.find(m => m.type === 'pulse');
+    const era = c.skills.find(s => s.name === 'Era Glacial');
+    assert.equal(aura.foeMult.regen, 0.9);
+    assert.ok(pulse.every >= 28 && pulse.first >= 16, 'a tempestade não chega cedo nem seguida');
+    assert.equal(pulse.effects[0].value, 20, 'a tempestade tira 20, não 50');
+    assert.ok(era.cooldown >= 15 && era.effects[0].value === 20, 'a Era Glacial tem recarga e congela 20');
+
+    const { b } = champBattle(c, [F('A', 5000, 1, 0, 0, [])]);
+    const P = b.player('a');
+    let drained = 0, freezes = 0;
+    b.on(e => { if (e.type === 'freeze') { drained += e.amount; freezes++; } });
+    for (let t = 0; t < 60000 && !b.winner; t += 100) {
+        P.energy = 100;                                  // isola o dreno: a barra sempre começa cheia
+        b.tick(100);
+    }
+    assert.ok(freezes <= 3, `a tempestade não pode virar spam (${freezes} em 60s)`);
+    assert.ok(drained <= 60, `o gelo não pode sugar a barra inteira (${drained} em 60s)`);
+});
+
+test('conde e banshee: menos roubo de vida e dreno de energia', () => {
+    const conde = by('camp_conde_carmesim');
+    const pulse = conde.mechanics.find(m => m.type === 'pulse');
+    const banquete = conde.skills.find(s => s.name === 'Banquete Sombrio');
+    assert.ok(pulse.every >= 20 && pulse.effects[0].atkPercent <= 20, 'o dreno do conde é mais brando');
+    assert.ok(banquete.effects[0].percent <= 40, 'o banquete não rouba tanta vida');
+
+    const banshee = by('camp_banshee');
+    const lamento = banshee.mechanics.find(m => m.type === 'pulse');
+    assert.ok(lamento.every >= 18 && lamento.effects[0].value >= -20, 'o lamento drena menos e mais espaçado');
 });
 
 test('campeões: sobrevivem à queda do lutador e partidas terminam (IA x IA)', () => {
