@@ -447,6 +447,18 @@ t('Midgard: o dreno passivo não fura o intangível', () => {
     assert.equal(b.player('a').fighter.hp, 200, 'a fome não machuca quem é intangível');
 });
 
+t('Midgard: o dreno passivo também não rouba energia de quem é intangível', () => {
+    const card = TRUE_FORMS.midgard;
+    const b = new Battle([fighter('hero', 'Herói')], [{ ...card, skills: [] }], { seed: 2 });
+    const Q = b.player('a');
+    Q.energy = 50;
+    Q.addMod(ghostMod(5000));
+    const rift = b.player('b').mods.find(m => m.data?.mech === 'rift');
+    assert.ok(rift, 'forma verdadeira de Midgard precisa ter o rift');
+    rift.onTick(2000, rift, b.player('b'), b);
+    assert.equal(Q.energy, 50, 'intangível bloqueia o dreno de energia, não só o HP');
+});
+
 t('Cap. 2 fase 20: o mapa mostra a forma verdadeira, não o lendário sorteado', () => {
     for (const world of WORLDS) {
         const stages = buildStages(world, 2, CATALOG);

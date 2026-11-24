@@ -101,7 +101,8 @@ defineMechanic('rift', { build(d, i, f) {
                     const amount = Math.floor(drainHp + (drainPct / 100) * (t.maxHp || 1));
                     if (amount > 0) b.damageFighter(Q, t, amount, { source });
                 }
-                if (drainEnergy > 0 && Q.fighter?.alive && Q.energy > 0) {
+                // Intangível bloqueia também o dreno de energia (não é só o HP).
+                if (drainEnergy > 0 && Q.fighter?.alive && Q.energy > 0 && !Q.isIntangible?.()) {
                     Q.energy = Math.max(0, Q.energy - drainEnergy);
                 }
                 b.checkDeaths(Q);                              // dreno passivo também pode derrubar alguém
