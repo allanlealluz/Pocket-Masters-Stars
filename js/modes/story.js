@@ -10,7 +10,7 @@ import { bossMatch } from './boss-hunt.js';
 import { AI_LEVELS, rarityAllowed } from '../core/ai-levels.js';
 import { getCharacters } from '../data/catalog.js';
 import { personagensPor } from '../core/acquisition.js';
-import { getSeasonalEvent, buildSeasonalStages } from '../data/seasonal-events.js';
+import { getSeasonalEvent, buildSeasonalStages, seasonalExtraCatalog } from '../data/seasonal-events.js';
 import { setSeasonalStage, seasonalOver } from './seasonal.js';
 
 // NOW (sessionStorage): { worldId, n } ou { worldId, n, chapter: 2, event }.
@@ -202,10 +202,20 @@ function battleEnemies(world, stage, catalog, ids = stage.enemies) {
 export function getStageSetup(auxCatalog = [], charCatalog = []) {
     const cur = getCurrentStage();
     if (!cur) return null;
-    LAST_CHAR_CATALOG = Array.isArray(charCatalog) ? charCatalog : [];
     const { world, stage: rawStage, chapter, seasonal } = cur;
     // evento: se a página recarregou no meio da luta, conta como fuga e volta ao mapa
     if (rawStage.kind && !beginEvent(rawStage.id)) { location.replace('pages/historia.html'); return null; }
+
+    // O chefe final do evento pode ter ficha própria só em código (ex.: Papai Noel).
+    // Ela entra no catálogo da luta sem escrever no banco e sem afetar os outros modos.
+    const withEventExtras = (catalog) => {
+        const list = Array.isArray(catalog) ? catalog : [];
+        if (!seasonal) return list;
+        const extras = seasonalExtraCatalog(seasonal).filter(e => !list.some(c => c.id === e.id));
+        return [...list, ...extras];
+    };
+    const charCatalogFull = withEventExtras(charCatalog);
+    LAST_CHAR_CATALOG = charCatalogFull;
 
     // Boss fights da Crônica: Cap. 1 = arauto na máscara do arco; Cap. 2 = criatura real só na fase 20.
     // Eventos (emboscada/minichefe) e fases sazonais têm regras próprias: nunca viram boss fight da Crônica.
@@ -214,7 +224,7 @@ export function getStageSetup(auxCatalog = [], charCatalog = []) {
 
     let stage = rawStage;
     if (!stage.kind && !seasonal) {
-        const fresh = buildStages(world, chapter, charCatalog)[stage.n - 1];
+        const fresh = buildStages(world, chapter, charCatalogFull)[stage.n - 1];
         if (fresh) {
             if (bossFight) {
                 // A criatura real não está no catálogo comum: não pode ser trocada pelo "fresh" da fase.
@@ -228,7 +238,7 @@ export function getStageSetup(auxCatalog = [], charCatalog = []) {
         }
     }
     if (chapter === 2 && stage.boss && !stage.fixedEnemies && !bossFight) {
-        const r = resolveChapter2Boss(world, stage.n, charCatalog);
+        const r = resolveChapter2Boss(world, stage.n, charCatalogFull);
         if (r) {
             stage = { ...stage, name: r.name, bossId: r.id, bossName: r.name,
                       enemies: [r.id, ...stage.enemies.slice(1)] };
@@ -246,8 +256,9 @@ export function getStageSetup(auxCatalog = [], charCatalog = []) {
         bossAiLevel: bossInfo?.aiLevel ?? stage.level,
         bossCard: (catalog = []) => storyBossCard({ worldId: world.id, n: stage.n, chapter, catalog }),
         enemyTeam: (catalog) => {
+            const teamCatalog = withEventExtras(catalog);
             if (bossFight) {
-                const card = storyBossCard({ worldId: world.id, n: stage.n, chapter, catalog });
+                const card = storyBossCard({ worldId: world.id, n: stage.n, chapter, catalog: teamCatalog });
                 if (!card) return [];
                 // Preview usa o time salvo pelo seletor (com a evolução da conta), igual ao game.js.
                 // Se não houver time na sessão, cai para 3 lutadores de nível 1.
@@ -256,20 +267,20 @@ export function getStageSetup(auxCatalog = [], charCatalog = []) {
                     const saved = sessionTeam();
                     if (saved?.length) {
                         const owned = getProfile()?.chars || {};
-                        previewTeam = saved.map(m => applyProgress(catalog.find(x => x.id === m.id) || m, owned[m.id]));
+                        previewTeam = saved.map(m => applyProgress(teamCatalog.find(x => x.id === m.id) || m, owned[m.id]));
                     }
                 } catch {}
                 return bossMatch({ boss: card, team: previewTeam, aiLevel: bossInfo.aiLevel }).teamB;
             }
             let ids = [...stage.enemies];
             if (chapter === 2 && stage.boss && !stage.fixedEnemies && !bossFight) {
-                const r = resolveChapter2Boss(world, stage.n, catalog);
+                const r = resolveChapter2Boss(world, stage.n, teamCatalog);
                 if (r) ids = [r.id, ...ids.slice(1)];
             }
             if (stage.boss && stage.bossId) ids = [stage.bossId, ...ids.slice(1).filter(id => id !== stage.bossId)];
-            ids = battleEnemies(world, stage, catalog, ids);
-            if (stage.boss && stage.bossId && catalog.some(c => c.id === stage.bossId)) ids[0] = stage.bossId;
-            const team = buildEnemyTeam(catalog, withWorldChars(world, stage, catalog, ids), g, stage.boss, stage.extra || {}, bonusPts);
+            ids = battleEnemies(world, stage, teamCatalog, ids);
+            if (stage.boss && stage.bossId && teamCatalog.some(c => c.id === stage.bossId)) ids[0] = stage.bossId;
+            const team = buildEnemyTeam(teamCatalog, withWorldChars(world, stage, teamCatalog, ids), g, stage.boss, stage.extra || {}, bonusPts);
             // Capítulo 2 e eventos sazonais: chefes com vida reforçada.
             if ((chapter === 2 || seasonal) && stage.boss && stage.hpMult > 1 && team[0]) {
                 const boss = team[0];

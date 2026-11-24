@@ -472,6 +472,13 @@ export function spendStardust(n) {
     p.stardust -= n; save(p); return true;
 }
 
+// Concede uma skin diretamente (loja de evento paga com Cristal). Devolve true se era nova.
+export function grantSkin(skinId) {
+    const p = getProfile();
+    if (!skinId || p.skins.includes(skinId)) return false;
+    p.skins.push(skinId); save(p); return true;
+}
+
 // Compra uma skin (não ativa automaticamente). Devolve true/false (já tinha ou faltou poeira).
 export function buySkin(skinId, price) {
     price = Math.max(0, Math.floor(Number(price) || 0));

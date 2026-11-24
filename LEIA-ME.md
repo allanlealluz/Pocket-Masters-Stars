@@ -397,31 +397,43 @@ do mundo, no preview da fase e na tela de vitória, além do aviso "⚔️ BOSS 
 ### Eventos sazonais
 
 `pages/eventos.html` (ícone na topbar e botão 🎄 no menu inicial) lista os eventos ativos
-pela data do aparelho e abre o detalhe com mapa, fases, chefes e baú próprios. O Natal
+pela data do aparelho e abre o detalhe com mapa, 60 fases, chefes, loja e baú próprios. O Natal
 vive em `js/data/seasonal-events.js` e ocupa a janela `20/12` a `06/01`, atravessando o
 Ano Novo. Fora da janela, `?preview=natal` abre apenas a vitrine (mapa, chefes e prêmios);
-as fases e o baú ficam bloqueados até a data de abertura.
+as fases, a loja e o baú ficam bloqueados até a data de abertura.
 
 O progresso fica em `pocketStory.eventos.<id>` (sincroniza junto com a conta, sem nova
 regra Firestore) e nunca toca os mundos do Capítulo 1/2. As fases reaproveitam o motor
 do Modo História via `seasonalId`, com fundo, HP de chefe e recompensas próprios.
 
-A dificuldade é média e progressiva: fases 1–2 tranquilas (IA fácil), 3–7 normais e 8–10
-difíceis, com os dois chefes reforçados. Início acessível para quem está começando,
-1º chefe já exige atenção e chefe final dá trabalho mesmo para um time forte. A força dos
-inimigos usa uma escala própria (`enemyG`), separada das recompensas, que continuam em `1..10`.
+O mapa tem **60 fases em 12 arcos de 5**, divididas em três tiers: **1–20 Fácil** (IA 1),
+**21–40 Médio** (IA 2) e **41–60 Endgame** (IA 4/Mestre). Há chefes reforçados nas fases
+10, 20, 30, 40 e 50; a **fase 60 é a batalha final contra o Papai Noel**, com ficha própria
+(`papai_noel`), vida reforçada e habilidades de saco de presentes, chicote das renas e
+queima/sangramento em área. Essa ficha vive só no código do evento e é injetada no catálogo
+da luta por `seasonalExtraCatalog()` — nada é escrito no Firestore. Os inimigos comuns vêm
+de NPCs existentes misturados com os personagens natalinos do Criador, então dá para enfrentar
+(e, primeiro, depois comprar) quem é exclusivo do evento. A força usa `enemyG = 24 + n * 8`
+(no fim, 504), separada das recompensas.
+
 Os personagens exclusivos são cadastrados no próprio Criador: marque **Evento** e escolha
 o evento em **Evento específico**. A ficha sai com `obtencao: ['evento']` e `eventId`,
 então não aparece em baú normal, time inicial, História nem Coliseu. A emboscada e o
 minichefe da História usam `personagensDeEventoGenerico()` (`js/core/acquisition.js`),
 que descarta qualquer ficha com `eventId`: o personagem só pode cair no baú/prêmios do
 próprio evento. O baú e os prêmios de chefe leem esse pool dinamicamente — não existe
-lista de personagens embutida no evento, e o banco continua sendo a fonte principal do
-catálogo (o JSON local só entra se o banco falhar por completo).
+lista fixa no evento, e o banco continua sendo a fonte principal do catálogo (o JSON local
+só entra se o banco falhar por completo). Fichas com `shopOnly: true`, como o Papai Noel,
+ficam fora do baú e dos prêmios: só a loja entrega.
 
 Toda a economia do evento usa **Cristal Dimensional** (`💎`, `dimensionalCrystals` no
-perfil): fases, chefes, repetidos e o Baú de Presentes. Moedas e poeira estelar não são
-gastas nem ganhas no evento; o saldo sincroniza junto com a conta, sem nova regra Firestore.
+perfil): fases, chefes, repetidos, Baú de Presentes e a nova **Loja de Natal**. Cada
+vitória primeira vez paga 20 💎 (fácil), 40 💎 (médio), 80 💎 (endgame) ou 200 💎 na fase
+final; vitórias repetidas pagam 30%. A loja (`seasonalShopItems()`, `buySeasonalChar()` e
+`buySeasonalSkin()` em `js/modes/seasonal.js`) vende os personagens do evento e skins
+natalinas pelo mesmo Cristal; a compra chama `grantChar()`/`grantSkin()` e a skin já é
+ativada se o dono estiver na coleção. Moedas e poeira estelar não são gastas nem ganhas
+no evento; o saldo sincroniza junto com a conta, sem nova regra Firestore.
 
 A capa do Natal fica em `img/eventos/natal.jpg` (640×260) e o fundo da arena em
 `img/eventos/natal-bg.png` (960×540), registrado como `evento-natal` em `js/data/arena-bg.js`.

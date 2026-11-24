@@ -24,9 +24,10 @@
     import { getProfile, DIMENSIONAL_CRYSTAL } from './js/core/save.js';
     import { RARITY_LABEL, rarityKey } from './js/core/progression.js';
     import { activeSeasonalEvents, upcomingSeasonalEvents, getSeasonalEvent,
-             buildSeasonalStages } from './js/data/seasonal-events.js';
+             buildSeasonalStages, seasonalShopItems } from './js/data/seasonal-events.js';
     import { seasonalCleared, seasonalStageUnlocked, resetSeasonal } from './js/core/seasonal-progress.js';
-    import { setSeasonalStage, seasonalPool, seasonalOdds, buySeasonalChest } from './js/modes/seasonal.js';
+    import { setSeasonalStage, seasonalPool, seasonalOdds, buySeasonalChest,
+             buySeasonalChar, buySeasonalSkin, seasonalBalance } from './js/modes/seasonal.js';
     import { clearCurrentStage } from './js/modes/story.js';
 
     const $ = (id) => document.getElementById(id);
@@ -80,19 +81,27 @@
     }
 
     function stageHtml(ev, stages, cleared) {
-        const arcs = ev.world.arcs.map((arc, a) => {
-            const items = stages.slice(a * 5, a * 5 + 5).map(s => {
-                const unlocked = seasonalStageUnlocked(ev.id, s.n);
-                const cls = ['stage', s.boss && 'boss', s.n <= cleared && 'done', s.n === cleared + 1 && 'next'].filter(Boolean).join(' ');
-                const disabled = !playable || !unlocked;
-                const title = !playable ? 'Evento fora do período' : (!unlocked ? 'Vencer a fase anterior' : s.name);
-                return `<button class="${cls}" data-n="${s.n}" title="${esc(title)}" ${disabled ? 'disabled' : ''}>
-                    ${s.boss ? '👑' : s.n}<small>${s.boss ? esc(s.name) : esc(arc.name)}</small>
-                </button>`;
+        const perArc = ev.stagesPerArc || 5;
+        const tiers = ev.tiers || [{ id: 'unico', name: 'Fases', from: 1, to: stages.length, color: ev.color, crystals: 0 }];
+        return tiers.map(t => {
+            const inTier = stages.filter(s => s.n >= t.from && s.n <= t.to);
+            const arcs = ev.world.arcs.map((arc, a) => {
+                const first = a * perArc + 1;
+                const items = inTier.filter(s => s.n >= first && s.n < first + perArc).map(s => {
+                    const unlocked = seasonalStageUnlocked(ev.id, s.n);
+                    const cls = ['stage', s.boss && 'boss', s.n <= cleared && 'done', s.n === cleared + 1 && 'next'].filter(Boolean).join(' ');
+                    const disabled = !playable || !unlocked;
+                    const title = !playable ? 'Evento fora do período' : (!unlocked ? 'Vencer a fase anterior' : s.name);
+                    const icon = s.n === ev.stages ? '🎅' : (s.boss ? '👑' : s.n);
+                    return `<button class="${cls}" data-n="${s.n}" title="${esc(title)}" ${disabled ? 'disabled' : ''}>
+                        ${icon}<small>${s.boss ? esc(s.name) : esc(arc.name)}</small>
+                    </button>`;
+                }).join('');
+                return items ? `<h3 class="arc">Arco ${a + 1} · ${esc(arc.name)}</h3><div class="stage-grid">${items}</div>` : '';
             }).join('');
-            return `<h3 class="arc">Arco ${a + 1} · ${esc(arc.name)}</h3><div class="stage-grid">${items}</div>`;
+            const pay = t.crystals ? ` · ${t.crystals} 💎 por fase` : '';
+            return `<div class="tier-block"><h2 class="tier-title" style="--c:${esc(t.color || ev.color)}">${esc(t.name || 'Fases')}${pay}</h2>${arcs}</div>`;
         }).join('');
-        return arcs;
     }
 
     function rewardHtml(ev) {
@@ -102,6 +111,60 @@
             ${c.image ? `<img src="${esc(c.image)}" alt="">` : '<div style="font-size:2.4rem">🎁</div>'}
             <div>${esc(c.name)}<br><small>${RARITY_LABEL[rarityKey(c.rarity)] || ''}</small></div>
         </div>`).join('')}</div>`;
+    }
+
+    // Vitrine da loja: mesma moeda do baú (Cristal Dimensional). Os personagens
+    // daqui também podem aparecer como inimigos nas fases do evento.
+    function shopHtml(ev, catalog) {
+        if (!ev.shop) return '';
+        const { chars, skins } = seasonalShopItems(ev, catalog);
+        const p = getProfile();
+        const bal = seasonalBalance();
+        const imgOrEmoji = (image, emoji) => image
+            ? `<img src="${esc(image)}" alt="">`
+            : `<div class="shop-emoji">${emoji}</div>`;
+        const charCards = chars.map(c => {
+            const owned = !!p.chars[c.id];
+            const disabled = !playable || owned || bal < c.price;
+            const hint = !playable ? ' (fora do período)' : owned ? ' (já é seu)'
+                : bal < c.price ? ` (faltam ${c.price - bal} 💎)` : '';
+            return `<div class="shop-card ${owned ? 'owned' : ''}">
+                ${imgOrEmoji(c.image, c.id === 'papai_noel' ? '🎅' : '🎁')}
+                <h4>${esc(c.name)}</h4>
+                <small>${RARITY_LABEL[rarityKey(c.rarity)] || ''}</small>
+                <div class="price">${owned ? '✔ na coleção' : `💎 ${c.price}`}</div>
+                <button data-buy-char="${esc(c.id)}" ${disabled ? 'disabled' : ''}>${owned ? 'Já é seu' : 'Comprar'}${hint}</button>
+            </div>`;
+        }).join('');
+        const skinCards = skins.map(s => {
+            const owned = p.skins.includes(s.id);
+            const hasChar = !!p.chars[s.charId];
+            const disabled = !playable || owned || !hasChar || bal < s.price;
+            const hint = !playable ? ' (fora do período)' : owned ? ' (já é sua)'
+                : !hasChar ? ' (personagem não coletado)' : bal < s.price ? ` (faltam ${s.price - bal} 💎)` : '';
+            return `<div class="shop-card ${owned ? 'owned' : ''}">
+                ${imgOrEmoji(s.image, '🎀')}
+                <h4>${esc(s.name)}</h4>
+                <small>Skin de ${esc(s.charId)}</small>
+                <div class="price">${owned ? '✔ sua' : `💎 ${s.price}`}</div>
+                <button data-buy-skin="${esc(s.id)}" ${disabled ? 'disabled' : ''}>${owned ? 'Já é sua' : 'Comprar'}${hint}</button>
+            </div>`;
+        }).join('');
+        return `<div class="event-section shop">
+            <h3>🛍️ Loja de ${esc(ev.name)} — personagens e skins</h3>
+            <p style="margin:0;color:#c9c9d3;font-size:.88rem">Gaste os Cristais das fases aqui. Vários desses personagens também aparecem como inimigos no mapa.</p>
+            <h4 class="shop-title">Personagens</h4><div class="shop-grid">${charCards || '<p class="msg">Sem itens cadastrados.</p>'}</div>
+            <h4 class="shop-title">Skins natalinas</h4><div class="shop-grid">${skinCards || '<p class="msg">Sem skins cadastradas.</p>'}</div>
+        </div>`;
+    }
+
+    function purchaseModal(title, line, image) {
+        $('panel').innerHTML = `<div style="color:var(--ok);font-weight:800">${esc(title)}</div>
+            ${image ? `<img class="big" src="${esc(image)}" alt="">` : '<div style="font-size:4rem">🎅</div>'}
+            <h2>${esc(line)}</h2>
+            <div class="actions"><button class="primary" id="close">Fechar</button></div>`;
+        $('modal').hidden = false;
+        $('close').onclick = () => { $('modal').hidden = true; renderDetail(); };
     }
 
     function renderDetail() {
@@ -142,7 +205,8 @@
                 <button class="primary" id="buy" ${playable && pool.length && crystals >= ev.chest.price ? '' : 'disabled'}>
                     Abrir baú · ${DIMENSIONAL_CRYSTAL.icon} ${ev.chest.price}${chestHint}
                 </button>
-            </div>`;
+            </div>
+            ${shopHtml(ev, catalog)}`;
 
         $('back').onclick = () => location.href = 'pages/eventos.html';
         $('reset-ev').onclick = () => {
@@ -173,6 +237,18 @@
             $('modal').hidden = false;
             $('close').onclick = () => { $('modal').hidden = true; renderDetail(); };
         };
+        $('view').querySelectorAll('[data-buy-char]').forEach(b => b.onclick = () => {
+            const r = buySeasonalChar(ev, catalog, b.dataset.buyChar);
+            if (!r.ok) { alert(r.reason === 'crystals' ? `${DIMENSIONAL_CRYSTAL.name} insuficiente(s).` : 'Não foi possível comprar este personagem.'); return; }
+            refreshCoins();
+            purchaseModal('✨ NOVO PERSONAGEM!', r.char.name, r.char.image);
+        });
+        $('view').querySelectorAll('[data-buy-skin]').forEach(b => b.onclick = () => {
+            const r = buySeasonalSkin(ev, b.dataset.buySkin);
+            if (!r.ok) { alert(r.reason === 'crystals' ? `${DIMENSIONAL_CRYSTAL.name} insuficiente(s).` : 'Não foi possível comprar esta skin.'); return; }
+            refreshCoins();
+            purchaseModal('🎀 NOVA SKIN!', r.skin.name, r.skin.image);
+        });
     }
 
     async function loadCatalog() {

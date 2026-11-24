@@ -4,10 +4,13 @@
 //
 // Personagens do evento NÃO ficam hardcoded aqui: vêm do catálogo com `eventId === ev.id`
 // e `obtencao: ['evento']` — exatamente o que o Criador grava. A moeda é só o Cristal Dimensional.
+// A loja vende esses mesmos personagens e skins exclusivas pelo mesmo Cristal.
 import { NOW_KEY } from './events.js';
-import { addXp, addDimensionalCrystals, buyChest, grantChar, owns } from '../core/save.js';
-import { coinsFor, xpFor } from '../core/progression.js';
+import { addXp, addDimensionalCrystals, spendDimensionalCrystals, buyChest, grantChar, grantSkin,
+         activateSkin, owns, ownedSkinIds, getProfile } from '../core/save.js';
+import { coinsFor, xpFor, REPLAY_FACTOR } from '../core/progression.js';
 import { availableOdds } from '../core/chests.js';
+import { seasonalShopItems } from '../data/seasonal-events.js';
 import { countSeasonalChest, markSeasonalBoss, markSeasonalCleared, seasonalCleared } from '../core/seasonal-progress.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,7 +31,7 @@ const explicitEvent = (c) => Array.isArray(c?.obtencao)
 export function seasonalPool(ev, catalog = []) {
     const id = ev?.id;
     return (Array.isArray(catalog) ? catalog : [])
-        .filter(c => c && c.eventId === id && explicitEvent(c));
+        .filter(c => c && c.eventId === id && explicitEvent(c) && !c.shopOnly);
 }
 
 export const seasonalOdds = (ev, catalog = [], origem = 'evento') =>
@@ -42,6 +45,33 @@ export function buySeasonalChest(ev, catalog = [], rand = Math.random) {
     if (r.ok) r.opened = countSeasonalChest(ev.id);
     return r;
 }
+
+// Loja do evento: compra direta com Cristal Dimensional. O personagem entra na coleção
+// como qualquer outro (`grantChar`); a skin entra em `profile.skins` e já é ativada no dono.
+export function buySeasonalChar(ev, catalog = [], id) {
+    if (!ev?.shop) return { ok: false, reason: 'empty' };
+    const item = seasonalShopItems(ev, catalog).chars.find(c => c.id === id);
+    if (!item) return { ok: false, reason: 'empty' };
+    if (owns(id)) return { ok: false, reason: 'owned' };
+    if (!spendDimensionalCrystals(item.price)) return { ok: false, reason: 'crystals' };
+    grantChar(item);
+    return { ok: true, char: item };
+}
+
+export function buySeasonalSkin(ev, id) {
+    if (!ev?.shop) return { ok: false, reason: 'empty' };
+    const skin = (ev.shop.skins || []).find(s => s.id === id);
+    if (!skin) return { ok: false, reason: 'empty' };
+    if (ownedSkinIds().includes(id)) return { ok: false, reason: 'owned' };
+    if (!spendDimensionalCrystals(Number(skin.price) || 0)) return { ok: false, reason: 'crystals' };
+    grantSkin(id);
+    // Só ativa automaticamente se o dono da skin já estiver na coleção.
+    if (skin.charId && owns(skin.charId)) activateSkin(skin.charId, id);
+    return { ok: true, skin };
+}
+
+// Saldo usado pela vitrine da loja (o mesmo Cristal do baú e das fases).
+export const seasonalBalance = () => Number(getProfile().dimensionalCrystals) || 0;
 
 // Prêmio de chefe: primeiro personagem do evento ainda não obtido. Repetido vira Cristal Dimensional.
 function bossReward(ev, pool, bonus = 0) {
@@ -69,8 +99,10 @@ export function seasonalOver({ win, event: ev, stage, ids = [], trained = [], bt
     if (win) {
         const replay = stage.n <= seasonalCleared(ev.id);
         const g = stage.n;                         // fases do evento têm escala própria (1..N)
-        // Mesma curva das recompensas da História, paga em Cristais Dimensionais.
-        const crystals = coinsFor(g, stage.boss, replay);
+        // Eventos com prêmio own (Natal) pagam 20/40/80 e 200 na fase final; os demais
+        // seguem a curva da História. Fase repetida rende 30% do valor cheio.
+        const base = Number(stage.crystalReward) || coinsFor(g, stage.boss, false);
+        const crystals = Math.max(1, Math.round(base * (replay ? REPLAY_FACTOR : 1)));
         const xp = xpFor(g, stage.boss, replay);
         addDimensionalCrystals(crystals);
         const ups = addXp(ids, xp);

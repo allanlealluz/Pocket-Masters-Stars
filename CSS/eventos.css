@@ -19,6 +19,9 @@
 .event-badge.preview { background: #2c1f4a; color: #d7c2ff; border-color: #a29bfe; }
 
 .event-toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 8px 0 18px; }
+.tier-block { margin: 18px 0 26px; }
+.tier-title { margin: 0 0 12px; padding: 8px 12px; border-left: 4px solid var(--c, var(--gold));
+    border-radius: 8px; background: var(--surface); color: var(--c, var(--gold)); font-size: 1.05rem; }
 .stage-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
 .stage { min-height: 72px; padding: 10px 4px; border-radius: 12px; border: 2px solid var(--border);
     background: var(--surface); color: var(--text); text-align: center; cursor: pointer; font-weight: 800; font-size: 1.15rem; }
@@ -35,6 +38,20 @@
 .reward-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0 14px; }
 .reward { width: 82px; text-align: center; font-size: .72rem; color: var(--dim); }
 .reward img { width: 72px; height: 72px; border-radius: 10px; border: 1px solid var(--border); image-rendering: pixelated; }
+.shop-title { margin: 16px 0 8px; color: var(--cyan); font-size: .95rem; }
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.shop-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px;
+    border: 1px solid var(--border); border-radius: 12px; background: var(--surface2); text-align: center; }
+.shop-card.owned { border-color: var(--ok); }
+.shop-card img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; image-rendering: pixelated; }
+.shop-emoji { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 10px;
+    background: var(--surface); border: 1px dashed var(--border); font-size: 2.4rem; }
+.shop-card h4 { margin: 0; font-size: .9rem; }
+.shop-card small { color: var(--dim); font-size: .72rem; }
+.shop-card .price { color: #a29bfe; font-weight: 800; font-size: .9rem; }
+.shop-card button { width: 100%; margin-top: auto; padding: 7px 8px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--cyan); background: var(--surface); color: var(--text); font-size: .78rem; }
+.shop-card button:disabled { opacity: .45; cursor: not-allowed; }
 .event-modal { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.72); z-index: 50; }
 .event-modal[hidden] { display: none; }
 .event-modal .panel { max-width: 340px; width: 90%; text-align: center; padding: 22px; border-radius: 16px;
