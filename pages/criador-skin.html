@@ -38,7 +38,7 @@
 <main>
     <nav class="topbar" id="top"></nav>
     <h1>🛠️ Criador de Skins</h1>
-    <p class="sub">Cadastre skins na coleção <code>skins</code> do Firestore. O jogador compra com poeira estelar na página Skins e ativa por personagem (troca a imagem e o nome na exibição).</p>
+    <p class="sub">Cadastre skins na coleção <code>skins</code> do Firestore. Sem evento, o jogador compra com poeira estelar na página Skins; marcando um <b>evento específico</b>, a skin sai da loja comum e só pode ser obtida na loja daquele evento, com Cristal Dimensional.</p>
 
     <div class="grid">
         <section class="card">
@@ -54,9 +54,13 @@
             <select id="charId"></select>
             <small class="hint">A skin fica vinculada a esse personagem. Antes dele ser coletado, fica bloqueada na loja.</small>
 
-            <label for="price">Preço em poeira estelar <span style="color:#ff7675">*</span></label>
+            <label for="price">Preço <span style="color:#ff7675">*</span></label>
             <div class="row"><div class="block"><input id="price" type="number" min="0" step="1" value="1"></div></div>
-            <small class="hint">Repetido vindo de baú dá 1 poeira: 1 = preço justo inicial.</small>
+            <small class="hint">Poeira estelar na loja comum (repetido de baú dá 1); Cristal Dimensional quando a skin é de evento.</small>
+
+            <label for="eventoId">Evento específico (opcional)</label>
+            <select id="eventoId"></select>
+            <small class="hint">Marcando um evento, a skin <b>não aparece na página Skins</b>: só na loja daquele evento, pelo preço acima em 💎. Quem já a comprou continua podendo ativá-la em Skins.</small>
 
             <label for="desc">Descrição (opcional)</label>
             <textarea id="desc" placeholder="Ex.: a versão desperta de Gusttavo Oni."></textarea>

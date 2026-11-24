@@ -6,6 +6,7 @@ import { maxBuild } from '../../core/maxbuild.js';
 import { awakePicksFor } from './custom-awake.js';
 import { effectiveList } from '../../ui/skin.js';
 import { getProfile, getAuxLocations } from '../../core/save.js';
+import { jogaveis } from '../../core/acquisition.js';
 import { garrisonBlocks } from '../../core/availability.js';
 import { applyProgress, freePoints } from '../../core/progression.js';
 import { showCharInfo, showAuxInfo } from '../../ui/ui-info.js';
@@ -47,7 +48,10 @@ function ownedCharacters(list) {
 }
 
 export function scopedCatalog() {
-    return state.flags.owned ? ownedCharacters(state.catalogChars) : state.catalogChars;
+    // Fichas `formOnly` existem só como destino de transformação: nunca vão para a equipe,
+    // nem nos modos onde todas as fichas do catálogo podem ser escolhidas.
+    const playable = jogaveis(state.catalogChars);
+    return state.flags.owned ? ownedCharacters(playable) : playable;
 }
 
 // Recalcula o catálogo visível (perfil ou fichas personalizadas) sem recarregar a página.

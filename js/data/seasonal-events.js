@@ -88,15 +88,26 @@ export function seasonalExtraCatalog(ev) {
 
 // Vitrine da loja: resolve os ids das fichas no catálogo (banco + extras do evento) e
 // junta o preço em Cristais Dimensional. Não filtra posse: isso é feito na compra.
-export function seasonalShopItems(ev, catalog = []) {
+// `skinCatalog` traz as skins do Criador com `eventId === ev.id`; elas não aparecem na
+// loja comum e entram aqui com o mesmo preço, agora em 💎.
+export function seasonalShopItems(ev, catalog = [], skinCatalog = []) {
     if (!ev) return { chars: [], skins: [] };
     const all = [...seasonalExtraCatalog(ev), ...(Array.isArray(catalog) ? catalog : [])];
     const chars = (ev.shop?.chars || []).map(item => {
         const c = all.find(x => x.id === item.id);
         return c ? { ...c, price: Math.max(0, Number(item.price) || 0) } : null;
     }).filter(Boolean);
-    const skins = (ev.shop?.skins || []).map(s => ({ ...s, price: Math.max(0, Number(s.price) || 0) }));
-    return { chars, skins };
+    const price = (v) => Math.max(0, Number(v) || 0);
+    const skins = new Map();
+    for (const s of (ev.shop?.skins || [])) skins.set(s.id, { ...s, price: price(s.price), eventId: s.eventId || ev.id });
+    for (const s of (Array.isArray(skinCatalog) ? skinCatalog : [])) {
+        if (!s?.id || s.eventId !== ev.id || skins.has(s.id)) continue;
+        skins.set(s.id, {
+            id: s.id, name: s.name || s.id, charId: s.charId, image: s.image || '', desc: s.desc || '',
+            price: price(s.price), eventId: ev.id, fromDb: true
+        });
+    }
+    return { chars, skins: [...skins.values()] };
 }
 
 // Fases do evento. Segue o formato que story.js já entende (n/id/arc/name/boss/level/enemies/...),

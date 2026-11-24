@@ -55,6 +55,15 @@ personagens separados por raridade com a respectiva chance, quem você já tem e
 de que repetidos continuam caindo. A lista vem de `chestPool()` em `js/core/chests.js`, a
 mesma elegibilidade usada por `buyChest()`/`rollChest()` — a vitrine nunca altera o drop.
 
+#### Fichas "somente forma"
+
+No Criador, a opção **Somente forma (sem drop)** grava `formOnly: true` e `obtencao: []`:
+a ficha nunca cai em baú, evento, time inicial, História nem Coliseu e fica de fora do
+seletor, da coleção e dos pools de mundo. Ela continua no catálogo completo só para ser
+o alvo (`into`) de uma **Transformação total** de outro personagem — `attachForms()`
+resolve a ficha normalmente. Se `obtencao` antiga existir, `obtencaoDe()` ignora tudo e
+devolve `[]`. `node test/form-only.test.mjs` cobre o filtro e a transformação.
+
 ### Despertares por natureza da habilidade
 
 Os despertares de **papel** e de **elemento** agora respeitam a natureza da habilidade. Cada um
@@ -434,6 +443,13 @@ final; vitórias repetidas pagam 30%. A loja (`seasonalShopItems()`, `buySeasona
 natalinas pelo mesmo Cristal; a compra chama `grantChar()`/`grantSkin()` e a skin já é
 ativada se o dono estiver na coleção. Moedas e poeira estelar não são gastas nem ganhas
 no evento; o saldo sincroniza junto com a conta, sem nova regra Firestore.
+
+No **Criador de Skins**, o campo **Evento específico** grava `eventId` na skin. Com ele,
+ela sai da página Skins (onde só aparece depois de comprada, para ativar/desativar) e passa
+a ser vendida apenas na loja daquele evento, pelo mesmo preço agora em 💎. `getSkins()`
+carrega essas skins em `pages/eventos.html`, e `seasonalShopItems(ev, catalog, skinCatalog)`
+junta as do banco às skins embutidas do evento; `buySeasonalSkin(ev, id, skinCatalog)`
+compra qualquer uma das duas com Cristal Dimensional.
 
 A capa do Natal fica em `img/eventos/natal.jpg` (640×260) e o fundo da arena em
 `img/eventos/natal-bg.png` (960×540), registrado como `evento-natal` em `js/data/arena-bg.js`.

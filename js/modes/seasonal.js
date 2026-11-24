@@ -58,9 +58,9 @@ export function buySeasonalChar(ev, catalog = [], id) {
     return { ok: true, char: item };
 }
 
-export function buySeasonalSkin(ev, id) {
+export function buySeasonalSkin(ev, id, skinCatalog = []) {
     if (!ev?.shop) return { ok: false, reason: 'empty' };
-    const skin = (ev.shop.skins || []).find(s => s.id === id);
+    const skin = seasonalShopItems(ev, [], skinCatalog).skins.find(s => s.id === id);
     if (!skin) return { ok: false, reason: 'empty' };
     if (ownedSkinIds().includes(id)) return { ok: false, reason: 'owned' };
     if (!spendDimensionalCrystals(Number(skin.price) || 0)) return { ok: false, reason: 'crystals' };

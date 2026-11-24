@@ -1,7 +1,10 @@
 // js/pages/criador-skin.js — script da página pages/criador-skin.html.
-// Cadastra skins na coleção "skins" do Firestore. O jogador compra com poeira estelar na página Skins.
+// Cadastra skins na coleção "skins" do Firestore. Sem eventId: poeira estelar na página Skins.
+// Com eventId: exclusiva da loja daquele evento, comprada com Cristal Dimensional.
 import { topbar, esc } from '../ui/meta-ui.js';
 import { getCharacters } from '../data/catalog.js';
+import { SEASONAL_EVENTS, getSeasonalEvent } from '../data/seasonal-events.js';
+import { jogaveis } from '../core/acquisition.js';
 import { requireLogin } from '../data/cloud.js';
 import { uploadToImgbb, IMGBB_LIMIT } from '../data/imgbb.js';
 
@@ -19,13 +22,16 @@ $('id').addEventListener('input', () => { idManual = $('id').value.trim().length
 
 // ---------- personagens ----------
 getCharacters().then(r => {
-    const catalog = r?.list || [];
+    const catalog = jogaveis(r?.list);
     $('charId').innerHTML = '<option value="">— escolha o personagem —</option>'
         + catalog.map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.id)})</option>`).join('');
 }).catch(err => {
     console.error('[criador-skin] catálogo', err);
     $('charId').innerHTML = '<option value="">— não consegui carregar o catálogo —</option>';
 });
+
+$('eventoId').innerHTML = '<option value="">— Nenhuma (loja comum) —</option>'
+    + SEASONAL_EVENTS.map(e => `<option value="${e.id}">${e.icon} ${e.name}</option>`).join('');
 
 // ---------- imagem: enviar arquivo para o imgbb ou caminho no projeto ----------
 const preview = $('preview');
@@ -82,6 +88,7 @@ function montar() {
         name: $('nome').value.trim(),
         charId: $('charId').value,
         price: Math.max(0, Math.floor(Number($('price').value) || 0)),
+        eventId: $('eventoId').value,
         image: imageValue() || undefined
     };
     const d = $('desc').value.trim();
@@ -101,15 +108,24 @@ function validar(s) {
     if (!img) e.push(usePath() ? 'Informe o caminho da imagem (ex.: img/skins/nome.png).' : 'Envie o arquivo da imagem — ele vai para o imgbb.');
     else if (!usePath() && !/^https?:\/\/(i\.ibb\.co|ibb\.co|[^/]*freeimage\.)/.test(img)) w.push('A imagem não parece vir do imgbb/freeimage; confira se o envio terminou.');
     else if (!img.startsWith('data:') && !/^(img\/|https?:\/\/|blob:)/.test(img)) w.push('O caminho não começa com "img/" nem http(s):// — confira se está no projeto.');
+    if (s.eventId) {
+        const ev = getSeasonalEvent(s.eventId);
+        if (!ev) e.push('O evento selecionado não existe mais no catálogo.');
+        else w.push(`Exclusiva de ${ev.icon} ${ev.name}: não aparece na loja comum; preço de ${s.price} 💎 na loja do evento.`);
+    }
     return { e, w };
 }
 
 function mostrar(s, v) {
     $('out').textContent = s ? JSON.stringify(s, null, 2) : '—';
+    const ev = s?.eventId && getSeasonalEvent(s.eventId);
+    const ok = v.e.length ? '' : ev
+        ? `✅ Pronto para salvar. Vai aparecer <b>só na loja de ${esc(ev.icon)} ${esc(ev.name)}</b>, por 💎.`
+        : '✅ Pronto para salvar. Vai aparecer na página Skins para todos (o jogador compra com poeira estelar).';
     $('problems').innerHTML = [
         ...v.e.map(x => `<div class="e">❌ ${esc(x)}</div>`),
         ...v.w.map(x => `<div class="w">⚠️ ${esc(x)}</div>`),
-        v.e.length ? '' : '<div class="o">✅ Pronto para salvar. Vai aparecer no catálogo da página Skins para todos (o jogador decide se compra).</div>'
+        ok ? `<div class="o">${ok}</div>` : ''
     ].join('');
 }
 
@@ -151,9 +167,11 @@ async function carregarLista() {
         const list = await d.loadSkins();
         $('count').textContent = `— ${list.length}`;
         $('vazio').hidden = list.length > 0;
-        $('lista').innerHTML = list.map(s =>
-            `<div><b>${esc(s.name)}</b> — ${esc(s.charId)} — ✨ ${Math.max(0, Math.floor(Number(s.price) || 0))} <small style="color:var(--dim)">(${esc(s.id)})</small></div>`
-        ).join('');
+        $('lista').innerHTML = list.map(s => {
+            const ev = s.eventId && getSeasonalEvent(s.eventId);
+            const cur = ev ? `🎁 ${esc(ev.name)} · 💎` : '✨';
+            return `<div><b>${esc(s.name)}</b> — ${esc(s.charId)} — ${cur} ${Math.max(0, Math.floor(Number(s.price) || 0))} <small style="color:var(--dim)">(${esc(s.id)})</small></div>`;
+        }).join('');
     } catch (err) {
         console.warn('[criador-skin] não consegui listar', err);
         $('lista').innerHTML = '<span style="color:#ff7675">Não consegui ler o banco (a página Skins mostra o mesmo).</span>';

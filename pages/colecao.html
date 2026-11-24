@@ -39,6 +39,7 @@
 <script type="module">
     import { getCharacters } from './js/data/catalog.js';
     import { getProfile, spendPoint, resetPoints, isTraining } from './js/core/save.js';
+    import { jogaveis } from './js/core/acquisition.js';
     import { applyProgress, freePoints, xpToNext, maxLevel, spentTotal, STATS, STAT_INFO, STAT_CAP, atCap, rarityKey, RARITY_LABEL } from './js/core/progression.js';
     import { topbar, cardHtml, esc } from './js/ui/meta-ui.js';
     import { showCharInfo } from './js/ui/ui-info.js';
@@ -128,7 +129,7 @@
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !document.getElementById('info-modal')) closePanel(); });
 
     try {
-        catalog = effectiveList((await getCharacters()).list);   // a skin ativa troca imagem e nome exibidos
+        catalog = effectiveList(jogaveis((await getCharacters()).list));   // a skin ativa troca imagem e nome exibidos
         renderGrid();
     } catch (err) {
         console.error(err);

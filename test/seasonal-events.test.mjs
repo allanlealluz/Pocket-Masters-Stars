@@ -306,5 +306,61 @@ t('loja vende personagens e skins por Cristal Dimensional', () => {
     assert.equal(buySeasonalSkin(ev, 'skin_natal_saco_presentes').reason, 'crystals');
 });
 
+// Skins criadas no Criador com eventId: saem da loja comum e entram na vitrine do evento.
+const DB_SKINS = [
+    { id: 'skin_db_natal_rena', name: 'Rena de Natal', charId: 'lalatina_rena', image: 'img/skins/rena_natal.png',
+      price: 60, eventId: 'natal' },
+    { id: 'skin_db_natal_outro', name: 'Skin de outro personagem', charId: 'testr', price: 25, eventId: 'natal' },
+    { id: 'skin_db_comum', name: 'Skin comum', charId: 'testr', price: 5 },
+    { id: 'skin_db_outra', name: 'Skin de outro evento', charId: 'testr', price: 70, eventId: 'outra' }
+];
+
+t('skins do banco marcadas com eventId entram só na loja daquele evento', () => {
+    const shop = seasonalShopItems(ev, SHOP_CATALOG, DB_SKINS);
+    const ids = shop.skins.map(s => s.id);
+    assert.equal(ids.includes('skin_db_natal_rena'), true);
+    assert.equal(ids.includes('skin_db_natal_outro'), true);
+    assert.equal(ids.includes('skin_db_comum'), false);
+    assert.equal(ids.includes('skin_db_outra'), false);
+    const db = shop.skins.find(s => s.id === 'skin_db_natal_rena');
+    assert.equal(db.price, 60);
+    assert.equal(db.eventId, 'natal');
+    assert.equal(db.fromDb, true);
+    assert.equal(shop.skins.filter(s => s.eventId === 'natal').length, 6);  // 4 embutidas + 2 do banco
+});
+
+t('compra de skin de evento do banco gasta Cristal e ativa no dono', () => {
+    localStorage.removeItem(PROFILE_KEY);
+    addDimensionalCrystals(500);
+    const char = buySeasonalChar(ev, SHOP_CATALOG, 'lalatina_rena');
+    assert.equal(char.ok, true);
+    const bought = buySeasonalSkin(ev, 'skin_db_natal_rena', DB_SKINS);
+    assert.equal(bought.ok, true);
+    assert.equal(ownedSkinIds().includes('skin_db_natal_rena'), true);
+    assert.equal(getProfile().activeSkins.lalatina_rena, 'skin_db_natal_rena');
+    assert.equal(getProfile().dimensionalCrystals, 500 - 200 - 60);
+    assert.equal(buySeasonalSkin(ev, 'skin_db_natal_rena', DB_SKINS).reason, 'owned');
+    assert.equal(buySeasonalSkin(ev, 'skin_db_comum', DB_SKINS).reason, 'empty', 'skin comum não é vendida no evento');
+});
+
+t('Criador de skins grava eventId; página de skins bloqueia compra por poeira', () => {
+    const creatorJs = fs.readFileSync(new URL('../js/pages/criador-skin.js', import.meta.url), 'utf8');
+    const creatorHtml = fs.readFileSync(new URL('../pages/criador-skin.html', import.meta.url), 'utf8');
+    assert.match(creatorHtml, /id="eventoId"/);
+    assert.match(creatorJs, /eventId: \$\('eventoId'\)\.value/);
+    assert.match(creatorJs, /getSeasonalEvent\(s\.eventId\)/);
+    assert.match(creatorJs, /jogaveis\(r\?\.list\)/);
+
+    const skinsJs = fs.readFileSync(new URL('../js/pages/skins.js', import.meta.url), 'utf8');
+    assert.match(skinsJs, /!s\.eventId \|\| owned\.has\(s\.id\)/);
+    assert.match(skinsJs, /Só na loja de/);
+    assert.match(skinsJs, /if \(s\.eventId\) \{ toast/);
+
+    const eventosHtml = fs.readFileSync(new URL('../pages/eventos.html', import.meta.url), 'utf8');
+    assert.match(eventosHtml, /getCharacters, getSkins/);
+    assert.match(eventosHtml, /seasonalShopItems\(ev, catalog, skinCatalog\)/);
+    assert.match(eventosHtml, /buySeasonalSkin\(ev, b\.dataset\.buySkin, skins\)/);
+});
+
 console.log('eventos sazonais ok');
 process.exit(0);

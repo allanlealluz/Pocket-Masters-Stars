@@ -263,8 +263,9 @@ export function worldOfChar(c) {
 }
 
 // Fichas (não-NPC) do catálogo que pertencem a um mundo. NPCs são inimigos, não personagens do jogador.
+// `formOnly` também fica de fora: é destino de transformação, nunca inimigo sorteado nem chefe.
 export function worldChars(worldId, catalog = []) {
-    return catalog.filter(c => !c.npc && worldOfChar(c)?.id === worldId);
+    return catalog.filter(c => !c.npc && !c.formOnly && worldOfChar(c)?.id === worldId);
 }
 
 // ids dos personagens de um mundo

@@ -20,7 +20,7 @@
 <script type="module">
     import { topbar, refreshCoins, esc } from './js/ui/meta-ui.js';
     import { requireLogin } from './js/data/cloud.js';
-    import { getCharacters } from './js/data/catalog.js';
+    import { getCharacters, getSkins } from './js/data/catalog.js';
     import { getProfile, DIMENSIONAL_CRYSTAL } from './js/core/save.js';
     import { RARITY_LABEL, rarityKey } from './js/core/progression.js';
     import { activeSeasonalEvents, upcomingSeasonalEvents, getSeasonalEvent,
@@ -41,7 +41,7 @@
     const activeIds = new Set(active.map(e => e.id));
     const ev = detailId ? getSeasonalEvent(detailId) : null;
     const playable = !!ev && activeIds.has(ev.id);
-    let catalog = [];
+    let catalog = [], skins = [];
 
     const dateLabel = (ev) => {
         const fmt = (md) => { const [m, d] = md.split('-').map(Number); return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`; };
@@ -115,9 +115,9 @@
 
     // Vitrine da loja: mesma moeda do baú (Cristal Dimensional). Os personagens
     // daqui também podem aparecer como inimigos nas fases do evento.
-    function shopHtml(ev, catalog) {
+    function shopHtml(ev, catalog, skinCatalog) {
         if (!ev.shop) return '';
-        const { chars, skins } = seasonalShopItems(ev, catalog);
+        const { chars, skins } = seasonalShopItems(ev, catalog, skinCatalog);
         const p = getProfile();
         const bal = seasonalBalance();
         const imgOrEmoji = (image, emoji) => image
@@ -206,7 +206,7 @@
                     Abrir baú · ${DIMENSIONAL_CRYSTAL.icon} ${ev.chest.price}${chestHint}
                 </button>
             </div>
-            ${shopHtml(ev, catalog)}`;
+            ${shopHtml(ev, catalog, skins)}`;
 
         $('back').onclick = () => location.href = 'pages/eventos.html';
         $('reset-ev').onclick = () => {
@@ -244,7 +244,7 @@
             purchaseModal('✨ NOVO PERSONAGEM!', r.char.name, r.char.image);
         });
         $('view').querySelectorAll('[data-buy-skin]').forEach(b => b.onclick = () => {
-            const r = buySeasonalSkin(ev, b.dataset.buySkin);
+            const r = buySeasonalSkin(ev, b.dataset.buySkin, skins);
             if (!r.ok) { alert(r.reason === 'crystals' ? `${DIMENSIONAL_CRYSTAL.name} insuficiente(s).` : 'Não foi possível comprar esta skin.'); return; }
             refreshCoins();
             purchaseModal('🎀 NOVA SKIN!', r.skin.name, r.skin.image);
@@ -252,16 +252,21 @@
     }
 
     async function loadCatalog() {
-        // O banco é a fonte do catálogo. As fichas de evento são criadas no Criador e gravadas
-        // lá com `eventId` + `obtencao: ['evento']`; não existe lista fixa nem fallback de personagens.
-        try { return (await getCharacters()).list || []; }
-        catch (e) { console.warn('[eventos] catálogo indisponível', e); return []; }
+        // O banco é a fonte dos catálogos. Fichas de evento são criadas no Criador com
+        // `eventId` + `obtencao: ['evento']`; skins de evento saem da loja comum e entram aqui.
+        try {
+            const [charsRes, skinsRes] = await Promise.all([getCharacters(), getSkins()]);
+            return { chars: charsRes.list || [], skins: skinsRes.list || [] };
+        } catch (e) {
+            console.warn('[eventos] catálogo indisponível', e);
+            return { chars: [], skins: [] };
+        }
     }
 
     await requireLogin();
     clearCurrentStage();
     setTop();
-    catalog = await loadCatalog();
+    ({ chars: catalog, skins } = await loadCatalog());
     if (ev) renderDetail(); else renderList();
 </script>
     <script type="module" src="js/modes/npc-raid-global.js"></script>

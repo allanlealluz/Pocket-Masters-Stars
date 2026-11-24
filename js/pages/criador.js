@@ -415,9 +415,17 @@ $('mundo').innerHTML = '<option value="">— Sem mundo —</option>'
     + WORLDS.map(w => `<option value="${w.id}">${w.icon} ${w.name}</option>`).join('');
 // Marcas de obtenção: o padrão mantém o comportamento antigo (baú/evento/time inicial).
 const OBT_BOX = (key) => $(`obtencao`).querySelector(`[data-obt="${key}"]`);
-const obtencaoSelecionada = () => SOURCES.filter(s => OBT_BOX(s.key)?.checked).map(s => s.key);
+const obtencaoSelecionada = () => $('formOnly').checked ? [] : SOURCES.filter(s => OBT_BOX(s.key)?.checked).map(s => s.key);
 const setObtencao = (keys) => SOURCES.forEach(s => { const el = OBT_BOX(s.key); if (el) el.checked = keys.includes(s.key); });
 $('obtencao').innerHTML = SOURCES.map(s => `<label class="chk"><input type="checkbox" data-obt="${s.key}" ${obtencaoDe(null).includes(s.key) ? 'checked' : ''}> ${s.label}</label>`).join('');
+// Somente forma: nenhuma origem de drop. Desliga as marcas e o evento para não gravar lixo na ficha.
+function syncFormOnly() {
+    const only = $('formOnly').checked;
+    SOURCES.forEach(s => { const el = OBT_BOX(s.key); if (el) { el.disabled = only; if (only) el.checked = false; } });
+    $('eventoId').disabled = only;
+    if (only) $('eventoId').value = '';
+}
+$('formOnly').addEventListener('change', syncFormOnly);
 // Evento específico: só aparece no baú/prêmios daquele evento quando a marca "Evento" está ligada.
 $('eventoId').innerHTML = '<option value="">— Nenhum —</option>'
     + SEASONAL_EVENTS.map(e => `<option value="${e.id}">${e.icon} ${e.name}</option>`).join('');
@@ -817,9 +825,10 @@ function buildChar() {
     if (!finalId) throw new Error('O nome precisa ter letras ou números.');
     const dupla = $('tipoEspec').value === 'Dupla';
     const s = statsFinal();
+    const formOnly = $('formOnly').checked;
     const obtencao = obtencaoSelecionada();
-    if (!obtencao.length) throw new Error('Selecione pelo menos uma forma de obtenção.');
-    const eventId = $('eventoId').value;
+    if (!formOnly && !obtencao.length) throw new Error('Selecione pelo menos uma forma de obtenção (ou marque "Somente forma").');
+    const eventId = formOnly ? '' : $('eventoId').value;
     if (eventId && !obtencao.includes('evento')) obtencao.push('evento');
     return {
         id: finalId, name: nome, rarity: RULES[$('raridade').value].db, level: num('nivel') || 1,
@@ -828,6 +837,7 @@ function buildChar() {
         hp: s.vida, maxHp: s.vida, atk: s.atq, crit: s.crit, eva: s.esq,
         skills: [0, 1, 2].map(buildSkill),
                 ...($('mundo').value ? { world: $('mundo').value } : {}),
+                ...(formOnly ? { formOnly: true } : {}),
                 ...(eventId ? { eventId } : {}),
         obtencao,
         pontos: pts(), criadoEm: Date.now()
@@ -839,7 +849,9 @@ function fichaTexto(c) {
     const de = { all: 'qualquer lutador', allies: 'seus aliados', foes: 'os inimigos' };
     const mundo = WORLDS.find(w => w.id === c.world);              // usado no cabeçalho da ficha
     const evt = getSeasonalEvent(c.eventId);
-    const obt = obtencaoDe(c).map(k => SOURCES.find(s => s.key === k)?.label).filter(Boolean).join(', ');
+    const formOnly = c.formOnly === true;
+    const obt = formOnly ? 'Somente forma — sem drop; usada como destino de Transformação total'
+        : obtencaoDe(c).map(k => SOURCES.find(s => s.key === k)?.label).filter(Boolean).join(', ');
     const sk = c.skills.map(s => {
         const wild = s.wild ? `\n🎲 Coringa: usa uma skill sorteada (${de[s.wild.from] || 'qualquer lutador'}, custo até ${Math.floor(s.cost * WILD_MULT)}${s.wild.order === 'cycle' ? ', em sequência fixa' : ''})` : '';
         const copy = s.steal?.mode === 'copy';
@@ -855,7 +867,7 @@ Nome: ${c.name}
 Função: ${c.role}
 ${mundo ? `Mundo: ${mundo.icon} ${mundo.name}\n` : ''}Função: ${c.role}
 ${dupla ? 'Função Secundária' : 'Elemento'}: ${c.types[0]}
-${evt ? `Evento: ${evt.icon} ${evt.name}\n` : ''}Obtido por: ${obt}
+${formOnly ? '⚡ Ficha de forma (não entra na coleção)\n' : evt ? `Evento: ${evt.icon} ${evt.name}\n` : ''}Obtido por: ${obt}
 
 Vida: ${c.hp}
 Ataque: ${c.atk}
@@ -1176,7 +1188,9 @@ async function preencherPersonagem(c) {
     $('nivel').value = c.level ?? 1;
     atualizarRegras();
     $('mundo').value = c.world || '';
-    $('eventoId').value = c.eventId || '';
+    $('formOnly').checked = c.formOnly === true;
+    syncFormOnly();
+    if (!c.formOnly) $('eventoId').value = c.eventId || '';
     setObtencao(obtencaoDe(c));
     $('imagem').value = c.image || '';
     // função / elemento
