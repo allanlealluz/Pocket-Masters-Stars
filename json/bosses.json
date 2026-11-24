@@ -24,7 +24,7 @@
     ],
     "hp": 190,
     "maxHp": 190,
-    "atk": 8,
+    "atk": 6,
     "crit": 5,
     "eva": 5,
     "mechanics": [
@@ -55,28 +55,28 @@
         "type": "phase",
         "hpBelow": 0.66,
         "banner": "🌀 O VÉU SE RASGA",
-        "atkBonus": 2,
-        "regenMult": 1.2,
+        "atkBonus": 1,
+        "regenMult": 1.1,
         "mult": {
-          "dealt": 1.1
+          "dealt": 1
         },
         "immune": [
           "stunned"
         ],
-        "desc": "Abaixo de 66% de vida: +2 ATK, energia 20% mais rápida e imune a atordoamento."
+        "desc": "Abaixo de 66% de vida: +1 ATK, energia 10% mais rápida e imune a atordoamento."
       },
       {
         "type": "phase",
         "hpBelow": 0.33,
         "banner": "🕳️ FIM DOS TEMPOS",
-        "atkBonus": 4,
-        "critBonus": 8,
+        "atkBonus": 2,
+        "critBonus": 4,
         "regenMult": 1.3,
-        "heal": 25,
+        "heal": 15,
         "mult": {
-          "dealt": 1.15
+          "dealt": 1.05
         },
-        "desc": "Abaixo de 33% de vida: +4 ATK, +8 crítico, cura 25 e o dano dele aumenta 15%."
+        "desc": "Abaixo de 33% de vida: +2 ATK, +4 crítico, cura 15 e o dano dele aumenta 5%."
       },
       {
         "type": "pulse",
@@ -87,15 +87,15 @@
           {
             "type": "steal_energy",
             "target": "enemy",
-            "value": 22
+            "value": 14
           },
           {
             "type": "energylock",
             "target": "enemy",
-            "duration": 3
+            "duration": 2
           }
         ],
-        "desc": "A cada 42s rouba 22 de energia e trava a sua barra por 3s. Com a Ascensão no teto, o intervalo cai para 25s."
+        "desc": "A cada 42s rouba 14 de energia e trava a sua barra por 2s. Com a Ascensão no teto, o intervalo cai para 32s."
       },
       {
         "type": "pulse",
@@ -114,7 +114,7 @@
             "duration": 4
           }
         ],
-        "desc": "A cada 52s amaldiçoa a regeneração por 6s e deixa você vulnerável por 4s. Com a Ascensão no teto, o intervalo cai para 31s."
+        "desc": "A cada 52s amaldiçoa a regeneração por 6s e deixa você vulnerável por 4s. Com a Ascensão no teto, o intervalo cai para 39s."
       }
     ],
     "skills": [
@@ -123,7 +123,7 @@
         "cost": 20,
         "cooldown": 9,
         "type": "dmg",
-        "mult": 0.7,
+        "mult": 0.55,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
@@ -153,12 +153,12 @@
           {
             "type": "steal_energy",
             "target": "enemy",
-            "value": 16
+            "value": 10
           },
           {
             "type": "stat",
             "stat": "eva",
-            "value": -15,
+            "value": -10,
             "target": "enemy",
             "duration": 5
           }
@@ -169,12 +169,12 @@
         "cost": 55,
         "cooldown": 20,
         "type": "dmg",
-        "mult": 1.1,
+        "mult": 0.85,
         "hits": 1,
         "critBonus": 5,
         "critMult": 1,
         "channel": true,
-        "channelMult": 3.5,
+        "channelMult": 3,
         "aoe": true,
         "effects": [
           {
@@ -215,7 +215,7 @@
     ],
     "hp": 180,
     "maxHp": 180,
-    "atk": 8,
+    "atk": 6,
     "crit": 5,
     "eva": 10,
     "mechanics": [
@@ -249,28 +249,28 @@
         "count": 2,
         "hits": 6,
         "window": 14,
-        "atkPerBar": 3,
-        "regenMult": 1.3,
-        "atkPerAliveBar": 3,
+        "atkPerBar": 2,
+        "regenMult": 1.15,
+        "atkPerAliveBar": 2,
         "breakVulnerable": 6,
         "takenMult": 0.55,
         "banner": "⚡ BARRAS DE ENERGIA",
         "failBanner": "⚡ ENERGIA ENDURECIDA",
         "breakBanner": "💥 BARRAS QUEBRADAS",
-        "desc": "A cada 20s ergue 2 barras de 6 golpes por 14s: dano não as quebra, só golpe conectado. Enquanto estiverem de pé, o chefe recebe 55% menos dano, carrega energia 30% mais rápido e ganha +3 ATK por barra viva. Quebrar todas deixa o chefe vulnerável por 6s."
+        "desc": "A cada 20s ergue 2 barras de 6 golpes por 14s: dano não as quebra, só golpe conectado. Enquanto estiverem de pé, o chefe recebe 55% menos dano, carrega energia 15% mais rápido e ganha +2 ATK por barra viva. Quebrar todas deixa o chefe vulnerável por 6s."
       },
       {
         "type": "phase",
         "hpBelow": 0.5,
         "banner": "🌟 AVATAR DO SOL",
-        "atkBonus": 3,
-        "critBonus": 8,
+        "atkBonus": 2,
+        "critBonus": 4,
         "regenMult": 1.3,
-        "heal": 8,
+        "heal": 5,
         "immune": [
           "stunned"
         ],
-        "desc": "Abaixo de 50% de vida: +3 ATK, +8 crítico, cura 8 e imune a atordoamento."
+        "desc": "Abaixo de 50% de vida: +2 ATK, +4 crítico, cura 5 e imune a atordoamento."
       },
       {
         "type": "pulse",
@@ -281,7 +281,7 @@
           {
             "type": "heal",
             "target": "self",
-            "value": 4
+            "value": 3
           },
           {
             "type": "haste",
@@ -289,16 +289,16 @@
             "duration": 5
           }
         ],
-        "desc": "A cada 26s cura 4 e ganha pressa por 5s."
+        "desc": "A cada 26s cura 3 e ganha pressa por 5s."
       },
       {
         "type": "enrage",
-        "afterS": 60,
-        "everyS": 14,
+        "afterS": 90,
+        "everyS": 20,
         "atk": 1,
-        "max": 5,
+        "max": 3,
         "banner": "🔆 FÚRIA SOLAR",
-        "desc": "Depois de 60s de luta, ganha +1 ATK a cada 14s (até 5x)."
+        "desc": "Depois de 90s de luta, ganha +1 ATK a cada 20s (até 3x)."
       }
     ],
     "skills": [
@@ -306,7 +306,7 @@
         "name": "Golpe Solar",
         "cost": 20,
         "type": "dmg",
-        "mult": 0.9,
+        "mult": 0.75,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
@@ -344,7 +344,7 @@
         "name": "Investida da Luz",
         "cost": 30,
         "type": "dmg",
-        "mult": 1.05,
+        "mult": 0.85,
         "hits": 1,
         "critBonus": 5,
         "critMult": 1,
@@ -355,12 +355,12 @@
         "name": "Julgamento da Luz",
         "cost": 40,
         "type": "dmg",
-        "mult": 1.35,
+        "mult": 1,
         "hits": 1,
         "critBonus": 8,
         "critMult": 1,
         "channel": true,
-        "channelMult": 3.5,
+        "channelMult": 3,
         "aoe": true,
         "effects": [
           {
@@ -380,7 +380,7 @@
         "name": "Tromba Purificadora",
         "cost": 0,
         "type": "dmg",
-        "mult": 0.35,
+        "mult": 0.25,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
@@ -420,7 +420,7 @@
     ],
     "hp": 210,
     "maxHp": 210,
-    "atk": 9,
+    "atk": 7,
     "crit": 8,
     "eva": 5,
     "mechanics": [
@@ -450,41 +450,41 @@
       {
         "type": "rift",
         "every": 9999,
-        "drainEvery": 2.5,
-        "drainHp": 4,
-        "drainPct": 1.2,
-        "drainEnergy": 8,
+        "drainEvery": 3,
+        "drainHp": 3,
+        "drainPct": 0.6,
+        "drainEnergy": 5,
         "drainSource": "🕳️ Fome Interdimensional",
         "banner": "🕳️ FOME INTERDIMENSIONAL",
-        "desc": "Drena 4 HP + 1,2% da vida máxima e 8 de energia de cada lutador vivo a cada 2,5s. É passivo: nem o aquecimento segura a fome."
+        "desc": "Drena 3 HP + 0,6% da vida máxima e 5 de energia de cada lutador vivo a cada 3s. É passivo: nem o aquecimento segura a fome."
       },
       {
         "type": "phase",
         "hpBelow": 0.7,
         "banner": "🕳️ O PORTAL SE ABRE",
-        "atkBonus": 2,
+        "atkBonus": 1,
         "regenMult": 1.2,
         "mult": {
-          "dealt": 1.05
+          "dealt": 1
         },
-        "desc": "Abaixo de 70% de vida: +2 ATK e o dano dele aumenta 5%."
+        "desc": "Abaixo de 70% de vida: +1 ATK."
       },
       {
         "type": "phase",
         "hpBelow": 0.4,
         "banner": "😈 FORMA VERDADEIRA",
-        "atkBonus": 5,
-        "critBonus": 10,
-        "heal": 35,
+        "atkBonus": 3,
+        "critBonus": 5,
+        "heal": 20,
         "mult": {
-          "taken": 0.9,
-          "dealt": 1.15
+          "taken": 0.92,
+          "dealt": 1.05
         },
-        "desc": "Abaixo de 40% de vida: +5 ATK, +10 crítico, cura 35, recebe 10% menos dano e causa 15% mais."
+        "desc": "Abaixo de 40% de vida: +3 ATK, +5 crítico, cura 20, recebe 8% menos dano e causa 5% mais."
       },
       {
         "type": "pulse",
-        "every": 24,
+        "every": 30,
         "first": 8,
         "banner": "🕳️ PORTAIS GÊMEOS",
         "effects": [
@@ -494,39 +494,39 @@
             "mode": "retaliate",
             "name": "Sombra Interdimensional",
             "icon": "👤",
-            "atkPercent": 30,
+            "atkPercent": 20,
             "duration": 8,
             "attacks": 2
           }
         ],
-        "desc": "A cada 26s invoca uma sombra que revida 2 golpes."
+        "desc": "A cada 30s invoca uma sombra que revida 2 golpes."
       },
       {
         "type": "pulse",
-        "every": 14,
+        "every": 18,
         "first": 8,
         "banner": "🔥 CHAMAS INTERDIMENSIONAIS",
         "effects": [
           {
             "type": "drain",
             "target": "enemy",
-            "atkPercent": 35,
-            "percent": 60,
+            "atkPercent": 25,
+            "percent": 40,
             "aoe": true
           }
         ],
-        "desc": "A cada 14s causa 35% do ATK em área e cura 60% do que causou."
+        "desc": "A cada 18s causa 25% do ATK em área e cura 40% do que causou."
       },
       {
         "type": "phase",
         "hpBelow": 0.15,
         "banner": "😈 ÚLTIMO SUSPIRO",
-        "atkBonus": 6,
-        "critBonus": 15,
-        "regenMult": 1.6,
+        "atkBonus": 3,
+        "critBonus": 8,
+        "regenMult": 1.3,
         "mult": {
-          "dealt": 1.35,
-          "taken": 0.85
+          "dealt": 1.05,
+          "taken": 0.92
         },
         "immune": [
           "stunned",
@@ -536,53 +536,53 @@
           {
             "type": "immortal",
             "target": "self",
-            "duration": 6
+            "duration": 5
           },
           {
             "type": "haste",
             "target": "self",
-            "duration": 6
+            "duration": 5
           },
           {
             "type": "energy",
             "target": "self",
-            "value": 60
+            "value": 40
           }
         ],
-        "desc": "Abaixo de 15% de vida: entra em IMORTALIDADE por 6s, ganha +6 ATK, +15% crítico, pressa e 60 de energia. Continua atacando mesmo com 1 HP."
+        "desc": "Abaixo de 15% de vida: entra em IMORTALIDADE por 5s, ganha +3 ATK, +8% crítico, pressa e 40 de energia. Continua atacando mesmo com 1 HP."
       },
       {
         "type": "pulse",
-        "every": 3,
-        "first": 1.5,
+        "every": 5,
+        "first": 3,
         "stopAbove": 0.15,
         "banner": "😈 GARRAS DO FIM",
         "effects": [
           {
             "type": "damage",
             "target": "enemy",
-            "atkPercent": 45,
+            "atkPercent": 30,
             "aoe": true,
             "source": "😈 Garras do Fim"
           },
           {
             "type": "drain",
             "target": "enemy",
-            "atkPercent": 20,
-            "percent": 50,
+            "atkPercent": 15,
+            "percent": 40,
             "aoe": true
           }
         ],
-        "desc": "Enquanto está abaixo de 15% de vida, ataca a equipe inteira a cada 3s e se cura com o dreno."
+        "desc": "Enquanto está abaixo de 15% de vida, ataca a equipe inteira a cada 5s e se cura com o dreno."
       },
       {
         "type": "enrage",
-        "afterS": 65,
-        "everyS": 14,
+        "afterS": 90,
+        "everyS": 20,
         "atk": 1,
-        "max": 5,
+        "max": 3,
         "banner": "😈 FÚRIA ABISSAL",
-        "desc": "Depois de 65s de luta, ganha +1 ATK a cada 14s (até 5x)."
+        "desc": "Depois de 90s de luta, ganha +1 ATK a cada 20s (até 3x)."
       }
     ],
     "skills": [
@@ -590,7 +590,7 @@
         "name": "Garra Interdimensional",
         "cost": 18,
         "type": "dmg",
-        "mult": 0.55,
+        "mult": 0.45,
         "hits": 2,
         "critBonus": 0,
         "critMult": 1,
@@ -600,7 +600,7 @@
         "name": "Chamas do Abismo",
         "cost": 35,
         "type": "dmg",
-        "mult": 0.4,
+        "mult": 0.3,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
@@ -623,12 +623,12 @@
         "name": "Portão do Abismo",
         "cost": 65,
         "type": "dmg",
-        "mult": 1.3,
+        "mult": 1,
         "hits": 1,
         "critBonus": 5,
         "critMult": 1,
         "channel": true,
-        "channelMult": 4,
+        "channelMult": 3,
         "aoe": true,
         "effects": [
           {
@@ -648,11 +648,11 @@
         "name": "Sentença do Abismo",
         "cost": 32,
         "type": "dmg",
-        "mult": 0.55,
+        "mult": 0.45,
         "hits": 1,
         "critBonus": 5,
         "critMult": 1,
-        "missingHp": 0.22,
+        "missingHp": 0.15,
         "effects": [
           {
             "type": "vulnerable",
@@ -665,16 +665,16 @@
         "name": "Fome Vingativa",
         "cost": 45,
         "type": "dmg",
-        "mult": 0.5,
+        "mult": 0.4,
         "hits": 1,
         "critBonus": 5,
         "critMult": 1,
-        "vengeance": 0.4,
+        "vengeance": 0.3,
         "effects": [
           {
             "type": "drain",
             "target": "enemy",
-            "atkPercent": 20,
+            "atkPercent": 15,
             "percent": 60
           }
         ]
@@ -705,7 +705,7 @@
     ],
     "hp": 240,
     "maxHp": 240,
-    "atk": 8,
+    "atk": 6,
     "crit": 6,
     "eva": 5,
     "mechanics": [
@@ -739,45 +739,45 @@
         "atkBonus": 1,
         "regenMult": 1.15,
         "mult": {
-          "dealt": 1.05
+          "dealt": 1
         },
-        "desc": "Abaixo de 75% de vida: +1 ATK, energia 15% mais rápida e dano levemente reforçado."
+        "desc": "Abaixo de 75% de vida: +1 ATK e energia 15% mais rápida."
       },
       {
         "type": "pulse",
-        "every": 12,
+        "every": 16,
         "first": 7,
         "banner": "🟣 POSTURA PÚRPURA",
         "effects": [
           {
             "type": "counter",
             "target": "self",
-            "duration": 5,
-            "value": 15,
-            "reflectAtk": 0.25
+            "duration": 4,
+            "value": 10,
+            "reflectAtk": 0.15
           }
         ],
-        "desc": "A cada 12s entra em postura púrpura por 5s: recebe o golpe com parada de língua, devolve o dano e ainda soma 25% do próprio ATK na resposta."
+        "desc": "A cada 16s entra em postura púrpura por 4s: recebe o golpe com parada de língua, devolve o dano e ainda soma 15% do próprio ATK na resposta."
       },
       {
         "type": "pulse",
-        "every": 15,
+        "every": 20,
         "first": 9,
         "banner": "🔥 CEIA DE ALMAS",
         "effects": [
           {
             "type": "drain",
             "target": "enemy",
-            "atkPercent": 30,
-            "percent": 55,
+            "atkPercent": 20,
+            "percent": 40,
             "aoe": true
           }
         ],
-        "desc": "A cada 15s drena as almas da equipe inteira com 30% do ATK e cura 55% do dano causado."
+        "desc": "A cada 20s drena as almas da equipe inteira com 20% do ATK e cura 40% do dano causado."
       },
       {
         "type": "pulse",
-        "every": 16,
+        "every": 22,
         "first": 6,
         "banner": "👿 LEGIÓN DE IMPS",
         "effects": [
@@ -787,31 +787,31 @@
             "mode": "retaliate",
             "name": "Imp Infernal",
             "icon": "👿",
-            "atkPercent": 45,
+            "atkPercent": 30,
             "duration": 12,
-            "attacks": 4
+            "attacks": 2
           }
         ],
-        "desc": "A cada 16s invoca um Imp que revida 4 golpes por 12s."
+        "desc": "A cada 22s invoca um Imp que revida 2 golpes por 12s."
       },
       {
         "type": "crit_react",
         "banner": "👑 COROA SANGUÍNEA",
-        "reflect": 0.25,
-        "cooldown": 6,
+        "reflect": 0.15,
+        "cooldown": 8,
         "effectsTarget": "critter",
         "effects": [
           {
             "type": "damage",
             "target": "enemy",
-            "atkPercent": 20,
+            "atkPercent": 12,
             "aoe": true,
             "source": "👑 Coroa Sanguínea"
           },
           {
             "type": "drain",
             "target": "enemy",
-            "atkPercent": 15,
+            "atkPercent": 10,
             "percent": 60,
             "aoe": true
           },
@@ -821,44 +821,44 @@
             "duration": 2
           }
         ],
-        "desc": "Quando alguém crita nele, a coroa devolve 25% do dano, revolve o campo com 20% do ATK em área, drena 15% e deixa quem criticou vulnerável por 2s (no máximo a cada 6s)."
+        "desc": "Quando alguém crita nele, a coroa devolve 15% do dano, revolve o campo com 12% do ATK em área, drena 10% e deixa quem criticou vulnerável por 2s (no máximo a cada 8s)."
       },
       {
         "type": "charge",
-        "every": 20,
+        "every": 24,
         "first": 11,
-        "windup": 2.5,
-        "atkPercent": 170,
-        "value": 4,
+        "windup": 3,
+        "atkPercent": 120,
+        "value": 2,
         "vulnMult": 2,
         "vulnS": 4,
         "banner": "👑 COROA EM CARGA",
         "dodgeBanner": "💥 O REI ERRA O GOLPE",
-        "desc": "A cada 20s ele avisa e carrega por 2,5s um golpe de 170% do ATK + 4. Se você evitar com escudo ou intangível, ele fica exposto e leva o dobro por 4s."
+        "desc": "A cada 24s ele avisa e carrega por 3s um golpe de 120% do ATK + 2. Se você evitar com escudo ou intangível, ele fica exposto e leva o dobro por 4s."
       },
       {
         "type": "phase",
         "hpBelow": 0.5,
         "banner": "👑 O TRONO FERVE",
-        "atkBonus": 3,
-        "critBonus": 8,
-        "heal": 15,
+        "atkBonus": 2,
+        "critBonus": 4,
+        "heal": 10,
         "mult": {
-          "dealt": 1.1
+          "dealt": 1.05
         },
         "immune": [
           "stunned"
         ],
-        "desc": "Abaixo de 50% de vida: +3 ATK, +8 crítico, cura 15, 10% mais dano e imune a atordoamento."
+        "desc": "Abaixo de 50% de vida: +2 ATK, +4 crítico, cura 10, 5% mais dano e imune a atordoamento."
       },
       {
         "type": "enrage",
-        "afterS": 60,
-        "everyS": 14,
+        "afterS": 90,
+        "everyS": 20,
         "atk": 1,
-        "max": 5,
+        "max": 3,
         "banner": "👿 FÚRIA DO TRONO",
-        "desc": "Depois de 60s de luta, ganha +1 ATK a cada 14s (até 5x)."
+        "desc": "Depois de 90s de luta, ganha +1 ATK a cada 20s (até 3x)."
       }
     ],
     "skills": [
@@ -866,7 +866,7 @@
         "name": "Garras do Rei",
         "cost": 18,
         "type": "dmg",
-        "mult": 0.6,
+        "mult": 0.5,
         "hits": 2,
         "critBonus": 0,
         "critMult": 1,
@@ -883,7 +883,7 @@
         "name": "Imps Vorazes",
         "cost": 30,
         "type": "dmg",
-        "mult": 0.5,
+        "mult": 0.4,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
@@ -901,12 +901,12 @@
         "name": "Coroa de Fogo",
         "cost": 60,
         "type": "dmg",
-        "mult": 1.2,
+        "mult": 0.95,
         "hits": 1,
         "critBonus": 5,
         "critMult": 1,
         "channel": true,
-        "channelMult": 3.5,
+        "channelMult": 3,
         "aoe": true,
         "effects": [
           {
@@ -949,7 +949,7 @@
     ],
     "hp": 260,
     "maxHp": 260,
-    "atk": 9,
+    "atk": 7,
     "crit": 5,
     "eva": 6,
     "mechanics": [
@@ -971,7 +971,7 @@
         "type": "warmup",
         "until": 0.8,
         "dealt": 0.3,
-        "atk": 3,
+        "atk": 2,
         "banner": "👹 A RAIZ ACORDA",
         "sub": "a terra em volta dela se contorce",
         "desc": "Enquanto está acima de 80% de vida, o chefe não usa skills e causa menos dano — ela desperta quando sente o seu sangue."
@@ -986,33 +986,33 @@
       },
       {
         "type": "engulf",
-        "every": 24,
+        "every": 30,
         "first": 12,
-        "duration": 9,
-        "dps": 4,
+        "duration": 7,
+        "dps": 2,
         "takenMult": 2,
         "banner": "🟥 GOELA ABAIXO",
         "endBanner": "🟥 A TERRA ENGOLE DE VOLTA",
-        "desc": "A cada 24s engole a equipe por 9s: a arena fica vermelha, todo mundo leva 4 de dano por segundo, ela perde a Pele de Cascalho e recebe 2x de dano enquanto durar."
+        "desc": "A cada 30s engole a equipe por 7s: a arena fica vermelha, todo mundo leva 2 de dano por segundo, ela perde a Pele de Cascalho e recebe 2x de dano enquanto durar."
       },
       {
         "type": "acidSpit",
-        "every": 14,
-        "first": 7,
-        "damage": 65,
-        "toxicDmg": 3,
+        "every": 18,
+        "first": 10,
+        "damage": 45,
+        "toxicDmg": 2,
         "toxicDuration": 5,
         "banner": "🧪 CUSPE DE ÁCIDO",
-        "desc": "A cada 14s cospe ácido na retaguarda: toda a linha de trás leva 65% do ATK e 3 de veneno por segundo por 5s. Quem está na frente não é atingido."
+        "desc": "A cada 18s cospe ácido na retaguarda: toda a linha de trás leva 45% do ATK e 2 de veneno por segundo por 5s. Quem está na frente não é atingido."
       },
       {
         "type": "phase",
         "hpBelow": 0.66,
         "banner": "🐍 VEIAS DA TERRA",
-        "atkBonus": 2,
+        "atkBonus": 1,
         "regenMult": 1.15,
         "mult": {
-          "dealt": 1.05
+          "dealt": 1
         },
         "desc": "Abaixo de 66% de vida: +2 ATK e o dano assume o ritmo das raízes reptilianas."
       },
@@ -1020,23 +1020,23 @@
         "type": "phase",
         "hpBelow": 0.33,
         "banner": "🐍 FORMA MAIOR",
-        "atkBonus": 5,
-        "critBonus": 6,
-        "heal": 25,
+        "atkBonus": 3,
+        "critBonus": 4,
+        "heal": 15,
         "mult": {
-          "dealt": 1.15,
+          "dealt": 1.05,
           "taken": 0.85
         },
-        "desc": "Abaixo de 33% de vida: +5 ATK, +6 crítico, cura 25, recebe 15% menos dano e causa 15% mais."
+        "desc": "Abaixo de 33% de vida: +3 ATK, +4 crítico, cura 15, recebe 15% menos dano e causa 5% mais."
       },
       {
         "type": "enrage",
-        "afterS": 75,
-        "everyS": 14,
+        "afterS": 100,
+        "everyS": 20,
         "atk": 1,
-        "max": 5,
+        "max": 3,
         "banner": "🐍 FÚRIA DA COBRA",
-        "desc": "Depois de 75s de luta, ganha +1 ATK a cada 14s (até 5x)."
+        "desc": "Depois de 100s de luta, ganha +1 ATK a cada 20s (até 3x)."
       }
     ],
     "skills": [
@@ -1044,7 +1044,7 @@
         "name": "Cuspe de Ácido",
         "cost": 18,
         "type": "dmg",
-        "mult": 0.5,
+        "mult": 0.4,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
@@ -1052,7 +1052,7 @@
           {
             "type": "toxic",
             "target": "enemy",
-            "value": 3,
+            "value": 2,
             "duration": 5
           }
         ]
@@ -1061,7 +1061,7 @@
         "name": "Cabeçadas da Raiz-Mãe",
         "cost": 30,
         "type": "dmg",
-        "mult": 0.7,
+        "mult": 0.6,
         "hits": 2,
         "critBonus": 0,
         "critMult": 1,
@@ -1099,7 +1099,7 @@
         "name": "Dentes da Goela",
         "cost": 65,
         "type": "dmg",
-        "mult": 1.15,
+        "mult": 0.9,
         "hits": 1,
         "critBonus": 5,
         "critMult": 1,
@@ -1137,7 +1137,7 @@
     ],
     "hp": 250,
     "maxHp": 250,
-    "atk": 8,
+    "atk": 6,
     "crit": 6,
     "eva": 5,
     "mechanics": [
@@ -1159,7 +1159,7 @@
         "type": "warmup",
         "until": 0.7,
         "dealt": 0.3,
-        "atk": 3,
+        "atk": 2,
         "banner": "👹 O PROTOCOLO ACORDA",
         "sub": "silêncio absoluto no andar de cima",
         "desc": "Enquanto está acima de 70% de vida, o chefe não usa skills e causa menos dano — ele acorda na primeira fase."
@@ -1182,8 +1182,8 @@
       },
       {
         "type": "pulse",
-        "every": 9,
-        "first": 3,
+        "every": 14,
+        "first": 6,
         "stopBelow": 0.5,
         "banner": "🛸 DRONES DE COMBATE",
         "effects": [
@@ -1193,13 +1193,13 @@
             "mode": "volley",
             "name": "Drone de Combate",
             "icon": "🛸",
-            "atkPercent": 40,
+            "atkPercent": 25,
             "duration": 15,
-            "every": 3,
-            "attacks": 5
+            "every": 4,
+            "attacks": 3
           }
         ],
-        "desc": "A cada 9s invoca um drone que dispara sozinho a cada 3s, até 5 tiros. Para de invocar drones abaixo de 50% de vida."
+        "desc": "A cada 14s invoca um drone que dispara sozinho a cada 4s, até 3 tiros. Para de invocar drones abaixo de 50% de vida."
       },
       {
         "type": "pulse",
@@ -1223,7 +1223,7 @@
       },
       {
         "type": "pulse",
-        "every": 22,
+        "every": 30,
         "first": 10,
         "banner": "🔧 GERADOR TÁTICO",
         "effects": [
@@ -1236,7 +1236,7 @@
             "duration": 18,
             "buff": {
               "stats": {
-                "atk": 2
+                "atk": 1
               },
               "mult": {
                 "regen": 1.25
@@ -1244,31 +1244,31 @@
             }
           }
         ],
-        "desc": "A cada 22s ativa um gerador tático: enquanto ele vive, a equipe dele ganha +2 ATK e energia 25% mais rápido."
+        "desc": "A cada 30s ativa um gerador tático: enquanto ele vive, a equipe dele ganha +1 ATK e energia 25% mais rápido."
       },
       {
         "type": "phase",
         "hpBelow": 0.5,
         "banner": "⚙️ NÚCLEO LIBERADO",
-        "atkBonus": 4,
-        "critBonus": 8,
-        "regenMult": 1.8,
+        "atkBonus": 2,
+        "critBonus": 4,
+        "regenMult": 1.3,
         "mult": {
-          "dealt": 1.2
+          "dealt": 1.05
         },
         "immune": [
           "stunned"
         ],
-        "desc": "Abaixo de 50% de vida: transforma-se em máquina de guerra — +4 ATK, +8 crítico, energia 80% mais rápida, causa 20% mais dano, é imune a atordoamento e abandona os drones."
+        "desc": "Abaixo de 50% de vida: transforma-se em máquina de guerra — +2 ATK, +4 crítico, energia 30% mais rápida, causa 5% mais dano, é imune a atordoamento e abandona os drones."
       },
       {
         "type": "enrage",
-        "afterS": 70,
-        "everyS": 14,
+        "afterS": 100,
+        "everyS": 20,
         "atk": 1,
-        "max": 5,
+        "max": 3,
         "banner": "⚙️ FURIA QUÂNTICA",
-        "desc": "Depois de 70s de luta, ganha +1 ATK a cada 14s (até 5x)."
+        "desc": "Depois de 100s de luta, ganha +1 ATK a cada 20s (até 3x)."
       }
     ],
     "skills": [
@@ -1276,7 +1276,7 @@
         "name": "Disparo Focal",
         "cost": 18,
         "type": "dmg",
-        "mult": 0.6,
+        "mult": 0.5,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
@@ -1286,7 +1286,7 @@
         "name": "Flak",
         "cost": 40,
         "type": "dmg",
-        "mult": 0.35,
+        "mult": 0.3,
         "hits": 4,
         "critBonus": 5,
         "critMult": 1,
@@ -1296,9 +1296,9 @@
         "name": "Sobrecarga",
         "cost": 65,
         "type": "dmg",
-        "mult": 1.5,
+        "mult": 1.1,
         "hits": 1,
-        "critBonus": 10,
+        "critBonus": 6,
         "critMult": 1,
         "effects": [
           {
@@ -1323,10 +1323,10 @@
             "mode": "volley",
             "name": "Drone de Combate",
             "icon": "🛸",
-            "atkPercent": 40,
+            "atkPercent": 25,
             "duration": 15,
-            "every": 3,
-            "attacks": 5
+            "every": 4,
+            "attacks": 3
           }
         ]
       },

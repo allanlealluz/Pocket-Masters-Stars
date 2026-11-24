@@ -6,6 +6,7 @@ import { Battle } from '../js/engine/battle.js';
 import { normalize } from '../js/engine/effects.js';
 import { MECHANICS, describeMechanic } from '../js/engine/mechanics.js';
 import { AI } from '../js/engine/ai.js';
+import { AI_LEVELS, bossAiLevel } from '../js/core/ai-levels.js';
 import { BOSS, avgLevel, bossLevel, scaleBoss, bossMatch, bossRewards, ascensionDisplay, isValidBoss, REWARD } from '../js/modes/boss-hunt.js';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url), 'utf8'));
@@ -449,7 +450,7 @@ test('piso de dificuldade maior: solárico não derrete mais o chefe', () => {
     assert.ok(BOSS.hpTeam(1) >= 0.75, 'o solo deixou de ser 40% da vida');
     assert.ok(BOSS.hpTeam(3) > BOSS.hpTeam(1), 'o time ainda aumenta a vida');
     assert.ok(BOSS.atkTeam(1) >= 0.95, 'ataque base também subiu');
-    assert.ok(BOSS.ascension.pulseMult <= 0.6, 'pulsos aceleram bastante no teto');
+    assert.ok(BOSS.ascension.pulseMult <= 0.8, 'pulsos aceleram sem sufocar no teto');
     for (const b of BOSSES) assert.ok(b.maxHp >= 180, `${b.id}: vida base reforçada`);
     const mef = byId('boss_mefyst');
     assert.ok(scaleBoss(mef, team(1), 0).maxHp >= mef.maxHp * 0.75, 'solo recebe pelo menos 75% da vida base');
@@ -458,7 +459,7 @@ test('piso de dificuldade maior: solárico não derrete mais o chefe', () => {
 test('Mefyst: dreno passivo, juízo, vingança e último suspiro imortal', () => {
     const mef = BOSSES.find(b => b.id === 'boss_mefyst');
     const rift = mef.mechanics.find(m => m.type === 'rift');
-    assert.ok(rift && rift.drainHp >= 4 && rift.drainEvery <= 3 && rift.drainEnergy > 0, 'fome passiva configurada');
+    assert.ok(rift && rift.drainHp >= 2 && rift.drainEvery <= 3 && rift.drainEnergy > 0, 'fome passiva configurada');
     assert.ok(mef.mechanics.some(m => m.type === 'phase' && (m.effects || []).some(e => e.type === 'immortal')), 'fase imortal');
     assert.ok(mef.mechanics.some(m => m.type === 'pulse' && m.stopAbove != null && (m.effects || []).some(e => e.type === 'damage')), 'pulse só no último suspiro');
     assert.ok(mef.skills.some(s => s.missingHp > 0), 'skill com Juízo');
@@ -481,7 +482,7 @@ test('Ganesha ataca em vez de ficar só se curando', () => {
     const golpe = g.skills.find(s => s.name === 'Golpe Solar');
     assert.ok(prece.cooldown >= 10, 'a cura tem recarga longa');
     assert.ok(prece.effects.some(e => e.type === 'heal' && e.value <= 5), 'a cura da prece é pequena');
-    assert.ok(golpe.mult >= 0.9, 'o golpe solar foi reforçado');
+    assert.ok(golpe.mult >= 0.7, 'o golpe solar continua sendo o ataque principal');
 
     // Com a IA Difícil, o ataque vale mais que a cura+haste num duelo normal.
     // (Sem o aquecimento: durante ele o chefe não conjura e não regenera energia.)
@@ -537,14 +538,46 @@ test('Cthulhu: pulsos mais espaçados, travas curtas e cooldown nas habilidades'
 
 test('Rei Demônio: ataque e reação ao crítico foram suavizados', () => {
     const rei = BOSSES.find(b => b.id === 'boss_rei_demonio');
-    assert.ok(rei.atk <= 8, 'ataque base reduzido');
+    assert.ok(rei.atk <= 6, 'ataque base reduzido');
     assert.ok(rei.mechanics.some(m => m.type === 'charge'), 'golpe carregado continua avisando');
     const charge = rei.mechanics.find(m => m.type === 'charge');
-    assert.ok(charge.atkPercent <= 170 && charge.windup >= 2.5, 'o golpe carregado avisa mais e dói menos');
+    assert.ok(charge.atkPercent <= 120 && charge.windup >= 3, 'o golpe carregado avisa mais e dói menos');
     const crown = rei.mechanics.find(m => m.type === 'crit_react');
-    assert.ok(crown.reflect >= 0.2 && crown.reflect <= 0.3 && crown.cooldown >= 6, 'coroa reflete menos e espaceja');
+    assert.ok(crown.reflect >= 0.1 && crown.reflect <= 0.2 && crown.cooldown >= 8, 'coroa reflete menos e espaceja');
     const ceia = rei.mechanics.find(m => m.banner === '🔥 CEIA DE ALMAS');
     assert.ok(ceia.effects.some(e => e.type === 'drain' && e.atkPercent <= 30), 'o dreno foi reduzido');
+});
+
+test('nerf global: os 6 chefes do Boss Hunt causam menos dano e não escalam agressividade sem limite', () => {
+    assert.ok(BOSS.ascension.atkPerWin <= 0.01, 'ascensão não pode inflar o ataque');
+    assert.ok(BOSS.atkPerLevel <= 0.03, 'nível médio não pode inflar o ataque');
+    for (const b of BOSSES) {
+        assert.ok(b.atk <= 7, `${b.id}: ataque base contido`);
+        for (const m of b.mechanics || []) {
+            if (m.type === 'phase') assert.ok((m.mult?.dealt ?? 1) <= 1.05, `${b.id}: fase sem surto de dano`);
+            if (m.type === 'enrage') assert.ok(m.max <= 3, `${b.id}: fúria limitada`);
+            if (m.type === 'charge') assert.ok(m.atkPercent <= 120, `${b.id}: carga enfraquecida`);
+            for (const e of m.effects || []) {
+                if (e.type === 'damage' || e.type === 'drain' || e.type === 'flames') {
+                    assert.ok((e.atkPercent ?? 0) <= 30, `${b.id}: pulso de dano contido`);
+                }
+            }
+        }
+        for (const s of b.skills || []) {
+            if (s.type === 'dmg') assert.ok(s.mult <= 1.1, `${b.id}/${s.name}: golpe contido`);
+        }
+    }
+});
+
+test('IA de chefe é mais calma que a IA normal, sem alterar os outros combates', () => {
+    for (const lvl of [3, 4]) {
+        const base = AI_LEVELS[lvl], calm = bossAiLevel(lvl);
+        assert.ok(calm.reaction[0] > base.reaction[0] && calm.reaction[1] > base.reaction[1], `nível ${lvl}: reação mais lenta`);
+        assert.ok(calm.smart < base.smart && calm.noise > base.noise, `nível ${lvl}: pensa menos e erra mais`);
+        assert.ok(calm.finish < base.finish && calm.interrupt < base.interrupt && calm.defend < base.defend,
+            `nível ${lvl}: menos pressão no jogador`);
+    }
+    assert.deepEqual(AI_LEVELS[4].reaction, [300, 700], 'IA Mestre dos combates normais intacta');
 });
 
 console.log(`\n${n} testes ok`);

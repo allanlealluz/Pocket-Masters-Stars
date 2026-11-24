@@ -28,6 +28,25 @@ export const DEFAULT_AI_LEVEL = 2;
 
 export const clampLevel = (n) => (AI_LEVELS[Number(n)] ? Number(n) : DEFAULT_AI_LEVEL);
 
+// Chefões (Boss Hunt e chefes da Crônica) usam a mesma escala, mas com um perfil mais calmo:
+// reagem mais devagar, pensam menos e erram um pouco mais. Não mexe na IA dos combates normais.
+export function bossAiLevel(level) {
+    const base = AI_LEVELS[clampLevel(level)];
+    return {
+        ...base,
+        name: `${base.name} (Chefe)`,
+        reaction: [Math.round(base.reaction[0] * 1.8), Math.round(base.reaction[1] * 1.8)],
+        smart: Math.min(base.smart, 0.75),
+        noise: Math.max(base.noise + 0.08, 0.32),
+        combo: Math.min(base.combo, 0.7),
+        finish: Math.min(base.finish, 0.7),
+        interrupt: Math.min(base.interrupt, 0.55),
+        defend: Math.min(base.defend, 0.55),
+        healBelow: Math.max(0.25, base.healBelow - 0.1),
+        switchChance: Math.min(base.switchChance, 0.5)
+    };
+}
+
 // Nível escolhido para a partida atual (o seletor grava em sessionStorage)
 export function getAILevelId() {
     return clampLevel(sessionStorage.getItem('pocketAILevel'));

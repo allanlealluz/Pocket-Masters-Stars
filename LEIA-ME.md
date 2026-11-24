@@ -236,37 +236,44 @@ Nenhum artefato pronto foi adicionado em `json/auxiliares.json`: monte o seu no 
 
 ### Ajustes nos chefes da Caçada
 
+- **Nerf de dano e agressividade** — os 6 chefes do Boss Hunt e as 5 formas verdadeiras do
+  Capítulo 2 tiveram ATK base, bônus de fase, multiplicadores, cargas, drenos e reflexos
+  reduzidos; pulsos/fúrias foram espaçados. A Ascensão agora dá `+1%` de ATK por vitória
+  (teto `+15%`, antes `+30%`) e `+3%` de ATK por nível médio (antes `+5%`). Chefões usam
+  `bossAiLevel()` (`js/core/ai-levels.js`): reagem mais devagar, pensam menos e erram mais —
+  a IA dos combates normais continua intacta. Aleph perdeu a reação relâmpago (220–520ms),
+  mas segue usando dispel/invocação com inteligência.
 - **Piso de dificuldade** — a vida do chefe não começa mais em 40% quando você vai sozinho:
-  `BOSS.hpTeam` agora é `0.80 / 1.00 / 1.20` para 1/2/3 lutadores (antes `0.40 / 0.70 / 1.00`),
-  e o ataque base subiu junto. As fichas de `json/bosses.json` também foram reforçadas
-  (180 a 260 de vida base). O time ainda escala com o número de caçadores, mas a diferença
-  entre ir sozinho e ir em trio deixou de transformar o chefe em Formalidade.
-- **Ganesha** — a Prece deixou de ser o espelho dele: cura caiu de 12 para 4, ganhou recarga de
-  14s, e os golpes (Solar, Investida, Julgamento) foram reforçados. O pulso de cura também
-  espaçou (26s) e a fase da metade da vida cura só 8. O aquecimento termina aos 60% de vida em
-  vez de 65%. A causa esquisita da IA também foi corrigida: skills de custo 0 (a Tromba) não
-  viram mais "dano por energia infinito" e não inflam o valor de Pressa/Eficiência.
+  `BOSS.hpTeam` agora é `0.80 / 1.00 / 1.20` para 1/2/3 lutadores (antes `0.40 / 0.70 / 1.00`).
+  As fichas de `json/bosses.json` mantêm a vida base (180 a 260) e tiveram o ataque reduzido
+  no nerf acima. O time ainda escala com o número de caçadores, mas a diferença entre ir
+  sozinho e ir em trio deixou de transformar a luta em Formalidade.
+- **Ganesha** — a Prece deixou de ser o espelho dele: cura caiu de 12 para 3 e ganhou recarga de
+  14s; os golpes (Solar, Investida, Julgamento) foram rebalanceados para baixo no nerf de dano.
+  O pulso de cura também espaçou (26s) e a fase da metade da vida cura só 5. O aquecimento termina
+  aos 60% de vida em vez de 65%. A causa esquisita da IA também foi corrigida: skills de custo
+  0 (a Tromba) não viram mais "dano por energia infinito" e não inflam o valor de
+  Pressa/Eficiência.
 - **Recarga de habilidade** — qualquer skill aceita `cooldown` (em segundos) na ficha. O motor
   bloqueia o uso até a recarga terminar e a IA nem chega a considerar a skill enquanto ela está
   esquentando. A energia gasta continua voltando normalmente; só o slot fica indisponível.
-- **Cthulhu** — Dilatação Temporal agora aparece aos 24s e repete a cada 42s (rouba 22 de
-  energia, trava por 3s); Destruição Temporal aos 34s e a cada 52s. As três skills têm recarga
-  própria (9s / 12s / 20s) e efeitos de trava mais curtos. Com a Ascensão no teto,
-  `pulseMult: 0.58` encurta os pulsos em ~42% (42s → 25s): ele só aperta de verdade no fim da
-  progressão.
-- **Mefyst** — `rift` com dreno passivo (4 HP + 1,2% da vida máxima e 8 energia a cada 2,5s,
+- **Cthulhu** — Dilatação Temporal aparece aos 24s e repete a cada 42s (rouba 14 de energia, trava
+  por 2s); Destruição Temporal aos 34s e a cada 52s. As três skills têm recarga própria
+  (9s / 12s / 20s) e efeitos de trava curtos. Com a Ascensão no teto, `pulseMult: 0.75` encurta
+  os pulsos em ~25% (42s → 32s): ele só aperta de verdade no fim da progressão.
+- **Mefyst** — `rift` com dreno passivo (3 HP + 0,6% da vida máxima e 5 energia a cada 3s,
   inclusive durante o aquecimento), skills com **Juízo** (`missingHp`) e **Vingança**
-  (`vengeance`), e uma fase de Último Suspiro abaixo de 15% que concede **imortalidade por 6s**,
-  pressa e energia. Um pulso com `stopAbove: 0.15` continua batendo enquanto ele está nessa fase.
-  A fase genérica agora aceita `effects`, normalizados como os de `pulse`.
-- **Rei Demônio** — o ataque base caiu de 9 para 8 e a pressão ofensiva foi suavizada: a Coroa em
-  Carga avisa por 2,5s e bate 170% do ATK + 4 (a cada 20s), a Ceia drena 30% em vez de 40%, a
-  postura púrpura devolve 25% em vez de 30%, e o enrage começa aos 60s. O `crit_react` continua
-  (Coroa Sanguínea: reflexo de 25%, área, dreno e vulnerabilidade), mas responde no máximo a cada
-  6s. É dano direto, sem reação em cascata.
+  (`vengeance`), e uma fase de Último Suspiro abaixo de 15% que concede **imortalidade por 5s**,
+  pressa e energia. Um pulso com `stopAbove: 0.15` continua batendo enquanto ele está nessa fase,
+  mas a cada 5s (antes 3s). A fase genérica agora aceita `effects`, normalizados como os de `pulse`.
+- **Rei Demônio** — o ataque base caiu para 6 e a pressão ofensiva foi suavizada: a Coroa em
+  Carga avisa por 3s e bate 120% do ATK + 2 (a cada 24s), a Ceia drena 20% em vez de 40%, a
+  postura púrpura devolve 15% em vez de 30%, e o enrage começa aos 90s. O `crit_react` continua
+  (Coroa Sanguínea: reflexo de 15%, área, dreno e vulnerabilidade), mas responde no máximo a cada
+  8s. É dano direto, sem reação em cascata.
 - **Mandragora** — mecânica `armor` com `reduction: 30` e `suspendedBy: 'engulf'`. A pele de
   cascalho reduz 30% de todo o dano recebido, mas some enquanto a goela está aberta. Somado ao
-  `takenMult: 2` da engolhida, ela passa a levar o dano **cheio dobrado** durante os 9s e volta
+  `takenMult: 2` da engolhida, ela passa a levar o dano **cheio dobrado** durante os 7s e volta
   aos 30% de redução quando a arena respira. A mecânica `armor` é genérica: `suspendedBy` aceita
   qualquer tipo de mecânica que exponha `data.active === true`.
 

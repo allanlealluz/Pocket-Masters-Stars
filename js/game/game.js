@@ -14,7 +14,7 @@ import { maxBuild } from '../core/maxbuild.js';
 import { getProfile, isTraining, isRaidFatigued, setRaidFatigued, carriedAuxIds } from '../core/save.js';
 import { assertGarrisonAvailable } from '../core/availability.js';
 import { getStageSetup } from '../modes/story.js';
-import { AI_LEVELS, clampLevel, getAILevel, rarityAllowed } from '../core/ai-levels.js';
+import { AI_LEVELS, bossAiLevel, clampLevel, getAILevel, rarityAllowed } from '../core/ai-levels.js';
 import { isColiseu, buildColiseuMatch } from '../modes/coliseu-run.js';
 import { isBossHunt, buildBossMatch } from '../modes/boss-hunt-run.js';
 import { bossMatch } from '../modes/boss-hunt.js';
@@ -239,7 +239,7 @@ export async function startAIMatch() {
             teamA = m.teamA; teamB = m.teamB;
             auxA = ownAux(myLocalAux, a.list);                               // só artefatos COM VOCÊ (mochila)
             auxB = null;
-            lvl = AI_LEVELS[m.aiLevel];
+            lvl = bossAiLevel(m.aiLevel);                                    // chefes especiais: IA mais calma, sem mexer nos combates normais
             bg = m.bg;                                                       // mundo do chefe (world-sabath, world-silversword...)
             boss = m.boss;                                                   // nome/ícone/fases para a UI
             document.title = m.title;
@@ -331,7 +331,7 @@ export async function startAIMatch() {
                 auxB = null;                                                 // chefe não leva artefato
                 boss = m.boss;                                               // nome/fases para a arena e o HUD
                 bg = m.bg || story.bg;
-                lvl = AI_LEVELS[m.aiLevel];
+                lvl = bossAiLevel(m.aiLevel);                                // arautos e formas verdadeiras também ficaram menos agressivos
                 document.title = m.title + (story.bossInfo ? ` — ${story.bossInfo.title}` : '');
             } else {
                 // Inimigos: catálogo + NPCs, já com os pontos extras da fase.
@@ -377,8 +377,10 @@ export async function startAIMatch() {
         statics = { a: { team: teamA }, b: { team: teamB }, boss };
         battle = new Battle(teamA, teamB, { seed, auxA, auxB, structA, structB, arena, bg }); sessionStorage.setItem('pocketBattle', '1');
         attachBattleAudio(battle, { bg, boss, mode: sessionStorage.getItem('pocketMode') });
+        // Aleph continua sendo o chefe técnico (usa dispel/invocação com inteligência), mas sem a
+        // reação relâmpago que fazia o combate virar uma sequência ininterrupta de golpes.
         const aiLevel = (teamB || []).some(f => f.id === 'boss_aleph')
-            ? { ...lvl, predict: 1, smartDispel: 1, smartSummon: 1, reaction: [220, 520], smart: 1, noise: 0.02, combo: 1, finish: 1, interrupt: 1, defend: 1 }
+            ? { ...lvl, predict: 0.8, smartDispel: 0.8, smartSummon: 0.8 }
             : lvl;
         ai = new AI(battle, 'b', { seed, level: aiLevel });                         // reação, esperteza, trocas... vêm do nível
         startHost();

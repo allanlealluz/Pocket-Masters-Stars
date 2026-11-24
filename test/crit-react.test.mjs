@@ -261,7 +261,7 @@ t('Rei Demônio: crítico nele causa dano em área e drena vida', () => {
     const b = yes(new Battle([critter()], [boss]));
     const evs = EVENTS(b); fill(b); b.useSkill('a', 0);
     assert.equal(b.player('b').fighter.hp, 166, 'levou 15 do crítico, curou 1 do dreno reduzido');
-    assert.equal(b.player('a').fighter.hp, 94, 'levou 3 de reflexo + 2 de área + 1 de dreno');
+    assert.equal(b.player('a').fighter.hp, 96, 'reflexo, área e dreno foram suavizados');
     assert.equal(evs.filter(e => e.type === 'critReact').length, 1);
 });
 

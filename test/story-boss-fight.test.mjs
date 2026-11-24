@@ -232,12 +232,12 @@ t('Azaroth Cap. 1: o Rei Demônio só tem aura roxa, imps e reação a crítico'
 t('Azaroth Cap. 2: Behemoth é tank, tem carga evitável e fases Luz/Trevas', () => {
     const card = TRUE_FORMS.azaroth;
     assert.equal(card.maxHp, 420);
-    assert.equal(card.atk, 26);
+    assert.equal(card.atk, 17);
     assert.deepEqual(card.phases, [0.5]);
     assert.deepEqual(card.mechanics.map(m => m.type), ['armor', 'charge', 'pulse', 'phase', 'pulse', 'starve']);
     const charge = card.mechanics[1];
-    assert.equal(charge.atkPercent, 220);
-    assert.equal(charge.windup, 2.5);
+    assert.equal(charge.atkPercent, 150);
+    assert.equal(charge.windup, 3);
     assert.equal(charge.vulnMult, 2.5);
     assert.equal(charge.vulnS, 6);
     const [light, , dark] = card.mechanics.slice(2);
@@ -252,6 +252,27 @@ t('Azaroth Cap. 2: Behemoth é tank, tem carga evitável e fases Luz/Trevas', ()
     assert.equal(starve.type, 'starve');
     assert.ok(starve.mult <= 0.5, 'energia do Behemoth regenera no máximo na metade');
     for (const s of card.skills) assert.ok(s.cost >= 50, `${s.name}: golpe do titã deve ser caro e espaçado`);
+});
+
+t('Cap. 2: as 5 formas verdadeiras tiveram dano e agressividade reduzidos', () => {
+    for (const [id, card] of Object.entries(TRUE_FORMS)) {
+        assert.ok(card.atk <= 17, `${id}: ataque base contido`);
+        assert.ok(card.crit <= 7, `${id}: crítico contido`);
+        for (const s of card.skills || []) {
+            if (s.type === 'dmg') assert.ok(s.mult <= 1.1, `${id}/${s.name}: golpe contido`);
+        }
+        for (const m of card.mechanics || []) {
+            if (m.type === 'phase') assert.ok((m.mult?.dealt ?? 1) <= 1.05, `${id}: fase sem surto de dano`);
+            if (m.type === 'charge') assert.ok(m.atkPercent <= 150 && m.windup >= 3, `${id}: carga avisa e dói menos`);
+            if (m.type === 'crit_react') assert.ok(m.reflect <= 0.2 && m.cooldown >= 8, `${id}: reflexo suavizado`);
+            if (m.type === 'pulse') assert.ok(m.every >= 12, `${id}: pulso espaçado`);
+            for (const e of m.effects || []) {
+                if (e.type === 'damage' || e.type === 'drain' || e.type === 'flames') {
+                    assert.ok((e.atkPercent ?? 0) <= 30, `${id}: efeito de dano contido`);
+                }
+            }
+        }
+    }
 });
 
 t('carga do Behemoth: intangível evita o golpe e deixa o chefe exposto', () => {
@@ -383,7 +404,7 @@ t('Silversword: Asmodeus é imaterial — fica intangível e só DISPEL abre a j
     const atkSkill = { name: 'Golpe', cost: 1, type: 'dmg', mult: 1, hits: 1, critBonus: 0, critMult: 1, effects: [] };
     const b = new Battle([fighter('hero', 'Herói', { skills: [atkSkill] })],
         [{ ...card, skills: [] }], { seed: 5 });
-    advance(b, 2200);
+    advance(b, 4500);
     assert.equal(b.player('b').has('intangible'), true, 'ele ficou intangível');
 
     b.player('a').energy = 100;
@@ -418,12 +439,12 @@ t('Midgard: Mefyst drena passivamente e abre rupturas com personagens corrompido
 
     // Dreno passivo: vida e energia caem sem golpe.
     b.player('a').energy = 100;
-    advance(b, 2100);
+    advance(b, 3200);
     assert.ok(b.player('a').fighter.hp < 200, 'a fome tira vida');
     assert.ok(b.player('a').energy < 100, 'a fome tira energia');
 
     // A ruptura traz alguém de outro mundo com o tipo trocado para Trevas.
-    advance(b, 9000);
+    advance(b, 12000);
     const summon = events.find(e => e.type === 'summon');
     assert.ok(summon, 'a ruptura invocou alguém');
     assert.deepEqual(summon.types, ['Trevas'], 'tipo corrompido');
@@ -440,7 +461,7 @@ t('Midgard: Mefyst drena passivamente e abre rupturas com personagens corrompido
 t('Midgard: o dreno passivo não fura o intangível', () => {
     const card = TRUE_FORMS.midgard;
     const b = new Battle([fighter('hero', 'Herói')], [{ ...card, skills: [] }], { seed: 2 });
-    for (let t = 0; t < 3000 && !b.winner; t += 100) {
+    for (let t = 0; t < 4000 && !b.winner; t += 100) {
         b.player('a').addMod(ghostMod(1000));
         b.tick(100);
     }

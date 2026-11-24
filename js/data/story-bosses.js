@@ -5,7 +5,7 @@
 //             Conselho Oligarca, Mestre de Umbra...). Mais difícil que um chefe comum,
 //             mais brando que a criatura real.
 // Capítulo 2: só a fase 20. Aqui o inimigo é a CRIATURA VERDADEIRA por trás da máscara,
-//             com ficha própria, IA Mestre e mecânicas únicas. Tellus não tem arauto e
+//             com ficha própria, IA Mestre (perfil calmo de chefe) e mecânicas únicas. Tellus não tem arauto e
 //             por isso não tem essa luta.
 //
 // As fichas são compatíveis com `bossMatch()`/`scaleBoss()` (mesmo formato de json/bosses.json),
@@ -374,32 +374,32 @@ export const TRUE_FORMS = {
         image: 'img/bosses/true_behemoth.png',
         desc: 'Uma criatura titânica: pele de ferro, força descomunal e duas naturezas em conflito.',
         lore: 'Behemoth não quer o trono: quer que nenhuma coroa tenha começo nem fim.',
-        phases: [0.5], hp: 420, maxHp: 420, atk: 26, crit: 10, eva: 8,
+        phases: [0.5], hp: 420, maxHp: 420, atk: 17, crit: 6, eva: 8,
         mechanics: [
             { ...armor(18), desc: 'Pele titânica: reduz 18% de todo o dano recebido. Sem escudo, é uma parede.' },
             { ...charge({
-                every: 20, first: 9, windup: 2.5, atkPercent: 220, vulnMult: 2.5, vulnS: 6,
+                every: 24, first: 12, windup: 3, atkPercent: 150, vulnMult: 2.5, vulnS: 6,
                 banner: '💥 CABEÇADA TITÂNICA', sub: 'ele recua para o golpe — use intangível ou escudo!',
                 dodgeBanner: '💥 ELE BATE A CABEÇA!',
-                desc: 'A cada 20s avisa e carrega por 2,5s um golpe de 220% do ATK. Se você evitar com intangível ou escudo, ele bate a cabeça e leva 2,5x de dano por 6s.'
+                desc: 'A cada 24s avisa e carrega por 3s um golpe de 150% do ATK. Se você evitar com intangível ou escudo, ele bate a cabeça e leva 2,5x de dano por 6s.'
             }) },
-            { ...pulse(12, '😇 TOQUE DA LUZ', [hasteSelf(6), healSelf(18), dispelFoe()], {
+            { ...pulse(16, '😇 TOQUE DA LUZ', [hasteSelf(6), healSelf(10), dispelFoe()], {
                 stopBelow: 0.5,
-                desc: 'Na fase Luz (acima de 50%): dá pressa, cura 18 e DISSIPA seus buffs a cada 12s — inclusive o intangível! Cuidado com a cabeçada em seguida.'
+                desc: 'Na fase Luz (acima de 50%): dá pressa, cura 10 e DISSIPA seus buffs a cada 16s — inclusive o intangível! Cuidado com a cabeçada em seguida.'
             }) },
-            { ...phase(0.5, '😈 LADO TREVAS', { atkBonus: 6, critBonus: 8, immune: ['stunned'] }),
-                desc: 'Ao cair abaixo de 50%: +6 ATK, +8 crítico e imunidade a atordoamento.' },
-            { ...pulse(12, '🌑 JUÍZO DAS TREVAS', [lifeDrain(35, 60), curse(5)], {
+            { ...phase(0.5, '😈 LADO TREVAS', { atkBonus: 3, critBonus: 4, immune: ['stunned'] }),
+                desc: 'Ao cair abaixo de 50%: +3 ATK, +4 crítico e imunidade a atordoamento.' },
+            { ...pulse(16, '🌑 JUÍZO DAS TREVAS', [lifeDrain(25, 40), curse(4)], {
                 stopAbove: 0.5,
-                desc: 'Na fase Trevas (abaixo de 50%): drena vida em área e amaldiçoa sua regeneração a cada 12s.'
+                desc: 'Na fase Trevas (abaixo de 50%): drena vida em área e amaldiçoa sua regeneração a cada 16s.'
             }) },
             { ...starve(0.5), desc: 'O titã é lento: sua energia regenera na metade do ritmo, então os golpes demoram a chegar.' }
         ],
         // O titã é lento: golpes caros espaçam os ataques em vez de repetir o barato a cada poucos segundos.
         skills: [
-            skill('Toque da Luz', 55, 'dmg', 0.9, 1, [healSelf(10)]),
-            skill('Dreno de Vida', 70, 'dmg', 0.95, 1, [{ type: 'drain', target: 'enemy', atkPercent: 40, percent: 70 }]),
-            skill('Juízo das Trevas', 90, 'dmg', 1.25, 1, [vuln(4), curse(5)], { channel: true, channelMult: 3, aoe: true })
+            skill('Toque da Luz', 55, 'dmg', 0.7, 1, [healSelf(10)]),
+            skill('Dreno de Vida', 70, 'dmg', 0.75, 1, [{ type: 'drain', target: 'enemy', atkPercent: 25, percent: 50 }]),
+            skill('Juízo das Trevas', 90, 'dmg', 1, 1, [vuln(4), curse(4)], { channel: true, channelMult: 3, aoe: true })
         ]
     },
 
@@ -410,23 +410,23 @@ export const TRUE_FORMS = {
         image: 'img/bosses/true_asmotheus.png',
         desc: 'Um rei que virou monstro por amor: não é material, e matou os sete maridos que a esposa teve depois dele.',
         lore: 'Para amá-la por toda a eternidade ele fez um pacto e perdeu a forma humana — e a material. Matou os sete maridos que ela teve depois da morte dele.',
-        phases: [], hp: 300, maxHp: 300, atk: 20, crit: 12, eva: 10,
+        phases: [], hp: 300, maxHp: 300, atk: 14, crit: 7, eva: 10,
         mechanics: [
             { ...dampen('Mecânico', 0.4), desc: 'Máquinas não são tão atingidas pela luxúria: causa 60% menos dano a Mecânicos.' },
             { ...roleWeakness(['Fofo'], 1.6), desc: 'Fofos lembram a esposa perdida: leva 60% mais dano deles.' },
-            { ...pulse(11, '💀 MALDIÇÃO DO REI', [curse(7), weak(7, 12)], { first: 5,
-                desc: 'A cada 11s amaldiçoa sua regeneração e tira 12 de ATK por 7s.' }) },
-            { ...pulse(15, '🔥 CHAMAS DO PACTO', [flames(6, 14)], { first: 8,
-                desc: 'A cada 15s acende chamas por 6s: quebram escudos e bloqueiam cura.' }) },
-            { ...pulse(20, '🩸 LUXÚRIA ETERNA', [curse(6), weak(6, 8), flames(5, 10)], { first: 14,
-                desc: 'A cada 20s junta maldição, fraqueza e chamas num só ataque.' }) },
-            { ...pulse(8, '👻 FORMA IMATERIAL', [intangible(6)], { first: 2,
-                desc: 'Passa 6 em cada 8 segundos INTANGÍVEL: golpes e efeitos passam direto. Use DISPEL nele para arrancar o buff e abrir a janela de dano.' }) }
+            { ...pulse(16, '💀 MALDIÇÃO DO REI', [curse(7), weak(7, 8)], { first: 8,
+                desc: 'A cada 16s amaldiçoa sua regeneração e tira 8 de ATK por 7s.' }) },
+            { ...pulse(20, '🔥 CHAMAS DO PACTO', [flames(5, 10)], { first: 12,
+                desc: 'A cada 20s acende chamas por 5s: quebram escudos e bloqueiam cura.' }) },
+            { ...pulse(26, '🩸 LUXÚRIA ETERNA', [curse(6), weak(6, 5), flames(4, 8)], { first: 18,
+                desc: 'A cada 26s junta maldição, fraqueza e chamas num só ataque.' }) },
+            { ...pulse(12, '👻 FORMA IMATERIAL', [intangible(6)], { first: 4,
+                desc: 'Passa 6 em cada 12 segundos INTANGÍVEL: golpes e efeitos passam direto. Use DISPEL nele para arrancar o buff e abrir a janela de dano.' }) }
         ],
         skills: [
-            skill('Maldição do Viúvo', 25, 'debuff', 0, 0, [curse(6), weak(6, 8)]),
-            skill('Chamas do Pacto', 45, 'dmg', 0.9, 1, [flames(5, 12)]),
-            skill('Luxúria Eterna', 65, 'dmg', 1.2, 1, [curse(6), weak(6, 10), flames(5, 14)], { channel: true, channelMult: 3, aoe: true })
+            skill('Maldição do Viúvo', 25, 'debuff', 0, 0, [curse(6), weak(6, 6)]),
+            skill('Chamas do Pacto', 45, 'dmg', 0.7, 1, [flames(4, 9)]),
+            skill('Luxúria Eterna', 65, 'dmg', 0.95, 1, [curse(6), weak(6, 6), flames(4, 10)], { channel: true, channelMult: 3, aoe: true })
         ]
     },
 
@@ -437,22 +437,22 @@ export const TRUE_FORMS = {
         image: 'img/bosses/true_mefyst.png',
         desc: 'Um ser interdimensional cuja fome devora a energia vital de planetas inteiros.',
         lore: 'Em Midgard é adorado como o símbolo da energia sombria. Suas rupturas trazem personagens de outros mundos — corrompidos, com o tipo trocado por Trevas.',
-        phases: [], hp: 320, maxHp: 320, atk: 21, crit: 10, eva: 8,
+        phases: [], hp: 320, maxHp: 320, atk: 15, crit: 6, eva: 8,
         mechanics: [
-            { ...rift({ every: 22, first: 10, drainEvery: 2, drainHp: 3, drainEnergy: 5,
-                atkPercent: 45, summonEvery: 3, duration: 14, roster: RIFT_ROSTER,
+            { ...rift({ every: 30, first: 14, drainEvery: 3, drainHp: 2, drainEnergy: 3,
+                atkPercent: 30, summonEvery: 4, duration: 12, roster: RIFT_ROSTER,
                 banner: '🕳️ RUPTURA: {name}', sub: '{world} · corrompido para Trevas' }),
-                desc: 'Drena 3 HP e 5 energia de todos a cada 2s. A cada 22s abre uma ruptura e invoca um personagem aleatório de outro mundo, corrompido para Trevas, que dispara por 14s.' },
-            { ...pulse(14, '🩸 FOME DE PLANETAS', [lifeDrain(40, 75), steal(18)], { first: 7,
-                desc: 'A cada 14s drena vida em área, cura-se com 75% do dreno e rouba 18 energia.' }) },
+                desc: 'Drena 2 HP e 3 energia de todos a cada 3s. A cada 30s abre uma ruptura e invoca um personagem aleatório de outro mundo, corrompido para Trevas, que dispara por 12s.' },
+            { ...pulse(20, '🩸 FOME DE PLANETAS', [lifeDrain(25, 50), steal(12)], { first: 10,
+                desc: 'A cada 20s drena vida em área, cura-se com 50% do dreno e rouba 12 energia.' }) },
             { ...starve(0.4), desc: 'Sua regeneração de energia cai bastante — a fome é dele, não sua.' }
         ],
         skills: [
-            skill('Sucção de Energia', 25, 'dmg', 0.8, 1, [steal(15)]),
+            skill('Sucção de Energia', 25, 'dmg', 0.65, 1, [steal(10)]),
             skill('Ruptura', 45, 'debuff', 0, 0, [{ type: 'summon', target: 'self', mode: 'volley',
-                name: 'Zarg Corrompido', icon: '👹', atkPercent: 40, every: 3, duration: 14,
+                name: 'Zarg Corrompido', icon: '👹', atkPercent: 25, every: 4, duration: 12,
                 corruptedTypes: ['Trevas'], world: 'Azaroth' }]),
-            skill('Fome Total', 65, 'dmg', 1.25, 1, [lifeDrain(35, 70), vuln(4)], { channel: true, channelMult: 3, aoe: true })
+            skill('Fome Total', 65, 'dmg', 1, 1, [lifeDrain(25, 50), vuln(4)], { channel: true, channelMult: 3, aoe: true })
         ]
     },
 
@@ -463,20 +463,20 @@ export const TRUE_FORMS = {
         image: 'img/bosses/true_cthullu.png',
         desc: 'O Devorador de Segundos. Nidere respira na fresta entre as redomas.',
         lore: 'Cthullu dorme entre as dobras do tempo. Cada segundo que você passa acordado já foi devorado por ele.',
-        phases: [0.75, 0.5, 0.25], hp: 310, maxHp: 310, atk: 20, crit: 12, eva: 9,
+        phases: [0.75, 0.5, 0.25], hp: 310, maxHp: 310, atk: 14, crit: 7, eva: 9,
         mechanics: [
-            { ...warmup(0.85, '⏳ ELE DESPERTA', { dealt: 0.35, atk: 6 }), desc: 'Acorda ao perder 15% da vida: antes disso não ataca com força.' },
+            { ...warmup(0.85, '⏳ ELE DESPERTA', { dealt: 0.35, atk: 3 }), desc: 'Acorda ao perder 15% da vida: antes disso não ataca com força.' },
             { ...starve(0.45), desc: 'Sua energia regenera bem mais devagar.' },
-            { ...phase(0.75, '🌀 DILATAÇÃO TEMPORAL', { atkBonus: 4, regenMult: 1.2, immune: ['stunned'] }), desc: 'Abaixo de 75%: +4 ATK, energia rápida, imune a atordoamento.' },
-            { ...phase(0.5, '🕳️ FIM DOS TEMPOS', { atkBonus: 6, critBonus: 10, heal: 25 }), desc: 'Abaixo de 50%: +6 ATK, +10 crítico e cura 25.' },
-            { ...phase(0.25, '🌑 NIDERE SAI DO LIMBO', { atkBonus: 8, mult: { dealt: 1.25 } }), desc: 'Abaixo de 25%: +8 ATK e +25% de dano.' },
-            { ...pulse(24, '⏳ SEGUNDO ROUBADO', [steal(18), lock(2)], { desc: 'A cada 24s trava sua barra e rouba 18 energia.' }) },
-            { ...pulse(32, '🌑 INTERVALO DO LIMBO', [curse(6), vuln(4)], { desc: 'A cada 32s amaldiçoa e expõe você por 4s.' }) }
+            { ...phase(0.75, '🌀 DILATAÇÃO TEMPORAL', { atkBonus: 2, regenMult: 1.1, immune: ['stunned'] }), desc: 'Abaixo de 75%: +2 ATK, energia um pouco mais rápida, imune a atordoamento.' },
+            { ...phase(0.5, '🕳️ FIM DOS TEMPOS', { atkBonus: 3, critBonus: 5, heal: 15 }), desc: 'Abaixo de 50%: +3 ATK, +5 crítico e cura 15.' },
+            { ...phase(0.25, '🌑 NIDERE SAI DO LIMBO', { atkBonus: 4, mult: { dealt: 1.05 } }), desc: 'Abaixo de 25%: +4 ATK e +5% de dano.' },
+            { ...pulse(32, '⏳ SEGUNDO ROUBADO', [steal(12), lock(2)], { desc: 'A cada 32s trava sua barra e rouba 12 energia.' }) },
+            { ...pulse(40, '🌑 INTERVALO DO LIMBO', [curse(6), vuln(4)], { desc: 'A cada 40s amaldiçoa e expõe você por 4s.' }) }
         ],
         skills: [
-            skill('Toque do Vazio', 25, 'dmg', 0.75, 1, [lock(2)]),
-            skill('Espiral Temporal', 45, 'debuff', 0, 0, [steal(18), stat('eva', -15, 6)]),
-            skill('Colapso Temporal', 65, 'dmg', 1.25, 1, [stun(1.5), vuln(4)], { channel: true, channelMult: 3, aoe: true })
+            skill('Toque do Vazio', 25, 'dmg', 0.6, 1, [lock(2)]),
+            skill('Espiral Temporal', 45, 'debuff', 0, 0, [steal(12), stat('eva', -10, 6)]),
+            skill('Colapso Temporal', 65, 'dmg', 1, 1, [stun(1.5), vuln(4)], { channel: true, channelMult: 3, aoe: true })
         ]
     },
 
@@ -487,19 +487,19 @@ export const TRUE_FORMS = {
         image: 'img/bosses/true_belzebu.png',
         desc: 'O Senhor da Corrupção. O Condor era só o nome impresso no relatório.',
         lore: 'Belzebu não esconde o esquema: ele escreve o final antes do inquérito começar.',
-        phases: [0.75, 0.5, 0.25], hp: 330, maxHp: 330, atk: 22, crit: 11, eva: 10,
+        phases: [0.75, 0.5, 0.25], hp: 330, maxHp: 330, atk: 15, crit: 6, eva: 10,
         mechanics: [
             { ...aura('📡 CORRUPÇÃO TOTAL', { foeFlags: ['noBuffs'], foeMult: { regen: 0.7 } }), desc: 'Você não recebe buffs e regenera 30% mais devagar.' },
-            { ...phase(0.75, '🪶 PISTA REESCRITA', { atkBonus: 4, evaBonus: 8 }), desc: 'Abaixo de 75%: +4 ATK e +8 esquiva.' },
-            { ...phase(0.5, '📁 DOSSIÊ FANTASMA', { atkBonus: 6, critBonus: 8, immune: ['stunned'] }), desc: 'Abaixo de 50%: +6 ATK, +8 crítico, imune a atordoamento.' },
-            { ...phase(0.25, '🔥 PROTOCOLO FINAL', { atkBonus: 8, mult: { dealt: 1.25 } }), desc: 'Abaixo de 25%: +8 ATK e +25% de dano.' },
-            { ...critReact('💢 DELAÇÃO IMEDIATA', { reflect: 0.25, cooldown: 4, max: 6 }), desc: 'Reflete 25% do crítico recebido (até 6 vezes).' },
-            { ...pulse(26, '📄 RELATÓRIO FORJADO', [steal(15), vuln(4)], { desc: 'A cada 26s rouba 15 energia e expõe você por 4s.' }) }
+            { ...phase(0.75, '🪶 PISTA REESCRITA', { atkBonus: 2, evaBonus: 5 }), desc: 'Abaixo de 75%: +2 ATK e +5 esquiva.' },
+            { ...phase(0.5, '📁 DOSSIÊ FANTASMA', { atkBonus: 3, critBonus: 4, immune: ['stunned'] }), desc: 'Abaixo de 50%: +3 ATK, +4 crítico, imune a atordoamento.' },
+            { ...phase(0.25, '🔥 PROTOCOLO FINAL', { atkBonus: 4, mult: { dealt: 1.05 } }), desc: 'Abaixo de 25%: +4 ATK e +5% de dano.' },
+            { ...critReact('💢 DELAÇÃO IMEDIATA', { reflect: 0.15, cooldown: 8, max: 4 }), desc: 'Reflete 15% do crítico recebido (até 4 vezes).' },
+            { ...pulse(34, '📄 RELATÓRIO FORJADO', [steal(10), vuln(4)], { desc: 'A cada 34s rouba 10 energia e expõe você por 4s.' }) }
         ],
         skills: [
-            skill('Delação', 25, 'debuff', 0, 0, [curse(6), stat('atk', -12, 6)]),
-            skill('Vigilância', 45, 'dmg', 0.9, 2, [stun(1)]),
-            skill('Protocolo Final', 65, 'dmg', 1.3, 1, [vuln(4), shieldSelf(5)], { channel: true, channelMult: 3, aoe: true })
+            skill('Delação', 25, 'debuff', 0, 0, [curse(6), stat('atk', -8, 6)]),
+            skill('Vigilância', 45, 'dmg', 0.7, 2, [stun(1)]),
+            skill('Protocolo Final', 65, 'dmg', 1, 1, [vuln(4), shieldSelf(5)], { channel: true, channelMult: 3, aoe: true })
         ]
     }
 };

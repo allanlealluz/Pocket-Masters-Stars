@@ -15,14 +15,14 @@ globalThis.location = { replace: () => {}, href: '' };
 const { TRUE_FORMS } = await import('../js/data/story-bosses.js');
 const { Battle } = await import('../js/engine/battle.js');
 const { AI } = await import('../js/engine/ai.js');
-const { AI_LEVELS } = await import('../js/core/ai-levels.js');
+const { bossAiLevel } = await import('../js/core/ai-levels.js');
 
 const hero = {
     id: 'hero', name: 'Herói', rarity: 'normal', level: 1, role: 'X', types: ['Y'],
     hp: 100000, maxHp: 100000, atk: 1, crit: 0, eva: 0, skills: []
 };
 const battle = new Battle([hero], [{ ...TRUE_FORMS.azaroth }], { seed: 11 });
-const ai = new AI(battle, 'b', { seed: 11, level: AI_LEVELS[4] });
+const ai = new AI(battle, 'b', { seed: 11, level: bossAiLevel(4) });
 
 const casts = [];
 let damage = 0;
