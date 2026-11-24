@@ -116,6 +116,14 @@ case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades do
             ? `🦠 Veneno: ${e.value} de dano por segundo durante ${e.duration || 5}s`
             : `🦠 Veneno: 20% do dano causado, por segundo, durante ${e.duration || 5}s (passa para o reserva se ele entrar)`;
         case 'flames':      return `🔥 Chamas${e.duration ? ` por ${e.duration}s` : ''}: ${e.value ? `${e.value} de dano` : ''}${e.atkPercent ? `${e.value ? ' + ' : ''}${e.atkPercent}% do ATK` : ''} a cada ${e.every || 1}s. Apaga escudos e o alvo não consegue se curar`;
+        case 'bleed': {
+            const parts = [];
+            if (Number(e.value)) parts.push(`${e.value} de dano`);
+            if (Number(e.atkPercent)) parts.push(`${e.atkPercent}% do ATK de quem aplicou`);
+            const base = parts.length ? parts.join(' + ') : '1 de dano';
+            const pct = Math.max(0, Number(e.selfPct ?? 20));
+            return `🩸 SANGRAMENTO por ${e.duration || 5}s: ${base} a cada ${e.every || 1}s. Se quem sangra causar dano, guarda ${pct}% do dano causado a cada ataque (vários ataques acumulam) e leva esse total em DANO A SI no próximo pulso. Esquiva, erro, buff e cura não arma; Purificar remove`;
+        }
         case 'shock':        return `🔌 Choque por ${e.duration || 5}s: a cada ${e.every || 2}s causa ${e.damage ?? 1} de dano e trava a barra de energia por ${e.lock ?? 1}s`;
         case 'freeze_half':  return `❄️ Congela: o inimigo perde ${Math.max(0, Number(e.value ?? 50))} de energia`;
         case 'freeze_total': return '❄️ Congelamento total: energia do inimigo vai a zero';
@@ -280,6 +288,7 @@ export function skillBadges(s) {
     if (s.channel) b.push('🟣 Roxa');
     if ((Number(s.reaperEnergy) || 0) > 0 || (Number(s.reaperDuration) || 0) > 0 || (Number(s.reaperHeal) || 0) > 0 || REAP_BUFF_LABEL[String(s.reaperBuff || '')]) b.push('💀 Ceifador');
     if ((s.effects || []).some(e => e?.type === 'bulwark' && (Number(e.reflect) || 0) > 0)) b.push('⚔️ Muralha que revida');
+    if ((s.effects || []).some(e => e?.type === 'bleed')) b.push('🩸 Sangramento');
     if (s.chargeRequired) b.push(`⏳ ${s.chargeRequired} cargas`);
     if (s.type === 'heal') b.push('💚 Cura');
     if (s.type === 'buff') b.push('⬆️ Buff');

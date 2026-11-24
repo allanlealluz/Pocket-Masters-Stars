@@ -155,6 +155,28 @@ trava as habilidades e deixa a regeneração em 1/4. Os despertars que já usam 
 (`muralha_viva`, `lutador_ferro`, `planta_bosque`, `terra_muros`) seguem com `reflect` em 0, ou seja,
 exatamente como antes.
 
+### Sangramento
+
+O efeito `bleed` é um debuff de dano pequeno por pulso, separado de `wound` (**Ferida**, que corta
+a vida máxima e não causa dano). No Criador e no Criador-aux ele tem:
+
+- `value` e/ou `atkPercent` — dano base de cada pulso (mínimo 1);
+- `every` — intervalo entre pulsos (padrão 1s, mínimo 0,5s);
+- `duration` — duração do sangramento (padrão 5s);
+- `selfPct` — porcentagem do **dano causado pelo ataque** que volta em dano a si (padrão 20, de 0 a 100).
+
+A peculiaridade fica no gancho `onAttack` do modificador: quando quem está sangrando **causa dano**
+com uma habilidade, ele guarda `selfPct` daquele dano causado. Vários ataques antes do próximo pulso
+**somam**. No pulso seguinte, além do dano base do sangramento, o total acumulado é aplicado como
+dano a si mesmo (`selfDamage: true`: não sofre esquiva, escudo ou revide) e a marca zera — o próximo
+ataque arma de novo. Esquiva, erro, buff, cura e dano de veneno/etc. não armazenam nada, porque o
+gancho só dispara com `ctx.dealt > 0`. Reaplicar o sangramento renova a duração e **mantém** o
+acumulado. `Purificar` remove o efeito e a dívida; `Dispel` não (ele só tira buffs).
+
+O evento `bleedStrike` aparece no log com o total do revés e no aviso rápido como
+`🩸 SANGRAMENTO -<dano>`. No artefato, o efeito normal obrigatório se aplica: sangramento e dívida
+desaparecem quando o artefato expira.
+
 ### Golpe bruto e resistência a crítico
 
 No Criador, a habilidade de dano tem a opção **💪 Bruto (sem crítico/caixa)** com um campo

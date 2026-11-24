@@ -43,7 +43,7 @@ t('efeitos básicos serializados pelo aux passam pelo normalize do motor', () =>
         const vals = Object.fromEntries(d.p.filter(p => !p.group).map(p => [
             p.key, p.t === 'chk' ? (p.def || false) : (p.def ?? (p.req ? 1 : ''))
         ]));
-        if (type === 'damage' || type === 'flames' || type === 'drain') vals.atkPercent = 20;
+        if (type === 'damage' || type === 'flames' || type === 'bleed' || type === 'drain') vals.atkPercent = 20;
         if (type === 'heal_scaled') vals.percent = 20;
         if (type === 'weak' || type === 'stat' || type === 'stat_pct') vals.value = 5;
         if (type === 'lifesteal') vals.percent = 25;

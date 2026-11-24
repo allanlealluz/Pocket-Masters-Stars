@@ -45,6 +45,49 @@ defineEffect('flames', { target: 'enemy', apply({ b, src, dst, ef }) {
     b.emit('flamesStart', { side: dst.side, name: dst.fighter.name, duration });
 } });
 
+// Sangramento: dano pequeno por pulso. Se quem sangra CAUSAR DANO com uma habilidade, guarda
+// selfPct% do dano causado (padrão 20%); vários ataques antes do pulso SOMAM. No próximo pulso,
+// além do dano base, o acumulado volta em dano a si mesmo (selfDamage: sem esquiva/escudo/revide).
+defineEffect('bleed', { target: 'enemy', apply({ b, src, dst, ef }) {
+    if (!dst.fighter.alive) return;
+    const every = Math.max(0.5, Number(ef.every) || 1) * 1000;
+    const duration = Math.max(1, Number(ef.duration) || 5);
+    const dmg = Math.max(0, Number(ef.value) || 0);                       // dano fixo por pulso
+    const pct = Math.max(0, Number(ef.atkPercent) || 0);                 // % do ATK de quem aplicou
+    const selfPct = Math.max(0, Math.min(100, Number(ef.selfPct ?? 20)));// % do dano causado que volta
+    const atk = Number(src.stat('atk')) || 0;
+    // Reaplicar renova o tempo e mantém o que já foi acumulado, para não "perdoar" ataques anteriores.
+    const anterior = dst.mods.find(m => m.key === 'bleed' && (m.team || m.owner === dst.active));
+    let acc = 0;
+    give(dst, { key: 'bleed', durationMs: duration * 1000, tag: 'debuff', replace: true,
+        data: { dmg, pct, selfPct, charge: Number(anterior?.data?.charge) || 0 },
+        onAttack(ctx, m, owner, battle) {
+            const dealt = Number(ctx.dealt) || 0;
+            if (dealt <= 0) return;                       // esquiva, erro, buff/cura/armadilha não armam
+            m.data.charge = (Number(m.data.charge) || 0) + dealt * (m.data.selfPct / 100);
+        },
+        onTick(dt, m, owner, battle) {
+            if (battle.winner) return;
+            acc += dt;
+            while (acc >= every) {
+                acc -= every;
+                const f = owner.fighter;
+                if (!f?.alive) break;
+                const base = Math.max(1, Math.floor(dmg + atk * pct / 100));
+                battle.damageFighter(owner, f, base, { source: '🩸 Sangramento' });
+                const recoil = Math.floor(m.data.charge || 0);
+                if (recoil > 0) {
+                    m.data.charge = 0;                    // desarma: só o próximo ataque arma de novo
+                    battle.damageFighter(owner, f, recoil, { source: '🩸 Sangramento do ataque', selfDamage: true });
+                    battle.emit('bleedStrike', { side: owner.side, name: f.name, amount: recoil, base });
+                }
+                battle.checkDeaths(owner);
+                if (battle.winner) break;
+            }
+        } });
+    b.emit('bleedStart', { side: dst.side, name: dst.fighter.name, duration });
+} });
+
 defineEffect('shock', { target: 'enemy', apply({ b, dst, ef }) {
     const every = (ef.every || 2) * 1000, lock = (ef.lock ?? 1) * 1000, dmg = ef.damage ?? 1;
     let acc = 0;
