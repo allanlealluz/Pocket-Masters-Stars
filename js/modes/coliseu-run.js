@@ -7,7 +7,7 @@ import { personagensPor } from '../core/acquisition.js';
 import { applyProgress } from '../core/progression.js';
 import { withNpcs } from '../data/npcs.js';
 import { makeRng } from '../engine/rng.js';
-import { getChampions } from '../data/catalog.js';
+import { getChampions, getAux } from '../data/catalog.js';
 import { coliseumArtifactForCycle } from '../data/mode-artifacts.js';
 import { coliseuMatch, rewardsFor, RESET_ON_LOSS, CYCLE_LEN, splitFight } from './coliseu.js';
 
@@ -64,10 +64,15 @@ export async function buildColiseuMatch({ team, catalog, seed }) {
     const firstChampion = !!m.champion && !run.champions.includes(m.champion.id);
     const rewardPool = firstChampion ? personagensPor(catalog, 'coliseu').filter(c => !owned[c.id]) : [];
     const reward = rewardPool.length ? rewardPool[Math.floor(Math.random() * rewardPool.length)] : null;
+    // Artefato de ciclo: usa o catálogo completo, então um artefato criado no criador-aux
+    // com origem Coliseu e o mesmo ciclo aparece no lugar da definição padrão do código.
+    const cycleArtifact = (await getAux()).list.find(a => a?.origin === 'coliseu'
+        && Number(a.coliseuCycle) === run.cycle + 1) || coliseumArtifactForCycle(run.cycle + 1);
     sessionStorage.setItem(NOW, JSON.stringify({
         fight: run.fight, cycle: run.cycle, champion: m.champion ? { id: m.champion.id, name: m.champion.name } : null, rule: m.arena.rule,
         avgLv: m.avgLv, team: mine.map(c => ({ id: c.id, name: c.name, level: c.level || 1, rarity: c.rarity })),
-        reward: reward ? { id: reward.id, name: reward.name, rarity: reward.rarity } : null
+        reward: reward ? { id: reward.id, name: reward.name, rarity: reward.rarity } : null,
+        aux: { id: cycleArtifact.id, name: cycleArtifact.name, icon: cycleArtifact.icon }
     }));
     return m;
 }
@@ -94,7 +99,7 @@ export function settleMatch(win) {
             run.lastRule = null;
             out.cycleClear = true;
             // Cada um dos 5 primeiros ciclos concede um artefato exclusivo do Coliseu.
-            const artifact = coliseumArtifactForCycle(cycle + 1);
+            const artifact = now.aux || coliseumArtifactForCycle(cycle + 1);
             if (artifact) {
                 const isNew = grantAux(artifact.id);
                 out.aux = { id: artifact.id, name: artifact.name, icon: artifact.icon, isNew };

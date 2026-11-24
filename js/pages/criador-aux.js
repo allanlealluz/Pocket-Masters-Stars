@@ -2,11 +2,25 @@
 import { normalize } from '../engine/effects.js';
 import { describeEffect } from '../engine/describe.js';
 import { WORLDS } from '../data/story-data.js';
+import { BOSS_HUNT_ARTIFACTS } from '../data/mode-artifacts.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 $('mundo').innerHTML = '<option value="">— Sem filiação —</option>' + WORLDS.map(w => `<option value="${w.id}">${w.icon} ${w.name}</option>`).join('');
+$('domMundo').innerHTML = WORLDS.map(w => `<option value="${w.id}">${w.icon} ${w.name}</option>`).join('');
+$('bhBoss').innerHTML = BOSS_HUNT_ARTIFACTS.map(a => `<option value="${esc(a.bossHuntBoss)}">${esc(a.icon)} ${esc(a.name)}</option>`).join('');
+
+function sincronizarOrigem() {
+    const o = $('origem').value;
+    $('mundo').closest('.col').hidden = o !== 'historia';
+    $('loc-dominacao').hidden = o !== 'domination';
+    $('loc-dominacao-regiao').hidden = o !== 'domination';
+    $('loc-coliseu').hidden = o !== 'coliseu';
+    $('loc-bosshunt').hidden = o !== 'bosshunt';
+}
+$('origem').onchange = sincronizarOrigem;
+sincronizarOrigem();
 
 // ================= PASSIVOS =================
 const PASSIVOS = [
@@ -256,8 +270,24 @@ function montar() {
         name: $('nome').value.trim(), icon: $('icone').value.trim() || '🔧', desc: $('desc').value.trim(),
         chargeTime: Number($('carga').value) || 60
     };
-    const world = $('mundo').value;
-    if (world) a.world = world;
+    const origem = $('origem').value || 'historia';
+    if (origem === 'historia') {
+        const world = $('mundo').value;
+        if (world) a.world = world;
+    } else {
+        a.origin = origem;
+        a.exclusive = true;
+        if (origem === 'domination') {
+            a.dominationWorld = $('domMundo').value || WORLDS[0].id;
+            a.dominationRegion = $('domRegiao').value || 'r1';
+            a.dominationRegionName = $('domRegiao').selectedOptions[0]?.textContent?.split('—')[0]?.trim() || a.dominationRegion;
+            a.dominationRegionName = a.dominationRegionName.charAt(0).toUpperCase() + a.dominationRegionName.slice(1);
+        } else if (origem === 'coliseu') {
+            a.coliseuCycle = Math.max(1, Number($('coliseuCiclo').value) || 1);
+        } else if (origem === 'bosshunt') {
+            a.bossHuntBoss = $('bhBoss').value || BOSS_HUNT_ARTIFACTS[0].bossHuntBoss;
+        }
+    }
     const dur = Number($('duracao').value) || 0;
     if (dur > 0) a.duration = dur;
     const passive = {};
@@ -335,7 +365,16 @@ $('btnSalvar').onclick = async () => {
         const d = await banco();
         if (await d.auxExists(a.id) && !confirm(`Já existe "${a.id}" no banco. Sobrescrever?`)) { st.textContent = 'Não salvo (já existia).'; return; }
         await d.saveAux(a);
-        st.textContent = `✅ ${a.name} salvo no banco (id: ${a.id}, world: ${a.world || 'sem filiação'}). Para ele ser ganho na história, coloque o id em "drops" de um chefe no story-data.js.`;
+        const origem = a.origin && a.origin !== 'historia'
+            ? a.origin === 'domination' ? `${a.origin}/${a.dominationWorld}/${a.dominationRegion}`
+                : a.origin === 'coliseu' ? `${a.origin}/ciclo ${a.coliseuCycle}`
+                    : `${a.origin}/${a.bossHuntBoss}`
+            : (a.world || 'sem filiação');
+        const comoGanhar = a.origin === 'coliseu' ? 'concluindo o ciclo no Coliseu'
+            : a.origin === 'bosshunt' ? 'vencendo o chefe no Boss Hunt'
+                : a.origin === 'domination' ? 'conquistando a região na Dominação'
+                    : 'coloque o id em "drops" de um chefe no story-data.js';
+        st.textContent = `✅ ${a.name} salvo no banco (id: ${a.id}, origem: ${origem}). Ele pode ser ganho ${comoGanhar}.`;
         carregarLista();
     } catch (err) { console.error(err); st.textContent = '❌ ' + err.message; }
     finally { btn.disabled = false; }
@@ -407,9 +446,14 @@ $('btnSync').onclick = async () => {
 let existentes = [];
 async function carregarLista() {
     try {
-        const d = await import('../data/db.js');
-        existentes = await d.loadAux();
-        $('existente').innerHTML = '<option value="">— novo artefato —</option>' + existentes.map(a => `<option value="${esc(a.id)}">${esc(a.icon || '')} ${esc(a.name)}</option>`).join('');
+        // getAux() já inclui os exclusivos de Dominação, Coliseu e Boss Hunt (mesclados ao banco/JSON).
+        const { getAux } = await import('../data/catalog.js');
+        const r = await getAux();
+        existentes = Array.isArray(r?.list) ? r.list : [];
+        const tag = (a) => a?.origin && a.origin !== 'historia'
+            ? `[${a.origin === 'bosshunt' ? 'boss hunt' : a.origin}]`
+            : a?.world ? `[${a.world}]` : '';
+        $('existente').innerHTML = '<option value="">— novo artefato —</option>' + existentes.map(a => `<option value="${esc(a.id)}">${esc(a.icon || '')} ${esc(a.name)} ${esc(tag(a))}</option>`).join('');
     } catch (err) { console.warn('[criador-aux] não consegui listar', err); }
 }
 $('btnCarregar').onclick = carregarLista;
@@ -434,8 +478,16 @@ $('existente').onchange = () => {
     const a = existentes.find(x => x.id === $('existente').value);
     if (!a) return;
     idManual = true;
+    const origem = a.origin && a.origin !== 'historia' ? a.origin : 'historia';
+    $('origem').value = origem;
+    sincronizarOrigem();
     $('nome').value = a.name || ''; $('icone').value = a.icon || ''; $('id').value = a.id; $('desc').value = a.desc || '';
-    $('carga').value = a.chargeTime ?? 60; $('duracao').value = a.duration ?? 0; $('mundo').value = a.world || '';
+    $('carga').value = a.chargeTime ?? 60; $('duracao').value = a.duration ?? 0;
+    $('mundo').value = a.world || '';
+    $('domMundo').value = a.dominationWorld || WORLDS[0].id;
+    $('domRegiao').value = a.dominationRegion || 'r1';
+    $('coliseuCiclo').value = a.coliseuCycle || 1;
+    $('bhBoss').value = a.bossHuntBoss || BOSS_HUNT_ARTIFACTS[0].bossHuntBoss;
     for (const [k, , t] of PASSIVOS) { const v = a.passive?.[k]; if (t === 'chk') $('p_' + k).checked = !!v; else $('p_' + k).value = v ?? ''; }
     const pulados = [];
     lerEfeitos('onUse', a.onUse, pulados);
@@ -444,6 +496,12 @@ $('existente').onchange = () => {
     $('tickEvery').value = a.onTick?.every ?? '';
     LISTS.forEach(draw);
     tentar();
+    if (a.origin && a.origin !== 'historia') {
+        const onde = a.origin === 'domination' ? `Dominação (${a.dominationWorld}/${a.dominationRegion})`
+            : a.origin === 'coliseu' ? `Coliseu (ciclo ${a.coliseuCycle})`
+                : `Boss Hunt (${a.bossHuntBoss})`;
+        $('status').textContent = `ℹ️ "${a.name}" é exclusivo de ${onde}. Salvar com o mesmo id substitui a versão do catálogo — mantenha os campos de origem acima preenchidos.`;
+    } else $('status').textContent = '';
     if (pulados.length) $('problems').insertAdjacentHTML('beforeend', `<div class="w">⚠️ Estes efeitos não têm cartão e foram ignorados (salvar vai removê-los): ${esc(pulados.join(', '))}</div>`);
 };
 carregarLista();

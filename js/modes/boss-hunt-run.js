@@ -4,6 +4,7 @@
 import { getProfile, PROFILE_KEY, notifyChange, addCoins, addXp, grantAux, addStardust } from '../core/save.js';
 import { bossMatch, bossRewards, isValidBoss } from './boss-hunt.js';
 import { bossHuntArtifactFor } from '../data/mode-artifacts.js';
+import { getAux } from '../data/catalog.js';
 
 const NOW = 'pocketBossNow';                                  // sessionStorage: a luta que está rolando
 export const isBossHunt = () => sessionStorage.getItem('pocketMode') === 'bosshunt';
@@ -46,9 +47,14 @@ export async function buildBossMatch({ team }) {
     if (!boss) throw new Error('Escolha um chefe no Boss Hunt antes de lutar.');
     const ascension = (getHunt().seen[id] || 0);   // vitórias contra este chefe
     const m = bossMatch({ boss, team, ascension });
+    // Catálogo completo: um artefato criado no criador-aux com origem Boss Hunt para este chefe
+    // substitui a definição padrão do código na concessão.
+    const artifact = (await getAux()).list.find(a => a?.origin === 'bosshunt' && a.bossHuntBoss === id)
+        || bossHuntArtifactFor(id);
     sessionStorage.setItem(NOW, JSON.stringify({
         boss: boss.id, name: boss.name, icon: boss.icon || '👹', avgLv: m.avgLv, ascension: m.ascension,
-        team: team.map(c => ({ id: c.id, name: c.name, level: c.level || 1, rarity: c.rarity }))
+        team: team.map(c => ({ id: c.id, name: c.name, level: c.level || 1, rarity: c.rarity })),
+        aux: artifact ? { id: artifact.id, name: artifact.name, icon: artifact.icon } : null
     }));
     return m;
 }
@@ -80,7 +86,7 @@ export function settleBoss(win, ms = 0) {
         if (out.ms > 0 && (!hunt.best[id] || out.ms < hunt.best[id])) { hunt.best[id] = out.ms; out.nextBest = true; }
         // Primeira vitória contra um chefe concede o artefato exclusivo dele no Boss Hunt.
         if (first) {
-            const artifact = bossHuntArtifactFor(id);
+            const artifact = now.aux || bossHuntArtifactFor(id);
             if (artifact) {
                 const isNew = grantAux(artifact.id);
                 out.aux = { id: artifact.id, name: artifact.name, icon: artifact.icon, isNew };

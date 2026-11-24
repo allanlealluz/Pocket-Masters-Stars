@@ -29,8 +29,27 @@
     <div class="row">
         <div class="col"><label>Tempo de carga (s) <small>até poder usar</small></label><input type="number" id="carga" value="60" min="1"></div>
         <div class="col"><label>Duração (s) <small>0 = uso instantâneo</small></label><input type="number" id="duracao" value="15" min="0"></div>
-        <div class="col"><label>Mundo (filiação)</label><select id="mundo"></select></div>
+        <div class="col"><label>Origem</label><select id="origem">
+            <option value="historia">História (mundo)</option>
+            <option value="domination">Dominação (região)</option>
+            <option value="coliseu">Coliseu (ciclo)</option>
+            <option value="bosshunt">Boss Hunt (chefe)</option>
+        </select></div>
+        <div class="col"><label>Mundo (História)</label><select id="mundo"></select></div>
     </div>
+    <div class="row" id="loc-extra">
+        <div class="col" id="loc-dominacao" hidden><label>Mundo da Dominação</label><select id="domMundo"></select></div>
+        <div class="col" id="loc-dominacao-regiao" hidden><label>Região</label><select id="domRegiao">
+            <option value="r1">r1 — Terras Altas do Norte</option>
+            <option value="r2">r2 — Estradas</option>
+            <option value="r3">r3 — Floresta/Regiões</option>
+            <option value="r4">r4 — Oeste/Castelo</option>
+            <option value="castle">Castelo final</option>
+        </select></div>
+        <div class="col" id="loc-coliseu" hidden><label>Ciclo do Coliseu</label><input type="number" id="coliseuCiclo" value="1" min="1" max="99"></div>
+        <div class="col" id="loc-bosshunt" hidden><label>Chefe do Boss Hunt</label><select id="bhBoss"></select></div>
+    </div>
+    <p class="hint">Artefatos com origem fora da História não usam <code>world</code>: nunca viram drop aleatório dos chefes. Eles são obtidos ao conquistar a região, concluir o ciclo ou vencer o chefe escolhido.</p>
 
     <h2>Passivos <small>(valem enquanto o artefato está ATIVO; deixe em branco o que não usar)</small></h2>
     <div class="row" id="passivos"></div>
