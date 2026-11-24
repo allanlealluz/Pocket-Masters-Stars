@@ -8,6 +8,8 @@ import { stealHasTargets } from './ui-steal.js';
 import { transformChoose } from './ui-transform.js';
 import './awaken-style.js';
 
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
 export function skillsGrid(p, c, key) {
     const ch = p.status.channel;
     const e = p.energy;
@@ -116,9 +118,35 @@ const SUMMON_MODE = {
 export function summonPanel(p) {
     const list = p.summons?.length ? p.summons : (p.summon ? [p.summon] : []);
     if (!list.length) return '';
-    return list.map(sm => {
-        const mode = SUMMON_MODE[sm.mode] || sm.mode;
-        const hp = sm.maxHp ? ` · ${Math.ceil(sm.hp)}/${sm.maxHp} HP` : '';
-        return `<div class="summon">${sm.icon} <b>${sm.name}</b> — ${mode} · ${Math.ceil(sm.timeLeft / 1000)}s${hp}${sm.attacksLeft != null ? ` · ${sm.attacksLeft} disparos` : ''}</div>`;
+
+    // Bonecos iguais ( drones do Aleph ) viram UMA linha com contador, em vez de uma lista longa.
+    const groups = new Map();
+    for (const sm of list) {
+        const key = `${sm.icon || '🪆'}|${sm.name || 'Boneco'}|${sm.mode || 'assist'}`;
+        let g = groups.get(key);
+        if (!g) {
+            g = { icon: sm.icon || '🪆', name: sm.name || 'Boneco', mode: sm.mode || 'assist',
+                count: 0, timeLeft: Infinity, hp: 0, maxHp: 0, attacks: 0, details: [] };
+            groups.set(key, g);
+        }
+        g.count++;
+        g.timeLeft = Math.min(g.timeLeft, Number(sm.timeLeft) || 0);
+        g.hp += Math.max(0, Number(sm.hp) || 0);
+        g.maxHp += Math.max(0, Number(sm.maxHp) || 0);
+        if (sm.attacksLeft != null) g.attacks += Math.max(0, Number(sm.attacksLeft) || 0);
+        g.details.push(`${sm.icon || '🪆'} ${sm.name || 'Boneco'}: ${Math.ceil((Number(sm.timeLeft) || 0) / 1000)}s${sm.maxHp ? ` · ${Math.ceil(sm.hp)}/${sm.maxHp} HP` : ''}`);
+    }
+
+    const rows = [...groups.values()].map(g => {
+        const hpPct = g.maxHp ? Math.max(0, Math.min(100, (g.hp / g.maxHp) * 100)) : 0;
+        const bits = [SUMMON_MODE[g.mode] || g.mode, `${Math.ceil(g.timeLeft / 1000)}s`];
+        if (g.maxHp) bits.push(`${Math.ceil(g.hp)}/${g.maxHp} HP`);
+        if (g.attacks > 0) bits.push(`${g.attacks} disparos`);
+        return `<div class="summon" title="${esc(g.details.join(' · '))}">
+            <span class="summon-top"><b>${g.count > 1 ? `${g.count}× ` : ''}${g.icon} ${esc(g.name)}</b><small>${esc(bits.join(' · '))}</small></span>
+            ${g.maxHp ? `<span class="summon-hp"><i style="width:${hpPct}%"></i></span>` : ''}
+        </div>`;
     }).join('');
+
+    return `<div class="summons">${rows}</div>`;
 }

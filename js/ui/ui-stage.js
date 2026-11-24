@@ -155,7 +155,20 @@ function updateFighter(stage, role, key, otherKey) {
     if (bd._h !== html) { bd.innerHTML = html; bd._h = html; }
     f.classList.toggle('st-toxic', !!c.isToxic);
     f.classList.toggle('st-shock', !!st.shock);
-    f.querySelector('.f-summon').textContent = p.summon ? p.summon.icon : '';
+    // Vários bonecos (ex.: drones do Aleph) aparecem como contador, não como uma fila de ícones.
+    const summonList = p.summons?.length ? p.summons : (p.summon ? [p.summon] : []);
+    const icons = new Map();
+    for (const sm of summonList) {
+        const ic = sm.icon || '🪆';
+        icons.set(ic, (icons.get(ic) || 0) + 1);
+    }
+    const parts = [...icons].slice(0, 3).map(([ic, n]) => n > 1 ? `${ic}×${n}` : ic);
+    if (icons.size > 3) parts.push(`+${icons.size - 3}`);
+    const summonTxt = parts.join(' ');
+    if (m.summonTxt !== summonTxt) {
+        m.summonTxt = summonTxt;
+        f.querySelector('.f-summon').textContent = summonTxt;
+    }
 }
 
 export function renderStage(meKey, foeKey) {

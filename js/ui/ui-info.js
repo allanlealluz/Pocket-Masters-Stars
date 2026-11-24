@@ -44,6 +44,7 @@ function charHtml(c, live) {
                 ${c.level ? `<small>Nível ${esc(c.level)}</small>` : ''}
             </div>
         </div>
+        ${c.desc ? `<p class="inf-desc">${esc(c.desc)}</p>` : ''}
         <div class="inf-stats">
             ${bar('❤️ Vida', live ? c.hp : c.maxHp ?? c.hp, 100, 'hp', hp)}
             ${bar('⚔️ Ataque', c.atk, 25, 'atk')}

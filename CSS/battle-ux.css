@@ -146,6 +146,25 @@ body::after {
 .hud.me .skills { margin-top: 5px !important; gap: 5px !important; }
 #log-area { height: 74px !important; }
 #stage { min-height: 148px !important; }
+
+/* ============ PLACA DO CHEFE COMPACTA ============ */
+/* Antes o texto integral da descrição ocupava boa parte da arena. Agora vai no máximo 2 linhas;
+   o botão ⓘ abre a ficha completa (descrição + mecânicas) pelo showInfo do HUD. */
+#arena-chip { max-width:min(46%, 360px); padding:5px 8px !important; gap:2px !important; }
+#arena-chip .chip-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+#arena-chip .chip-head b { font-size:.68rem !important; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#arena-chip .chip-boss-tag { font-size:.52rem; color:#ff9d9d; border:1px solid rgba(255,157,157,.45); border-radius:999px; padding:1px 4px; margin-left:3px; }
+#arena-chip .chip-info { pointer-events:auto; flex:none; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.08); color:#fff; border-radius:50%; width:18px; height:18px; line-height:16px; padding:0; font-size:.62rem; cursor:pointer; }
+#arena-chip .chip-info:hover { border-color:#f1c40f; color:#f1c40f; }
+#arena-chip .chip-lines { display:flex; flex-direction:column; gap:2px; min-width:0; }
+#arena-chip .chip-phases { display:flex; gap:3px; align-items:center; color:#c9c9d3; font-size:.55rem; }
+#arena-chip .chip-phases i { font-style:normal; padding:1px 4px; border-radius:4px; background:rgba(255,94,87,.18); color:#ff9d9d; font-size:.52rem; }
+#arena-chip .chip-sub { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; font-size:.57rem !important; line-height:1.25 !important; }
+@media (max-width:620px) { #arena-chip { max-width:58%; } #arena-chip .chip-sub { -webkit-line-clamp:1; } }
+
+/* Os bonecos do Aleph não podem empurrar o HUD: no máximo 2 linhas com rolagem. */
+.summons { max-height:64px; overflow-y:auto; }
+.hud.foe .summons { max-height:52px; }
 .skills { margin-top: 5px !important; }
 
 /* telas baixas (celulares deitados/notebooks curtos): aperta mais ainda */

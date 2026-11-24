@@ -104,12 +104,33 @@ const normalizeDomination = (d) => {
             fortressDefenses: normalizeFortressDefenses(t),
         };
     }
+    // Emboscada pendente: luta extra gerada ao conquistar uma base. Precisa sobreviver
+    // a normalize (o perfil passa por aqui em toda leitura) para poder ser enfrentada depois.
+    let pendingAmbush = null;
+    if (d.pendingAmbush && typeof d.pendingAmbush === 'object') {
+        const a = d.pendingAmbush;
+        if (a.territoryId && normT[a.territoryId]?.conquered) {
+            pendingAmbush = {
+                territoryId: String(a.territoryId),
+                regionId: typeof a.regionId === 'string' ? a.regionId : null,
+                name: String(a.name || ''),
+                chance: Math.max(0, Math.min(1, Number(a.chance) || 0)),
+                difficulty: Math.max(1, Math.min(5, Number(a.difficulty) || 1)),
+                rewardCoins: Math.max(0, Math.floor(Number(a.rewardCoins) || 0)),
+                penaltyCoins: Math.max(0, Math.floor(Number(a.penaltyCoins) || 0)),
+                createdAt: Math.max(0, Number(a.createdAt) || Date.now()),
+            };
+        }
+    }
     return {
         worldId: String(d.worldId),
         startedAt: Math.max(0, Number(d.startedAt) || Date.now()),
         territories: normT,
         protectionUntil: Math.max(0, Number(d.protectionUntil) || 0),
         protectedWorldId: typeof d.protectedWorldId === 'string' ? d.protectedWorldId : String(d.worldId),
+        pendingAmbush,
+        ambushesWon: Math.max(0, Math.floor(Number(d.ambushesWon) || 0)),
+        ambushesLost: Math.max(0, Math.floor(Number(d.ambushesLost) || 0)),
     };
 };
 

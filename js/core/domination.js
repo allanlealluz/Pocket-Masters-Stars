@@ -1,6 +1,7 @@
 // js/core/domination.js — lógica da Dominação (1 mundo ativo por vez; troca abandona o anterior).
-import { getProfile, saveProfile, isGarrisoned, isTraining, owns, isRaidFatigued, STORY_KEY } from './save.js';
+import { getProfile, saveProfile, adoptAux, isGarrisoned, isTraining, owns, isRaidFatigued, STORY_KEY } from './save.js';
 import { getDominationWorld, getTerritory, territoryIncome } from '../data/domination-data.js';
+import { findDominationArtifact } from '../data/domination-artifacts.js';
 import { STAGES_PER_WORLD, CHAPTER2 } from '../data/story-data.js';
 
 // Zerar o mundo no Capítulo 1 ou no Capítulo 2 libera a Dominação dele.
@@ -95,7 +96,23 @@ export function canConquer(territoryId) {
     return { ok: true, territory: t };
 }
 
-export function conquerTerritory(territoryId, now = Date.now()) {
+function rollAmbush(territory, now) {
+    const chance = Math.max(0, Math.min(0.9, Number(territory?.ambushChance) || 0));
+    if (!chance) return null;
+    const diff = Math.max(1, Number(territory?.difficulty) || 1);
+    return {
+        territoryId: territory.id,
+        regionId: territory.regionId || null,
+        name: `${territory.name} — emboscada`,
+        chance,
+        difficulty: Math.min(5, diff + 1),
+        rewardCoins: Math.round(120 + diff * 90 + (territory.bossFight ? 300 : 0)),
+        penaltyCoins: Math.round(50 + diff * 35),
+        createdAt: now,
+    };
+}
+
+export function conquerTerritory(territoryId, now = Date.now(), rng = Math.random) {
     const chk = canConquer(territoryId);
     if (!chk.ok) return chk;
     const p = getProfile();
@@ -110,8 +127,74 @@ export function conquerTerritory(territoryId, now = Date.now()) {
     // recompensas imediatas simples (moedas do castelo, se houver)
     const coins = Math.max(0, Number(chk.territory.rewards?.coins) || 0);
     if (coins) p.coins = (p.coins || 0) + coins;
+
+    // Artefato exclusivo da região/base: entra na conta na 1ª conquista daquele pedaço do mapa.
+    let artifact = null, artifactGained = false;
+    if (chk.territory.artifactId) {
+        artifact = findDominationArtifact(chk.territory.artifactId);
+        const had = (p.aux || []).includes(chk.territory.artifactId);
+        const wasLost = (p.base?.auxLost || []).includes(chk.territory.artifactId);
+        adoptAux(p, chk.territory.artifactId);
+        artifactGained = !had || wasLost;
+    }
+
+    // Certas bases deixam uma emboscada pendente (nova luta opcional com recompensa extra).
+    let ambush = null;
+    if (typeof rng === 'function' && rng() < Math.max(0, Math.min(0.9, Number(chk.territory.ambushChance) || 0))) {
+        ambush = rollAmbush(chk.territory, now);
+        d.pendingAmbush = ambush;
+    }
     saveProfile(p);
-    return { ok: true, coins, territory: chk.territory };
+    return { ok: true, coins, territory: chk.territory, artifact, artifactGained, ambush };
+}
+
+// ---------- emboscadas ----------
+export function getPendingAmbush(territoryId = null) {
+    const d = activeDomination();
+    const a = d?.pendingAmbush;
+    if (!a) return null;
+    if (territoryId && a.territoryId !== territoryId) return null;
+    if (!d.territories?.[a.territoryId]?.conquered) return null;
+    return a;
+}
+
+export function startAmbush(territoryId) {
+    const a = getPendingAmbush(territoryId);
+    if (!a) return { ok: false, reason: 'none' };
+    const d = activeDomination();
+    const t = getTerritory(d.worldId, a.territoryId);
+    if (!t) return { ok: false, reason: 'territory' };
+    return { ok: true, ambush: a, territory: t, worldId: d.worldId };
+}
+
+export function resolveAmbush(win, now = Date.now()) {
+    const p = getProfile();
+    const d = p.domination;
+    const a = d?.pendingAmbush;
+    if (!a) return { ok: false, reason: 'none' };
+    const delta = win ? Number(a.rewardCoins) || 0 : -Math.min((p.coins || 0), Number(a.penaltyCoins) || 0);
+    p.coins = Math.max(0, (p.coins || 0) + delta);
+    d.pendingAmbush = null;
+    if (win) d.ambushesWon = (d.ambushesWon || 0) + 1;
+    else d.ambushesLost = (d.ambushesLost || 0) + 1;
+    saveProfile(p);
+    return {
+        ok: true, win, coins: delta, territoryId: a.territoryId,
+        territory: getTerritory(d.worldId, a.territoryId),
+        rewardCoins: Number(a.rewardCoins) || 0,
+        penaltyCoins: Number(a.penaltyCoins) || 0,
+        at: now,
+    };
+}
+
+export function fleeAmbush() {
+    const p = getProfile();
+    const d = p.domination;
+    if (!d?.pendingAmbush) return { ok: false, reason: 'none' };
+    d.pendingAmbush = null;
+    d.ambushesLost = (d.ambushesLost || 0) + 1;
+    saveProfile(p);
+    return { ok: true };
 }
 
 export function pendingIncome(territoryId, now = Date.now()) {

@@ -97,10 +97,16 @@ async function boot() {
         const territoryId = mode.territory || mod.getDominationTarget()?.territoryId;
         const t = territoryId ? getTerritory(worldId, territoryId) : null;
         if (!getDominationWorld(worldId) || !t) return location.replace('pages/dominacao.html');
-        mod.setDominationTarget({ worldId, territoryId, name: t.name, bossFight: !!t.bossFight, at: Date.now(), result: null });
-        const chk = canConquer(territoryId);
-        if (!chk.ok) return location.replace('pages/dominacao.html');
-        state.dominationTarget = { worldId, territoryId, territory: t };
+        if (mode.ambush) {
+            const r = mod.beginAmbush(territoryId);
+            if (!r.ok) return location.replace('pages/dominacao.html');
+            state.dominationTarget = { worldId, territoryId, territory: t, ambush: r.ambush };
+        } else {
+            mod.setDominationTarget({ worldId, territoryId, name: t.name, kind: 'conquest', bossFight: !!t.bossFight, at: Date.now(), result: null });
+            const chk = canConquer(territoryId);
+            if (!chk.ok) return location.replace('pages/dominacao.html');
+            state.dominationTarget = { worldId, territoryId, territory: t };
+        }
     }
 
     state.flags = flagsFor(mode.kind);

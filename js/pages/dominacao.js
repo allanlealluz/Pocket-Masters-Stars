@@ -1,13 +1,13 @@
 // js/pages/dominacao.js — UI da Dominação (tela de mundos + mapa do mundo escolhido)
 import { requireLogin } from '../data/cloud.js';
-import { getProfile, saveProfile, FORTRESS_DEFENSE_MAX } from '../core/save.js';
+import { getProfile, saveProfile, ownsAux, FORTRESS_DEFENSE_MAX } from '../core/save.js';
 import { getCharacters } from '../data/catalog.js';
 import { applyProgress } from '../core/progression.js';
 import { imgSrc } from '../ui/img.js';
-import { DOMINATION_WORLDS, DOMINATION_WORLD_ORDER, TERRITORY_TYPES, territoryIncome } from '../data/domination-data.js';
+import { DOMINATION_WORLDS, DOMINATION_WORLD_ORDER, TERRITORY_TYPES, territoryIncome, territoryArtifact } from '../data/domination-data.js';
 import {
     activeDomination, startDomination, abandonDomination, switchDominationWorld, isConquered,
-    requirementsMet, pendingIncome, collectAll, collectTerritory,
+    requirementsMet, pendingIncome, collectAll, collectTerritory, getPendingAmbush, fleeAmbush,
     addToGarrison, removeFromGarrison, storyWorldCleared, agiotaOffer, buyAgiotaProtection
 } from '../core/domination.js';
 import { buildTerritoryDefense } from '../modes/domination-run.js';
@@ -26,6 +26,7 @@ let rivals = [];
 let selectedRivalUid = null;
 let screen = 'worlds';                                      // 'worlds' = tela de escolha; 'world' = mapa/start
 let viewWorldId = activeDomination()?.worldId || 'azaroth';
+let selectedRegion = 'all';                                 // filtro do mapa (região da Dominação)
 
 const toast = (msg, erro = false) => {
     const t = $('toast');
@@ -152,6 +153,9 @@ function render() {
     const rules = $('rules-list');
     if (rules) {
         rules.innerHTML = `• <b>Requisito:</b> conclua todas as fases de ${esc(world.name)} no Modo História para iniciar a dominação deste mundo.<br>
+        • <b>Mapa:</b> ${world.territories.length} bases em ${(world.regions || []).length} regiões, divididas em locais e áreas (Acesso → Interior → Reduto). Dificuldade cresce de Fácil a Chefe.<br>
+        • <b>Artefatos:</b> cada região guarda um artefato exclusivo, que só pode ser encontrado ao conquistar bases daqui (o castelo final tem o seu próprio).<br>
+        • <b>Emboscadas:</b> algumas bases armam uma luta extra depois de conquistadas. Enfrente-a para ganhar moedas extras; recuar não custa nada além da recompensa.<br>
         • <b>Guarnição exclusiva:</b> personagens alocados em um território não podem ser usados em mais nada enquanto estiverem lá.<br>
         • <b>Fadiga de invasão:</b> personagens usados para conquistar/invadir ficam cansados e não podem participar de <b>raids/Coliseu até o dia seguinte</b> (Modo História continua normal).<br>
         • <b>Renda:</b> territórios conquistados geram moedas por dia (acumula até 3 dias). Colete aqui.<br>
@@ -182,10 +186,55 @@ function render() {
     $('stat-owned').textContent = `Territórios: ${owned}/${territories.length}`;
     $('stat-income').textContent = `Renda/dia: ${fmt(perDay)} 🪙`;
     $('stat-pending').textContent = `Pendente: ${fmt(pending)} 🪙`;
+    if ($('stat-ambush')) $('stat-ambush').textContent = `Emboscadas: ${dom.ambushesWon || 0}✅ / ${dom.ambushesLost || 0}❌`;
 
+    renderRegionFilter(world);
+    renderAmbush(world);
     renderAgiota(dom);
     renderMap(world);
     renderPanel(world);
+}
+
+function renderRegionFilter(world) {
+    const box = $('region-filter');
+    if (!box) return;
+    if (selectedRegion !== 'all' && !(world.regions || []).some(r => r.id === selectedRegion)) selectedRegion = 'all';
+    const item = (id, icon, name, count, artifact) => `<button type="button" class="region-btn ${selectedRegion === id ? 'on' : ''}" data-region="${esc(id)}">
+        <b>${icon || '📍'} ${esc(name)}</b><small>${count} base(s)${artifact ? ` · 🧩 ${esc(artifact.name)}` : ''}</small>
+    </button>`;
+    box.innerHTML = item('all', '🗺️', 'Todas as regiões', world.territories.length, null)
+        + (world.regions || []).map(r => item(r.id, r.icon, r.name,
+            world.territories.filter(t => t.regionId === r.id).length, r.artifact)).join('');
+    box.querySelectorAll('[data-region]').forEach(btn => btn.addEventListener('click', () => {
+        selectedRegion = btn.dataset.region;
+        selectedId = null;
+        render();
+    }));
+}
+
+function renderAmbush(world) {
+    const box = $('ambush-box');
+    if (!box) return;
+    const a = getPendingAmbush();
+    if (!a) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    box.style.display = '';
+    const t = world.territories.find(x => x.id === a.territoryId);
+    box.innerHTML = `
+        <h2 style="margin:0 0 6px;color:#ff7675">⚠️ Emboscada pendente</h2>
+        <p class="hint" style="margin:0 0 10px">Uma emboscada foi armada em <b style="color:#fff">${esc(t?.name || a.name || a.territoryId)}</b> logo após a conquista. Enfrente os atacantes para garantir <b style="color:#f1c40f">${fmt(a.rewardCoins)} 🪙</b>; se perder, até <b style="color:#ff7675">${fmt(a.penaltyCoins)} 🪙</b> podem ser tomados. O território continua seu de qualquer forma.</p>
+        <div class="row">
+            <button id="btn-ambush-fight" class="btn primary" type="button">⚔️ Enfrentar emboscada</button>
+            <button id="btn-ambush-flee" class="btn ghost" type="button">Recuar (sem recompensa)</button>
+        </div>`;
+    box.querySelector('#btn-ambush-fight')?.addEventListener('click', () => {
+        location.href = `pages/seletor.html?modo=dominacao&world=${encodeURIComponent(world.id)}&territory=${encodeURIComponent(a.territoryId)}&ambush=1`;
+    });
+    box.querySelector('#btn-ambush-flee')?.addEventListener('click', () => {
+        if (!confirm('Recuar da emboscada? Você não recebe a recompensa extra.')) return;
+        fleeAmbush();
+        toast('Você recuou da emboscada.');
+        render();
+    });
 }
 
 function renderAgiota(dom) {
@@ -237,6 +286,7 @@ function chooseWorld(worldId) {
         screen = 'world';
         selectedId = null;
         selectedRivalUid = null;
+        selectedRegion = 'all';
         rivals = [];
         render();
         loadRivals(worldId).then(() => render());
@@ -293,7 +343,10 @@ function renderMap(world) {
     const map = $('map');
     // preserva labels
     map.querySelectorAll('.node').forEach(n => n.remove());
-    for (const t of world.territories) {
+    const shown = selectedRegion === 'all'
+        ? world.territories
+        : world.territories.filter(t => t.regionId === selectedRegion);
+    for (const t of shown) {
         const btn = document.createElement('button');
         btn.type = 'button';
         let cls = nodeClass(t, world.id);
@@ -312,8 +365,9 @@ function renderMap(world) {
             const protectors = (hold.garrison || []).length;
             owners.push(`<span class="owner rival">⚑ ${esc(rival.username || 'Rival')}${protectors ? ` 🛡️${protectors}` : ''}</span>`);
         }
-        btn.innerHTML = `<b>${status} ${esc(t.name)}</b><small>${income ? `${fmt(income)}🪙/dia` : (t.bossFight ? 'Chefe' : 'Especial')}</small>${owners.length ? `<small class="owners">${owners.join(' ')}</small>` : ''}`;
-        let title = t.desc || t.name;
+        const place = [t.region, t.locale, t.area].filter(Boolean).join(' · ');
+        btn.innerHTML = `<b>${status} ${esc(t.name)}</b><small>${income ? `${fmt(income)}🪙/dia` : (t.bossFight ? 'Chefe' : 'Especial')}</small>${place ? `<small class="place">${esc(place)}</small>` : ''}${owners.length ? `<small class="owners">${owners.join(' ')}</small>` : ''}`;
+        let title = `${t.desc || t.name}\n📍 ${place}${t.difficultyLabel ? `\nDificuldade: ${t.difficultyLabel}` : ''}${t.ambushChance ? `\n⚠️ Emboscada: ${Math.round(t.ambushChance * 100)}%` : ''}${t.artifactName ? `\n🧩 ${t.artifactName}` : ''}`;
         if (mine) title += '\nSua base (guarnição visível no painel)';
         for (const { rival, hold } of holders) {
             const names = (hold.garrison || []).map(g => g.id).join(', ');
@@ -378,6 +432,8 @@ function renderRivals(world, canViewMap = false) {
     }));
     list.querySelectorAll('[data-territory]').forEach(btn => btn.addEventListener('click', () => {
         selectedId = btn.dataset.territory;
+        const t = world?.territories?.find(x => x.id === selectedId);
+        if (t?.regionId) selectedRegion = t.regionId;
         selectedRivalUid = btn.dataset.owner;
         render();
         $('map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -418,12 +474,21 @@ function renderPanel(world) {
     const pend = conquered ? pendingIncome(t.id) : 0;
     const typeLabel = TERRITORY_TYPES[t.type]?.label || t.type;
 
+    const region = (world.regions || []).find(r => r.id === t.regionId);
+    const diff = Math.max(1, Math.min(5, Number(t.difficulty) || 1));
+    const diffCls = diff >= 4 ? 'bad' : diff >= 3 ? 'warn' : 'ok';
     let statusTags = `<span class="tag">${esc(typeLabel)}</span>`;
+    if (region) statusTags += `<span class="tag">${esc(region.icon || '📍')} ${esc(region.name)}</span>`;
+    if (t.locale || t.area) statusTags += `<span class="tag">📍 ${esc([t.locale, t.area].filter(Boolean).join(' · '))}</span>`;
+    statusTags += `<span class="tag ${diffCls}">Dificuldade ${diff}/5 · ${esc(t.difficultyLabel || '—')}</span>`;
     statusTags += `<span class="tag ${conquered ? 'ok' : open ? 'warn' : 'bad'}">${conquered ? 'Conquistado' : open ? 'Disponível para conquista' : 'Bloqueado (conquiste os anteriores)'}</span>`;
     if (income) statusTags += `<span class="tag">Renda: ${fmt(income)} 🪙/dia</span>`;
     if (conquered && income) statusTags += `<span class="tag ${pend ? 'warn' : ''}">Pendente: ${fmt(pend)} 🪙</span>`;
+    if (t.ambushChance) statusTags += `<span class="tag warn">⚠️ Emboscada: ${Math.round(t.ambushChance * 100)}%</span>`;
     if (holders.length) statusTags += `<span class="tag bad">⚑ ${holders.length} rival(is)</span>`;
     if (t.bossFight) statusTags += `<span class="tag bad">Boss fight</span>`;
+    const art = territoryArtifact(t);
+    if (art) statusTags += `<span class="tag ${ownsAux(art.id) ? 'ok' : 'warn'}" title="${esc(art.desc || '')}">🧩 ${esc(art.icon || '')} ${esc(art.name)}${ownsAux(art.id) ? ' (obtido)' : ' (exclusivo)'}</span>`;
 
     let actions = '';
     if (!conquered && open) {
@@ -595,6 +660,7 @@ function renderPanel(world) {
         <p class="desc">${esc(t.desc || '')}</p>
         ${actions}
         ${t.rewards?.coins && !conquered ? `<p class="hint">Recompensa ao conquistar: <b>${fmt(t.rewards.coins)} 🪙</b></p>` : ''}
+        ${art ? `<p class="hint">🧩 <b>Artefato exclusivo daqui:</b> ${esc(art.name)} — ${esc(art.desc || '')} ${ownsAux(art.id) ? '✅ Você já possui.' : 'Conquiste uma base desta região para encontrá-lo.'}</p>` : ''}
         ${garrisonHtml}
         ${structHtml}
         ${rivalHtml}
@@ -707,6 +773,7 @@ async function boot() {
         screen = 'worlds';
         selectedId = null;
         selectedRivalUid = null;
+        selectedRegion = 'all';
         render();
     }));
 

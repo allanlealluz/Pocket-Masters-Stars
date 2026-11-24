@@ -90,12 +90,19 @@ export async function renderIntro(mode) {
     }
 
     if (mode.kind === 'dominacao' && state.dominationTarget) {
-        const t = state.dominationTarget.territory;
-        if (title) title.textContent = `⚔️ Dominação — ${t?.name || 'Conquista'}`;
+        const { territory: t, ambush } = state.dominationTarget;
+        if (title) title.textContent = ambush ? `⚠️ Emboscada — ${t?.name || 'Dominação'}` : `⚔️ Dominação — ${t?.name || 'Conquista'}`;
+        if (ambush) {
+            showInfo(`<span style="color:#ff7675;font-weight:bold">Emboscada em território seu · de 1 a 3 lutadores</span>
+                <span style="color:#8b8b99;font-size:.85rem">Inimigos surpreenderam a guarnição de ${esc(t?.name || 'sua base')}.</span>
+                <span style="color:#f1c40f;font-size:.85rem">Vitória: <b>+${ambush.rewardCoins} 🪙</b> · Derrota: <b>−${ambush.penaltyCoins} 🪙</b>. O território continua seu.</span>
+                <a href="pages/dominacao.html" style="color:#8b8b99;font-size:.85rem">← Voltar à Dominação</a>`);
+            return;
+        }
         const bossTag = t?.bossFight ? ' · 👑 Boss fight' : '';
         showInfo(`<span style="color:#ccc;font-weight:bold">Conquistar território${bossTag} · de 1 a 3 lutadores</span>
             <span style="color:#8b8b99;font-size:.85rem">${esc(t?.desc || '')}</span>
-            <span style="color:#ffd700;font-size:.85rem">Ao vencer, o território passa a ser seu${t?.rewards?.coins ? ` (+${t.rewards.coins} 🪙)` : ''}. Quem lutar aqui fica cansado para raids/Coliseu até amanhã.</span>
+            <span style="color:#ffd700;font-size:.85rem">Ao vencer, o território passa a ser seu${t?.rewards?.coins ? ` (+${t.rewards.coins} 🪙)` : ''}${t?.artifactId ? ` e você pode encontrar o artefato exclusivo da região (${esc(t.artifactName || t.artifactId)})` : ''}. Quem lutar aqui fica cansado para raids/Coliseu até amanhã.</span>
             <a href="pages/dominacao.html" style="color:#8b8b99;font-size:.85rem">← Voltar à Dominação</a>`);
         return;
     }

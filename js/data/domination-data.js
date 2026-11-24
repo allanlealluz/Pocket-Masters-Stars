@@ -1,8 +1,15 @@
-// js/data/domination-data.js — dados da Dominação por mundo (Azaroth detalhado + mundos seguintes gerados a partir da História).
+// js/data/domination-data.js — dados da Dominação por mundo.
+// Cada mundo tem 4 REGIÕES, cada região tem LOCALS e cada local tem ÁREAS (bases conquistáveis).
+// As bases antigas mantêm o id (save compatibility); as novas são acrescentadas ao redor delas.
+// Artefatos exclusivos ficam em domination-artifacts.js e são filiados aqui por região/base.
+
 import { WORLDS } from './story-data.js';
-// Cada território: id, name, type ('small_village'|'medium_village'|'large_village'|'castle'|'forest'),
+import { dominationArtifactsFor, findDominationArtifact } from './domination-artifacts.js';
+
+// Cada território: id, name, type ('small_village'|'medium_village'|'large_village'|'forest'|'castle'),
 // income (moedas/dia, 0 para especiais), difficulty (1 fácil .. 5 muito difícil), bossFight (bool),
 // desc, x/y (%) para o mapa, requires (ids que precisam estar conquistados antes, vazio = disponível no início),
+// regionId / region / locale / area (hierarquia do mapa), ambushChance, artifactId,
 // rewards: { coins?, chars?: [{id}] } concedidos na 1ª conquista.
 
 export const TERRITORY_TYPES = {
@@ -13,6 +20,44 @@ export const TERRITORY_TYPES = {
     castle:         { label: 'Castelo',      income: 0,    difficulty: 5 },
 };
 
+export const DIFFICULTY_LABELS = {
+    1: 'Fácil', 2: 'Moderado', 3: 'Difícil', 4: 'Elite', 5: 'Chefe'
+};
+
+export const MIN_TERRITORIES_PER_WORLD = 40;
+const LOCALE_NAMES = ['Sertão', 'Vale', 'Serra', 'Fronteira'];
+const AREA_NAMES = ['Acesso', 'Interior', 'Reduto'];
+
+const REGION_ICONS = ['⛰️', '🛤️', '🌲', '🏰'];
+
+function makeRegions(worldId, names) {
+    return names.map((name, i) => ({
+        id: `r${i + 1}`,
+        name,
+        icon: REGION_ICONS[i] || '📍',
+        locales: LOCALE_NAMES.map(l => `${name} — ${l}`)
+    }));
+}
+
+export const DOMINATION_REGIONS = {
+    azaroth: [
+        { id: 'r1', name: 'Terras Altas do Norte', icon: REGION_ICONS[0],
+          locales: ['Colinas do Norte', 'Campos do Vento', 'Feira do Norte', 'Outeiro Alto'] },
+        { id: 'r2', name: 'Estradas de Azaroth', icon: REGION_ICONS[1],
+          locales: ['Ponte Velha', 'Ribeira', 'Mercado', 'Caravana'] },
+        { id: 'r3', name: 'Grande Floresta', icon: REGION_ICONS[2],
+          locales: ['Borda da Floresta', 'Lagoa', 'Floresta Profunda', 'Clareira Ancestral'] },
+        { id: 'r4', name: 'Castelo de Valmont', icon: REGION_ICONS[3],
+          locales: ['Estrada de Valmont', 'Portão', 'Posto da Guarda', 'Muralhas'] },
+    ],
+};
+
+for (const world of WORLDS) {
+    if (DOMINATION_REGIONS[world.id]) continue;
+    DOMINATION_REGIONS[world.id] = makeRegions(world.id,
+        world.arcs.map(arc => arc.name));
+}
+
 export const DOMINATION_WORLDS = {
     azaroth: {
         id: 'azaroth',
@@ -20,7 +65,7 @@ export const DOMINATION_WORLDS = {
         icon: '🏰',
         color: '#e67e22',
         tagline: 'RPG medieval de fantasia',
-        mapHint: 'Um mapa-múndi de vilas e cidades espalhadas por Azaroth: estradas ao norte e centro, grande floresta ao sul/leste e, a oeste, o Castelo de Valmont.',
+        mapHint: 'Quatro regiões, dezenas de bases: colinas e estradas ao norte, floresta ao sul/leste e o Castelo de Valmont a oeste.',
         mapLabels: {
             north: '⛰️ Terras Altas do Norte',
             roads: 'Estradas de Azaroth',
@@ -130,8 +175,8 @@ export const DOMINATION_WORLDS = {
 };
 
 // ---------- mundos seguintes ----------
-// Azaroth tem um mapa artesanal. Os demais mundos usam os ARCOS da História como base:
-// cada arco vira 3 territórios (entrada/interior/reduto) e o último reduto vira castelo com chefe.
+// Os ARCOS da História viram REGIÕES. Cada região conserva as 3 bases antigas (Entrada/Interior/Reduto)
+// e ganha 9 bases novas em 3 locais extras, totalizando 48 por mundo.
 const GENERATED_DETAILS = {
     silversword: { prefix: 'sw', castle: 'Salão dos Oligarcas', hint: 'Vilas oprimidas, guardas da oligarquia e o salão onde os nobres decidem o destino de todos.' },
     midgard:     { prefix: 'mg', castle: 'Coração Corrompido', hint: 'Fiordes, clãs Vikings e templos de samurais cercados pela energia sombria.' },
@@ -168,38 +213,126 @@ function dominationBoss(world, bossDef) {
     };
 }
 
+function legacyId(prefix, region, area) { return `${prefix}_${region}_${area}`; }
+function extraId(prefix, region, locale, area) { return `${prefix}_${region}_${locale}_${area}`; }
+
+function difficultyFor(regionIndex, locale, area, legacy) {
+    const r = regionIndex + 1;
+    if (legacy) return Math.min(5, 1 + regionIndex + (area === 3 ? 1 : 0));
+    return Math.min(5, r + (locale >= 3 ? 1 : 0) + (area === 3 ? 1 : 0));
+}
+
 function generatedTerritories(world, detail) {
     const out = [];
     const suffix = ['Entrada', 'Interior', 'Reduto'];
+    const regionNames = (DOMINATION_REGIONS[world.id] || []).map(r => r.name);
     world.arcs.forEach((arc, a) => {
-        for (let j = 0; j < 3; j++) {
-            const final = a === world.arcs.length - 1 && j === 2;
-            const type = final ? 'castle'
-                : (a >= 2 && j === 2) ? 'large_village'
-                : (a >= 1 && j === 2) ? 'medium_village'
-                : (a >= 2 && j === 1) ? 'forest'
-                : 'small_village';
-            const requires = [];
-            if (j > 0) requires.push(`${detail.prefix}_${a + 1}_${j}`);
-            if (a > 0 && j === 0) requires.push(`${detail.prefix}_${a}_3`);
-            out.push({
-                id: `${detail.prefix}_${a + 1}_${j + 1}`,
-                name: final ? detail.castle : `${arc.name} — ${suffix[j]}`,
-                type,
-                x: final ? 50 : 20 + j * 30 + (a % 2 ? 4 : 0),
-                y: final ? 88 : 16 + a * 20 + (j === 1 ? 4 : 0),
-                requires,
-                desc: final
-                    ? `O último reduto de ${world.name}. ${detail.hint}`
-                    : `${suffix[j]} de ${arc.name}, em ${world.name}.`,
-                income: (TERRITORY_TYPES[type]?.income || 0) + (type === 'castle' ? 0 : a * 50),
-                difficulty: Math.min(5, 1 + a + (j === 2 ? 1 : 0)),
-                ...(final ? { bossFight: true, boss: dominationBoss(world, world.bosses?.[world.bosses.length - 1]), rewards: { coins: 1200 } } : {})
-            });
+        const region = DOMINATION_REGIONS[world.id]?.[a];
+        for (let locale = 1; locale <= 4; locale++) {
+            for (let area = 1; area <= 3; area++) {
+                const legacy = locale === 1;
+                const final = a === world.arcs.length - 1 && legacy && area === 3;
+                const type = final ? 'castle'
+                    : (legacy ? (a >= 2 && area === 3) ? 'large_village'
+                        : (a >= 1 && area === 3) ? 'medium_village'
+                        : (a >= 2 && area === 2) ? 'forest' : 'small_village'
+                    : (area === 3 && a >= 2) ? 'large_village'
+                    : (area === 3) ? 'medium_village'
+                    : (area === 2 && a >= 1) ? 'forest' : 'small_village');
+                const requires = area > 1
+                    ? [legacy ? legacyId(detail.prefix, a + 1, area - 1) : extraId(detail.prefix, a + 1, locale, area - 1)]
+                    : locale > 1
+                        // O local 1 são as 3 bases legadas (prefixo_r_area), não prefixo_r_l1_area.
+                        ? [(locale - 1 === 1)
+                            ? legacyId(detail.prefix, a + 1, 3)
+                            : extraId(detail.prefix, a + 1, locale - 1, 3)]
+                        : a > 0
+                            ? [legacyId(detail.prefix, a, 3)]
+                            : [];
+                const id = legacy ? legacyId(detail.prefix, a + 1, area) : extraId(detail.prefix, a + 1, locale, area);
+                const baseIncome = TERRITORY_TYPES[type]?.income || 0;
+                out.push({
+                    id,
+                    name: final ? detail.castle
+                        : legacy ? `${arc.name} — ${suffix[area - 1]}`
+                        : `${arc.name} — ${LOCALE_NAMES[locale - 1]} (${AREA_NAMES[area - 1]})`,
+                    type,
+                    regionId: `r${a + 1}`,
+                    region: regionNames[a] || arc.name,
+                    locale: legacy ? `${arc.name} — ${suffix[0]}` : `${arc.name} — ${LOCALE_NAMES[locale - 1]}`,
+                    area: legacy ? suffix[area - 1] : AREA_NAMES[area - 1],
+                    x: legacy ? (final ? 50 : 20 + area * 25 + (a % 2 ? 4 : 0))
+                        : Math.min(90, 16 + (locale - 1) * 20 + area * 4 + (a % 2 ? 2 : 0)),
+                    y: legacy ? (final ? 88 : 16 + a * 20 + (area === 2 ? 4 : 0))
+                        : Math.min(86, 10 + a * 18 + (locale - 1) * 3 + area * 3),
+                    requires,
+                    desc: final
+                        ? `O último reduto de ${world.name}. ${detail.hint}`
+                        : legacy ? `${suffix[area - 1]} de ${arc.name}, em ${world.name}.`
+                        : `${AREA_NAMES[area - 1]} do local ${LOCALE_NAMES[locale - 1]} em ${arc.name}, ${world.name}.`,
+                    income: type === 'castle' ? 0 : legacy
+                        ? baseIncome + a * 50
+                        : baseIncome + a * 50 + locale * 25 + area * 15,
+                    difficulty: difficultyFor(a, locale, area, legacy),
+                    ...(final ? { bossFight: true, boss: dominationBoss(world, world.bosses?.[world.bosses.length - 1]), rewards: { coins: 1200 } } : {})
+                });
+            }
         }
     });
     return out;
 }
+
+// Bases extras de Azaroth: as 22 artesanais ficam onde sempre ficaram; 26 novas espalhadas pelas 4 regiões.
+const AZ_REGION_BY_ID = {
+    az_vila_colinas: 'r1', az_vila_vento: 'r1', az_vila_outeiro: 'r1', az_vila_campos: 'r1', az_cidade_feira: 'r1',
+    az_vila_ponte: 'r2', az_vila_moinho: 'r2', az_vila_mercado: 'r2', az_vila_caravana: 'r2', az_vila_ribeira: 'r2', az_cidade_cruzamento: 'r2',
+    az_vila_serra: 'r3', az_vila_bosque: 'r3', az_vila_cais: 'r3', az_vila_vale: 'r3', az_floresta_borda: 'r3', az_vila_lagoa: 'r3', az_floresta_profunda: 'r3', az_clareira_antiga: 'r3',
+    az_vila_portao: 'r4', az_posto_guarda: 'r4', az_castelo_valmont: 'r4',
+};
+const AZ_REGION_ANCHOR = { r1: 'az_vila_colinas', r2: 'az_vila_ponte', r3: 'az_floresta_borda', r4: 'az_posto_guarda' };
+const AZ_QUOTA = { r1: 7, r2: 7, r3: 6, r4: 6 };
+
+function azarothExtraTerritories() {
+    const out = [];
+    const regions = DOMINATION_REGIONS.azaroth;
+    for (const region of regions) {
+        const ri = Number(region.id.slice(1));
+        let made = 0;
+        for (let locale = 2; locale <= 4 && made < AZ_QUOTA[region.id]; locale++) {
+            for (let area = 1; area <= 3 && made < AZ_QUOTA[region.id]; area++) {
+                const prev = area > 1
+                    ? `az_r${ri}_l${locale}_a${area - 1}`
+                    : locale === 2 ? AZ_REGION_ANCHOR[region.id] : `az_r${ri}_l${locale - 1}_a3`;
+                const type = (area === 3 && ri >= 3) ? 'large_village'
+                    : area === 3 ? 'medium_village'
+                    : area === 2 ? 'forest' : 'small_village';
+                out.push({
+                    id: `az_r${ri}_l${locale}_a${area}`,
+                    name: `${region.locales[locale - 1] || region.name} — ${AREA_NAMES[area - 1]}`,
+                    type,
+                    regionId: region.id, region: region.name,
+                    locale: region.locales[locale - 1] || region.name, area: AREA_NAMES[area - 1],
+                    x: ri === 3 ? Math.min(92, 58 + locale * 7 + area * 2)
+                        : ri === 4 ? 8 + locale * 5 + area * 2
+                        : ri === 2 ? 24 + locale * 8 + area * 2
+                        : 30 + locale * 8 + area * 2,
+                    y: ri === 3 ? 58 + locale * 3 + area * 2
+                        : ri === 4 ? 26 + locale * 4 + area * 2
+                        : ri === 2 ? 34 + locale * 3 + area * 2
+                        : 8 + locale * 3 + area * 2,
+                    requires: [prev],
+                    desc: `${AREA_NAMES[area - 1]} do local ${region.locales[locale - 1] || region.name}, em ${region.name}.`,
+                    income: (TERRITORY_TYPES[type]?.income || 0) + ri * 40 + locale * 20 + area * 10,
+                    difficulty: Math.min(5, ri + (locale >= 3 ? 1 : 0) + (area === 3 ? 1 : 0)),
+                });
+                made++;
+            }
+        }
+    }
+    return out;
+}
+
+DOMINATION_WORLDS.azaroth.territories.push(...azarothExtraTerritories());
 
 for (const world of WORLDS) {
     if (DOMINATION_WORLDS[world.id]) continue;
@@ -220,6 +353,40 @@ for (const world of WORLDS) {
         },
         territories: generatedTerritories(world, detail),
     };
+}
+
+// ---------- enriquecimento final ----------
+// Preenche hierarquia, dificuldade legível, artefato da região e chance de emboscada em TODA base.
+function enrichTerritory(world, t, counters) {
+    const region = (DOMINATION_REGIONS[world.id] || []).find(r => r.id === t.regionId)
+        || (DOMINATION_REGIONS[world.id] || [])[0];
+    const regionId = region?.id || 'r1';
+    const art = dominationArtifactsFor(world.id, t.bossFight ? 'castle' : regionId)[0] || null;
+    const idx = counters[regionId] || 0;
+    counters[regionId] = idx + 1;
+
+    return {
+        ...t,
+        regionId,
+        region: t.region || region?.name || world.name,
+        locale: t.locale || region?.locales?.[Math.floor(idx / 3) % (region?.locales?.length || 1)] || region?.name || '',
+        area: t.area || AREA_NAMES[idx % AREA_NAMES.length],
+        difficultyLabel: DIFFICULTY_LABELS[Math.max(1, Math.min(5, Number(t.difficulty) || 1))],
+        ambushChance: t.ambushChance ?? Math.min(0.45,
+            0.16 + (Number(t.difficulty) || 1) * 0.04 + (t.area === 'Reduto' ? 0.05 : 0)),
+        artifactId: art?.id || null,
+        artifactName: art?.name || null,
+    };
+}
+
+for (const world of Object.values(DOMINATION_WORLDS)) {
+    const counters = {};
+    world.regions = DOMINATION_REGIONS[world.id] || [];
+    world.territories = world.territories.map(t => enrichTerritory(world, t, counters));
+    for (const region of world.regions) {
+        region.baseCount = world.territories.filter(t => t.regionId === region.id).length;
+        region.artifact = dominationArtifactsFor(world.id, region.id)[0] || null;
+    }
 }
 
 // json/npcs.json usa "mitgard" (typo histórico) enquanto a História usa "midgard".
@@ -245,4 +412,17 @@ export function getTerritory(worldId, territoryId) {
 export function territoryIncome(t) {
     if (!t) return 0;
     return Number(t.income ?? TERRITORY_TYPES[t.type]?.income ?? 0);
+}
+
+export function territoryArtifact(t) {
+    return t?.artifactId ? findDominationArtifact(t.artifactId) : null;
+}
+
+export function territoryDifficulty(t) {
+    return Math.max(1, Math.min(5, Number(t?.difficulty) || 1));
+}
+
+export function territoryRegion(worldId, regionId) {
+    const w = getDominationWorld(worldId);
+    return (w?.regions || []).find(r => r.id === regionId) || null;
 }

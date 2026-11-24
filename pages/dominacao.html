@@ -103,6 +103,15 @@
         .rival-hold b { color:#fff; }
         .rival-hold small { color:#c9a7a7; font-size:.8rem; }
         .rival-hold .btn { justify-self:start; padding:6px 10px; }
+        .region-filter { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:8px; margin-top:10px; }
+        .region-btn { text-align:left; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12); border-radius:12px; padding:10px 12px; color:#fff; cursor:pointer; display:flex; flex-direction:column; gap:3px; }
+        .region-btn:hover { border-color:var(--cyan, #00d2d3); }
+        .region-btn.on { border-color:#f1c40f; box-shadow:0 0 0 2px rgba(241,196,15,.25) inset; }
+        .region-btn b { font-size:.9rem; }
+        .region-btn small { color:#9aa0ad; font-size:.72rem; }
+        #ambush-box { border-color:rgba(255,118,117,.4); background:rgba(255,118,117,.07); }
+        .node .place { display:block; margin-top:2px; color:#8fa8c8; font-size:.6rem; font-weight:600; line-height:1.15; }
+        .node.conquered .place, .node.available .place { color:#a8d8ff; }
         @media (max-width: 900px) { .map-wrap { min-height:520px; aspect-ratio: 4 / 5; } .node { min-width:96px; max-width:140px; font-size:.72rem; padding:7px 8px; } .node b { font-size:.78rem; } }
     </style>
 </head>
@@ -156,7 +165,18 @@
                     <span class="pill" id="stat-owned">Territórios: 0</span>
                     <span class="pill" id="stat-income">Renda/dia: 0 🪙</span>
                     <span class="pill" id="stat-pending">Pendente: 0 🪙</span>
+                    <span class="pill" id="stat-ambush">Emboscadas: 0✅ / 0❌</span>
                 </div>
+            </div>
+
+            <div class="section" id="ambush-box" style="display:none"></div>
+
+            <div class="section">
+                <div class="row" style="justify-content:space-between;align-items:center">
+                    <h2 style="margin:0">🗺️ Regiões</h2>
+                    <span class="hint" style="margin:0">Filtre o mapa por região, local e área.</span>
+                </div>
+                <div id="region-filter" class="region-filter"></div>
             </div>
 
             <div class="layout">

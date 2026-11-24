@@ -16,6 +16,7 @@ export function readMode() {
         boss: kind === 'bosshunt' ? params.get('boss') : null,
         world: kind === 'dominacao' ? params.get('world') : null,
         territory: kind === 'dominacao' ? params.get('territory') : null,
+        ambush: kind === 'dominacao' && params.get('ambush') === '1', // emboscada pendente (base já conquistada)
         build: params.get('build'),              // profile | custom (opcional)
         opponent: params.get('op'),              // ia | pvp (opcional)
         generic: GENERIC_KINDS.has(kind)
