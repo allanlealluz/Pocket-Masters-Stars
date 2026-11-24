@@ -407,10 +407,14 @@ export function buildStages(world, chapter = 1, catalog = []) {
         return { ...base, ...(OVERRIDES[base.id] || {}) };
     });
 }
-// De onde vem um auxiliar/artefato: { world, stage, boss, random } ou null (inicial/sem fonte).
+// De onde vem um auxiliar/artefato: { world, stage, boss, random }, { mode, ... } para
+// artefatos exclusivos de outros modos, ou null (inicial/sem fonte).
 // Com filiação (world) no artefato, ele pode ser sorteado nas fases de chefe do mundo correspondente.
 export function auxSource(auxOrId, catalog = []) {
     const aux = typeof auxOrId === 'object' ? auxOrId : catalog.find(a => a.id === auxOrId);
+    if (aux?.origin === 'domination') return { mode: 'domination', regionName: aux.dominationRegionName || aux.dominationRegion || 'uma região', worldId: aux.dominationWorld };
+    if (aux?.origin === 'coliseu') return { mode: 'coliseu', cycle: aux.coliseuCycle || 1 };
+    if (aux?.origin === 'bosshunt') return { mode: 'bosshunt', name: aux.name || 'um chefe' };
     const world = aux ? worldOfAux(aux) : null;
     if (world) return { world, stage: null, boss: null, random: true };
     const id = typeof auxOrId === 'object' ? auxOrId?.id : auxOrId;

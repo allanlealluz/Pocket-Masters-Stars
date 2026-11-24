@@ -1,8 +1,9 @@
 // js/boss-hunt-run.js — Boss Hunt com persistência: catálogo local, montagem da luta e pagamento.
 // O progresso fica em profile.bossHunt (sincroniza com a conta pelo js/cloud.js, via notifyChange).
 //   wins/losses = total do modo · seen[id] = vitórias contra aquele chefe · best[id] = melhor tempo (ms)
-import { getProfile, PROFILE_KEY, notifyChange, addCoins, addXp } from '../core/save.js';
+import { getProfile, PROFILE_KEY, notifyChange, addCoins, addXp, grantAux, addStardust } from '../core/save.js';
 import { bossMatch, bossRewards, isValidBoss } from './boss-hunt.js';
+import { bossHuntArtifactFor } from '../data/mode-artifacts.js';
 
 const NOW = 'pocketBossNow';                                  // sessionStorage: a luta que está rolando
 export const isBossHunt = () => sessionStorage.getItem('pocketMode') === 'bosshunt';
@@ -77,6 +78,15 @@ export function settleBoss(win, ms = 0) {
         hunt.wins++;
         hunt.seen[id] = (hunt.seen[id] || 0) + 1;
         if (out.ms > 0 && (!hunt.best[id] || out.ms < hunt.best[id])) { hunt.best[id] = out.ms; out.nextBest = true; }
+        // Primeira vitória contra um chefe concede o artefato exclusivo dele no Boss Hunt.
+        if (first) {
+            const artifact = bossHuntArtifactFor(id);
+            if (artifact) {
+                const isNew = grantAux(artifact.id);
+                out.aux = { id: artifact.id, name: artifact.name, icon: artifact.icon, isNew };
+                if (!isNew) { addStardust(1); out.auxDupDust = 1; }
+            }
+        }
     } else {
         hunt.losses++;
     }

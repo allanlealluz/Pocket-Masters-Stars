@@ -1,6 +1,7 @@
 // js/data.js — FONTE ÚNICA dos dados. Regra: o BANCO manda; o JSON local só entra se o banco falhar por completo.
 // "Falhar por completo" = erro/timeout nas duas tentativas ou coleção vazia. O resultado diz de onde veio (source).
 import { mergeDominationArtifacts } from './domination-artifacts.js';
+import { mergeModeArtifacts } from './mode-artifacts.js';
 
 const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(`timeout de ${ms}ms`)), ms))]);
 
@@ -39,10 +40,11 @@ let skins = null;
 export const getNpcs = () => (npcs ||= fetchList('loadNpcs', 'json/npcs.json').catch(e => { npcs = null; throw e; }));
 
 export const getCharacters = () => (chars ||= fetchList('loadCharacters', 'json/personagens.json').catch(e => { chars = null; throw e; }));
-// Os artefatos exclusivos da Dominação vivem no código (não dependem do banco/JSON) e entram
-// no catálogo sem alterar a fonte oficial dos artefatos da História.
+// Os artefatos exclusivos (Dominação, Coliseu e Boss Hunt) vivem no código e entram no catálogo
+// sem alterar a fonte oficial dos artefatos da História. Nenhum deles tem `world`, então nunca
+// vira drop aleatório dos chefes da História.
 export const getAux = () => (auxes ||= fetchList('loadAux', 'json/auxiliares.json')
-    .then(r => ({ ...r, list: mergeDominationArtifacts(r.list) }))
+    .then(r => ({ ...r, list: mergeModeArtifacts(mergeDominationArtifacts(r.list)) }))
     .catch(e => { auxes = null; throw e; }));
 export const getSkins = () => (skins ||= fetchList('loadSkins', 'json/skins.json').catch(e => { skins = null; throw e; }));
 

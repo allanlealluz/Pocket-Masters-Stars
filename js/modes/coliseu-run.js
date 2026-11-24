@@ -2,12 +2,13 @@
 // montagem da luta a partir do catálogo e pagamento das recompensas.
 // O progresso fica em profile.coliseu; o localStorage é cache e o js/cloud.js envia para a nuvem (via notifyChange).
 //   fight = luta dentro do ciclo (1-50) · cycle = ciclos já concluídos (0 = primeiro) · bestFight = melhor luta "corrida"
-import { getProfile, PROFILE_KEY, notifyChange, addCoins, addXp, grantChar, addStardust } from '../core/save.js';
+import { getProfile, PROFILE_KEY, notifyChange, addCoins, addXp, grantChar, grantAux, addStardust } from '../core/save.js';
 import { personagensPor } from '../core/acquisition.js';
 import { applyProgress } from '../core/progression.js';
 import { withNpcs } from '../data/npcs.js';
 import { makeRng } from '../engine/rng.js';
 import { getChampions } from '../data/catalog.js';
+import { coliseumArtifactForCycle } from '../data/mode-artifacts.js';
 import { coliseuMatch, rewardsFor, RESET_ON_LOSS, CYCLE_LEN, splitFight } from './coliseu.js';
 
 const NOW = 'pocketColiseuNow';   // sessionStorage: a luta que está rolando (o hook de fim de luta lê daqui)
@@ -92,6 +93,13 @@ export function settleMatch(win) {
             run.fight = 1;
             run.lastRule = null;
             out.cycleClear = true;
+            // Cada um dos 5 primeiros ciclos concede um artefato exclusivo do Coliseu.
+            const artifact = coliseumArtifactForCycle(cycle + 1);
+            if (artifact) {
+                const isNew = grantAux(artifact.id);
+                out.aux = { id: artifact.id, name: artifact.name, icon: artifact.icon, isNew };
+                if (!isNew) { addStardust(1); out.auxDupDust = 1; }
+            }
         } else run.fight = now.fight + 1;
         if (now.champion && !run.champions.includes(now.champion.id)) {
             run.champions.push(now.champion.id);

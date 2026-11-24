@@ -149,10 +149,14 @@ export function renderAux() {
         const inVault = !!locations && locations.vaultAux.includes(aux.id);
         const blocked = state.flags.owned && !carried.has(aux.id);
         const source = !owned ? auxSource(aux, state.allAux) : null;
+        const modeHint = (s) => {
+            if (s.mode === 'domination') return `Conquiste ${s.regionName} na Dominação`;
+            if (s.mode === 'coliseu') return `Conclua o ${s.cycle}º ciclo do Coliseu`;
+            if (s.mode === 'bosshunt') return `Derrote ${s.name} no Boss Hunt`;
+            return s.random ? `Pode ser obtido ao vencer chefes em ${s.world.name}` : `Derrote ${s.boss} (${s.world.name}, fase ${s.stage})`;
+        };
         const hint = !owned
-            ? (source
-                ? (source.random ? `Pode ser obtido ao vencer chefes em ${source.world.name}` : `Derrote ${source.boss} (${source.world.name}, fase ${source.stage})`)
-                : 'Ainda não disponível')
+            ? (source ? modeHint(source) : 'Ainda não disponível')
             : inVault
                 ? 'Está no cofre da Fortaleza: seguro, mas não pode ser usado em lutas. Abra a Fortaleza para trazer com você.'
                 : 'Está desprotegido na Fortaleza (pode ser roubado e pode defender a base). Abra a Fortaleza para trazer com você.';

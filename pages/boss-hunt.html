@@ -106,7 +106,7 @@
         $('view').innerHTML = `
             <div class="bosses">${bosses.map(b => card(b, hunt)).join('')}</div>
             <div class="actions"><button class="link" id="back">← Voltar ao menu</button></div>
-            <p class="sub" style="text-align:center;margin-top:14px">Perder não custa nada: o chefe continua lá. Vida/ataque exibidos já incluem a ascensão; na luta ainda entram o nível e o tamanho do time. A recompensa cresce junto.</p>`;
+            <p class="sub" style="text-align:center;margin-top:14px">Perder não custa nada: o chefe continua lá. Vida/ataque exibidos já incluem a ascensão; na luta ainda entram o nível e o tamanho do time. A recompensa cresce junto, e a primeira vitória contra cada chefe concede um artefato exclusivo do Boss Hunt.</p>`;
         $('view').querySelectorAll('[data-go]').forEach(btn => {
             btn.onclick = () => { location.href = `pages/seletor.html?modo=bosshunt&boss=${encodeURIComponent(btn.dataset.go)}`; };
         });

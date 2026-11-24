@@ -152,7 +152,8 @@ function pickEnemyAux(world, stage, auxCatalog = []) {
     if (stage.kind || stage.n <= 10) return null; // fases 1-10 comuns sem artefato
     const list = Array.isArray(auxCatalog) ? auxCatalog : [];
     const worldPool = list.filter(a => a.world === world.id);
-    const freePool = list.filter(a => !a.world);
+    // Artefatos de outros modos (origin) não podem aparecer como auxiliar inimigo da História.
+    const freePool = list.filter(a => !a.world && !a.origin);
     const pool = worldPool.length ? worldPool : freePool;
     if (!pool.length) return null;
     if (stage.boss) return pool[(stage.n + Math.floor(Math.random() * pool.length)) % pool.length].id;
