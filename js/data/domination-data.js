@@ -259,7 +259,7 @@ function generatedTerritories(world, detail) {
                     type,
                     regionId: `r${a + 1}`,
                     region: regionNames[a] || arc.name,
-                    locale: legacy ? `${arc.name} — ${suffix[0]}` : `${arc.name} — ${LOCALE_NAMES[locale - 1]}`,
+                    locale: legacy ? (region?.locales?.[0] || arc.name) : (region?.locales?.[locale - 1] || `${arc.name} — ${LOCALE_NAMES[locale - 1]}`),
                     area: legacy ? suffix[area - 1] : AREA_NAMES[area - 1],
                     x: legacy ? (final ? 50 : 20 + area * 25 + (a % 2 ? 4 : 0))
                         : Math.min(90, 16 + (locale - 1) * 20 + area * 4 + (a % 2 ? 2 : 0)),
@@ -290,7 +290,9 @@ const AZ_REGION_BY_ID = {
     az_vila_portao: 'r4', az_posto_guarda: 'r4', az_castelo_valmont: 'r4',
 };
 const AZ_REGION_ANCHOR = { r1: 'az_vila_colinas', r2: 'az_vila_ponte', r3: 'az_floresta_borda', r4: 'az_posto_guarda' };
-const AZ_QUOTA = { r1: 7, r2: 7, r3: 6, r4: 6 };
+// 22 bases artesanais + 26 geradas = 48. As cotas completam 12 por região
+// considerando a distribuição histórica (r1 5, r2 6, r3 8, r4 3).
+const AZ_QUOTA = { r1: 7, r2: 6, r3: 4, r4: 9 };
 
 function azarothExtraTerritories() {
     const out = [];
@@ -358,7 +360,10 @@ for (const world of WORLDS) {
 // ---------- enriquecimento final ----------
 // Preenche hierarquia, dificuldade legível, artefato da região e chance de emboscada em TODA base.
 function enrichTerritory(world, t, counters) {
-    const region = (DOMINATION_REGIONS[world.id] || []).find(r => r.id === t.regionId)
+    // As bases artesanais de Azaroth não tinham regionId no JSON antigo: o mapa de ids resolve isso.
+    const legacyRegionId = AZ_REGION_BY_ID[t.id];
+    const wantedId = t.regionId || legacyRegionId || 'r1';
+    const region = (DOMINATION_REGIONS[world.id] || []).find(r => r.id === wantedId)
         || (DOMINATION_REGIONS[world.id] || [])[0];
     const regionId = region?.id || 'r1';
     const art = dominationArtifactsFor(world.id, t.bossFight ? 'castle' : regionId)[0] || null;
@@ -388,6 +393,67 @@ for (const world of Object.values(DOMINATION_WORLDS)) {
         region.artifact = dominationArtifactsFor(world.id, region.id)[0] || null;
     }
 }
+
+// ---------- layout do mapa ----------
+// 4 quadrantes (um por região) × 4 colunas (locais) × 3 linhas (áreas).
+// Antes as coordenadas artesanais deixavam dezenas de nós empilhados no mesmo canto.
+// Agora cada base tem uma célula própria, com um leve deslocamento determinístico só para não parecer grade.
+const MAP_QUADRANTS = [
+    { x: 0, y: 0 },   // r1 — noroeste
+    { x: 50, y: 0 },  // r2 — nordeste
+    { x: 50, y: 50 }, // r3 — sudeste
+    { x: 0, y: 50 },  // r4 — sudoeste
+];
+// 12 bases por região = 4 colunas (locais) × 3 linhas (entrada/interior/reduto).
+const MAP_COLS = 4, MAP_ROWS = 3;
+const AREA_ROW = (area) => /entrada|acesso/i.test(area || '') ? 0 : /interior/i.test(area || '') ? 1 : /reduto/i.test(area || '') ? 2 : 0;
+const mapHash = (s) => {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return ((h >>> 0) % 1000) / 1000;
+};
+
+function spreadMap(world) {
+    (world.regions || []).forEach((region, ri) => {
+        const q = MAP_QUADRANTS[ri % MAP_QUADRANTS.length];
+        const list = world.territories.filter(t => t.regionId === region.id);
+        const cells = [];
+        for (let row = 0; row < MAP_ROWS; row++) for (let col = 0; col < MAP_COLS; col++) cells.push({ col, row });
+        const used = new Set();
+
+        const preferred = list.map(t => {
+            const li = (region.locales || []).indexOf(t.locale);
+            return {
+                t,
+                col: Math.max(0, Math.min(MAP_COLS - 1, li < 0 ? 0 : li)),
+                row: Math.max(0, Math.min(MAP_ROWS - 1, AREA_ROW(t.area))),
+            };
+        }).sort((a, b) => (a.row - b.row) || (a.col - b.col) || a.t.id.localeCompare(b.t.id));
+
+        for (const item of preferred) {
+            let cell = cells.find(c => c.col === item.col && c.row === item.row);
+            if (!cell || used.has(`${cell.col},${cell.row}`)) {
+                cell = cells
+                    .filter(c => !used.has(`${c.col},${c.row}`))
+                    .sort((a, b) => {
+                        const da = Math.abs(a.col - item.col) + Math.abs(a.row - item.row);
+                        const db = Math.abs(b.col - item.col) + Math.abs(b.row - item.row);
+                        return da - db || (a.row - b.row) || (a.col - b.col);
+                    })[0];
+            }
+            if (!cell) continue;
+            used.add(`${cell.col},${cell.row}`);
+            const jitterX = (mapHash(`x:${item.t.id}`) - 0.5) * 0.4;
+            const jitterY = (mapHash(`y:${item.t.id}`) - 0.5) * 0.4;
+            item.t.mapCol = cell.col + 1;
+            item.t.mapRow = cell.row + 1;
+            item.t.x = Math.round((q.x + (cell.col + 0.5) * (50 / MAP_COLS) + jitterX) * 10) / 10;
+            item.t.y = Math.round((q.y + (cell.row + 0.5) * (50 / MAP_ROWS) + jitterY) * 10) / 10;
+        }
+    });
+}
+
+for (const world of Object.values(DOMINATION_WORLDS)) spreadMap(world);
 
 // json/npcs.json usa "mitgard" (typo histórico) enquanto a História usa "midgard".
 export const NPC_WORLD_ALIASES = { midgard: ['midgard', 'mitgard'] };

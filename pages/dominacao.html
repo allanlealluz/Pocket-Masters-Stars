@@ -47,7 +47,8 @@
         .stats { display:flex; gap:10px; flex-wrap:wrap; margin:10px 0 4px; }
         .pill { background:rgba(0,0,0,.4); border:1px solid rgba(255,255,255,.12); border-radius:999px; padding:8px 14px; color:#eee; font-size:.95rem; font-weight:700; }
         .layout { display:grid; grid-template-columns: 1fr; gap:14px; margin-top:14px; align-items:start; }
-        .map-wrap { position:relative; width:100%; min-height:620px; aspect-ratio: 16 / 9; background:
+        .map-scroll { width:100%; overflow:hidden; border-radius:16px; }
+        .map-wrap { position:relative; width:100%; min-width:0; aspect-ratio: 16 / 10; background:
             radial-gradient(ellipse at 75% 75%, rgba(34,120,60,.35), transparent 38%),
             radial-gradient(ellipse at 68% 62%, rgba(46,204,113,.18), transparent 42%),
             radial-gradient(ellipse at 20% 28%, rgba(241,196,15,.10), transparent 35%),
@@ -55,15 +56,19 @@
             linear-gradient(180deg,#24365a 0%,#162036 45%,#0f1a16 100%);
             border:1px solid rgba(255,255,255,.12); border-radius:16px; overflow:hidden; box-shadow: inset 0 0 80px rgba(0,0,0,.35); }
         .map-wrap::before { content:''; position:absolute; inset:0; background-image: radial-gradient(rgba(255,255,255,.04) 1px, transparent 1px); background-size: 22px 22px; opacity:.35; pointer-events:none; }
+        .map-wrap::after { content:''; position:absolute; inset:0; z-index:1; pointer-events:none; background:
+            linear-gradient(90deg, transparent 49.85%, rgba(255,255,255,.07) 50%, transparent 50.15%),
+            linear-gradient(0deg, transparent 49.85%, rgba(255,255,255,.07) 50%, transparent 50.15%); }
         .map-label { position:absolute; color:rgba(255,255,255,.55); font-size:.85rem; font-weight:800; letter-spacing:.03em; pointer-events:none; text-shadow:0 2px 6px rgba(0,0,0,.6); padding:4px 8px; border-radius:8px; background:rgba(0,0,0,.18); }
-        .map-label.forest { right:6%; bottom:14%; color:#7bed9f; background:rgba(20,60,30,.35); }
-        .map-label.castle { left:6%; top:14%; color:#ffeaa7; background:rgba(60,40,10,.35); }
-        .map-label.north { left:50%; top:4%; transform:translateX(-50%); color:#cfe3ff; }
-        .map-label.roads { left:4%; top:44%; color:rgba(255,255,255,.45); font-size:.78rem; }
-        .node { position:absolute; transform:translate(-50%,-50%); min-width:108px; max-width:168px; padding:8px 10px; border-radius:12px; border:2px solid #555; background:rgba(16,18,26,.94); color:#fff; cursor:pointer; text-align:center; font-size:.78rem; line-height:1.2; box-shadow:0 6px 18px rgba(0,0,0,.5); z-index:2; }
+        /* Rótulos acompanham os quadrantes: r1 NO, r2 NE, r3 SE, r4 SO */
+        .map-label.north { left:2%; top:2%; color:#cfe3ff; }
+        .map-label.roads { right:2%; top:2%; left:auto; color:rgba(255,255,255,.55); }
+        .map-label.forest { right:2%; bottom:2%; color:#7bed9f; background:rgba(20,60,30,.35); }
+        .map-label.castle { left:2%; bottom:2%; color:#ffeaa7; background:rgba(60,40,10,.35); }
+        .node { position:absolute; transform:translate(-50%,-50%); width:110px; min-width:110px; max-width:110px; padding:5px 6px; border-radius:10px; border:2px solid #555; background:rgba(16,18,26,.94); color:#fff; cursor:pointer; text-align:center; font-size:.68rem; line-height:1.15; box-shadow:0 6px 18px rgba(0,0,0,.5); z-index:2; }
         .node:hover { filter:brightness(1.08); }
-        .node b { display:block; font-size:.84rem; margin-bottom:2px; }
-        .node small { color:#b0b6c3; font-weight:600; }
+        .node b { display:block; font-size:.72rem; margin-bottom:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .node small { display:block; color:#b0b6c3; font-weight:600; font-size:.64rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .node.locked { opacity:.5; border-style:dashed; }
         .node.available { border-color:#00d2d3; box-shadow:0 0 14px rgba(0,210,211,.28), 0 6px 18px rgba(0,0,0,.5); }
         .node.conquered { border-color:#2ecc71; box-shadow:0 0 10px rgba(46,204,113,.18), 0 6px 18px rgba(0,0,0,.5); }
@@ -92,7 +97,7 @@
         .rival .row { gap:8px; }
         .node.rival-owned { border-color:#ff7675; box-shadow:0 0 14px rgba(255,118,117,.28), 0 6px 18px rgba(0,0,0,.5); }
         .node.rival-focus { outline:3px solid #ff7675; z-index:4; }
-        .node .owners { display:block; margin-top:3px; font-size:.68rem; line-height:1.25; }
+        .node .owners { display:block; margin-top:2px; font-size:.6rem; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .node .owner { display:inline-block; margin:1px 2px 0; padding:1px 5px; border-radius:6px; white-space:nowrap; }
         .node .owner.mine { color:#55efc4; background:rgba(46,204,113,.16); }
         .node .owner.rival { color:#ffb3b2; background:rgba(255,118,117,.16); }
@@ -110,9 +115,15 @@
         .region-btn b { font-size:.9rem; }
         .region-btn small { color:#9aa0ad; font-size:.72rem; }
         #ambush-box { border-color:rgba(255,118,117,.4); background:rgba(255,118,117,.07); }
-        .node .place { display:block; margin-top:2px; color:#8fa8c8; font-size:.6rem; font-weight:600; line-height:1.15; }
-        .node.conquered .place, .node.available .place { color:#a8d8ff; }
-        @media (max-width: 900px) { .map-wrap { min-height:520px; aspect-ratio: 4 / 5; } .node { min-width:96px; max-width:140px; font-size:.72rem; padding:7px 8px; } .node b { font-size:.78rem; } }
+        /* Local/área ficam no painel lateral e no título do nó; no mapa só o essencial cabe. */
+        .node .place { display:none; }
+        @media (max-width: 960px) {
+            /* No celular o mapa ainda precisa de arrasto lateral; no desktop ele cabe inteiro na página. */
+            .map-scroll { overflow-x:auto; }
+            .map-wrap { min-width:1000px; aspect-ratio: 4 / 3; }
+            .node { font-size:.64rem; padding:4px 5px; }
+            .node b { font-size:.68rem; }
+        }
     </style>
 </head>
 <body>
@@ -181,12 +192,15 @@
 
             <div class="layout">
                 <div>
-                    <div class="map-wrap" id="map">
-                        <span class="map-label north" id="label-north">⛰️ Terras Altas do Norte</span>
-                        <span class="map-label roads" id="label-roads">Estradas de Azaroth</span>
-                        <span class="map-label forest" id="label-forest">🌲 Grande Floresta (sul/leste)</span>
-                        <span class="map-label castle" id="label-castle">🏰 Castelo de Valmont (oeste)</span>
+                    <div class="map-scroll">
+                        <div class="map-wrap" id="map">
+                            <span class="map-label north" id="label-north">⛰️ Terras Altas do Norte</span>
+                            <span class="map-label roads" id="label-roads">Estradas de Azaroth</span>
+                            <span class="map-label forest" id="label-forest">🌲 Grande Floresta (sul/leste)</span>
+                            <span class="map-label castle" id="label-castle">🏰 Castelo de Valmont (oeste)</span>
+                        </div>
                     </div>
+                    <p class="hint" style="margin:6px 0 0">Em telas pequenas, arraste o mapa lateralmente para ver as quatro regiões.</p>
                 </div>
                 <div class="section panel" id="panel">
                     <h3>Selecione um território</h3>

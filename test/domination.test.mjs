@@ -59,6 +59,25 @@ t('hierarquia e dificuldade preenchidas em todas as bases', () => {
     }
 });
 
+t('mapa espalhado: uma célula por base, sem pontos sobrepostos', () => {
+    for (const id of DOMINATION_WORLD_ORDER) {
+        const world = DOMINATION_WORLDS[id];
+        const list = world.territories;
+        assert.deepEqual(world.regions.map(r => r.baseCount), [12, 12, 12, 12], `${id}: regiões desbalanceadas`);
+        assert.equal(new Set(list.map(b => `${b.mapCol}:${b.mapRow}:${b.regionId}`)).size, list.length, `${id}: células repetidas`);
+        let min = Infinity;
+        for (let i = 0; i < list.length; i++) {
+            assert.ok(list[i].x >= 2 && list[i].x <= 98, `${list[i].id}: x fora do mapa`);
+            assert.ok(list[i].y >= 2 && list[i].y <= 98, `${list[i].id}: y fora do mapa`);
+            for (let j = i + 1; j < list.length; j++) {
+                min = Math.min(min, Math.hypot(list[i].x - list[j].x, list[i].y - list[j].y));
+            }
+        }
+        // Um passo de grade tem 12,5% em x e ~16,7% em y; 11% garante folga para os nós compactos.
+        assert.ok(min >= 11, `${id}: pontos muito próximos (${min.toFixed(2)}%)`);
+    }
+});
+
 t('artefatos são exclusivos de Dominação e cada região tem o seu', () => {
     assert.equal(DOMINATION_ARTIFACTS.length, 30);
     for (const a of DOMINATION_ARTIFACTS) {
