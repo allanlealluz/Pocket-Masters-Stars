@@ -2,7 +2,27 @@
 import { Modifier } from '../modifiers.js';
 
 export const ms = (ef, fallbackSec = 5) => (ef.duration || fallbackSec) * 1000;
-export const give = (dst, o) => dst.addMod(new Modifier(o));
+
+// REGULAÇÃO DE ARTEFATO: um efeito disparado por auxiliar não pode sobreviver ao auxiliar.
+// runEffects() abre este contexto só enquanto aplica os efeitos; `give()` limita a duração
+// de TODO modificador criado ali (buff, debuff, chamas, boneco, forma...) ao tempo do artefato
+// e o registra para ser limpo no uninstall(). Fora do contexto, skills e mecânicas seguem iguais.
+let activeAux = null;
+export function withAux(aux, fn) {
+    const prev = activeAux;
+    activeAux = aux && Number(aux.def?.durationMs) > 0 ? aux : null;
+    try { return fn(); } finally { activeAux = prev; }
+}
+
+export function give(dst, o) {
+    const aux = activeAux;
+    if (aux && Number.isFinite(o.durationMs) && o.durationMs > 0) {
+        o.durationMs = Math.min(o.durationMs, aux.def.durationMs);
+    }
+    const m = dst.addMod(new Modifier(o));
+    if (aux && m) aux.track(m);
+    return m;
+}
 export const frac = (v, fb) => { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : fb; };
 // buff barrado por "noBuffs" -> avisa a UI
 export const grant = (b, dst, o) => {

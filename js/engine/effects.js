@@ -4,6 +4,7 @@
 //
 // Contrato público (inalterado): { EFFECTS, defineEffect, normalize, runEffects }.
 import { EFFECTS, defineEffect } from './effects/registry.js';
+import { withAux } from './effects/helpers.js';
 import './effects/cura.js';
 import './effects/stats.js';
 import './effects/damage.js';
@@ -65,22 +66,25 @@ const BUFF_TYPES = new Set(['haste', 'shield', 'guard', 'crit_resist', 'counter'
 // forceTarget: quando o GATILHO define o alvo (ex.: reação a crítico), ele tem prioridade sobre o
 // "target" gravado no efeito — senão um efeito com alvo "self/enemy" overrida o alvo escolhido no gatilho.
 export function runEffects(b, src, foe, effects = [], { skipDamageMods = false, skipFoe = false, skill, aux, forceTarget = null } = {}) {
-    for (const ef of effects) {
-        if (b.winner) return;
-        const def = EFFECTS[ef.type];
-        if (skipDamageMods && def.damageMod) continue;
-        const dst = forceTarget === 'foe' ? foe : forceTarget === 'self' ? src : (ef.target === 'self' ? src : foe);
-        if (skipFoe && dst !== src) continue;
-        // Intangível: efeitos hostis não acertam (dispel ainda pode remover o buff, como contra-jogada)
-        if (dst !== src && dst.isIntangible() && ef.type !== 'dispel') {
-            b.emit('intangible', { side: dst.side, name: dst.fighter.name });
-            continue;
+    // Efeito de artefato: tudo que ele criar vive no máximo até o fim do artefato.
+    return withAux(aux, () => {
+        for (const ef of effects) {
+            if (b.winner) return;
+            const def = EFFECTS[ef.type];
+            if (skipDamageMods && def.damageMod) continue;
+            const dst = forceTarget === 'foe' ? foe : forceTarget === 'self' ? src : (ef.target === 'self' ? src : foe);
+            if (skipFoe && dst !== src) continue;
+            // Intangível: efeitos hostis não acertam (dispel ainda pode remover o buff, como contra-jogada)
+            if (dst !== src && dst.isIntangible() && ef.type !== 'dispel') {
+                b.emit('intangible', { side: dst.side, name: dst.fighter.name });
+                continue;
+            }
+            if (dst !== src) b.interrupt(dst, 'efeito inimigo');   // qualquer efeito hostil cancela a skill roxa
+            def.apply({ b, src, dst, ef, skill, aux });
+            if (ANNOUNCE.has(ef.type) && !(BUFF_TYPES.has(ef.type) && dst.has('noBuffs')))
+                b.emit('status', { side: dst.side, name: dst.fighter.name, kind: ef.type, duration: ef.duration });
         }
-        if (dst !== src) b.interrupt(dst, 'efeito inimigo');   // qualquer efeito hostil cancela a skill roxa
-        def.apply({ b, src, dst, ef, skill, aux });
-        if (ANNOUNCE.has(ef.type) && !(BUFF_TYPES.has(ef.type) && dst.has('noBuffs')))
-            b.emit('status', { side: dst.side, name: dst.fighter.name, kind: ef.type, duration: ef.duration });
-    }
+    });
 }
 
 export { EFFECTS, defineEffect };

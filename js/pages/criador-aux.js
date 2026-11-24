@@ -39,7 +39,7 @@ $('passivos').innerHTML = PASSIVOS.map(([k, l, t]) => t === 'num'
 //   parâmetro: t = num | sel | txt | chk ; req = obrigatório ; nz = não pode ser 0 ; def = valor inicial ('' = opcional)
 const N = (key, label, def, o = {}) => ({ key, label, t: 'num', def, ...o });
 const S = (key, label, options, def) => ({ key, label, t: 'sel', options, def });
-const X = (key, label, def) => ({ key, label, t: 'txt', def });
+const X = (key, label, def, o = {}) => ({ key, label, t: 'txt', def, ...o });
 const C = (key, label) => ({ key, label, t: 'chk', def: false });
 const DUR = (def) => N('duration', 'Duração (s)', def, { req: true });
 const TG = S('target', 'Alvo', [['self', 'Em si'], ['enemy', 'No inimigo']], 'self');
@@ -66,12 +66,20 @@ const FX = {
     damage:       { g: 'Dano', icon: '💥', label: 'Dano direto (inclui dano em si mesmo)', target: 'enemy', any: ['atkPercent', 'value'],
                     p: [S('target', 'Alvo', [['enemy', 'No inimigo'], ['self', 'Em si (dano de custo)']], 'enemy'),
                         N('atkPercent', '% do ATK', 25), N('value', '+ dano fixo', ''), N('min', 'Dano mínimo (padrão 1)', ''),
-                        C('aoe', 'Em área (toda a equipe do alvo)'), C('pierce', 'Ignora escudo')] },
+                        C('aoe', 'Em área (toda a equipe do alvo)'), C('nonlethal', 'Em si: nunca mata (deixa 1 de vida)'), C('pierce', 'Ignora escudo')] },
     drain:        { g: 'Dano', icon: '🩸', label: 'Dreno (dano + cura)', target: 'enemy', any: ['atkPercent', 'value'],
                     p: [N('atkPercent', '% do ATK', 25), N('value', '+ dano fixo', ''), N('percent', '% do dano que vira cura', 100), C('aoe', 'Em área')] },
     wound:        { g: 'Dano', icon: '🩸', label: 'Ferida (corta vida máxima)', target: 'enemy',
                     p: [N('percent', '% da vida máxima cortada por aplicação', 5, { req: true, nz: true })] },
-    toxic:        { g: 'Dano', icon: '🦠', label: 'Veneno', target: 'enemy', p: [N('value', 'Dano por segundo', 2, { req: true }), DUR(5)] },
+    toxic:        { g: 'Dano', icon: '🦠', label: 'Veneno', target: 'enemy',
+                     hint: 'Deixe o dano vazio para usar 20% do ATK de quem ativou o artefato (não há golpe para medir). O veneno some quando o artefato expirar.',
+                     p: [N('value', 'Dano por segundo (vazio = 20% do ATK)', ''), DUR(5)] },
+    flames:       { g: 'Dano', icon: '🔥', label: 'Chamas (dano contínuo, apaga escudos e impede cura)', target: 'enemy', any: ['value', 'atkPercent'],
+                     p: [N('value', 'Dano por pulso (fixo)', ''), N('atkPercent', '+ % do ATK por pulso', ''),
+                         N('every', 'A cada (s)', 1), DUR(5)] },
+    lifesteal:    { g: 'Dano', icon: '🩸', label: 'Roubo de vida (passivo: cura ao atacar)', target: 'self', asPassive: 'lifestealPercent',
+                     hint: 'Na ficha é um modificador de habilidade de dano. Como artefato não há golpe para medir, ele vira o PASSIVO "Rouba % de vida": cura em cada ataque que causar dano enquanto o artefato estiver ativo. Pode ser colocado em qualquer lista.',
+                     p: [N('percent', '% do dano causado que vira cura', 25, { req: true })] },
     shock:        { g: 'Dano', icon: '🔌', label: 'Choque (trava a energia)', target: 'enemy',
                     p: [DUR(5), N('every', 'A cada (s)', 2), N('lock', 'Trava (s)', 1), N('damage', 'Dano por choque', 1)] },
 
@@ -80,8 +88,15 @@ const FX = {
     stat_pct:     { g: 'Atributos e buffs', icon: '📈', label: 'Alterar atributo em % (multiplica o base)', target: 'self',
                     p: [S('stat', 'Atributo', [['atk', 'Ataque'], ['crit', 'Crítico'], ['eva', 'Esquiva']], 'atk'), N('value', 'Variação % (negativo = nerf)', 20, { req: true, nz: true }), DUR(5), TG] },
     haste:        { g: 'Atributos e buffs', icon: '⚡', label: 'Pressa (energia 2x)', target: 'self', p: [DUR(5)] },
+    focus:        { g: 'Atributos e buffs', icon: '🎯', label: 'Foco (acertos garantidos)', target: 'self', p: [DUR(4)] },
+    efficiency:   { g: 'Atributos e buffs', icon: '⚡', label: 'Eficiência (custo reduzido da equipe)', target: 'self',
+                     hint: 'No artefato não há custo de habilidade: a redução vale para as skills do seu time enquanto o artefato estiver ativo.',
+                     p: [DUR(6), N('value', 'Redução (%)', 25, { req: true })] },
     shield:       { g: 'Atributos e buffs', icon: '🔰', label: 'Escudo (bloqueia 1 golpe)', target: 'self', p: [DUR(5)] },
     guard:        { g: 'Atributos e buffs', icon: '🛡️', label: 'Guarda (reduz dano)', target: 'self', p: [DUR(5), N('value', 'Fração recebida (0 a 1; vazio = 0,5)', '')] },
+    crit_resist:  { g: 'Atributos e buffs', icon: '🛡️', label: 'Resistência a crítico (só corta dano de crítico)', target: 'self',
+                     hint: 'Enquanto durar, um ataque CRÍTICO causa 75% menos dano (padrão). Ataques normais continuam causando dano cheio.',
+                     p: [DUR(6), N('value', 'Redução do dano crítico (%)', 75, { req: true })] },
     counter:      { g: 'Atributos e buffs', icon: '⚔️', label: 'Pose de contra-ataque', target: 'self', p: [DUR(2), N('value', 'Energia por golpe', 10), N('reflectAtk', 'Fração do ATK somada à reflexão (0 a 2)', 0.4, { placeholder: 'Ex.: 0.4' })] },
     bulwark:      { g: 'Atributos e buffs', icon: '🧱', label: 'Postura de muralha (acúmulos)',
                     hint: 'Cada golpe recebido acumula 1 carga. As cargas dão resistência e/ou dano extra; o golpe que gera a carga já recebe o bônus.',
@@ -103,9 +118,13 @@ const FX = {
     cleanse:      { g: 'Atributos e buffs', icon: '✨', label: 'Purificar (tira seus debuffs e veneno)', target: 'self', p: [] },
 
     stun:         { g: 'Debuffs e controle', icon: '⛔', label: 'Atordoar', target: 'enemy', p: [DUR(2)] },
+    repel:        { g: 'Debuffs e controle', icon: '💨', label: 'Empurrão (o inimigo da frente sai de campo)', target: 'enemy',
+                     hint: 'Força a troca: o inimigo da frente sai, o próximo vivo da equipe dele assume e fica sem trocar pelo tempo da trava. Não funciona em chefes (sem reserva) nem em times com um único lutador vivo.',
+                     p: [N('swapLock', 'Trava de troca (s)', 4, { req: true, nz: true })] },
     controle:     { g: 'Debuffs e controle', icon: '😵', label: 'Controle mental (o inimigo ataca o próprio time; dura enquanto o artefato durar)', target: 'enemy',
                      hint: 'Na ativação, o inimigo fica charmeado: a ofensiva dele (dano, área, efeitos hostis) cai na PRÓPRIA equipe, só lança habilidades de custo ≤ 40E e buffs/curas dele funcionam normais. Dura enquanto o artefato estiver ativo (some quando expirar). Você continua jogando normalmente (sem o preço do controle de skill). Chefes imunes. É debuff — limpa com Purificar/artefato.',
-                     p: [] },
+                     p: [N('pending', 'Janela de aviso antes de travar (s; 0 = travar na hora)', 2),
+                          N('maxCost', 'Teto de custo das skills do inimigo (E; vazio = 40E)', '')] },
     curse:        { g: 'Debuffs e controle', icon: '☠️', label: 'Maldição (energia pela metade)', target: 'enemy', p: [DUR(5)] },
     vulnerable:   { g: 'Debuffs e controle', icon: '💔', label: 'Vulnerável (+50% de dano)', target: 'enemy', p: [DUR(5)] },
     weak:         { g: 'Debuffs e controle', icon: '📉', label: 'Fraqueza (dano dele cai)', target: 'enemy', p: [N('value', 'Dano reduzido', 10, { req: true }), DUR(5)] },
@@ -116,8 +135,47 @@ const FX = {
     freeze_total: { g: 'Debuffs e controle', icon: '🧊', label: 'Congelamento total (energia a 0)', target: 'enemy', p: [] },
 
     summon:       { g: 'Especiais', icon: '🪆', label: 'Invocar boneco', target: 'self',
-                    p: [S('mode', 'Modo', [['assist', 'Ataca junto'], ['retaliate', 'Revida']], 'assist'), X('name', 'Nome', 'Boneco'), X('icon', 'Ícone', '🪆'),
-                        N('atkPercent', '% do ATK por ataque', 50), DUR(15), N('attacks', 'Máx. ataques (vazio = sem limite)', '')] },
+                     hint: 'No artefato o boneco vive no máximo até o artefato acabar. Os 5 modos: Ataca junto, Revida, Dispara sozinho (volley), Concede buff e Compartilha dano (precisa de Vida > 0). Um ataque de boneco é dano direto: não crita e não ativa efeitos de golpe.',
+                     p: [S('mode', 'Modo', [['assist', 'Ataca junto'], ['retaliate', 'Revida'], ['volley', 'Dispara sozinho'], ['buff', 'Concede buff à equipe'], ['shared', 'Compartilha dano da equipe']], 'assist'),
+                         X('name', 'Nome', 'Boneco'), X('icon', 'Ícone', '🪆'),
+                         N('atkPercent', '% do ATK por ataque', 50), N('value', '+ dano extra fixo', 0), DUR(15),
+                         N('attacks', 'Máx. ataques (vazio = sem limite)', ''),
+                         N('hp', 'Vida do boneco (compartilha dano)', ''), N('every', 'Dispara a cada X s (volley)', 3),
+                         N('redirect', 'Fração do golpe absorvido (0 a 1)', 0.5), N('share', 'Fração absorvida devolvida ao atacante (0 a 1)', 0.5),
+                         S('buff_stat', 'Atributo do buff', [['', '(nenhum)'], ['atk', 'Ataque'], ['crit', 'Crítico'], ['eva', 'Esquiva']], ''),
+                         N('buff_value', 'Valor do atributo (diferente de 0)', ''),
+                         N('buff_dealt', 'Multiplicador de dano causado', ''), N('buff_taken', 'Multiplicador de dano recebido', ''),
+                         N('buff_regen', 'Multiplicador de regeneração', '')] },
+    revive:       { g: 'Especiais', icon: '🔥', label: 'Renascimento (volta ao cair)', target: 'self',
+                     hint: 'Na ficha a marca dura a batalha inteira. No artefato ela só vale enquanto ele estiver ativo: se expirar antes da queda, o renascimento não acontece. Volta com a barra de energia zerada e sem forma. Dispel inimigo remove a marca.',
+                     p: [N('value', 'Vida ao voltar (% da vida máxima)', 30, { req: true, nz: true })] },
+    transform:    { g: 'Transformação', icon: '✨', label: 'Transformação total (vira outro lutador)', target: 'self',
+                     hint: 'No artefato a forma some quando ele expirar ou for desinstalado, e só o MESMO artefato pode encerrá-la com Reverter. Modo fixo usa um id do catálogo; "inimigo da frente" copia quem está te encarando; "escolha" usa a seleção da UI.',
+                     p: [DUR(10),
+                         S('intoMode', 'Personagem que você vira', [['fixed', 'Fixo (ID do catálogo)'], ['choice', 'Escolher um participante ao usar'], ['front', 'Copiar o inimigo à frente']], 'fixed'),
+                         X('into', 'ID do personagem/forma (into)', '', { placeholder: 'Apenas no modo fixo — ex.: char_08' })] },
+    transform_form: { g: 'Transformação', icon: '🔮', label: 'Transformação parcial (ajusta a forma atual)', target: 'self',
+                     hint: 'Muda atributos, aparência, tipos e/ou habilidades da sua ficha por um tempo. No artefato a forma se desfaz quando ele expira — nunca fica presa ao lutador. Preencha só o que muda.',
+                     p: [DUR(10),
+                         X('name', 'Nome na forma', ''), X('image', 'Imagem na forma', ''),
+                         N('atk', 'Bônus de ATK', ''), N('crit', 'Bônus de Crítico', ''), N('eva', 'Bônus de Esquiva', ''),
+                         N('mult_dealt', 'Dano causado ×', ''), N('mult_taken', 'Dano recebido ×', ''), N('mult_regen', 'Regen ×', ''),
+                         X('role', 'Função/role', ''), X('types', 'Tipos (separados por vírgula)', ''),
+                         X('flags', 'Flags (separadas por vírgula)', ''),
+                         X('skillsJson', 'Avançado: skills por slot (JSON)', ''),
+                         N('tick_every', 'Efeito periódico: a cada X s', ''),
+                         X('tick_effects', 'Efeitos do pulso (JSON de efeitos do motor)', '', { placeholder: '[{"type":"damage","target":"enemy","atkPercent":20}]' }),
+                         S('swap_slot', 'Trocar habilidade do slot', [['', 'Não trocar'], ['0', 'Slot 1'], ['1', 'Slot 2'], ['2', 'Slot 3']], ''),
+                         X('swap_name', 'Nome da nova habilidade', ''), N('swap_cost', 'Custo da nova habilidade', ''),
+                         S('swap_type', 'Tipo da nova habilidade', [['dmg', 'Dano'], ['heal', 'Cura'], ['buff', 'Buff'], ['debuff', 'Debuff']], 'dmg'),
+                         N('swap_mult', 'Multiplicador (dano/cura)', ''), N('swap_hits', 'Golpes', ''), N('swap_critBonus', 'Bônus de crítico (%)', ''),
+                         C('swap_aoe', 'Nova habilidade em área'), C('swap_bruto', 'Nova habilidade bruta'),
+                         N('swap_brutoAtk', 'Bruto: % do ATK extra', 25),
+                         X('swap_desc', 'Descrição da nova habilidade', ''),
+                         X('swap_effects', 'Efeitos da nova habilidade (JSON de efeitos)', '')] },
+    revert:       { g: 'Transformação', icon: '↩️', label: 'Reverter (encerrar a forma criada por este artefato)', target: 'self',
+                     hint: 'De artefato, encerra somente a forma criada por ele — nunca a forma de outra skill ou de outro artefato. Se o artefato expirar, a forma já terá voltado ao normal sozinha.',
+                     p: [] },
     immortal:     { g: 'Especiais', icon: '✨', label: 'Imortalidade (1x por batalha)', target: 'self',
                      hint: 'Uso único por batalha: por alguns segundos, seu HP não cai abaixo de 1. Você ainda toma dano e interrupção normalmente. É um buff — o Dispel inimigo pode remover.',
                      p: [N('duration', 'Duração (s)', 10, { req: true, nz: true })] },
@@ -130,10 +188,111 @@ const CRIT_TARGETS = [['critter', 'Em quem criticou'], ['victim', 'Em quem levou
 const CRIT_WHENS = [['any', 'Qualquer crítico da luta'], ['dealt', 'Só quando você crita'], ['taken', 'Só quando você leva um crítico']];
 
 // vals (campos) -> efeito no formato do motor
+function parseFxJson(label, raw) {
+    if (raw == null || String(raw).trim() === '') return [];
+    let arr;
+    try { arr = JSON.parse(raw); } catch { throw new Error('"' + label + '" precisa ser um JSON válido.'); }
+    if (!Array.isArray(arr)) throw new Error('"' + label + '" precisa ser uma lista JSON de efeitos.');
+    return arr.map((e, i) => {
+        try { const n = normalize(e); if (!FX[n.type]) throw new Error('sem cartão para "' + n.type + '"'); return n; }
+        catch (err) { throw new Error(label + ' — efeito #' + (i + 1) + ': ' + err.message); }
+    });
+}
+function parseJsonField(label, raw) {
+    if (raw == null || String(raw).trim() === '') return null;
+    try { return JSON.parse(raw); } catch { throw new Error('"' + label + '" precisa ser um JSON válido.'); }
+}
+
 function toEffect(type, vals) {
-    const d = FX[type], e = { type, target: d.target };
+    const d = FX[type];
+    if (type === 'transform') {
+        const mode = String(vals.intoMode || 'fixed').toLowerCase();
+        const e = { type: 'transform', target: 'self', duration: Number(vals.duration) || 10, intoMode: mode };
+        if (mode === 'fixed') {
+            const into = String(vals.into || '').trim();
+            if (!into) throw new Error('preencha "ID do personagem/forma (into)".');
+            e.into = into;
+        } else if (mode !== 'choice' && mode !== 'front') throw new Error('"' + mode + '" não é um modo de transformação válido.');
+        return e;
+    }
+    if (type === 'transform_form') {
+        const e = { type: 'transform', target: 'self', duration: Number(vals.duration) || 10, form: {} };
+        const form = e.form;
+        for (const k of ['name', 'image', 'role']) if (vals[k]) form[k] = String(vals[k]).trim();
+        if (vals.types) { const a = String(vals.types).split(',').map(x => x.trim()).filter(Boolean); if (a.length) form.types = a; }
+        if (vals.flags) { const a = String(vals.flags).split(',').map(x => x.trim()).filter(Boolean); if (a.length) form.flags = a; }
+        const stats = {}, mult = {};
+        for (const k of ['atk', 'crit', 'eva']) if (vals[k] !== '' && vals[k] != null) stats[k] = Number(vals[k]);
+        if (Object.keys(stats).length) form.stats = stats;
+        for (const [k, key] of [['mult_dealt', 'dealt'], ['mult_taken', 'taken'], ['mult_regen', 'regen']])
+            if (vals[k] !== '' && vals[k] != null) mult[key] = Number(vals[k]);
+        if (Object.keys(mult).length) form.mult = mult;
+        const extra = parseJsonField('Skills por slot', vals.skillsJson);
+        if (extra && typeof extra === 'object' && !Array.isArray(extra)) form.skills = extra;
+        const tickEffects = parseFxJson('Efeitos do pulso', vals.tick_effects);
+        const tickSecs = vals.tick_every === '' || vals.tick_every == null ? 0 : Number(vals.tick_every);
+        if (vals.tick_every !== '' && vals.tick_every != null && !Number.isFinite(tickSecs)) throw new Error('"A cada X segundos" precisa ser um número.');
+        if (tickEffects.length && tickSecs > 0) e.tickEveryMs = Math.max(0, tickSecs) * 1000;
+        else if (tickEffects.length) throw new Error('preencha "A cada X segundos" para os efeitos periódicos.');
+        else if (tickSecs > 0) throw new Error('adicione ao menos 1 efeito em "Efeitos do pulso".');
+        if (tickEffects.length) e.tickEffects = tickEffects;
+        const swapEffects = parseFxJson('Efeitos da nova habilidade', vals.swap_effects);
+        const slot = vals.swap_slot === '' || vals.swap_slot == null ? null : String(vals.swap_slot);
+        if (slot !== null) {
+            if (!String(vals.swap_name || '').trim()) throw new Error('preencha o nome da nova habilidade da forma.');
+            const st = vals.swap_type || 'dmg', dmg = st === 'dmg';
+            const selfDmg = (x) => x.type === 'damage' && x.target === 'self';
+            const sk = { name: String(vals.swap_name).trim(), cost: Math.min(100, Math.max(1, parseInt(vals.swap_cost) || 20)),
+                type: st, mult: (dmg || st === 'heal') ? (parseFloat(vals.swap_mult) || 0) : 0,
+                hits: dmg ? Math.max(1, parseInt(vals.swap_hits) || 1) : 0,
+                critBonus: dmg ? (parseInt(vals.swap_critBonus) || 0) : 0, critMult: 1,
+                effects: [...swapEffects.filter(x => !selfDmg(x)), ...swapEffects.filter(selfDmg)],
+                desc: String(vals.swap_desc || '').trim() };
+            if (dmg && vals.swap_aoe) sk.aoe = true;
+            if (dmg && vals.swap_bruto) { sk.bruto = true; sk.brutoAtk = Math.max(0.01, Math.min(1, (Number(vals.swap_brutoAtk) || 25) / 100)); }
+            form.skills = { ...(form.skills || {}), [slot]: sk };
+        }
+        if (!Object.keys(form).length && !e.tickEveryMs) throw new Error('preencha ao menos um campo da transformação parcial.');
+        return e;
+    }
+    if (type === 'revert') return { type: 'revert', target: 'self' };
+    if (type === 'summon') {
+        const num = (key) => { const v = vals[key]; return (v === '' || v == null) ? undefined : Number(v); };
+        const needNum = (v, label) => { if (!Number.isFinite(v)) throw new Error('"' + label + '" precisa ser um número.'); return v; };
+        const fracv = (v, label) => { if (v === undefined) return undefined; if (!Number.isFinite(v) || v < 0 || v > 1) throw new Error('"' + label + '" precisa ser entre 0 e 1.'); return v; };
+        const mode = String(vals.mode || 'assist');
+        if (!['assist', 'retaliate', 'volley', 'buff', 'shared'].includes(mode)) throw new Error('"' + mode + '" não é um modo de boneco válido.');
+        const e = { type: 'summon', target: 'self', mode,
+            name: String(vals.name || 'Boneco').trim() || 'Boneco', icon: String(vals.icon || '🪆') || '🪆' };
+        const atk = num('atkPercent'); if (atk !== undefined) e.atkPercent = needNum(atk, '% do ATK');
+        const val = num('value'); if (val !== undefined) e.value = needNum(val, 'dano extra fixo');
+        e.duration = Number(vals.duration) || 15;
+        const atks = num('attacks'); if (atks !== undefined && Number.isFinite(atks) && atks > 0) e.attacks = Math.floor(atks);
+        const hp = num('hp'); if (hp !== undefined) { needNum(hp, 'Vida do boneco'); e.hp = Math.max(0, Math.floor(hp)); }
+        const every = num('every'); if (every !== undefined) { needNum(every, 'Dispara a cada X s'); e.every = Math.max(1, every); }
+        const red = fracv(num('redirect'), 'Fração absorvida'); if (red !== undefined) e.redirect = red;
+        const shr = fracv(num('share'), 'Fração devolvida'); if (shr !== undefined) e.share = shr;
+        if (mode === 'shared' && !(e.hp > 0)) throw new Error('modo "Compartilha dano" precisa de Vida do boneco maior que 0.');
+        const buff = {};
+        const bstat = String(vals.buff_stat || ''), bval = num('buff_value');
+        if (bstat) {
+            if (!['atk', 'crit', 'eva'].includes(bstat)) throw new Error('Atributo do buff inválido.');
+            if (bval === undefined || !Number.isFinite(bval) || bval === 0) throw new Error('preencha o Valor do atributo (diferente de 0) para o buff.');
+            buff.stats = { [bstat]: bval };
+        }
+        const mult = {};
+        for (const [k, key] of [['buff_dealt', 'dealt'], ['buff_taken', 'taken'], ['buff_regen', 'regen']]) {
+            const v = num(k); if (v !== undefined) { needNum(v, key); if (!(v > 0)) throw new Error('multiplicador "' + key + '" precisa ser maior que 0.'); mult[key] = v; }
+        }
+        if (Object.keys(mult).length) buff.mult = mult;
+        if (mode === 'buff' && !Object.keys(buff).length) throw new Error('modo "Concede buff": preencha ao menos um campo do buff.');
+        if (Object.keys(buff).length) e.buff = buff;
+        return e;
+    }
+    const e = { type, target: d.target };
     for (const p of d.p) {
         const v = vals[p.key];
+        if (p.group || p.t === 'fxlist') continue;
         if (p.t === 'chk') { if (v) e[p.key] = true; continue; }
         if (v === '' || v == null) { if (p.req) throw new Error(`preencha "${p.label}".`); continue; }
         if (p.t === 'num') {
@@ -143,6 +302,7 @@ function toEffect(type, vals) {
         } else e[p.key] = v;
     }
     if (d.any && !d.any.some(k => e[k] !== undefined)) throw new Error('preencha ao menos um valor.');
+    if (type === 'lifesteal') { e.percent = e.percent ?? (Number(vals.percent) || 25); e.type = 'lifesteal'; }
     return e;
 }
 const defaults = (type) => Object.fromEntries(FX[type].p.map(p => [p.key, p.def]));
@@ -153,7 +313,13 @@ function descOf(x) {
     try {
         const e = toEffect(x.type, x.vals);
         let t = describeEffect(e);
-        if (isSelfDmg(x)) t = `💢 Dano em você mesmo: ${e.atkPercent || 0}% do SEU ATK${e.value ? ` + ${e.value}` : ''}${e.aoe ? ' em TODA a sua equipe' : ''}. Passa por escudo e guarda.`;
+        if (isSelfDmg(x)) t = '💢 Dano em você mesmo: ' + (toEffect(x.type, x.vals).atkPercent || 0) + '% do SEU ATK'
+            + (toEffect(x.type, x.vals).value ? ' + ' + toEffect(x.type, x.vals).value : '')
+            + (toEffect(x.type, x.vals).aoe ? ' em TODA a sua equipe' : '') + '. Passa por escudo e guarda.';
+        if (x.type === 'lifesteal') t = '🩸 Passivo: cada ataque seu que causar dano cura ' + (Number(x.vals.percent) || 25) + '% do dano, enquanto o artefato estiver ativo.';
+        if (x.type === 'controle' && Number(x.vals.pending) === 0) t = '😵 Controle mental: tranca na hora (sem janela de aviso) e dura enquanto o artefato estiver ativo.';
+        if (x.type === 'revert') t = '↩️ Encerra somente a forma criada por ESTE artefato (se houver).';
+        if (x.type === 'revive') t = '🔥 Volta ao cair com ' + (Number(x.vals.value) || 30) + '% da vida, uma vez — só enquanto o artefato estiver ativo.';
         if (x.event === 'any_crit') {
             const alvo = x.critTarget === 'victim' ? 'quem levou o crítico'
                 : x.critTarget === 'owner' ? 'você (dono do artefato)' : 'quem criticou';
@@ -166,8 +332,9 @@ function descOf(x) {
 }
 
 // referência: texto automático de cada efeito com os valores iniciais
+FX.lifesteal.descPassive = true;
 $('ref').innerHTML = GROUPS.map(g => `<h3>${g}</h3><ul>${Object.entries(FX).filter(([, d]) => d.g === g && !d.legacy).map(([k, d]) => {
-    let t; try { t = describeEffect(toEffect(k, defaults(k))); } catch { t = ''; }
+    let t; try { t = describeEffect(toEffect(k, defaults(k))); } catch { t = esc(d.hint || ''); }
     return `<li><b>${d.icon} ${d.label}</b><br><small>${esc(t)}</small></li>`;
 }).join('')}</ul>`).join('');
 
@@ -246,9 +413,14 @@ $('id').oninput = () => { idManual = true; };
 $('nome').oninput = () => { if (!idManual) $('id').value = slug($('nome').value); };
 
 const NOMES = { onUse: 'Ao usar', onTick: 'Pulso', onEvent: 'Quando acontecer algo' };
-function efeitos(list) {
+function efeitos(list, passivo) {
     return lists[list].map((x, j) => {
         try {
+            if (x.type === 'lifesteal') {
+                const v = Number(x.vals.percent) || 25;
+                passivo.lifestealPercent = (Number(passivo.lifestealPercent) || 0) + v;
+                return null;
+            }
             const e = toEffect(x.type, x.vals);
             normalize(e);                                  // o motor valida antes de salvar
             if (list === 'onTick' && Number(x.nth) > 1) e.nth = Number(x.nth);
@@ -261,7 +433,7 @@ function efeitos(list) {
             }
             return e;
         } catch (err) { throw new Error(`${NOMES[list]}, efeito #${j + 1} (${FX[x.type].label}): ${err.message}`); }
-    });
+    }).filter(Boolean);
 }
 
 function montar() {
@@ -296,8 +468,8 @@ function montar() {
         if (t === 'chk') { if (el.checked) passive[k] = true; }
         else if (el.value !== '') passive[k] = Number(el.value);
     }
+    const onUse = efeitos('onUse', passive), onTick = efeitos('onTick', passive), onEvent = efeitos('onEvent', passive);
     if (Object.keys(passive).length) a.passive = passive;
-    const onUse = efeitos('onUse'), onTick = efeitos('onTick'), onEvent = efeitos('onEvent');
     if (onUse.length) a.onUse = onUse;
     if (onTick.length) a.onTick = { every: Number($('tickEvery').value) || 0, effects: onTick };
     if (onEvent.length) a.onEvent = onEvent;
@@ -327,6 +499,11 @@ function validar(a) {
         if (x.type === 'damage' && x.target === 'self') w.push('Há dano em quem usa o auxiliar. Ele pode derrubar o lutador da frente (e a equipe, se for em área).');
     });
     if (a.passive?.ignoreShield) w.push('"Ignora escudo" só funciona se o motor tiver suporte a essa chave.');
+    const regulados = new Set(['transform', 'transform_form', 'revert', 'revive', 'controle', 'toxic', 'flames', 'immortal', 'summon', 'regen', 'protector', 'protector_inverse', 'intangible']);
+    if (todos.some(x => regulados.has(x.type)) && !a.duration) w.push('Este efeito dura mais que o artefato se ele for de uso instantâneo (duração 0). Defina uma duração para limitá-lo ao artefato.');
+    if (todos.some(x => x.type === 'revert') && !todos.some(x => x.type === 'transform')) w.push('"Reverter" só encerra a forma criada por ESTE artefato. Sem uma transformação dele na mesma lista, não faz nada.');
+    if (todos.some(x => x.type === 'revive')) w.push('"Renascimento" só vale enquanto o artefato estiver ativo; se expirar antes da queda, a marca vai junto.');
+    if (a.passive?.lifestealPercent) w.push('"Roubo de vida" virou o passivo "Rouba % de vida": some quando o artefato expirar e cura em todo golpe que causar dano.');
     return { e, w };
 }
 
@@ -464,12 +641,55 @@ function lerEfeitos(list, arr, pulados) {
     for (const raw of arr || []) {
         try {
             const n = normalize(raw);
-            const d = FX[n.type];
+            // "transform" com form é o cartão "transform_form" do criador (o motor usa o mesmo type).
+            const tipoCartao = n.type === 'transform' && n.form ? 'transform_form' : n.type;
+            const d = FX[tipoCartao];
             if (!d) throw new Error('sem cartão');
             const vals = {};
-            for (const p of d.p) vals[p.key] = p.t === 'chk' ? !!n[p.key] : (n[p.key] ?? (p.key === 'target' ? d.target : ''));
-            lists[list].push({ type: n.type, vals, nth: raw.nth ?? '', event: raw.event || 'owner_attacked',
-                critTarget: raw.critTarget || 'critter', when: raw.when || 'any' });
+            for (const p of d.p) {
+                if (p.group || p.t === 'fxlist') continue;
+                if (p.t === 'chk') { vals[p.key] = !!n[p.key]; continue; }
+                let v = n[p.key] ?? (p.key === 'target' ? d.target : '');
+                if (tipoCartao === 'transform' && p.key === 'intoMode') v = n.intoMode || (n.into ? 'fixed' : 'front');
+                if (tipoCartao === 'transform' && p.key === 'into') v = n.into || '';
+                if (tipoCartao === 'transform_form') {
+                    if (['name', 'image', 'role'].includes(p.key)) v = n.form[p.key] ?? '';
+                    if (p.key === 'atk' || p.key === 'crit' || p.key === 'eva') v = n.form.stats?.[p.key] ?? '';
+                    if (p.key === 'mult_dealt') v = n.form.mult?.dealt ?? '';
+                    if (p.key === 'mult_taken') v = n.form.mult?.taken ?? '';
+                    if (p.key === 'mult_regen') v = n.form.mult?.regen ?? '';
+                    if (p.key === 'types' || p.key === 'flags') v = (n.form[p.key] || []).join(',');
+                    if (p.key === 'tick_every') v = n.tickEveryMs ? n.tickEveryMs / 1000 : '';
+                    if (p.key === 'tick_effects') v = JSON.stringify(n.tickEffects || []);
+                    if (p.key === 'skillsJson') v = n.form.skills ? JSON.stringify(n.form.skills) : '';
+                    if (p.key === 'swap_slot') v = n.form.skills ? Object.keys(n.form.skills)[0] ?? '' : '';
+                    const sk = n.form.skills ? Object.values(n.form.skills)[0] : null;
+                    if (sk) {
+                        if (p.key === 'swap_name') v = sk.name || '';
+                        if (p.key === 'swap_cost') v = sk.cost ?? '';
+                        if (p.key === 'swap_type') v = sk.type || 'dmg';
+                        if (p.key === 'swap_mult') v = sk.mult ?? '';
+                        if (p.key === 'swap_hits') v = sk.hits ?? '';
+                        if (p.key === 'swap_critBonus') v = sk.critBonus ?? '';
+                        if (p.key === 'swap_aoe') v = !!sk.aoe;
+                        if (p.key === 'swap_bruto') v = !!sk.bruto;
+                        if (p.key === 'swap_brutoAtk') v = sk.brutoAtk ? sk.brutoAtk * 100 : 25;
+                        if (p.key === 'swap_desc') v = sk.desc || '';
+                        if (p.key === 'swap_effects') v = JSON.stringify(sk.effects || []);
+                    }
+                }
+                if (n.type === 'summon' && n.buff) {
+                    const stat = Object.keys(n.buff.stats || {})[0];
+                    if (p.key === 'buff_stat') v = stat || '';
+                    if (p.key === 'buff_value') v = stat ? n.buff.stats[stat] : '';
+                    for (const [k, key] of [['buff_dealt', 'dealt'], ['buff_taken', 'taken'], ['buff_regen', 'regen']])
+                        if (p.key === k) v = n.buff.mult?.[key] ?? '';
+                }
+                vals[p.key] = v;
+            }
+            if (n.type === 'lifesteal') { lists[list].push({ type: 'lifesteal', vals: { percent: n.percent ?? 25 }, nth: '', event: 'owner_attacked', critTarget: 'critter', when: 'any' }); continue; }
+            lists[list].push({ type: tipoCartao, vals, nth: raw.nth ?? '', event: raw.event || 'owner_attacked',
+                 critTarget: raw.critTarget || 'critter', when: raw.when || 'any' });
         } catch { pulados.push(`${NOMES[list]}: ${raw.type}${raw.status ? ':' + raw.status : ''}`); }
     }
 }
@@ -505,3 +725,6 @@ $('existente').onchange = () => {
     if (pulados.length) $('problems').insertAdjacentHTML('beforeend', `<div class="w">⚠️ Estes efeitos não têm cartão e foram ignorados (salvar vai removê-los): ${esc(pulados.join(', '))}</div>`);
 };
 carregarLista();
+
+// Exportado para os testes de paridade com o criador de fichas (a página continua funcionando igual).
+export { FX, toEffect, montar, validar, lerEfeitos, lists };

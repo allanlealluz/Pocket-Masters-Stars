@@ -4,25 +4,54 @@
 // senão o artefato viraria drop aleatório dos chefes da História. A filiação é explícita
 // (`origin` + `coliseuCycle` / `bossHuntBoss`) e as definições entram no catálogo via catalog.getAux().
 
+// Cada ciclo tem uma IDENTIDADE diferente: ritmo/energia, reflexo da plateia, dano em pulso,
+// precisão crítica e, no fim, suporte de equipe. Nada de "mesmo passivo com outro nome".
 const COLISEUM_EFFECTS = [
-    { chargeTime: 50, duration: 12, passive: { energyRegenMult: 1.45 },
-      onUse: [{ type: 'status', target: 'self', status: 'haste', duration: 5 }] },
-    { chargeTime: 60, duration: 16, passive: { damageTakenMult: 0.90 },
-      onEvent: [{ event: 'owner_attacked', type: 'energy', target: 'self', value: 8 }] },
-    { chargeTime: 70, duration: 16, passive: { damageDealtMult: 1.15 },
-      onTick: { every: 5, effects: [{ type: 'damage', target: 'enemy', atkPercent: 20, min: 2 }] } },
-    { chargeTime: 65, duration: 14, passive: { critChanceMult: 1.30, guaranteedHit: true } },
-    { chargeTime: 90, duration: 16, passive: { atkBonus: 3, damageTakenMult: 0.88 },
-      onUse: [{ type: 'status', target: 'self', status: 'shield', duration: 6 }, { type: 'heal', target: 'self', value: 6 }] },
+    // 1 — Luvas do Ringside: o combate fica mais rápido, sem mexer no dano.
+    {
+        chargeTime: 45, duration: 14,
+        passive: { energyRegenMult: 1.5 },
+        onUse: [
+            { type: 'haste', target: 'self', duration: 6 },
+            { type: 'efficiency', target: 'self', duration: 8, value: 20 }
+        ]
+    },
+    // 2 — Máscara da Plateia: o público devolve cada impacto como energia e um pequeno reflexo.
+    {
+        chargeTime: 55, duration: 18,
+        passive: { damageTakenMult: 0.95, reflectPercent: 12 },
+        onEvent: [{ event: 'owner_attacked', type: 'energy', target: 'self', value: 10 }]
+    },
+    // 3 — Lâmina do Campeão: o aplauso marca o inimigo em pulsos curtos.
+    {
+        chargeTime: 65, duration: 16,
+        passive: { damageDealtMult: 1.12 },
+        onTick: { every: 4, effects: [{ type: 'damage', target: 'enemy', atkPercent: 24, min: 2 }] }
+    },
+    // 4 — Coroa dos Ciclos: a coroa enxerga a esquiva e finda o ponto fraco.
+    {
+        chargeTime: 60, duration: 15,
+        passive: { guaranteedHit: true, critChanceMult: 1.25 },
+        onUse: [{ type: 'focus', target: 'self', duration: 6 }]
+    },
+    // 5 — Troféu Eterno: o prêmio dos cinco ciclos protege e levanta o time inteiro.
+    {
+        chargeTime: 85, duration: 18,
+        passive: { atkBonus: 4, damageTakenMult: 0.88 },
+        onUse: [
+            { type: 'shield', target: 'self', duration: 7 },
+            { type: 'heal_scaled', target: 'self', base: 'atk', percent: 20, team: true }
+        ]
+    },
 ];
 
 // [ciclo, nome, ícone, descrição]
 const COLISEUM_DEFS = [
-    [1, 'Luvas do Ringside', '🥊', 'O ritmo da arena acelera sua energia.'],
-    [2, 'Máscara da Plateia', '🎭', 'Cada golpe recebido vira energia do público.'],
+    [1, 'Luvas do Ringside', '🥊', 'O ritmo da arena acelera a energia e barateia as habilidades.'],
+    [2, 'Máscara da Plateia', '🎭', 'Cada golpe recebido vira energia e volta em um reflexo.'],
     [3, 'Lâmina do Campeão', '⚔️', 'O aplauso corta o inimigo a cada pulso.'],
-    [4, 'Coroa dos Ciclos', '👑', 'A coroa do campeão guia seus golpes sem errar.'],
-    [5, 'Troféu Eterno', '🏆', 'O troféu dos cinco ciclos protege e fortalece o time.'],
+    [4, 'Coroa dos Ciclos', '👑', 'A coroa enxerga a esquiva e guia os críticos.'],
+    [5, 'Troféu Eterno', '🏆', 'O troféu dos cinco ciclos protege e cura a equipe inteira.'],
 ];
 
 export const COLISEUM_ARTIFACTS = COLISEUM_DEFS.map(([cycle, name, icon, hint], i) => {
@@ -38,26 +67,67 @@ export const COLISEUM_ARTIFACTS = COLISEUM_DEFS.map(([cycle, name, icon, hint], 
     };
 });
 
+// Cada chefe inspira uma mecânica diferente: barra, defesa/reflexo, fogo, execução, veneno/cura e muralha.
 const BOSS_EFFECTS = [
-    { chargeTime: 55, duration: 14, passive: { energyRegenMult: 1.5 } },
-    { chargeTime: 60, duration: 16, passive: { damageTakenMult: 0.88 },
-      onUse: [{ type: 'heal', target: 'self', value: 8 }] },
-    { chargeTime: 70, duration: 16, passive: { damageDealtMult: 1.15 },
-      onTick: { every: 5, effects: [{ type: 'damage', target: 'enemy', atkPercent: 20, min: 2 }] } },
-    { chargeTime: 65, duration: 14, passive: { critChanceMult: 1.30, guaranteedHit: true } },
-    { chargeTime: 60, duration: 14, passive: { atkBonus: 3, energyRegenMult: 1.25 } },
-    { chargeTime: 90, duration: 16, passive: { atkBonus: 4, damageTakenMult: 0.85 },
-      onUse: [{ type: 'status', target: 'self', status: 'shield', duration: 6 }] },
+    // Cthulhu — o olho drena a barra inimiga e acelera a sua.
+    {
+        chargeTime: 55, duration: 16,
+        passive: { energyRegenMult: 1.45 },
+        onUse: [
+            { type: 'energy', target: 'enemy', value: -25 },
+            { type: 'curse', target: 'enemy', duration: 6 }
+        ]
+    },
+    // Ganesha — marfim sagrado: absorve, devolve e se cura.
+    {
+        chargeTime: 60, duration: 18,
+        passive: { damageTakenMult: 0.85, reflectPercent: 15 },
+        onUse: [
+            { type: 'guard', target: 'self', duration: 7, value: 0.6 },
+            { type: 'heal_scaled', target: 'self', base: 'self', percent: 22 }
+        ]
+    },
+    // Mefyst — brasa: queimadura contínua que apaga escudos e impede cura.
+    {
+        chargeTime: 70, duration: 16,
+        passive: { damageDealtMult: 1.10 },
+        onUse: [{ type: 'flames', target: 'enemy', value: 5, atkPercent: 10, every: 1, duration: 6 }]
+    },
+    // Rei Demônio — coroa: abre a ferida e crava o golpe decisivo.
+    {
+        chargeTime: 65, duration: 15,
+        passive: { atkBonus: 5, critChanceMult: 1.30 },
+        onUse: [
+            { type: 'vulnerable', target: 'enemy', duration: 7 },
+            { type: 'damage', target: 'enemy', atkPercent: 28, min: 3 }
+        ]
+    },
+    // Mandragora — raiz: veneno no inimigo e cura constante no time.
+    {
+        chargeTime: 60, duration: 18,
+        passive: { atkBonus: 3, energyRegenMult: 1.25 },
+        onUse: [
+            { type: 'toxic', target: 'enemy', value: 4, duration: 6 },
+            { type: 'regen', target: 'self', value: 5, every: 2, duration: 10 }
+        ]
+    },
+    // Aleph — núcleo: muralha que cresce a cada impacto e devolve dano.
+    {
+        chargeTime: 85, duration: 18,
+        passive: { atkBonus: 4, damageTakenMult: 0.85 },
+        onUse: [{ type: 'bulwark', target: 'self', duration: 12, reducePerHit: 8, maxStacks: 6, maxReduce: 60,
+                  dmgPerHit: 4, healPerHit: 2, decayEvery: 4 }]
+    },
 ];
 
 // [id do chefe em json/bosses.json, nome, ícone, descrição]
 const BOSS_DEFS = [
-    ['boss_cthulhu', 'Olho do Abismo', '👁️', 'O olho do Grande Antigo apressa sua energia.'],
-    ['boss_ganesha', 'Marfim Sagrado', '🐘', 'A defesa do Deus Elefante devolve vida.'],
-    ['boss_mefyst', 'Brasa de Mefyst', '🔥', 'A chama infernal pulsa dano no inimigo.'],
-    ['boss_rei_demonio', 'Coroa Infernal', '😈', 'A coroa do Rei Demônio crava cada golpe.'],
-    ['boss_mandragora', 'Raiz Gritante', '🌿', 'O grito da mandragora fortalece e acelera.'],
-    ['boss_aleph', 'Núcleo de Aleph', '🜁', 'O núcleo final blindado amplia seu ataque.'],
+    ['boss_cthulhu', 'Olho do Abismo', '👁️', 'O olho drena a barra inimiga e apressa a sua.'],
+    ['boss_ganesha', 'Marfim Sagrado', '🐘', 'O marfim protege, devolve o impacto e devolve vida.'],
+    ['boss_mefyst', 'Brasa de Mefyst', '🔥', 'A chama infernal queima sem parar e apaga escudos.'],
+    ['boss_rei_demonio', 'Coroa Infernal', '😈', 'A coroa abre a guarda inimiga e crava o golpe final.'],
+    ['boss_mandragora', 'Raiz Gritante', '🌿', 'O grito envenena o inimigo e cura quem ouve.'],
+    ['boss_aleph', 'Núcleo de Aleph', '🜁', 'O núcleo transforma cada impacto em resistência e dano.'],
 ];
 
 export const BOSS_HUNT_ARTIFACTS = BOSS_DEFS.map(([bossId, name, icon, hint], i) => {

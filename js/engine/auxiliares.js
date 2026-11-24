@@ -2,6 +2,7 @@
 // Os passivos viram Modifiers (no dono e, se for o caso, no inimigo) enquanto o auxiliar está ativo.
 import { Modifier } from './modifiers.js';
 import { normalize, runEffects } from './effects.js';
+import { leaveForm } from './form.js';
 
 export const PASSIVE_FULL_MS = 60000;
 export const BATTERY_CHARGE = 10;
@@ -30,6 +31,7 @@ export class Aux {
         this.charge = 0; this.active = false; this.elapsed = 0; this.ticksDone = 0;
         this.mods = [];
         this.tracked = [];
+        this.toxics = [];                 // lutadores envenenados por este artefato (veneno não é Modifier)
     }
 
     snapshot() { return { id: this.id, name: this.name, icon: this.icon, desc: this.desc, charge: this.charge, active: this.active }; }
@@ -97,17 +99,31 @@ export class Aux {
 
     // efeitos aplicados em OUTROS jogadores pelo artefato (ex.: Controle): rastreados para sumirem quando ele expirar
     track(m) { if (m) this.tracked.push(m); }
+    trackToxic(f) { if (f) this.toxics.push(f); }   // veneno vive no Fighter, não em Modifier
 
     uninstall(b, P) {
         const mine = new Set(this.mods);
         // limpa também os mods que foram marcados ao outro lado (restore if any)
         const tracked = new Set(this.tracked);
         if (tracked.size) {
+            // Forma criada por artefato: remover o Modifier não desfaz o Fighter. Sai pela porta
+            // correta (leaveForm), senão o lutador fica com nome/atributos/skills da forma para sempre.
+            for (const side of ['a', 'b']) {
+                const owner = b?.players?.[side];
+                if (!owner) continue;
+                for (const m of [...owner.mods]) {
+                    if (m.key !== 'form' || !tracked.has(m)) continue;
+                    const f = owner.team[m.owner] || owner.fighter;
+                    leaveForm(b, owner, f, { silent: false });
+                }
+            }
             P.removeMods(m => tracked.has(m));
             if (b && b.foe) b.foe(P.side).removeMods(m => tracked.has(m));
         }
         P.removeMods(m => mine.has(m));
         b.foe(P.side).removeMods(m => mine.has(m));
+        for (const f of this.toxics) if (f?.toxic) f.toxic = null;
+        this.toxics = [];
         this.tracked = [];
         this.mods = [];
     }

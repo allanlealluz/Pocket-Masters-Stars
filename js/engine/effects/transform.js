@@ -42,7 +42,7 @@ defineEffect('transform', {
         if (ef.form?.skills) ef.form = { ...ef.form, skills: normalizeSkillEntries(ef.form.skills) };
         if (ef.intoData?.skills) ef.intoData = { ...ef.intoData, skills: normalizeSkillEntries(ef.intoData.skills) };
     },
-    apply({ b, src, ef }) {
+    apply({ b, src, ef, aux }) {
     ef = { ...ef };
     const mode = ef.intoMode || 'fixed';               // criadores sem intoMode (ou com into fixo) ficam no padrão
     if (mode === 'front') {
@@ -64,10 +64,17 @@ defineEffect('transform', {
     if (tickEveryMs > 0 && tickEffects.length)
         ef._runTick = (battle, owner) => runEffects(battle, owner, battle.foe(owner.side), tickEffects);
     else ef._runTick = null;
+    ef._auxId = aux?.id || null;                       // artefato: só ele pode encerrar esta forma com Reverter
     enterForm(b, src, src.fighter, ef);
 } });
 
-defineEffect('revert', { target: 'self', apply({ b, src }) {
+defineEffect('revert', { target: 'self', apply({ b, src, aux }) {
+    // Reverter de HABILIDADE encerra qualquer forma (como antes). De ARTEFATO, só a forma
+    // criada por aquele mesmo artefato — senão um auxiliar aleatório rasgaria a forma de outrem.
+    if (aux && src.fighter.form?.auxId !== aux.id) {
+        b.emit('buffBlocked', { side: src.side, name: src.fighter.name });
+        return;
+    }
     leaveForm(b, src, src.fighter);
 } });
 
@@ -169,14 +176,16 @@ defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
 // Renascimento (marca pessoal): quando o lutador marcado cai — front ou reserva, mesmo num golpe que
 // zere o time — ele volta com `value`% da vida máxima. Uma vez por batalha (a marca é consumida).
 // É um buff comum: o nerf é que o Dispel inimigo REMOVE a marca antes da morte. Fica só com quem usou.
-defineEffect('revive', { target: 'self', apply({ b, dst, ef }) {
+defineEffect('revive', { target: 'self', apply({ b, dst, ef, aux }) {
     // O texto promete "1x por batalha": barra a marca de quem já voltou, mesmo que a skill seja reutilizada.
     if (b.revived?.has(dst.fighter)) {
         b.emit('buffBlocked', { side: dst.side, name: dst.fighter.name });
         return;
     }
     const percent = Math.max(1, Math.min(100, Number(ef.value) || 30));
-    grant(b, dst, { key: 'revive', durationMs: Infinity, tag: 'buff', persist: true, replace: true,
+    // Na skill a marca dura a batalha inteira; no artefato ela some quando ele expirar (regulação).
+    const durationMs = aux && Number(aux.def?.durationMs) > 0 ? aux.def.durationMs : Infinity;
+    grant(b, dst, { key: 'revive', durationMs, tag: 'buff', persist: true, replace: true,
         data: { percent } });
     b.emit('reviveMark', { side: dst.side, name: dst.fighter.name, percent });
 } });

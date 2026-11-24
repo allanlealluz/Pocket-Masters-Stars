@@ -76,7 +76,7 @@ export function enterForm(b, P, f, ef) {
 
     const def = ef.form || {}, alt = ef.intoData || null;
     const from = f.name;
-    const state = f.form = { base: Object.fromEntries(KEYS.map(k => [k, f[k]])) };
+    const state = f.form = { base: Object.fromEntries(KEYS.map(k => [k, f[k]])), auxId: ef._auxId || null };
     b.interrupt(P, 'transformação');                                     // os slots vão mudar: a conjuração roxa cai
 
     if (alt) {                                                           // TOTAL: vira outro personagem
