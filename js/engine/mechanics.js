@@ -12,7 +12,8 @@
 //   armor      reduz X% do dano recebido; "suspendedBy" desliga a redução enquanto outra mecânica estiver ativa
 //
 // Imunidade: "immune": ["stunned"] bloqueia qualquer modificador que carregue essa flag.
-// Flags úteis: stunned, shocked, energyLock, noSwitch, noBuffs.
+// Chefes (`boss: true`) também recebem `immune:stunned` automaticamente desde o início da luta,
+// sem precisar esperar uma fase. Flags úteis: stunned, shocked, energyLock, noSwitch, noBuffs.
 import { Modifier } from './modifiers.js';
 import { normalize, runEffects } from './effects.js';
 import { describeEffect, typeLabel } from './describe.js';
@@ -506,6 +507,12 @@ export function syncMechanics(b, P) {
     F.removeMods(m => m.key && m.key.startsWith(`mechfoe:${P.side}:`));
     const f = P.fighter;
     if (!f.alive) return;
+    if (f.boss) {
+        // Todo chefe é imune a atordoamento desde o 1º segundo — não depende de fase.
+        P.addMod(new Modifier({ key: 'mech:boss-immunity', tag: 'mech', persist: true,
+            flags: ['immune:stunned'], data: { mech: 'boss', immune: ['stunned'] } }));
+        P.removeMods(x => x.key === 'stun');
+    }
     (f.mechanics || []).forEach((d, i) => {
         const M = MECHANICS[d.type];
         if (!M) return console.warn(`[mechanics] mecânica desconhecida: "${d.type}" em ${f.name}`);

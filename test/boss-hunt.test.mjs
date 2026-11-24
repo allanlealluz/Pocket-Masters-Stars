@@ -8,6 +8,7 @@ import { MECHANICS, describeMechanic } from '../js/engine/mechanics.js';
 import { AI } from '../js/engine/ai.js';
 import { AI_LEVELS, bossAiLevel } from '../js/core/ai-levels.js';
 import { BOSS, avgLevel, bossLevel, scaleBoss, bossMatch, bossRewards, ascensionDisplay, isValidBoss, REWARD } from '../js/modes/boss-hunt.js';
+import { TRUE_FORMS } from '../js/data/story-bosses.js';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url), 'utf8'));
 const BOSSES = read('../json/bosses.json');
@@ -226,6 +227,24 @@ test('fase ativa bônus (e imune a atordoamento) abaixo do gatilho', () => {
     assert.equal(b.player('b').stat('atk'), base + 5);
     assert.equal(b.player('b').stat('crit'), 10);
     assert.equal(b.player('b').has('immune:stunned'), true);
+});
+
+test('todo chefe é imune a atordoamento desde o início, sem depender de fase', () => {
+    const atordoar = S('Atordoar', 10, 'debuff', 0, 0, [{ type: 'stun', target: 'enemy', duration: 2 }]);
+    const cards = [...BOSSES, ...Object.values(TRUE_FORMS)];
+    for (const card of cards) {
+        assert.equal(card.boss, true, `${card.id}: marcado como chefe`);
+        // Sem mecânicas: a imunidade tem que vir do motor, não de uma fase.
+        const b = new Battle([F('Herói', 100, 1, [atordoar])], [{ ...card, mechanics: [] }], { seed: 1 });
+        assert.equal(b.player('b').has('immune:stunned'), true, `${card.id}: imunidade instalada`);
+        b.player('a').energy = 100;
+        b.useSkill('a', 0);
+        assert.equal(b.player('b').has('stunned'), false, `${card.id}: atordoamento não cola`);
+    }
+    const normal = new Battle([F('Herói', 100, 1, [atordoar])], [F('Inimigo', 100, 1, [])], { seed: 1 });
+    normal.player('a').energy = 100;
+    normal.useSkill('a', 0);
+    assert.equal(normal.player('b').has('stunned'), true, 'lutador normal continua atordoável');
 });
 
 // ---------- mecânica: roubo / trava de energia ----------

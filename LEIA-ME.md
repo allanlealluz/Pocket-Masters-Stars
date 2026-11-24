@@ -243,6 +243,10 @@ Nenhum artefato pronto foi adicionado em `json/auxiliares.json`: monte o seu no 
   `bossAiLevel()` (`js/core/ai-levels.js`): reagem mais devagar, pensam menos e erram mais —
   a IA dos combates normais continua intacta. Aleph perdeu a reação relâmpago (220–520ms),
   mas segue usando dispel/invocação com inteligência.
+- **Atordoamento** — todo lutador marcado como `boss: true` entra imune a `stunned` desde o
+  primeiro segundo, sem depender de fase. Vale para a Caçada, os chefes da Crônica e os guardiões
+  de Dominação (`js/engine/mechanics.js`). Lutadores normais continuam atordoáveis; as imunidades
+  por fase dos chefes seguem valendo para os outros efeitos.
 - **Piso de dificuldade** — a vida do chefe não começa mais em 40% quando você vai sozinho:
   `BOSS.hpTeam` agora é `0.80 / 1.00 / 1.20` para 1/2/3 lutadores (antes `0.40 / 0.70 / 1.00`).
   As fichas de `json/bosses.json` mantêm a vida base (180 a 260) e tiveram o ataque reduzido
