@@ -496,6 +496,36 @@ test('Ganesha ataca em vez de ficar só se curando', () => {
     assert.ok(ai.skillValue(golpe, ctx) > ai.skillValue(prece, ctx), 'o dano pontua mais que a prece');
 });
 
+test('Ganesha: a Tromba é um dispel raro, não um ataque em área spamável', () => {
+    const g = BOSSES.find(b => b.id === 'boss_ganesha');
+    const tromba = g.skills.find(s => s.name === 'Tromba Purificadora');
+    assert.ok(tromba.cost >= 15, 'a Tromba tem custo real');
+    assert.ok(tromba.cooldown >= 10, 'a Tromba tem recarga longa');
+    assert.notEqual(tromba.aoe, true, 'a Tromba não ataca a equipe inteira');
+    const investida = g.skills.find(s => s.name === 'Investida da Luz');
+    const julgamento = g.skills.find(s => s.name === 'Julgamento da Luz');
+    assert.ok(investida.cooldown >= 10 && julgamento.cooldown >= 18, 'as áreas não vêm em sequência');
+
+    const b = new Battle(
+        [F('Herói', 100000, 1, [])],
+        [{ ...g }],
+        { seed: 7 }
+    );
+    const ai = new AI(b, 'b', { seed: 7, level: bossAiLevel(3) });
+    let trombas = 0, areas = 0;
+    b.on(e => {
+        if (e.type !== 'skill' || e.name !== 'Ganesha') return;
+        if (e.skill === 'Tromba Purificadora') trombas++;
+        if (e.aoe) areas++;
+    });
+    for (let t = 0; t < 60000 && !b.winner; t += 100) {
+        b.tick(100);
+        ai.update(100);
+    }
+    assert.ok(trombas <= 2, `a Tromba não pode virar spam (${trombas} em 60s)`);
+    assert.ok(areas <= 2, `os ataques em área não podem virar spam (${areas} em 60s)`);
+});
+
 test('habilidade com cooldown só volta depois da recarga (e a IA não a considera)', () => {
     const cdSkill = S('Golpe Lento', 10, 'dmg', 0.2, 1, [], { cooldown: 3 });
     const b = new Battle(

@@ -253,7 +253,9 @@ Nenhum artefato pronto foi adicionado em `json/auxiliares.json`: monte o seu no 
   O pulso de cura também espaçou (26s) e a fase da metade da vida cura só 5. O aquecimento termina
   aos 60% de vida em vez de 65%. A causa esquisita da IA também foi corrigida: skills de custo
   0 (a Tromba) não viram mais "dano por energia infinito" e não inflam o valor de
-  Pressa/Eficiência.
+  Pressa/Eficiência. A Tromba Purificadora deixou de ser área grátis: custa 18, tem recarga de
+  12s e só limpa um alvo. A Investida (10s) e o Julgamento (18s) também ganharam recarga própria,
+  então os golpes em área não chegam em sequência.
 - **Recarga de habilidade** — qualquer skill aceita `cooldown` (em segundos) na ficha. O motor
   bloqueia o uso até a recarga terminar e a IA nem chega a considerar a skill enquanto ela está
   esquentando. A energia gasta continua voltando normalmente; só o slot fica indisponível.

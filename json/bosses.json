@@ -343,6 +343,7 @@
       {
         "name": "Investida da Luz",
         "cost": 30,
+        "cooldown": 10,
         "type": "dmg",
         "mult": 0.85,
         "hits": 1,
@@ -354,6 +355,7 @@
       {
         "name": "Julgamento da Luz",
         "cost": 40,
+        "cooldown": 18,
         "type": "dmg",
         "mult": 1,
         "hits": 1,
@@ -378,13 +380,13 @@
       },
       {
         "name": "Tromba Purificadora",
-        "cost": 0,
+        "cost": 18,
+        "cooldown": 12,
         "type": "dmg",
         "mult": 0.25,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
-        "aoe": true,
         "effects": [
           {
             "type": "dispel",
