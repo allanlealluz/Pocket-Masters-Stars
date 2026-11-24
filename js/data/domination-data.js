@@ -395,17 +395,51 @@ for (const world of Object.values(DOMINATION_WORLDS)) {
 }
 
 // ---------- layout do mapa ----------
-// 4 quadrantes (um por região) × 4 colunas (locais) × 3 linhas (áreas).
-// Antes as coordenadas artesanais deixavam dezenas de nós empilhados no mesmo canto.
-// Agora cada base tem uma célula própria, com um leve deslocamento determinístico só para não parecer grade.
+// Distribuição orgânica: cada região tem 12 pontos específicos, escolhidos à mão,
+// com espaços vazios no meio e sem simetria entre quadrantes.
 const MAP_QUADRANTS = [
     { x: 0, y: 0 },   // r1 — noroeste
     { x: 50, y: 0 },  // r2 — nordeste
     { x: 50, y: 50 }, // r3 — sudeste
     { x: 0, y: 50 },  // r4 — sudoeste
 ];
-// 12 bases por região = 4 colunas (locais) × 3 linhas (entrada/interior/reduto).
-const MAP_COLS = 4, MAP_ROWS = 3;
+// 12 pontos por região, coordenadas locais 0–50. Ordem: por local (4) × área (3).
+// As formas são diferentes entre si para o mapa não parecer espelhado.
+const REGION_SLOTS = [
+    [ // r1 — vilas nas colinas, clareira no centro
+        [8,8],[10,26],[6,44],    // local 1
+        [28,6],[30,24],[22,36],  // local 2
+        [44,10],[44,28],[44,44], // local 3
+        [14,38],[36,36],[20,14], // local 4
+    ],
+    [ // r2 — rotas/ruas, vazios irregulares
+        [7,7],[8,26],[8,44],
+        [26,8],[24,28],[24,44],
+        [44,8],[44,28],[44,44],
+        [16,16],[36,16],[34,38],
+    ],
+    [ // r3 — floresta/distrito, manchas densas e vazios
+        [9,8],[6,28],[8,44],
+        [28,7],[28,24],[24,42],
+        [44,10],[44,28],[44,44],
+        [16,16],[36,36],[14,36],
+    ],
+    [ // r4 — subida torta até a fortaleza
+        [8,10],[8,28],[7,44],
+        [26,8],[24,24],[26,42],
+        [44,7],[44,28],[44,44],
+        [16,36],[36,36],[18,16],
+    ],
+];
+// local/área preferidos -> índice no array de 12 (0..11 = local*3+area)
+const SLOT_FOR_CELL = [
+    [0, 1, 2],   // local 1
+    [3, 4, 5],   // local 2
+    [6, 7, 8],   // local 3
+    [9, 10, 11], // local 4
+];
+const CELL_FOR_SLOT = Array(12);
+SLOT_FOR_CELL.forEach((rows, col) => rows.forEach((slot, area) => { CELL_FOR_SLOT[slot] = [col, area]; }));
 const AREA_ROW = (area) => /entrada|acesso/i.test(area || '') ? 0 : /interior/i.test(area || '') ? 1 : /reduto/i.test(area || '') ? 2 : 0;
 const mapHash = (s) => {
     let h = 2166136261;
@@ -416,40 +450,70 @@ const mapHash = (s) => {
 function spreadMap(world) {
     (world.regions || []).forEach((region, ri) => {
         const q = MAP_QUADRANTS[ri % MAP_QUADRANTS.length];
+        const slots = REGION_SLOTS[ri % REGION_SLOTS.length];
         const list = world.territories.filter(t => t.regionId === region.id);
-        const cells = [];
-        for (let row = 0; row < MAP_ROWS; row++) for (let col = 0; col < MAP_COLS; col++) cells.push({ col, row });
         const used = new Set();
 
         const preferred = list.map(t => {
             const li = (region.locales || []).indexOf(t.locale);
             return {
                 t,
-                col: Math.max(0, Math.min(MAP_COLS - 1, li < 0 ? 0 : li)),
-                row: Math.max(0, Math.min(MAP_ROWS - 1, AREA_ROW(t.area))),
+                col: Math.max(0, Math.min(3, li < 0 ? 0 : li)),
+                areaRow: Math.max(0, Math.min(2, AREA_ROW(t.area))),
             };
-        }).sort((a, b) => (a.row - b.row) || (a.col - b.col) || a.t.id.localeCompare(b.t.id));
+        }).sort((a, b) => (a.areaRow - b.areaRow) || (a.col - b.col) || a.t.id.localeCompare(b.t.id));
 
+        const placed = [];
         for (const item of preferred) {
-            let cell = cells.find(c => c.col === item.col && c.row === item.row);
-            if (!cell || used.has(`${cell.col},${cell.row}`)) {
-                cell = cells
-                    .filter(c => !used.has(`${c.col},${c.row}`))
+            const wanted = SLOT_FOR_CELL[item.col][item.areaRow];
+            let slot = wanted;
+            if (used.has(slot)) {
+                slot = slots.map((_, i) => i)
+                    .filter(i => !used.has(i))
                     .sort((a, b) => {
-                        const da = Math.abs(a.col - item.col) + Math.abs(a.row - item.row);
-                        const db = Math.abs(b.col - item.col) + Math.abs(b.row - item.row);
-                        return da - db || (a.row - b.row) || (a.col - b.col);
+                        const da = Math.hypot(slots[a][0]-slots[wanted][0], slots[a][1]-slots[wanted][1]);
+                        const db = Math.hypot(slots[b][0]-slots[wanted][0], slots[b][1]-slots[wanted][1]);
+                        return da - db || a - b;
                     })[0];
             }
-            if (!cell) continue;
-            used.add(`${cell.col},${cell.row}`);
-            const jitterX = (mapHash(`x:${item.t.id}`) - 0.5) * 0.4;
-            const jitterY = (mapHash(`y:${item.t.id}`) - 0.5) * 0.4;
-            item.t.mapCol = cell.col + 1;
-            item.t.mapRow = cell.row + 1;
-            item.t.x = Math.round((q.x + (cell.col + 0.5) * (50 / MAP_COLS) + jitterX) * 10) / 10;
-            item.t.y = Math.round((q.y + (cell.row + 0.5) * (50 / MAP_ROWS) + jitterY) * 10) / 10;
+            if (slot === undefined) continue;
+            used.add(slot);
+            const [lx, ly] = slots[slot];
+            const jx = (mapHash(`jx:${world.id}:${item.t.id}`) - 0.5) * 0.8;
+            const jy = (mapHash(`jy:${world.id}:${item.t.id}`) - 0.5) * 0.8;
+            const [cellCol, cellRow] = CELL_FOR_SLOT[slot] || [item.col, item.areaRow];
+            item.t.mapCol = cellCol + 1;
+            item.t.mapRow = cellRow + 1;
+            item.t.mapSlot = slot + 1;
+            item.t.x = q.x + lx + jx;
+            item.t.y = q.y + ly + jy;
+            placed.push(item.t);
         }
+        // Separação retangular: evita sobreposição real dos nós (110x~55px) no mapa.
+        const nodeW = 11.8, nodeH = 10.2, gap = 1.0;
+        const needW = nodeW + gap, needH = nodeH + gap;
+        for (let pass = 0; pass < 40; pass++) {
+            for (let i = 0; i < placed.length; i++) {
+                for (let j = i + 1; j < placed.length; j++) {
+                    const a = placed[i], b = placed[j];
+                    let dx = b.x - a.x, dy = b.y - a.y;
+                    const adx = Math.abs(dx), ady = Math.abs(dy);
+                    if (adx >= needW || ady >= needH) continue;
+                    const ox = needW - adx, oy = needH - ady;
+                    if (ox < oy) {
+                        const s = (dx < 0 ? -1 : 1) * ox / 2;
+                        a.x -= s; b.x += s;
+                    } else {
+                        const s = (dy < 0 ? -1 : 1) * oy / 2;
+                        a.y -= s; b.y += s;
+                    }
+                }
+                const a = placed[i];
+                a.x = Math.max(q.x + 4, Math.min(q.x + 46, a.x));
+                a.y = Math.max(q.y + 4, Math.min(q.y + 46, a.y));
+            }
+        }
+        for (const t of placed) { t.x = Math.round(t.x * 10) / 10; t.y = Math.round(t.y * 10) / 10; }
     });
 }
 

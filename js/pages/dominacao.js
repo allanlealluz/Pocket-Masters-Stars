@@ -191,6 +191,7 @@ function render() {
     renderRegionFilter(world);
     renderAmbush(world);
     renderAgiota(dom);
+    renderTerrain(world);
     renderMap(world);
     renderPanel(world);
 }
@@ -337,6 +338,137 @@ function nodeClass(t, worldId) {
     if (conquered) return 'node conquered' + (selectedId === t.id ? ' selected' : '');
     if (ok) return 'node available' + (selectedId === t.id ? ' selected' : '');
     return 'node locked' + (selectedId === t.id ? ' selected' : '');
+}
+
+function renderTerrain(world) {
+    const map = $('map');
+    if (!map) return;
+    map.dataset.world = world.id;
+    const box = $('map-terrain');
+    if (!box) return;
+    const W = 1000, H = 625; // viewBox 16:10
+    const common = `<defs>
+      <filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch" result="n"/><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 .08 0"/><feBlend in="SourceGraphic" mode="overlay"/></filter>
+      <linearGradient id="river" x1="0" x2="1"><stop offset="0" stop-color="var(--map-path)" stop-opacity=".0"/><stop offset=".5" stop-color="var(--map-path)" stop-opacity=".35"/><stop offset="1" stop-color="var(--map-path)" stop-opacity=".0"/></linearGradient>
+    </defs>`;
+
+    const themes = {
+        azaroth: `
+          <rect width="${W}" height="${H}" fill="transparent"/>
+          <g filter="url(#noise)" opacity=".95">
+            <ellipse cx="760" cy="430" rx="250" ry="170" fill="var(--map-land)" opacity=".35"/>
+            <ellipse cx="790" cy="470" rx="190" ry="130" fill="var(--map-land2)" opacity=".28"/>
+            <ellipse cx="220" cy="170" rx="210" ry="120" fill="#7a8b97" opacity=".18"/>
+            <ellipse cx="280" cy="500" rx="180" ry="120" fill="#8a7653" opacity=".16"/>
+          </g>
+          <g fill="none" stroke="var(--map-path)" stroke-linecap="round">
+            <path d="M70,300 C210,250 320,360 470,320 C620,280 720,220 920,280" stroke-width="18" opacity=".18"/>
+            <path d="M70,300 C210,250 320,360 470,320 C620,280 720,220 920,280" stroke-width="4" opacity=".45" stroke-dasharray="2 10"/>
+            <path d="M260,80 C280,180 240,250 300,330 C360,410 340,490 280,570" stroke-width="12" opacity=".12"/>
+            <path d="M520,60 C500,170 560,240 520,330 C480,420 540,500 500,590" stroke-width="12" opacity=".10"/>
+          </g>
+          <g fill="var(--map-land2)" opacity=".35">
+            ${[ [690,360],[740,390],[820,350],[860,410],[720,460],[800,470],[650,420],[900,450],[760,520],[840,530],[680,510],[610,450] ].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${10+(i%3)*5}"/>`).join('')}
+          </g>
+          <g stroke="rgba(80,60,35,.25)" stroke-width="2" fill="none" opacity=".6">
+            <path d="M500,0 L500,625 M0,312 L1000,312"/>
+          </g>`,
+        silversword: `
+          <rect width="${W}" height="${H}" fill="transparent"/>
+          <g filter="url(#noise)">
+            <ellipse cx="250" cy="190" rx="220" ry="140" fill="var(--map-land)" opacity=".22"/>
+            <ellipse cx="760" cy="440" rx="230" ry="150" fill="var(--map-land)" opacity=".20"/>
+            <ellipse cx="510" cy="320" rx="140" ry="100" fill="#6a5f72" opacity=".10"/>
+          </g>
+          <g fill="none" stroke="var(--map-path)" stroke-linecap="round">
+            <path d="M40,315 C200,290 350,350 500,315 C650,280 800,330 960,300" stroke-width="16" opacity=".16"/>
+            <path d="M40,315 C200,290 350,350 500,315 C650,280 800,330 960,300" stroke-width="3" opacity=".35"/>
+            <path d="M500,40 C480,160 530,240 500,315 C470,390 520,470 500,585" stroke-width="14" opacity=".12"/>
+            <path d="M500,40 C480,160 530,240 500,315 C470,390 520,470 500,585" stroke-width="2.5" opacity=".3"/>
+          </g>
+          <g fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.09)" stroke-width="2">
+            ${[[120,120,70,40],[300,220,55,35],[640,110,80,45],[760,230,60,40],[180,430,65,38],[350,500,75,42],[670,410,70,40],[820,520,60,35]].map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4"/>`).join('')}
+          </g>
+          <g stroke="rgba(180,160,200,.18)" stroke-width="2" fill="none"><path d="M500,0 L500,625 M0,312 L1000,312"/></g>`,
+        midgard: `
+          <rect width="${W}" height="${H}" fill="transparent"/>
+          <g filter="url(#noise)">
+            <path d="M0,360 C120,330 180,390 280,360 C360,335 420,280 520,320 C620,360 700,420 820,390 C900,365 940,330 1000,350 L1000,625 L0,625 Z" fill="var(--map-land)" opacity=".28"/>
+            <ellipse cx="210" cy="150" rx="170" ry="90" fill="#dceef8" opacity=".18"/>
+            <ellipse cx="740" cy="170" rx="190" ry="100" fill="#dceef8" opacity=".14"/>
+          </g>
+          <g fill="none" stroke="#dceef8" stroke-linecap="round" opacity=".35">
+            <path d="M80,250 C160,210 220,260 300,230" stroke-width="8"/>
+            <path d="M600,240 C680,200 760,250 860,220" stroke-width="8"/>
+            <path d="M420,520 C500,470 560,540 650,500" stroke-width="10"/>
+          </g>
+          <g fill="none" stroke="var(--map-path)" stroke-width="3" stroke-dasharray="3 12" opacity=".4">
+            <path d="M90,320 C250,280 360,360 500,330 C650,300 760,360 920,320"/>
+            <path d="M500,70 C470,180 540,250 500,330 C460,410 530,500 500,590"/>
+          </g>
+          <g fill="#cfe5f2" opacity=".22">${[[160,110],[230,140],[700,120],[780,150],[120,470],[860,500]].map(([x,y])=>`<path d="M${x} ${y} l18 -28 l18 28 z"/>`).join('')}</g>
+          <g stroke="rgba(200,230,255,.14)" stroke-width="2" fill="none"><path d="M500,0 L500,625 M0,312 L1000,312"/></g>`,
+        sabath: `
+          <rect width="${W}" height="${H}" fill="transparent"/>
+          <g filter="url(#noise)">
+            <ellipse cx="760" cy="460" rx="250" ry="160" fill="#2b1418" opacity=".35"/>
+            <ellipse cx="250" cy="180" rx="220" ry="130" fill="var(--map-land)" opacity=".18"/>
+            <ellipse cx="500" cy="320" rx="90" ry="70" fill="#51181f" opacity=".12"/>
+          </g>
+          <g fill="none" stroke="#7a3a40" stroke-linecap="round" opacity=".35">
+            <path d="M60,312 C180,280 320,360 500,312 C680,264 820,350 940,300" stroke-width="14"/>
+            <path d="M500,50 C460,170 540,240 500,312 C460,384 540,470 500,580" stroke-width="12"/>
+          </g>
+          <g fill="none" stroke="rgba(255,120,120,.12)" stroke-width="2">
+            <path d="M120,420 l40 20 l-30 35 M740,120 l35 30 l-45 15 M820,500 l30 -25 l20 35 M220,520 l50 -10 l-20 40"/>
+          </g>
+          <g fill="rgba(255,90,90,.06)">${[[760,450],[810,490],[700,500],[850,420],[730,530]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${26+i*8}"/>`).join('')}</g>
+          <g stroke="rgba(255,120,120,.12)" stroke-width="2" fill="none"><path d="M500,0 L500,625 M0,312 L1000,312"/></g>`,
+        tellus: `
+          <rect width="${W}" height="${H}" fill="transparent"/>
+          <g filter="url(#noise)">
+            <ellipse cx="260" cy="430" rx="230" ry="150" fill="#d1b06b" opacity=".22"/>
+            <ellipse cx="740" cy="200" rx="210" ry="130" fill="var(--map-land)" opacity=".24"/>
+            <ellipse cx="720" cy="470" rx="190" ry="120" fill="var(--map-land2)" opacity=".18"/>
+          </g>
+          <g fill="none" stroke="var(--map-path)" stroke-linecap="round">
+            <path d="M70,310 C220,260 340,360 500,310 C660,260 780,360 930,300" stroke-width="14" opacity=".22"/>
+            <path d="M500,60 C470,170 540,240 500,310 C460,380 530,470 500,580" stroke-width="12" opacity=".18"/>
+          </g>
+          <g fill="rgba(255,255,255,.16)">
+            ${[[150,120],[220,90],[760,80],[830,110],[600,560],[680,530]].map(([x,y],i)=>`<g opacity="${.45-i%3*.08}"><circle cx="${x}" cy="${y}" r="2"/><circle cx="${x+16}" cy="${y+8}" r="1.5"/><circle cx="${x-12}" cy="${y+14}" r="1.8"/></g>`).join('')}
+          </g>
+          <g stroke="rgba(255,245,180,.3)" stroke-width="2" fill="none" opacity=".7">
+            <path d="M470,285 l30 -50 l30 50 z" />
+            <circle cx="500" cy="300" r="22" opacity=".35"/>
+          </g>
+          <g stroke="rgba(255,255,255,.12)" stroke-width="2" fill="none"><path d="M500,0 L500,625 M0,312 L1000,312"/></g>`,
+        condor: `
+          <rect width="${W}" height="${H}" fill="transparent"/>
+          <g filter="url(#noise)" opacity=".9">
+            <rect x="40" y="40" width="420" height="230" rx="18" fill="var(--map-land)" opacity=".18"/>
+            <rect x="540" y="40" width="420" height="230" rx="18" fill="var(--map-land2)" opacity=".14"/>
+            <rect x="40" y="355" width="420" height="230" rx="18" fill="var(--map-land2)" opacity=".14"/>
+            <rect x="540" y="355" width="420" height="230" rx="18" fill="var(--map-land)" opacity=".16"/>
+          </g>
+          <g stroke="rgba(255,255,255,.08)" stroke-width="2">
+            ${[120,200,280,360,620,700,780,860].map(x=>`<path d="M${x},40 L${x},270 M${x},355 L${x},585"/>`).join('')}
+            ${[100,160,220,415,475,535].map(y=>`<path d="M40,${y} L460,${y} M540,${y} L960,${y}"/>`).join('')}
+          </g>
+          <g fill="none" stroke="var(--map-path)" stroke-linecap="round">
+            <path d="M30,312 C220,312 350,312 500,312 C650,312 780,312 970,312" stroke-width="18" opacity=".22"/>
+            <path d="M30,312 C220,312 350,312 500,312 C650,312 780,312 970,312" stroke-width="3" opacity=".7" stroke-dasharray="18 14"/>
+            <path d="M500,30 C500,150 500,230 500,312 C500,394 500,470 500,595" stroke-width="16" opacity=".18"/>
+            <path d="M500,30 C500,150 500,230 500,312 C500,394 500,470 500,595" stroke-width="3" opacity=".65" stroke-dasharray="18 14"/>
+          </g>
+          <g fill="rgba(88,182,255,.10)" stroke="rgba(88,182,255,.2)" stroke-width="1.5">
+            ${[[90,90,40,26],[170,150,55,30],[320,190,50,34],[610,95,65,30],[760,170,45,38],[130,430,52,30],[290,500,60,34],[670,420,58,32],[810,510,48,28]].map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/>`).join('')}
+          </g>
+          <g stroke="rgba(255,209,102,.16)" stroke-width="2" fill="none"><path d="M500,0 L500,625 M0,312 L1000,312"/></g>`,
+    };
+
+    const body = themes[world.id] || themes.azaroth;
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true" focusable="false">${common}${body}</svg>`;
 }
 
 function renderMap(world) {

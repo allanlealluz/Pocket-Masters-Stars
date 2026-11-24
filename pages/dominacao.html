@@ -48,27 +48,65 @@
         .pill { background:rgba(0,0,0,.4); border:1px solid rgba(255,255,255,.12); border-radius:999px; padding:8px 14px; color:#eee; font-size:.95rem; font-weight:700; }
         .layout { display:grid; grid-template-columns: 1fr; gap:14px; margin-top:14px; align-items:start; }
         .map-scroll { width:100%; overflow:hidden; border-radius:16px; }
-        .map-wrap { position:relative; width:100%; min-width:0; aspect-ratio: 16 / 10; background:
-            radial-gradient(ellipse at 75% 75%, rgba(34,120,60,.35), transparent 38%),
-            radial-gradient(ellipse at 68% 62%, rgba(46,204,113,.18), transparent 42%),
-            radial-gradient(ellipse at 20% 28%, rgba(241,196,15,.10), transparent 35%),
-            radial-gradient(ellipse at 50% 45%, rgba(120,140,180,.08), transparent 55%),
-            linear-gradient(180deg,#24365a 0%,#162036 45%,#0f1a16 100%);
-            border:1px solid rgba(255,255,255,.12); border-radius:16px; overflow:hidden; box-shadow: inset 0 0 80px rgba(0,0,0,.35); }
-        .map-wrap::before { content:''; position:absolute; inset:0; background-image: radial-gradient(rgba(255,255,255,.04) 1px, transparent 1px); background-size: 22px 22px; opacity:.35; pointer-events:none; }
-        .map-wrap::after { content:''; position:absolute; inset:0; z-index:1; pointer-events:none; background:
-            linear-gradient(90deg, transparent 49.85%, rgba(255,255,255,.07) 50%, transparent 50.15%),
-            linear-gradient(0deg, transparent 49.85%, rgba(255,255,255,.07) 50%, transparent 50.15%); }
-        .map-label { position:absolute; color:rgba(255,255,255,.55); font-size:.85rem; font-weight:800; letter-spacing:.03em; pointer-events:none; text-shadow:0 2px 6px rgba(0,0,0,.6); padding:4px 8px; border-radius:8px; background:rgba(0,0,0,.18); }
-        /* Rótulos acompanham os quadrantes: r1 NO, r2 NE, r3 SE, r4 SO */
-        .map-label.north { left:2%; top:2%; color:#cfe3ff; }
-        .map-label.roads { right:2%; top:2%; left:auto; color:rgba(255,255,255,.55); }
-        .map-label.forest { right:2%; bottom:2%; color:#7bed9f; background:rgba(20,60,30,.35); }
-        .map-label.castle { left:2%; bottom:2%; color:#ffeaa7; background:rgba(60,40,10,.35); }
-        .node { position:absolute; transform:translate(-50%,-50%); width:110px; min-width:110px; max-width:110px; padding:5px 6px; border-radius:10px; border:2px solid #555; background:rgba(16,18,26,.94); color:#fff; cursor:pointer; text-align:center; font-size:.68rem; line-height:1.15; box-shadow:0 6px 18px rgba(0,0,0,.5); z-index:2; }
-        .node:hover { filter:brightness(1.08); }
+        .map-wrap {
+            --map-bg:#1b2438; --map-ink:#f4efe4; --map-muted:rgba(255,255,255,.62);
+            --map-land:rgba(255,255,255,.05); --map-land2:rgba(255,255,255,.03);
+            --map-path:rgba(255,255,255,.12); --map-accent:#f1c40f;
+            --node-bg:rgba(20,24,34,.92); --node-border:#6b7280; --node-text:#f8fafc;
+            position:relative; width:100%; min-width:0; aspect-ratio: 16 / 10;
+            background:var(--map-bg); border:1px solid rgba(255,255,255,.12);
+            border-radius:16px; overflow:hidden; box-shadow: inset 0 0 80px rgba(0,0,0,.35);
+            isolation:isolate;
+        }
+        .map-wrap::before { content:''; position:absolute; inset:0; pointer-events:none; z-index:0;
+            background:radial-gradient(ellipse at 50% 40%, rgba(255,255,255,.06), transparent 55%); }
+        .map-terrain { position:absolute; inset:0; z-index:0; pointer-events:none; }
+        .map-terrain svg { width:100%; height:100%; display:block; }
+        .map-vignette { position:absolute; inset:0; z-index:1; pointer-events:none;
+            box-shadow:inset 0 0 0 1px rgba(255,255,255,.05), inset 0 -40px 80px rgba(0,0,0,.22); }
+        .map-label { position:absolute; z-index:2; color:var(--map-muted); font-size:.8rem; font-weight:800; letter-spacing:.03em; pointer-events:none; text-shadow:0 2px 6px rgba(0,0,0,.6); padding:5px 10px; border-radius:999px; background:rgba(0,0,0,.22); backdrop-filter: blur(2px); max-width:42%; }
+        .map-label.north { left:2%; top:2%; color:var(--map-ink); }
+        .map-label.roads { right:2%; top:2%; left:auto; }
+        .map-label.forest { right:2%; bottom:2%; }
+        .map-label.castle { left:2%; bottom:2%; color:var(--map-accent); }
+
+        /* Temas por mundo */
+        .map-wrap[data-world="azaroth"] {
+            --map-bg:radial-gradient(ellipse at 20% 25%, rgba(214,182,120,.18), transparent 35%), radial-gradient(ellipse at 75% 72%, rgba(52,120,64,.35), transparent 38%), radial-gradient(ellipse at 50% 50%, rgba(92,70,40,.12), transparent 55%), linear-gradient(180deg,#7b9bb8 0%,#a8895a 22%,#766246 48%,#36553a 100%);
+            --map-ink:#fff7df; --map-muted:#efe0c0; --map-land:#6e8f52; --map-land2:#8ba568; --map-path:#d8c49a; --map-accent:#ffe39a;
+            --node-bg:rgba(58,44,28,.92); --node-border:#c9a45b; --node-text:#fff8e8;
+        }
+        .map-wrap[data-world="silversword"] {
+            --map-bg:radial-gradient(ellipse at 50% 30%, rgba(170,150,190,.16), transparent 35%), radial-gradient(ellipse at 20% 75%, rgba(90,70,50,.24), transparent 40%), linear-gradient(180deg,#5b6475 0%,#73695c 35%,#4f473f 100%);
+            --map-ink:#f5f1ff; --map-muted:#ddd4ef; --map-land:#7d766b; --map-land2:#968d7f; --map-path:#cfc3a8; --map-accent:#e6d3ff;
+            --node-bg:rgba(46,41,52,.93); --node-border:#b39ddb; --node-text:#f7f3ff;
+        }
+        .map-wrap[data-world="midgard"] {
+            --map-bg:radial-gradient(ellipse at 25% 20%, rgba(210,235,255,.22), transparent 30%), radial-gradient(ellipse at 70% 70%, rgba(70,110,140,.3), transparent 42%), linear-gradient(180deg,#93b7cf 0%,#6287a0 28%,#4f6f5a 60%,#385043 100%);
+            --map-ink:#eff8ff; --map-muted:#d4e8f7; --map-land:#5f7f62; --map-land2:#7b98a8; --map-path:#dcecf7; --map-accent:#bfe3ff;
+            --node-bg:rgba(38,52,62,.93); --node-border:#8ec5e8; --node-text:#effaff;
+        }
+        .map-wrap[data-world="sabath"] {
+            --map-bg:radial-gradient(ellipse at 50% 20%, rgba(180,40,40,.18), transparent 35%), radial-gradient(ellipse at 75% 75%, rgba(90,0,30,.28), transparent 40%), linear-gradient(180deg,#4a3a46 0%,#3d2228 45%,#1d1418 100%);
+            --map-ink:#ffecec; --map-muted:#e6bcbc; --map-land:#5a3a3d; --map-land2:#704748; --map-path:#bfa0a0; --map-accent:#ff9b9b;
+            --node-bg:rgba(44,24,28,.94); --node-border:#c96b6b; --node-text:#fff0f0;
+        }
+        .map-wrap[data-world="tellus"] {
+            --map-bg:radial-gradient(ellipse at 50% 18%, rgba(180,235,255,.28), transparent 30%), radial-gradient(ellipse at 20% 75%, rgba(105,170,90,.26), transparent 38%), radial-gradient(ellipse at 80% 80%, rgba(219,176,102,.24), transparent 35%), linear-gradient(180deg,#7bc0df 0%,#71a86a 45%,#a88956 100%);
+            --map-ink:#f7fff4; --map-muted:#e8f7df; --map-land:#74a86a; --map-land2:#95be72; --map-path:#f1e2b6; --map-accent:#fff0a6;
+            --node-bg:rgba(32,58,46,.92); --node-border:#9be0a0; --node-text:#f4fff4;
+        }
+        .map-wrap[data-world="condor"] {
+            --map-bg:radial-gradient(ellipse at 70% 20%, rgba(255,180,70,.12), transparent 25%), radial-gradient(ellipse at 25% 70%, rgba(0,160,255,.10), transparent 30%), linear-gradient(180deg,#374151 0%,#2c3440 45%,#1f2933 100%);
+            --map-ink:#f3f7fb; --map-muted:#cdd8e3; --map-land:#465464; --map-land2:#556677; --map-path:#e6c15a; --map-accent:#ffd166;
+            --node-bg:rgba(24,32,42,.94); --node-border:#58b6ff; --node-text:#eff6ff;
+        }
+        .map-wrap[data-world="silversword"] .map-label,
+        .map-wrap[data-world="condor"] .map-label { border-radius:8px; }
+        .node { position:absolute; transform:translate(-50%,-50%); width:110px; min-width:110px; max-width:110px; padding:5px 6px; border-radius:10px; border:2px solid var(--node-border,#6b7280); background:var(--node-bg,rgba(20,24,34,.92)); color:var(--node-text,#fff); cursor:pointer; text-align:center; font-size:.68rem; line-height:1.15; box-shadow:0 6px 18px rgba(0,0,0,.45); z-index:2; backdrop-filter: blur(2px); }
+        .node:hover { filter:brightness(1.08); transform:translate(-50%,-50%) scale(1.03); }
         .node b { display:block; font-size:.72rem; margin-bottom:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .node small { display:block; color:#b0b6c3; font-weight:600; font-size:.64rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .node small { display:block; color:color-mix(in srgb, var(--node-text,#fff) 72%, transparent); font-weight:600; font-size:.64rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .node.locked { opacity:.5; border-style:dashed; }
         .node.available { border-color:#00d2d3; box-shadow:0 0 14px rgba(0,210,211,.28), 0 6px 18px rgba(0,0,0,.5); }
         .node.conquered { border-color:#2ecc71; box-shadow:0 0 10px rgba(46,204,113,.18), 0 6px 18px rgba(0,0,0,.5); }
@@ -193,14 +231,16 @@
             <div class="layout">
                 <div>
                     <div class="map-scroll">
-                        <div class="map-wrap" id="map">
-                            <span class="map-label north" id="label-north">⛰️ Terras Altas do Norte</span>
-                            <span class="map-label roads" id="label-roads">Estradas de Azaroth</span>
-                            <span class="map-label forest" id="label-forest">🌲 Grande Floresta (sul/leste)</span>
-                            <span class="map-label castle" id="label-castle">🏰 Castelo de Valmont (oeste)</span>
+                        <div class="map-wrap" id="map" data-world="azaroth">
+                            <div class="map-terrain" id="map-terrain" aria-hidden="true"></div>
+                            <div class="map-vignette" aria-hidden="true"></div>
+                            <span class="map-label north" id="label-north"></span>
+                            <span class="map-label roads" id="label-roads"></span>
+                            <span class="map-label forest" id="label-forest"></span>
+                            <span class="map-label castle" id="label-castle"></span>
                         </div>
                     </div>
-                    <p class="hint" style="margin:6px 0 0">Em telas pequenas, arraste o mapa lateralmente para ver as quatro regiões.</p>
+                    <p class="hint" id="map-scroll-hint" style="margin:6px 0 0">Passe o mouse ou toque em uma base para ver os detalhes.</p>
                 </div>
                 <div class="section panel" id="panel">
                     <h3>Selecione um território</h3>
