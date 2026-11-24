@@ -87,6 +87,8 @@ defineEffect('counter', { target: 'self', apply({ b, dst, ef }) {
 // Cada carga dá -reducePerHit% de dano recebido (teto maxReduce) e, se dmgPerHit > 0, +dmgPerHit% de dano causado.
 // O golpe que gera a carga JÁ recebe a redução; healPerHit cura depois do dano. Vale NA RESERVA: sair de campo não desativa.
 // decayEvery > 0: perde 1 carga a cada X segundos sem levar golpe. refreshOnHit: renovar a duração a cada golpe.
+// reflect/reflectAtk (0 a 2): a muralha também REVIDA — devolve fração do golpe já reduzido ao atacante,
+// mais fração do ATK de quem muralha. Não vale para dano direto (veneno/dreno) para não loopar.
 defineEffect('bulwark', { target: 'self', apply({ b, dst, ef }) {
     const f = dst.fighter;
     const per = Math.max(0, Number(ef.reducePerHit ?? 8));
@@ -96,6 +98,8 @@ defineEffect('bulwark', { target: 'self', apply({ b, dst, ef }) {
     const dmgPer = Math.max(0, Number(ef.dmgPerHit ?? 0));
     const decayMs = Math.max(0, Number(ef.decayEvery ?? 0)) * 1000;
     const refresh = !!ef.refreshOnHit;
+    const reflect = Math.max(0, Math.min(2, Number(ef.reflect) || 0));
+    const reflectAtk = Math.max(0, Math.min(2, Number(ef.reflectAtk) || 0));
     const data = { stacks: 0, max, per, maxReduce, reduce: 0, dmg: 0, idle: 0 };
     const sync = (m) => {
         data.reduce = Math.min(maxReduce, data.stacks * per);
@@ -123,6 +127,17 @@ defineEffect('bulwark', { target: 'self', apply({ b, dst, ef }) {
             if (refresh) m.left = m.total;
             if (data.reduce > 0) hit.amount = Math.max(1, Math.floor(hit.amount * (1 - data.reduce / 100)));
             if (heal > 0) (hit.after ||= []).push((h, battle) => { if (f.alive) battle.heal(owner, f, heal, 'muralha'); });
+            // Revide: usa o dano JÁ reduzido pela muralha e exige um atacante de golpe.
+            // hit.direct (veneno, dreno, arena, boneco) não devolve — evita reflexo em cadeia.
+            if (reflect > 0 && !hit.direct && hit.attacker && !hit.blocked && hit.amount > 0) {
+                const back = Math.max(1, Math.floor(hit.amount * reflect))
+                    + (reflectAtk > 0 ? Math.floor(owner.stat('atk') * reflectAtk) : 0);
+                if (back > 0) {
+                    hit.reflect = (hit.reflect || 0) + back;
+                    hit.countered = true;                 // quem revida também corta o roubo de vida do atacante
+                    battle.emit('countered', { side: owner.side, name: f.name, taken: hit.amount, reflected: back });
+                }
+            }
             if (data.stacks !== before)
                 battle.emit('bulwark', { side: owner.side, name: f.name, stacks: data.stacks, max, reduce: data.reduce, dmg: data.dmg });
         } });

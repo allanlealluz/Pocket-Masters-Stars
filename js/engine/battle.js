@@ -15,8 +15,17 @@ import { syncMechanics } from './mechanics.js';
 import { drawWild } from './wild.js';
 import { resolveSteal, applySteal, restoreAllSteals, skillLocked } from './steal.js';
 import { formView, leaveForm } from './form.js';
+import { runEffects } from './effects.js';
 
 const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+// Buffs de time que o Ceifador pode conceder ao derrubar um alvo (campo configurável no Criador).
+const REAP_BUFFS = {
+    haste: { duration: 4 },
+    focus: { duration: 4 },
+    efficiency: { value: 25, duration: 6 },
+    regen: { value: 3, every: 2, duration: 6 }
+};
 
 export class Battle {
     constructor(teamA, teamB, { seed = 1, auxA = null, auxB = null, structA = null, structB = null, arena = null, bg = null } = {}) {
@@ -242,15 +251,19 @@ export class Battle {
         }
     }
 
-    // CEIFADOR: ao derrotar um alvo com uma habilidade marcada, quem atacou ganha energia e
-    // estende TODOS os seus buffs ativos (incluindo os de equipe). O gatilho fica aqui porque
-    // toda queda passa por damageFighter — golpe comum, bruto, dreno e dano de efeito.
+    // CEIFADOR: ao derrotar um alvo com uma habilidade marcada, quem atacou ganha energia,
+    // estende TODOS os seus buffs ativos (incluindo os de equipe) e ainda pode CURAR o time
+    // e/ou CONCEDER um buff de time. O gatilho fica aqui porque toda queda passa por
+    // damageFighter — golpe comum, bruto, dreno e dano de efeito.
     // Dano em si mesmo/recuo não tem `skill`/`attacker` de golpe, então não dispara.
     reap(P, victim, skill) {
         if (!P?.team || P.team.includes(victim) || !skill) return;
         const energy = Math.max(0, Number(skill.reaperEnergy) || 0);
         const extra = Math.max(0, Number(skill.reaperDuration) || 0) * 1000;
-        if (!energy && !extra) return;
+        const heal = Math.max(0, Number(skill.reaperHeal) || 0);
+        const buff = REAP_BUFFS[skill.reaperBuff] ? skill.reaperBuff : '';
+        const buffDur = Math.max(1, Number(skill.reaperBuffDur) || 0);
+        if (!energy && !extra && !heal && !buff) return;
         let buffs = 0;
         if (extra) {
             for (const m of P.mods) {
@@ -260,8 +273,18 @@ export class Battle {
                 buffs++;
             }
         }
+        // Cura por aliado vivo: passa por heal(), então respeita Sem Cura e quem está queimando.
+        let healed = 0;
+        if (heal) for (const f of P.team) if (f?.alive) healed += this.heal(P, f, heal, '💀 ceifa');
+        // Buff de time: um único modificador com team:true passa a valer para a equipe inteira.
+        // runEffects cuida de noBuffs, avisos e da regulação de artefato.
+        if (buff) {
+            const ef = { type: buff, target: 'self', ...REAP_BUFFS[buff], ...(buffDur ? { duration: buffDur } : {}) };
+            runEffects(this, P, this.foe(P.side), [ef], { skill });
+        }
         if (energy) P.gain(energy);
-        this.emit('reaper', { side: P.side, name: P.fighter.name, target: victim.name, energy, duration: extra / 1000, buffs });
+        this.emit('reaper', { side: P.side, name: P.fighter.name, target: victim.name,
+            energy, duration: extra / 1000, buffs, heal: healed, buff });
     }
 
     damageFighter(P, f, amount, info = {}) {

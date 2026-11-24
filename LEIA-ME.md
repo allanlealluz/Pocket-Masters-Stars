@@ -125,11 +125,35 @@ Junto dela ficaram os campos do **💀 Ceifador**, também válidos para qualque
 - `reaperDuration` — segundos extras em **todos os buffs ativos de quem atacou** (pessoais e de equipe),
   até 10s no Criador.
   Debuffs do próprio lutador e efeitos do inimigo não são estendidos.
+- `reaperHeal` — cura fixa por aliado **vivo** no momento da queda (até 100 no Criador). Passa por
+  `Battle.heal()`: respeita a arena Sem Cura e o bloqueio de cura de quem está queimando.
+- `reaperBuff` — buff de **equipe** concedido ao derrubar: `haste` (Pressa, 4s), `focus` (Foco, 4s),
+  `efficiency` (−25% de custo, 6s) ou `regen` (3 HP/2s, 6s). `reaperBuffDur` (1 a 30s) substitui
+  a duração padrão. Como o modificador é `team: true`, vale também para quem entrar depois.
+  Buff bloqueado por `nobuffs` não entra e avisa a interface.
 
-O gatilho fica em `Battle.damageFighter()`: toda queda causada pela habilidade conta — golpe normal,
-bruto, dreno e dano de efeito. Custo em vida, recuo e dano de veneno não ativam o Ceifador.
-Há também o despertar universal `universal_ceifador` (**Ceifador**, +20E e +3s), que **soma** aos
-campos da ficha e aparece no pool das quatro naturezas.
+Os quatro campos **somam**: a mesma queda pode dar energia, estender buffs, curar o time e conceder
+um buff novo. O gatilho fica em `Battle.damageFighter()` / `Battle.reap()`: toda queda causada pela
+habilidade conta — golpe normal, bruto, dreno e dano de efeito. Custo em vida, recuo e dano de veneno
+não ativam o Ceifador. Há também o despertar universal `universal_ceifador` (**Ceifador**, +20E e +3s),
+que soma aos campos da ficha e aparece no pool das quatro naturezas; ele não foi alterado.
+
+### Muralha que revida
+
+A **Postura de muralha** (`bulwark`) ganhou dois campos no Criador, ao lado de resistência e dano
+por acúmulo:
+
+- `reflect` — fração (0 a 2) do dano **já reduzido pela muralha** devolvida a quem atacou;
+- `reflectAtk` — fração (0 a 2) do ATK de quem está na muralha somada ao revide.
+
+Cada golpe recebido continua gerando 1 carga (até `maxStacks`), e essa carga **já vale no golpe que a
+gerou**: a defesa sobe golpe a golpe enquanto o revide devolve parte do dano. O revide usa o mesmo
+canal do contra-ataque (`hit.reflect`), corta o roubo de vida do atacante e emite o aviso
+`⚔️ CONTRA-ATACOU!`. Dano direto (veneno, dreno, arena, boneco) não devolve, para não loopar.
+Quem usa a muralha **continua usando skills** — a diferença é a da *Pose de Contra-Ataque*, que
+trava as habilidades e deixa a regeneração em 1/4. Os despertars que já usam `bulwark`
+(`muralha_viva`, `lutador_ferro`, `planta_bosque`, `terra_muros`) seguem com `reflect` em 0, ou seja,
+exatamente como antes.
 
 ### Golpe bruto e resistência a crítico
 

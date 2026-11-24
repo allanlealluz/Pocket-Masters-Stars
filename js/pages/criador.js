@@ -65,12 +65,14 @@ const FX = {
                     p: [DUR(6), N('value', 'Redução do dano crítico (%)', 75, { req: true })] },
     counter:      { g: 'Atributos e buffs', icon: '⚔️', label: 'Pose de contra-ataque', target: 'self', p: [DUR(2), N('value', 'Energia por golpe', 10), N('reflectAtk', 'Fração do ATK somada à reflexão (0 a 2)', 0.4, { placeholder: 'Ex.: 0.4' })] },
     bulwark:      { g: 'Atributos e buffs', icon: '🧱', label: 'Postura de muralha (acúmulos)',
-                    hint: 'Cada golpe recebido acumula 1 carga. As cargas dão resistência e/ou dano extra; o golpe que gera a carga já recebe o bônus.',
+                    hint: 'Cada golpe recebido acumula 1 carga. As cargas dão resistência e/ou dano extra; o golpe que gera a carga já recebe o bônus. Com "Revida", a muralha devolve parte do dano (já reduzido) ao atacante e ganha mais defesa a cada golpe.',
                     target: 'self',
                     p: [DUR(8), N('reducePerHit', '% de resistência por acúmulo', 8), N('maxStacks', 'Máx. acúmulos', 5),
                         N('maxReduce', 'Teto de resistência (%)', 60), N('dmgPerHit', '% de dano extra por acúmulo', 0),
                         N('healPerHit', 'Cura por golpe', 3), N('decayEvery', 'Perde 1 acúmulo a cada X s sem golpe (0 = nunca)', 0),
-                        C('refreshOnHit', 'Renova a duração a cada golpe')] },
+                        C('refreshOnHit', 'Renova a duração a cada golpe'),
+                        N('reflect', 'Revida: fração do dano recebido (0 a 2)', 0, { placeholder: 'Ex.: 0.35' }),
+                        N('reflectAtk', 'Revida: fração do ATK somada (0 a 2)', 0, { placeholder: 'Ex.: 0.25' })] },
     protector:    { g: 'Atributos e buffs', icon: '🛡️', label: 'Protetor (divide o dano da equipe)', target: 'self',
                     hint: 'Enquanto ativo, parte do dano que qualquer aliado levar é desviada para você. Você também recebe menos dano.',
                     p: [DUR(6), N('share', 'Fração desviada para você (0 a 1)', 0.5, { placeholder: 'Ex.: 0.5' }),
@@ -482,6 +484,9 @@ $('skills').innerHTML = SK_TITLES.map((t, i) => `
                 ${skField(i, 'cmult', 'Velocidade da roxa', `<input type="number" id="s${i}_cmult" placeholder="3" step="0.5" min="0.5">`, 'Padrão 3')}
                 ${skField(i, 'reaperE', 'Ceifador: +energia', `<input type="number" id="s${i}_reaperE" placeholder="0" min="0" max="100">`, 'Ao derrotar um alvo')}
                 ${skField(i, 'reaperD', 'Ceifador: +segundos de buff', `<input type="number" id="s${i}_reaperD" placeholder="0" min="0" max="10" step="0.5">`, 'Estende todos os seus buffs ativos')}
+                ${skField(i, 'reaperHeal', 'Ceifador: curar por aliado', `<input type="number" id="s${i}_reaperHeal" placeholder="0" min="0" max="100">`, 'Ao derrubar, cura HP em cada aliado vivo')}
+                ${skField(i, 'reaperBuff', 'Ceifador: buff para o time', `<select id="s${i}_reaperBuff"><option value="">Nenhum</option><option value="haste">⚡ Pressa (energia 2x, 4s)</option><option value="focus">🎯 Foco (acertos garantidos, 4s)</option><option value="efficiency">⚡ Eficiência (-25% de custo, 6s)</option><option value="regen">🌿 Regeneração (3 HP/2s, 6s)</option></select>`, 'Ao derrubar, concede o buff a toda a equipe')}
+                ${skField(i, 'reaperBuffDur', 'Duração do buff do Ceifador (s)', `<input type="number" id="s${i}_reaperBuffDur" placeholder="Padrão" min="1" max="30" step="0.5">`, 'Em branco = duração padrão do efeito escolhido')}
             `)}
         </div>
 
@@ -766,6 +771,14 @@ function buildSkill(i) {
     if ($(`s${i}_roxa`).checked) { s.channel = true; s.channelMult = parseFloat(n('cmult')) || 3; }
     const reE = parseInt(n('reaperE')); if (reE > 0) s.reaperEnergy = Math.min(100, reE);
     const reD = parseFloat(n('reaperD')); if (reD > 0) s.reaperDuration = Math.min(10, reD);
+    const reH = parseInt(n('reaperHeal')); if (reH > 0) s.reaperHeal = Math.min(100, reH);
+    const reB = String(n('reaperBuff') || '');
+    if (reB && !['haste', 'focus', 'efficiency', 'regen'].includes(reB))
+        throw new Error(`Habilidade ${i + 1}: buff do Ceifador inválido (${reB}).`);
+    if (reB) {
+        s.reaperBuff = reB;
+        const reBD = parseFloat(n('reaperBuffDur')); if (reBD > 0) s.reaperBuffDur = Math.min(30, reBD);
+    }
     if (dmg) {
         if ($(`s${i}_aoe`).checked) s.aoe = true;
         if ($(`s${i}_inev`).checked) s.unavoidable = true;
@@ -1104,6 +1117,9 @@ function fillSkill(i, s) {
     set('cmult', s.channelMult ?? '');
     set('reaperE', s.reaperEnergy ?? '');
     set('reaperD', s.reaperDuration ?? '');
+    set('reaperHeal', s.reaperHeal ?? '');
+    set('reaperBuff', s.reaperBuff ?? '');
+    set('reaperBuffDur', s.reaperBuffDur ?? '');
     if (s.type === 'dmg') {
         set('mult', s.mult ?? 0.5); set('hits', s.hits ?? 1); set('cb', s.critBonus ?? 0);
         $('s' + i + '_aoe').checked = !!s.aoe;

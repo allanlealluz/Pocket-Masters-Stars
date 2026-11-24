@@ -16,6 +16,8 @@ const clamp01 = (v) => Math.max(0, Math.min(1, Number(v) || 0));
 const num = (v) => (Math.round((Number(v) || 0) * 100) / 100).toString().replace('.', ',');
 // Vingança só soma dano em habilidade que causa dano (o despertar é filtrado por isso no Treinador).
 const dealsDamage = (s) => (Number(s?.mult) || 0) > 0 && String(s?.type || '').toLowerCase() !== 'heal';
+const REAP_BUFF_LABEL = { haste: 'Pressa (energia 2x)', focus: 'Foco (acertos garantidos)',
+    efficiency: 'Eficiência (-25% de custo)', regen: 'Regeneração (3 HP/2s)' };
 
 // Contra quem o lutador é forte/fraco (soma role + elemento, igual ao cálculo do combate).
 export function matchups(c) {
@@ -90,7 +92,8 @@ case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades do
         case 'bulwark': {
             const per = Number(e.reducePerHit ?? 8), max = Number(e.maxStacks ?? 5), heal = Number(e.healPerHit ?? 3);
             const cap = Math.min(Number(e.maxReduce ?? 60), per * max), dmg = Number(e.dmgPerHit ?? 0);
-            return `🧱 POSTURA DE MURALHA${dur(e, 8)}: cada golpe sofrido acumula 1 carga (até ${max}). Cada carga dá -${per}% de dano recebido (teto -${cap}%)${dmg > 0 ? ` e +${dmg}% de dano causado` : ''}${heal > 0 ? `, além de curar ${heal} HP por golpe` : ''}. Você continua usando skills`;
+            const reflect = Math.max(0, Number(e.reflect) || 0), reflectAtk = Math.max(0, Number(e.reflectAtk) || 0);
+            return `🧱 POSTURA DE MURALHA${dur(e, 8)}: cada golpe sofrido acumula 1 carga (até ${max}). Cada carga dá -${per}% de dano recebido (teto -${cap}%)${dmg > 0 ? ` e +${dmg}% de dano causado` : ''}${heal > 0 ? `, além de curar ${heal} HP por golpe` : ''}${reflect > 0 ? `. Revida ${Math.round(reflect * 100)}% do dano recebido${reflectAtk > 0 ? ` + ${Math.round(reflectAtk * 100)}% do seu ATK` : ''} ao atacante (não vale para veneno/dano direto)` : ''}. Você continua usando skills`;
         }
         case 'protector': {
             const share = Math.round(frac(e.share, 0.5) * 100), red = Math.round(frac(e.reduce, 0.3) * 100);
@@ -235,10 +238,13 @@ export function describeSkill(s, atkOrFighter) {
     }
     if (s.channel) lines.push('🟣 SKILL ROXA: gasta a energia na hora e conjura sozinha; a energia NÃO é devolvida nem ao terminar nem se for interrompida. Enquanto carrega, você não regenera energia');
     if (Number(s.cooldown) > 0) lines.push(`⏱️ RECARGA: só pode usar de novo depois de ${num(s.cooldown)}s (a energia gasta enquanto recarrega continua voltando)`);
-    if ((Number(s.reaperEnergy) || 0) > 0 || (Number(s.reaperDuration) || 0) > 0) {
+    const reHeal = Math.max(0, Number(s.reaperHeal) || 0), reBuff = String(s.reaperBuff || '');
+    if ((Number(s.reaperEnergy) || 0) > 0 || (Number(s.reaperDuration) || 0) > 0 || reHeal || REAP_BUFF_LABEL[reBuff]) {
         const gains = [];
         if ((Number(s.reaperEnergy) || 0) > 0) gains.push(`+${Number(s.reaperEnergy)} de energia`);
         if ((Number(s.reaperDuration) || 0) > 0) gains.push(`+${Number(s.reaperDuration)}s em TODOS os seus buffs ativos`);
+        if (reHeal) gains.push(`cura ${reHeal} HP em cada aliado vivo`);
+        if (REAP_BUFF_LABEL[reBuff]) gains.push(`concede ${REAP_BUFF_LABEL[reBuff]} ao time${Number(s.reaperBuffDur) > 0 ? ` por ${num(s.reaperBuffDur)}s` : ''}`);
         lines.push(`💀 CEIFADOR: ao derrotar um alvo com esta habilidade, ganha ${gains.join(' e ')}`);
     }
     if (s.chargeRequired) lines.push(`⏳ Precisa ser usada ${s.chargeRequired} vezes para disparar (as primeiras só carregam)`);
@@ -272,7 +278,8 @@ export function skillBadges(s) {
     if (s.evaScale > 0 && s.mult > 0) b.push('🌀 Esquiva');
     if (s.vengeance > 0) b.push(dealsDamage(s) ? '🔥 Vingança' : '⚠️ Vingança inativa');
     if (s.channel) b.push('🟣 Roxa');
-    if ((Number(s.reaperEnergy) || 0) > 0 || (Number(s.reaperDuration) || 0) > 0) b.push('💀 Ceifador');
+    if ((Number(s.reaperEnergy) || 0) > 0 || (Number(s.reaperDuration) || 0) > 0 || (Number(s.reaperHeal) || 0) > 0 || REAP_BUFF_LABEL[String(s.reaperBuff || '')]) b.push('💀 Ceifador');
+    if ((s.effects || []).some(e => e?.type === 'bulwark' && (Number(e.reflect) || 0) > 0)) b.push('⚔️ Muralha que revida');
     if (s.chargeRequired) b.push(`⏳ ${s.chargeRequired} cargas`);
     if (s.type === 'heal') b.push('💚 Cura');
     if (s.type === 'buff') b.push('⬆️ Buff');
