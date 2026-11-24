@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { Battle } from '../js/engine/battle.js';
 import { normalize } from '../js/engine/effects.js';
 import { MECHANICS, describeMechanic } from '../js/engine/mechanics.js';
+import { AI } from '../js/engine/ai.js';
 import { BOSS, avgLevel, bossLevel, scaleBoss, bossMatch, bossRewards, ascensionDisplay, isValidBoss, REWARD } from '../js/modes/boss-hunt.js';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url), 'utf8'));
@@ -474,20 +475,76 @@ test('Mefyst: dreno passivo, juízo, vingança e último suspiro imortal', () =>
     assert.ok(b.player('a').energy < 50, 'a fome também morde a energia');
 });
 
-test('Rei Demônio pune crítico e carrega golpe; Cthulhu demora mais e acelera com a Ascensão', () => {
-    const rei = BOSSES.find(b => b.id === 'boss_rei_demonio');
-    assert.ok(rei.mechanics.some(m => m.type === 'charge'), 'golpe carregado de vez em quando');
-    const crown = rei.mechanics.find(m => m.type === 'crit_react');
-    assert.ok(crown.reflect >= 0.3 && crown.cooldown <= 5, 'coroa reflete e responde rápido');
+test('Ganesha ataca em vez de ficar só se curando', () => {
+    const g = BOSSES.find(b => b.id === 'boss_ganesha');
+    const prece = g.skills.find(s => s.name === 'Prece de Ganesha');
+    const golpe = g.skills.find(s => s.name === 'Golpe Solar');
+    assert.ok(prece.cooldown >= 10, 'a cura tem recarga longa');
+    assert.ok(prece.effects.some(e => e.type === 'heal' && e.value <= 5), 'a cura da prece é pequena');
+    assert.ok(golpe.mult >= 0.9, 'o golpe solar foi reforçado');
 
+    // Com a IA Difícil, o ataque vale mais que a cura+haste num duelo normal.
+    // (Sem o aquecimento: durante ele o chefe não conjura e não regenera energia.)
+    const acordado = { ...g, mechanics: g.mechanics.filter(m => m.type !== 'warmup') };
+    const b = new Battle(
+        [F('Herói', 400, 6, [S('Golpe', 20, 'dmg', 0.8, 1)])],
+        [acordado]
+    );
+    const ai = new AI(b, 'b', { seed: 3 });
+    const ctx = ai.read(b.player('b'), b.player('a'), b.player('b').fighter);
+    assert.ok(ai.skillValue(golpe, ctx) > ai.skillValue(prece, ctx), 'o dano pontua mais que a prece');
+});
+
+test('habilidade com cooldown só volta depois da recarga (e a IA não a considera)', () => {
+    const cdSkill = S('Golpe Lento', 10, 'dmg', 0.2, 1, [], { cooldown: 3 });
+    const b = new Battle(
+        [F('A', 100, 5, [cdSkill])],
+        [F('B', 100000, 1, [S('Golpe', 10, 'dmg', 0.1, 1)])]
+    );
+    const ai = new AI(b, 'a', { seed: 4 });
+    const ready = () => b.player('a').skillCdLeft(b.player('a').fighter, 0, b.time);
+    const me = () => b.player('a'), foe = () => b.player('b');
+    assert.equal(ready(), 0, 'começa pronta');
+    b.player('a').energy = 100;
+    assert.equal(b.useSkill('a', 0), true);
+    assert.ok(ready() > 2900 && ready() <= 3000, 'a recarga começou');
+    b.player('a').energy = 100;
+    assert.equal(b.useSkill('a', 0), false, 'não dispara durante a recarga');
+    assert.equal(ai.pickDumb(me(), foe(), me().fighter), -1, 'a IA distraída não sortea skill em recarga');
+    ai.smart(me(), foe(), me().fighter);
+    assert.equal(me().energy, 100, 'a IA esperta não conjura skill em recarga');
+    run(b, 3100);
+    assert.equal(ready(), 0, 'a recarga terminou');
+    b.player('a').energy = 100;
+    assert.equal(b.useSkill('a', 0), true, 'pode usar de novo');
+});
+
+test('Cthulhu: pulsos mais espaçados, travas curtas e cooldown nas habilidades', () => {
     const cth = BOSSES.find(b => b.id === 'boss_cthulhu');
+    for (const s of cth.skills) assert.ok(s.cooldown >= 8, `${s.name}: cooldown generoso`);
+    const toque = cth.skills.find(s => s.name === 'Toque do Vazio');
+    assert.ok(toque.effects.some(e => e.type === 'energylock' && e.duration <= 2), 'a trava da skill é curta');
     const dil = cth.mechanics.find(m => m.banner === '⏳ DILATAÇÃO TEMPORAL');
-    assert.ok(dil.every >= 30 && dil.first >= 16, 'a primeira dilatação demora mais');
-    assert.ok((dil.effects || []).some(e => e.type === 'energylock' && e.duration >= 4), 'a trava dura mais');
+    assert.ok(dil.every >= 42 && dil.first >= 24, 'a primeira dilatação demora mais');
+    assert.ok((dil.effects || []).some(e => e.type === 'energylock' && e.duration <= 3), 'a trava do pulso é curta');
+    const ruin = cth.mechanics.find(m => m.banner === '🌀 DESTRUIÇÃO TEMPORAL');
+    assert.ok(ruin.every >= 52 && ruin.first >= 34, 'a destruição também espaçou');
     const fast = scaleBoss(cth, team(1, 1, 1), BOSS.ascension.maxLevel)
         .mechanics.find(m => m.banner === '⏳ DILATAÇÃO TEMPORAL');
     assert.equal(fast.every, Math.max(1, Math.ceil(dil.every * BOSS.ascension.pulseMult)));
-    assert.ok(fast.every <= 18, 'no PROTOCOLO FINAL a dilatação volta bem antes');
+    assert.ok(fast.every >= 25, 'no PROTOCOLO FINAL ainda volta antes, mas sem sufocar');
+});
+
+test('Rei Demônio: ataque e reação ao crítico foram suavizados', () => {
+    const rei = BOSSES.find(b => b.id === 'boss_rei_demonio');
+    assert.ok(rei.atk <= 8, 'ataque base reduzido');
+    assert.ok(rei.mechanics.some(m => m.type === 'charge'), 'golpe carregado continua avisando');
+    const charge = rei.mechanics.find(m => m.type === 'charge');
+    assert.ok(charge.atkPercent <= 170 && charge.windup >= 2.5, 'o golpe carregado avisa mais e dói menos');
+    const crown = rei.mechanics.find(m => m.type === 'crit_react');
+    assert.ok(crown.reflect >= 0.2 && crown.reflect <= 0.3 && crown.cooldown >= 6, 'coroa reflete menos e espaceja');
+    const ceia = rei.mechanics.find(m => m.banner === '🔥 CEIA DE ALMAS');
+    assert.ok(ceia.effects.some(e => e.type === 'drain' && e.atkPercent <= 30), 'o dreno foi reduzido');
 });
 
 console.log(`\n${n} testes ok`);

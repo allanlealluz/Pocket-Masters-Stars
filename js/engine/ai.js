@@ -130,13 +130,15 @@ export class AI {
         const i = this.randIdx, s = c.skills[i];
         const cap = this.costCeil(P, F);
         if (!s || skillLocked(s) || s.cost > cap) { this.randIdx = null; return; }     // virou inútil enquanto esperava: sorteia de novo
+        if (P.skillCdLeft(c, i, this.b.time) > 0) { this.randIdx = null; return; }     // entrou em recarga enquanto esperava
         if (this.futile(s, P, F, c)) { this.randIdx = null; return; }     // virou inútil enquanto esperava: sorteia de novo
         if (P.energy >= s.cost) { this.randIdx = null; this.cast(i, c); }
     }
 
     pickDumb(P, F, c) {
         const cap = this.costCeil(P, F);
-        const all = c.skills.map((_, i) => i).filter(i => !skillLocked(c.skills[i]) && c.skills[i].cost <= cap);
+        const all = c.skills.map((_, i) => i).filter(i => !skillLocked(c.skills[i]) && c.skills[i].cost <= cap
+            && P.skillCdLeft(c, i, this.b.time) <= 0);
         const ok = all.filter(i => !this.futile(c.skills[i], P, F, c));
         const list = ok.length ? ok : all;
         return list.length ? list[Math.floor(this.rng.next() * list.length)] : -1;
@@ -150,6 +152,7 @@ export class AI {
         c.skills.forEach((s, i) => {
             if (skillLocked(s)) return;                                  // bloqueada por roubo: não tenta
             if (s.cost > cap) return;                                      // acima do teto do controle: nem tenta conjurar
+            if (P.skillCdLeft(c, i, this.b.time) > 0) return;              // ainda recarregando: nem considera
             const raw = this.skillValue(s, S);
             let score = raw / Math.max(s.cost, 10);                                      // HP "ganho" por energia gasta
             const waitSec = Math.max(0, s.cost - P.energy) / Math.max(1, S.myRate);
@@ -171,7 +174,9 @@ export class AI {
         const mine = c.skills.filter(s => isDamage(s) && !skillLocked(s)), theirs = t.skills.filter(s => isDamage(s) && !skillLocked(s));
         const myExp = mine.map(s => this.dmgOf(P, F, s).exp);
         const foeExp = theirs.map(s => this.dmgOf(F, P, s).exp);
-        const dpe = (skills, exps) => skills.length ? Math.max(...skills.map((s, i) => exps[i] / s.cost)) : 0.1;
+        // piso de 10 de energia: skill de custo 0 (ex.: Tromba do Ganesha) não pode virar "dano por energia infinito"
+        // e inflar o valor de Pressa/Eficiência a ponto de a IA só querer se buffar.
+        const dpe = (skills, exps) => skills.length ? Math.max(...skills.map((s, i) => exps[i] / Math.max(10, s.cost))) : 0.1;
         const avg = (a, d) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : d;
         const foeRateNow = F.has('stunned') ? 0 : BASE_REGEN * F.mult('regen');
         const foeAffordable = theirs.map((s, i) => ({ s, exp: foeExp[i], cost: s.cost })).filter(x => x.cost <= F.energy + foeRateNow * 2.5);

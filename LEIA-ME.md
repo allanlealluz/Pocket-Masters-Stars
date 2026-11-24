@@ -241,17 +241,29 @@ Nenhum artefato pronto foi adicionado em `json/auxiliares.json`: monte o seu no 
   e o ataque base subiu junto. As fichas de `json/bosses.json` também foram reforçadas
   (180 a 260 de vida base). O time ainda escala com o número de caçadores, mas a diferença
   entre ir sozinho e ir em trio deixou de transformar o chefe em Formalidade.
-- **Cthulhu** — a Dilatação Temporal demora mais para aparecer (primeira aos 16s, intervalo de
-  30s) e trava a barra por 4s. Com a Ascensão no teto, `pulseMult: 0.58` encurta os pulsos em
-  ~42% (30s → 18s): o chefe fica chato de propósito só no fim da progressão.
+- **Ganesha** — a Prece deixou de ser o espelho dele: cura caiu de 12 para 4, ganhou recarga de
+  14s, e os golpes (Solar, Investida, Julgamento) foram reforçados. O pulso de cura também
+  espaçou (26s) e a fase da metade da vida cura só 8. O aquecimento termina aos 60% de vida em
+  vez de 65%. A causa esquisita da IA também foi corrigida: skills de custo 0 (a Tromba) não
+  viram mais "dano por energia infinito" e não inflam o valor de Pressa/Eficiência.
+- **Recarga de habilidade** — qualquer skill aceita `cooldown` (em segundos) na ficha. O motor
+  bloqueia o uso até a recarga terminar e a IA nem chega a considerar a skill enquanto ela está
+  esquentando. A energia gasta continua voltando normalmente; só o slot fica indisponível.
+- **Cthulhu** — Dilatação Temporal agora aparece aos 24s e repete a cada 42s (rouba 22 de
+  energia, trava por 3s); Destruição Temporal aos 34s e a cada 52s. As três skills têm recarga
+  própria (9s / 12s / 20s) e efeitos de trava mais curtos. Com a Ascensão no teto,
+  `pulseMult: 0.58` encurta os pulsos em ~42% (42s → 25s): ele só aperta de verdade no fim da
+  progressão.
 - **Mefyst** — `rift` com dreno passivo (4 HP + 1,2% da vida máxima e 8 energia a cada 2,5s,
   inclusive durante o aquecimento), skills com **Juízo** (`missingHp`) e **Vingança**
   (`vengeance`), e uma fase de Último Suspiro abaixo de 15% que concede **imortalidade por 6s**,
   pressa e energia. Um pulso com `stopAbove: 0.15` continua batendo enquanto ele está nessa fase.
   A fase genérica agora aceita `effects`, normalizados como os de `pulse`.
-- **Rei Demônio** — golpe carregado a cada 18s (`charge`), fases reforçadas e `crit_react` com
-  `reflect: 0.35`, dano em área, dreno e vulnerabilidade (cooldown 5s). Quando você crita, a
-  Coroa Sanguínea devolve parte do golpe **e** responde; é dano direto, sem reação em cascata.
+- **Rei Demônio** — o ataque base caiu de 9 para 8 e a pressão ofensiva foi suavizada: a Coroa em
+  Carga avisa por 2,5s e bate 170% do ATK + 4 (a cada 20s), a Ceia drena 30% em vez de 40%, a
+  postura púrpura devolve 25% em vez de 30%, e o enrage começa aos 60s. O `crit_react` continua
+  (Coroa Sanguínea: reflexo de 25%, área, dreno e vulnerabilidade), mas responde no máximo a cada
+  6s. É dano direto, sem reação em cascata.
 - **Mandragora** — mecânica `armor` com `reduction: 30` e `suspendedBy: 'engulf'`. A pele de
   cascalho reduz 30% de todo o dano recebido, mas some enquanto a goela está aberta. Somado ao
   `takenMult: 2` da engolhida, ela passa a levar o dano **cheio dobrado** durante os 9s e volta

@@ -76,6 +76,7 @@ export class Battle {
         const P = this.player(side), f = P.fighter, own = f.skills[idx];
         const ownCost = Math.max(1, Math.round((Number(own.cost) || 0) * P.mult('cost')));
         if (this.winner || !own || !f.alive || P.has('stunned') || P.has('counterStance') || P.cast || skillLocked(own) || P.energy < ownCost) return false;
+        if (this.time < P.skillCdLeft(f, idx, this.time)) return false;               // habilidade ainda recarregando
         // CONTROLE MENTAL: quem controla paga — enquanto houver um controle ATIVO (pagou o contrato) cujo controlador é este lado, ele NÃO USA HABILIDADES. (Artefato não cobra.)
         const payerCharm = this.foe(side).mods.some(m => m.key === 'controle' && m.data?.controller === side && m.data?.paid !== false);
         if (payerCharm) {
@@ -98,6 +99,8 @@ export class Battle {
             const pick = resolveSteal(this, P, own, opts.steal);
             if (!pick) return false;
             P.energy -= ownCost;
+            const cdSteal = Math.max(0, Number(own.cooldown) || 0) * 1000;
+            if (cdSteal > 0) P.setSkillCd(f, idx, this.time + cdSteal);
             const ok = applySteal(this, P, own, idx, pick);
             // Roubo/cópia não castam "habilidades" de verdade: o slot é trocado na hora e os efeitos da ficha
             // nunca passam pelo resolveSkill. Rodamos os efeitos aqui para que o Despertar (e futuros
@@ -114,6 +117,8 @@ export class Battle {
             via = { wild: own.name, from: d.from };
         }
         P.energy -= ownCost;
+        const cdMs = Math.max(Number(own.cooldown) || 0, Number(skill.cooldown) || 0) * 1000;
+        if (cdMs > 0) P.setSkillCd(f, idx, this.time + cdMs);
         if (skill.channel) {
             // Skill roxa: a energia SAI da barra na hora e não volta — nem ao disparar nem ao ser interrompida.
             // Enquanto carrega, o personagem não gera energia; a barra roxa é só o progresso da conjuração.

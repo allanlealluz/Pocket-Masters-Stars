@@ -27,6 +27,7 @@ export class Player {
         this.active = 0;
         this.energy = 0;
         this.switchCd = 0;
+        this.skillCd = {};     // recarga por habilidade: chave lutador/slot -> ms em que volta a estar pronta
         this.cast = null;      // skill roxa em conjuração: { idx, prog, need, speed }
         this.charges = 0;      // cargas de skills com chargeRequired
         this.mods = [];
@@ -99,10 +100,16 @@ export class Player {
     }
     gain(v) { this.energy = clamp(this.energy + v, 0, 100); }
 
+    // ---- recarga de habilidades (em segundos na ficha, ms na luta) ----
+    // A chave inclui o lutador: os índices de skill se repetem entre os membros da equipe.
+    skillKey(f, idx) { return `${f?.name ?? this.active}:${idx}`; }
+    skillCdLeft(f, idx, time = 0) { return Math.max(0, (this.skillCd[this.skillKey(f, idx)] || 0) - time); }
+    setSkillCd(f, idx, ms) { this.skillCd[this.skillKey(f, idx)] = ms; }
+
     // Lutador da frente caiu: zera o que era "da equipe". Auxiliar e boneco (persist) continuam, assim como os de escopo equipe.
     // (a forma é desfeita pelo Battle antes de chamar aqui, para que os mods de "forma" não persistam)
     onFighterDown() {
         this.mods = this.mods.filter(m => m.persist || m.team);
-        this.energy = 0; this.cast = null; this.charges = 0;
+        this.energy = 0; this.cast = null; this.charges = 0; this.skillCd = {};
     }
 }

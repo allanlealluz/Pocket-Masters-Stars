@@ -234,6 +234,7 @@ export function describeSkill(s, atkOrFighter) {
             : `⚠️ VINGANÇA (${pct}%) INATIVA: este despertar só funciona em habilidades de dano, e esta não causa dano. Escolha outra habilidade ou outro despertar para aproveitar o efeito.`);
     }
     if (s.channel) lines.push('🟣 SKILL ROXA: gasta a energia na hora e conjura sozinha; a energia NÃO é devolvida nem ao terminar nem se for interrompida. Enquanto carrega, você não regenera energia');
+    if (Number(s.cooldown) > 0) lines.push(`⏱️ RECARGA: só pode usar de novo depois de ${num(s.cooldown)}s (a energia gasta enquanto recarrega continua voltando)`);
     if ((Number(s.reaperEnergy) || 0) > 0 || (Number(s.reaperDuration) || 0) > 0) {
         const gains = [];
         if ((Number(s.reaperEnergy) || 0) > 0) gains.push(`+${Number(s.reaperEnergy)} de energia`);
