@@ -1109,7 +1109,7 @@
     "types": [
       "Neutro"
     ],
-    "image": "img/npcs/npc_sv_cobrador.svg",
+    "image": "img/npcs/npc_sv_cobrador.png",
     "hp": 34,
     "maxHp": 34,
     "atk": 8,
@@ -1185,7 +1185,7 @@
     "types": [
       "Neutro"
     ],
-    "image": "img/npcs/npc_sv_capanga.svg",
+    "image": "img/npcs/npc_sv_capanga.png",
     "hp": 26,
     "maxHp": 26,
     "atk": 10,
@@ -1250,7 +1250,7 @@
     "types": [
       "Vento"
     ],
-    "image": "img/npcs/npc_sv_delator.svg",
+    "image": "img/npcs/npc_sv_delator.png",
     "hp": 20,
     "maxHp": 20,
     "atk": 9,
@@ -1325,7 +1325,7 @@
     "types": [
       "Vento"
     ],
-    "image": "img/npcs/npc_sv_cacador_rebeldes.svg",
+    "image": "img/npcs/npc_sv_cacador_rebeldes.png",
     "hp": 46,
     "maxHp": 46,
     "atk": 11,
@@ -1404,7 +1404,7 @@
     "types": [
       "Neutro"
     ],
-    "image": "img/npcs/npc_sv_guarda.svg",
+    "image": "img/npcs/npc_sv_guarda.png",
     "hp": 42,
     "maxHp": 42,
     "atk": 8,
@@ -1469,7 +1469,7 @@
     "types": [
       "Vento"
     ],
-    "image": "img/npcs/npc_sv_besteiro.svg",
+    "image": "img/npcs/npc_sv_besteiro.png",
     "hp": 22,
     "maxHp": 22,
     "atk": 10,
@@ -1534,7 +1534,7 @@
     "types": [
       "Terra"
     ],
-    "image": "img/npcs/npc_sv_sargento.svg",
+    "image": "img/npcs/npc_sv_sargento.png",
     "hp": 38,
     "maxHp": 38,
     "atk": 9,
@@ -1610,7 +1610,7 @@
     "types": [
       "Terra"
     ],
-    "image": "img/npcs/npc_sv_capitao_guarda.svg",
+    "image": "img/npcs/npc_sv_capitao_guarda.png",
     "hp": 68,
     "maxHp": 68,
     "atk": 12,
@@ -1705,7 +1705,7 @@
     "types": [
       "Luz"
     ],
-    "image": "img/npcs/npc_sv_nobre_duelista.svg",
+    "image": "img/npcs/npc_sv_nobre_duelista.png",
     "hp": 24,
     "maxHp": 24,
     "atk": 12,
@@ -1777,7 +1777,7 @@
     "types": [
       "Fogo"
     ],
-    "image": "img/npcs/npc_sv_mago_corte.svg",
+    "image": "img/npcs/npc_sv_mago_corte.png",
     "hp": 28,
     "maxHp": 28,
     "atk": 12,
@@ -1841,7 +1841,7 @@
     "types": [
       "Terra"
     ],
-    "image": "img/npcs/npc_sv_guarda_costas.svg",
+    "image": "img/npcs/npc_sv_guarda_costas.png",
     "hp": 48,
     "maxHp": 48,
     "atk": 10,
@@ -1911,7 +1911,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_sv_executor_coroa.svg",
+    "image": "img/npcs/npc_sv_executor_coroa.png",
     "hp": 72,
     "maxHp": 72,
     "atk": 15,
@@ -1989,7 +1989,7 @@
     "types": [
       "Luz"
     ],
-    "image": "img/npcs/npc_sv_oligarca_arcano.svg",
+    "image": "img/npcs/npc_sv_oligarca_arcano.png",
     "hp": 34,
     "maxHp": 34,
     "atk": 12,
@@ -2062,7 +2062,7 @@
     "types": [
       "Luz"
     ],
-    "image": "img/npcs/npc_sv_elite_coroa.svg",
+    "image": "img/npcs/npc_sv_elite_coroa.png",
     "hp": 34,
     "maxHp": 34,
     "atk": 12,
@@ -2127,7 +2127,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_sv_carrasco.svg",
+    "image": "img/npcs/npc_sv_carrasco.png",
     "hp": 42,
     "maxHp": 42,
     "atk": 11,
@@ -2197,7 +2197,7 @@
     "types": [
       "Neutro"
     ],
-    "image": "img/npcs/npc_sv_conselho.svg",
+    "image": "img/npcs/npc_sv_conselho.png",
     "hp": 74,
     "maxHp": 74,
     "atk": 19,
@@ -7375,7 +7375,7 @@
     "types": [
       "Fogo"
     ],
-    "image": "img/npcs/npc_sv_mago_corte.svg",
+    "image": "img/npcs/npc_sv_advogado_sombra.png",
     "hp": 34,
     "maxHp": 34,
     "atk": 14,
@@ -7439,7 +7439,7 @@
     "types": [
       "Vento"
     ],
-    "image": "img/npcs/npc_sv_besteiro.svg",
+    "image": "img/npcs/npc_sv_drone_oligarca.png",
     "hp": 26,
     "maxHp": 26,
     "atk": 12,
