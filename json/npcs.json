@@ -10393,5 +10393,107 @@
         ]
       }
     ]
+  },
+  {
+    "id": "npc_sb_nidere",
+    "name": "Nidere",
+    "npc": true,
+    "world": "sabath",
+    "arc": "O Demônio do Limbo",
+    "tier": "boss",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Mistico",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_sb_nidere.png",
+    "hp": 118,
+    "maxHp": 118,
+    "atk": 22,
+    "crit": 9,
+    "eva": 8,
+    "desc": "O Demônio do Limbo. Habita a fresta entre as trevas e o mundo, e apaga lutadores da própria história.",
+    "skills": [
+      {
+        "name": "Passo Entre Mundos",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "intangible",
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Apagar da História",
+        "cost": 65,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "limbo",
+            "target": "enemy",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Dívida de Segundos",
+        "cost": 55,
+        "type": "dmg",
+        "mult": 1,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "missingHp": 0.3,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Limbo Devorador",
+        "cost": 95,
+        "type": "dmg",
+        "mult": 1.2,
+        "hits": 2,
+        "critBonus": 15,
+        "critMult": 1,
+        "missingHp": 0.2,
+        "effects": [
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 10,
+            "duration": 5
+          },
+          {
+            "type": "noswitch",
+            "target": "enemy",
+            "duration": 6
+          }
+        ],
+        "channel": true,
+        "channelMult": 3
+      }
+    ]
   }
 ]

@@ -9,15 +9,16 @@ import { secs } from './ui-util.js';
 
 function rosterHtml(p, key, mine) {
     return p.team.map((c, i) => {
-        const canSwitch = mine && i !== p.activeIdx && c.hp > 0;
+        const limbo = !!c.limbo;
+        const canSwitch = mine && !limbo && i !== p.activeIdx && c.hp > 0;
         const cooling = canSwitch && p.switchCooldown > 0;
         const wound = woundPct(c.name);
         const hpPct = Math.max(0, Math.min(100, c.maxHp > 0 ? (c.hp / c.maxHp) * 100 : 0)) * (1 - wound);
-        const cl = `team-icon ${i === p.activeIdx ? 'active' : ''} ${c.hp <= 0 ? 'dead' : ''}`;
+        const cl = `team-icon ${i === p.activeIdx ? 'active' : ''} ${c.hp <= 0 ? 'dead' : ''} ${limbo ? 'limbo' : ''}`;
         const click = canSwitch ? `onmousedown="switchChar('${key}', ${i})" ontouchstart="switchChar('${key}', ${i})" oncontextmenu="showInfo('${key}', ${i}); return false;"`
             : !mine ? `onclick="showInfo('${key}', ${i})"` : '';   // reserva do inimigo: toque para ver quem é
-        const style = cooling ? 'filter:brightness(.4); cursor:wait;' : canSwitch ? 'cursor:pointer;' : '';
-        const title = `${c.name} · ${Math.ceil(c.hp)}/${c.maxHp} HP${wound ? ` · 🩸 máx -${Math.round(wound * 100)}%` : ''}`;
+        const style = limbo ? 'filter:grayscale(1) brightness(.35); cursor:not-allowed;' : cooling ? 'filter:brightness(.4); cursor:wait;' : canSwitch ? 'cursor:pointer;' : '';
+        const title = `${c.name} · ${Math.ceil(c.hp)}/${c.maxHp} HP${wound ? ` · 🩸 máx -${Math.round(wound * 100)}%` : ''}${limbo ? ' · 🌑 LIMBO (fora da luta)' : ''}`;
         const mini = `hp-mini${wound ? ' wounded' : ''}`;
         const miniStyle = wound ? ` style="--wound:${(wound * 100).toFixed(1)}%"` : '';
         return `<span class="team-slot"><img src="${imgSrc(c)}" class="${cl}" style="${style}" ${click} title="${title}"><i class="${mini}"${miniStyle}><b style="width:${hpPct}%"></b></i></span>`;
@@ -46,6 +47,7 @@ function statusTags(p, c) {
         [st.flames, '#ff6b35', `🔥CHAMAS${cd('flames')}`],
         [st.protector, '#0984e3', `🛡️PROTETOR${cd('protector')}`], [st.protectorInverse, '#8e44ad', `🔁INVERSO${cd('protectorInverse')}`],
         [st.intangible, '#74b9ff', `👻INTANGÍVEL${cd('intangible')}`], [st.immortal, '#dff9fb', `✨IMORTAL${cd('immortal')}`],
+        [c.limbo, '#8e44ad', `🌑LIMBO${cd('limbo')}`],
         [steals.length > 0, '#1dd1a1', steals.map(s => `${s.mode === 'copy' ? '📋CÓPIA' : '🌀ROUBO'} ${secs(s.left)}s`).join(' · ')],
         [st.channel, '#c58cff', '🟣CANALIZANDO'], [st.buffBlock, '#ff7675', `🚫SEM BUFFS${cd('buffBlock')}`], [st.switchBlock, '#ff7675', `⛓️SEM TROCA${cd('switchBlock')}`]
     ].forEach(([on, col, txt]) => { if (on) h += tagSpan(col, txt); });

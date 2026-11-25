@@ -22,6 +22,13 @@ export const CRIT_CAP = 76;
 export const evaChance  = (eva)  => Math.max(0, Math.min(EVA_CAP,  eva))  / 100;
 export const critChance = (crit) => Math.max(0, Math.min(CRIT_CAP, crit)) / 100;
 
+// Dano que escala com vida (Juízo, Vingança e % da vida máxima) é limitado quando um chefe
+// está envolvido: a barra de um chefe é muito maior, então o bônus viraria multiplicador solto.
+// Mesma eficiência (30%) tanto quando o chefe ATACA quanto quando ele é o alvo.
+export const isBossFighter = (f) => f?.boss === true || f?.tier === 'boss';
+export const hpBonusFactor = (attacker, target) =>
+    isBossFighter(attacker) || isBossFighter(target) ? 0.3 : 1;
+
 // ---- Facilidade dos inimigos ----
 // Multiplicadores aplicados POR CIMA da ficha (vale para JSON e banco). 1 = como está na ficha.
 // npc = inimigos comuns · boss = chefes do Modo História · champion = campeões do Coliseu

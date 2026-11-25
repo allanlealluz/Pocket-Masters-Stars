@@ -71,7 +71,7 @@ export const CHRONICLE = {
                 {
                     name: 'Nidere', icon: '🌑', title: 'O Demônio do Limbo',
                     domain: 'o entre-lugar — onde a redoma rachou, o Limbo respira',
-                    face: 'Guardião da Redoma', bossIds: ['npc_sb_guardiao_redoma'], stages: [5],
+                    face: 'Guardião da Redoma', bossIds: ['npc_sb_guardiao_redoma', 'npc_sb_nidere'], stages: [5],
                     line: 'Nidere não habita as trevas: habita a fresta entre elas e o mundo.'
                 }
             ],

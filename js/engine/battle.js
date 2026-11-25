@@ -80,11 +80,34 @@ export class Battle {
     player(side) { return this.players[side]; }
     foe(side) { return this.players[side === 'a' ? 'b' : 'a']; }
 
+    // LIMBO (Nidere): se a frente entrou no limbo, outro lutador vivo e jogável assume na hora.
+    // Se não sobrar ninguém, libera a marca mais antiga para a luta não travar.
+    ensureAvailable(P) {
+        if (this.winner || !P?.fighter) return false;
+        if (P.fighter.alive && !P.isInLimbo?.(P.fighter)) return false;
+        let idx = P.team.findIndex(f => f.alive && !P.isInLimbo?.(f));
+        if (idx === -1) {
+            // Só sobraram lutadores no limbo: libera a marca mais antiga para a luta não travar.
+            const m = P.mods.find(x => x.key === 'limbo');
+            if (!m) return false;
+            const freed = P.team[m.data?.fighter ?? P.active];
+            P.removeMods(x => x === m);
+            this.emit('limboEnd', { side: P.side, name: freed?.name || P.fighter.name });
+            idx = P.team.findIndex(f => f === freed && f.alive);
+            if (idx === -1) return false;
+        }
+        if (P.cast) this.interrupt(P, 'lutador em limbo');
+        P.active = idx;
+        syncMechanics(this, P);
+        this.emit('switch', { side: P.side, name: P.fighter.name, forced: true, limbo: true });
+        return true;
+    }
+
     // ---------- COMANDOS ----------
     useSkill(side, idx, opts = {}) {
         const P = this.player(side), f = P.fighter, own = f.skills[idx];
         const ownCost = Math.max(1, Math.round((Number(own.cost) || 0) * P.mult('cost')));
-        if (this.winner || !own || !f.alive || P.has('stunned') || P.has('counterStance') || P.cast || skillLocked(own) || P.energy < ownCost) return false;
+        if (this.winner || !own || !f.alive || P.isInLimbo?.(f) || P.has('stunned') || P.has('counterStance') || P.cast || skillLocked(own) || P.energy < ownCost) return false;
         if (this.time < P.skillCdLeft(f, idx, this.time)) return false;               // habilidade ainda recarregando
         // CONTROLE MENTAL: quem controla paga — enquanto houver um controle ATIVO (pagou o contrato) cujo controlador é este lado, ele NÃO USA HABILIDADES. (Artefato não cobra.)
         const payerCharm = this.foe(side).mods.some(m => m.key === 'controle' && m.data?.controller === side && m.data?.paid !== false);
@@ -142,7 +165,7 @@ export class Battle {
 
     switchTo(side, idx) {
         const P = this.player(side), target = P.team[idx], from = P.fighter;
-        if (this.winner || !target?.alive || idx === P.active || P.switchCd > 0 || P.has('stunned') || P.has('noSwitch')) return false;
+        if (this.winner || !target?.alive || P.isInLimbo?.(target) || idx === P.active || P.switchCd > 0 || P.has('stunned') || P.has('noSwitch')) return false;
         this.endControle(P);                                   // o controlador rasgou o contrato ao trocar
         this.interrupt(P, 'troca de lutador');
         if (from.toxic && !target.toxic) this.infect(P, target, from.toxic.dmg, from.toxic.ticks);   // contágio
@@ -178,6 +201,14 @@ export class Battle {
             const first = !hit.ctx || !hit.ctx.intangibleSeen;
             if (hit.ctx) hit.ctx.intangibleSeen = true;
             if (first) this.emit('intangible', { side: D.side, name: hit.target.name });
+            return 0;
+        }
+        // LIMBO: o lutador está fora da luta — o golpe não encosta, não interrompe e não consome defesas.
+        if (D.isInLimbo?.(hit.target)) {
+            hit.dealt = 0;
+            hit.amount = 0;
+            hit.limbo = true;
+            this.emit('limboAvoid', { side: D.side, name: hit.target.name });
             return 0;
         }
         this.interrupt(D, 'atingido');
@@ -291,7 +322,7 @@ export class Battle {
         // INTANGÍVEL: última linha de defesa do HP. Cobre tudo que não passa por deliver()
         // (veneno, chamas, choque, arena, mecânicas de chefe, dano compartilhado...).
         // Custos/dano em si mesmo seguem valendo (info.selfDamage); só o Dispel remove o buff.
-        if (!info.selfDamage && P.isIntangible?.(f)) return 0;
+        if (!info.selfDamage && (P.isIntangible?.(f) || P.isInLimbo?.(f))) return 0;
         const was = f.hp > 0;
         let newHp = f.hp - amount;
         let immortalSave = false;
@@ -316,6 +347,7 @@ export class Battle {
     }
 
     heal(P, f, v, source = null) {
+        if (P.isInLimbo?.(f)) return 0;                                                                       // em limbo está fora da luta
         if (P.has('noHeal')) { this.emit('healBlocked', { side: P.side, name: f.name, source }); return 0; }   // quem está queimando não se cura
         const add = Math.max(0, Math.min(f.maxHp - f.hp, Math.floor(v * (this.arena?.healMult ?? 1))));
         f.hp += add;
@@ -326,7 +358,7 @@ export class Battle {
     // Dano direto (auxiliar, boneco, dreno): sem esquiva/crítico. Devolve o dano total causado.
     direct(A, D, raw, o = {}) {
         if (this.winner) return 0;
-        const targets = o.aoe ? D.team.filter(f => f.alive) : (D.fighter.alive ? [D.fighter] : []);
+        const targets = o.aoe ? D.team.filter(f => f.alive && !D.isInLimbo?.(f)) : (D.fighter.alive && !D.isInLimbo?.(D.fighter) ? [D.fighter] : []);
         if (!targets.length) return 0;
         const amount = Math.max(o.min ?? 1, Math.floor(raw * (o.dealt === false ? 1 : A.mult('dealt')) * D.mult('taken')));
         let total = 0;
@@ -341,7 +373,7 @@ export class Battle {
 
     // ---------- VENENO (fica no lutador; os despertares de veneno SOMAM, a duração fica a maior) ----------
     infect(P, f, dmg, ticks, selfDamage = false) {
-        if (!f.alive || (!selfDamage && P.isIntangible?.(f))) return;
+        if (!f.alive || (!selfDamage && (P.isIntangible?.(f) || P.isInLimbo?.(f)))) return;
         if (f.toxic) {
             const add = Math.max(1, Math.floor(dmg) || 1);
             f.toxic.dmg = (Number(f.toxic.dmg) || 0) + add;       // somam
@@ -378,6 +410,7 @@ export class Battle {
         for (const side of ['a', 'b']) {
             const P = this.players[side];
             P.switchCd = Math.max(0, P.switchCd - dt);
+            this.ensureAvailable(P);
             const rate = P.regenPerSec(this);
             if (P.cast) {
                 // conjurando: a energia NÃO regenera; a barra roxa só mostra o progresso da skill (a energia já foi gasta e não volta)
@@ -444,7 +477,12 @@ export class Battle {
         P.onFighterDown();                                        // zera energia e mods não persistentes; a marca (persist) fica
         this.checkRevives(P);                                     // a frente também renasce (com a barra zerada e sem a forma)
         if (P.fighter.alive) return;                              // reviveu: a luta continua a partir daqui
-        const next = P.team.findIndex(f => f.alive);
+        const next = P.team.findIndex(f => f.alive && !P.isInLimbo?.(f));
+        if (next === -1 && P.team.some(f => f.alive)) {
+            this.ensureAvailable(P);                               // só sobraram lutadores no limbo: libera o mais antigo
+            this.endControle(P);
+            return;
+        }
         if (next === -1) {
             this.winner = this.foe(P.side).side;
             this.emit('winner', { side: this.winner });
@@ -473,7 +511,7 @@ export class Battle {
             team: P.team.map(f => ({
                 name: f.name, image: f.image, rarity: f.rarity, role: f.role, types: f.types,
                 atk: f.atk, crit: f.crit, eva: f.eva, skills: f.skills,
-                hp: f.hp, maxHp: f.maxHp, toxic: !!f.toxic, form: !!f.form,
+                hp: f.hp, maxHp: f.maxHp, toxic: !!f.toxic, form: !!f.form, limbo: P.isInLimbo?.(f),
                 charges: f.skills.map(s => s.charges || 0)
             }))
         });

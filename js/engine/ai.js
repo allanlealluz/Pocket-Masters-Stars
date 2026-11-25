@@ -13,7 +13,7 @@
 // O nível de dificuldade (js/ai-levels.js) liga e desliga cada uma dessas percepções.
 import { makeRng } from './rng.js';
 import { typeMult, typesOf } from './types.js';
-import { evaChance, critChance } from '../core/balance.js';
+import { evaChance, critChance, hpBonusFactor } from '../core/balance.js';
 import { wildPool } from './wild.js';
 import { battleStealPool, skillLocked, stealCfg, stealPower, COPY_COST_MULT } from './steal.js';
 
@@ -32,7 +32,7 @@ const isDamage = (s) => s.type !== 'heal' && s.mult > 0;
 // efeito hostil -> flag que o alvo pode ter como imunidade ("immune:stunned" nos chefes)
 const IMMUNE_FLAG = { stun: 'stunned', shock: 'shocked', nobuffs: 'noBuffs', noswitch: 'noSwitch' };
 // duração padrão do motor quando a ficha não informa (effects.js)
-const DEF_DUR = { stun: 1, weak: 1, counter: 1, regen: 10, bulwark: 8, shock: 5, intangible: 5, protector: 6, protector_inverse: 5, crit_resist: 6 };
+const DEF_DUR = { stun: 1, weak: 1, counter: 1, regen: 10, bulwark: 8, shock: 5, intangible: 5, protector: 6, protector_inverse: 5, crit_resist: 6, limbo: 4 };
 // efeitos que o motor guarda com chave própria (renovar não empilha: só estende a duração)
 const KEYED = new Set(['stun', 'curse', 'vulnerable', 'weak', 'nobuffs', 'noswitch', 'haste', 'shield', 'guard', 'crit_resist', 'counter', 'bulwark', 'regen', 'shock', 'summon', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency']);
 const BUFF_FX = new Set(['haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency']);const IDLE = 0.5;            // abaixo disto (em HP equivalente) a melhor jogada não compensa: espera
@@ -213,7 +213,7 @@ export class AI {
         const evaScale = clamp(Number(s.evaScale) || 0, 0, 0.2);
         const evasion = (A.stat('eva') || 0) * A.mult('eva');
         const crit = bruto ? 0 : critChance((A.stat('crit') + (s.critBonus || 0)) * (s.critMult || 1) * A.mult('crit'));
-        const targets = s.aoe ? D.team.filter(x => x.alive) : [t];
+        const targets = s.aoe ? D.team.filter(x => x.alive && !D.isInLimbo?.(x)) : [t];
         const shield = D.mods.some(m => m.key === 'shield');
         const counter = D.has('counterStance');
         const bw = D.mods.find(m => m.key === 'bulwark');
@@ -232,11 +232,13 @@ export class AI {
         let exp = 0, kill = false, back = 0;
         for (const tg of targets) {
             const tm = typeMult(typesOf(f), typesOf(tg));
-            const vg = s.vengeance > 0 ? Math.max(0, f.maxHp - f.hp) * s.vengeance : 0;   // 🔥 vingança: vida que EU perdi
-            const core = atk * s.mult + f.maxHp * hpScale + evasion * evaScale;            // mesma regra do strike(): soma com teto de 20%
+            const hpF = hpBonusFactor(f, tg);                                                // chefe envolvido: 30% no bônus por vida
+            const vg = s.vengeance > 0 ? Math.max(0, f.maxHp - f.hp) * s.vengeance * hpF : 0;
+            const jz = s.missingHp > 0 ? Math.max(0, tg.maxHp - tg.hp) * s.missingHp * hpF : 0;
+            const core = atk * s.mult + f.maxHp * hpScale * hpF + evasion * evaScale;        // mesma regra do strike(): teto de 20%
             const grazeDmg = graze * tm * A.mult('dealt') * D.mult('taken') * spread;
             const raw = Math.max(1, Math.floor(
-                (core + vg) * tm * A.mult('dealt') * D.mult('taken') * spread
+                (core + vg + jz) * tm * A.mult('dealt') * D.mult('taken') * spread
                 + grazeDmg + A.sum('stats', 'atk') / hits));
             const per = counter ? Math.max(1, Math.floor(raw * 0.3)) : Math.max(1, Math.floor(raw * cut));
             const grazePer = grazeDmg ? Math.max(1, Math.floor(grazeDmg * cut)) : 0;
@@ -462,6 +464,16 @@ export class AI {
                 if (F.has('counterStance')) v *= 0.3;                                  // em postura ele já não usa skills
                 return v * fresh(F, 'stun');
             }
+            case 'limbo': {
+                // LIMBO (Nidere): o lutador SAIRÁ DO JOGO por d segundos — não ataca, não troca,
+                // não regenera energia. Diferente de stun, vale também contra chefe. O motor não manda
+                // o último lutador jogável para o limbo, então nesse caso a skill não tem valor.
+                if (F.team.filter(x => x.alive && !F.isInLimbo?.(x)).length <= 1) return 0;
+                let v = d * foeSec * 1.15;                                             // fora de campo (sem dano e sem regen)
+                if (F.cast) v += this.dmgOf(F, P, t.skills[F.cast.idx] || { mult: 0 }).exp * L.interrupt;
+                if (F.team.some(x => x.alive && x !== t && !F.isInLimbo?.(x))) v += 5;  // também impede trocar
+                return v * fresh(F, 'limbo');
+            }
             case 'curse': return F.has('stunned') ? 0 : 0.5 * d * foeSec * fresh(F, 'curse');
             case 'vulnerable': return 0.5 * S.avgDmg * this.attacksIn(d, s, S) * fresh(F, 'vulnerable');   // só vale se der tempo de bater
             case 'weak': {                                                         // -ATK dele: tira `val` de dano de cada ataque
@@ -591,6 +603,8 @@ export class AI {
             case 'cleanse': return !P.mods.some(m => m.tag === 'debuff') && !P.team.some(x => x.toxic);
             case 'dispel': return !F.mods.some(m => m.tag === 'buff');
             case 'energy': return !self && Number(ef.value) < 0 ? F.energy < 5 : false;
+            case 'limbo': return F.team.filter(x => x.alive && !F.isInLimbo?.(x)).length <= 1
+                || this.fresh(F, 'limbo', Number(ef.duration) || DEF_DUR.limbo) < 0.3;
             default: return false;
         }
     }
@@ -609,7 +623,7 @@ export class AI {
         const foeF = F.fighter, cur = this.fval(c, foeF);
         let idx = -1, best = 0;
         P.team.forEach((t, i) => {
-            if (i === P.active || !t.alive) return;
+            if (i === P.active || !t.alive || P.isInLimbo?.(t)) return;
             const v = this.fval(t, foeF);
             if (v > best) { best = v; idx = i; }
         });

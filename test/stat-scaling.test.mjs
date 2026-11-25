@@ -265,5 +265,44 @@ t('Criador expõe os novos campos e efeitos', () => {
     }
 });
 
+t('chefe envolvido reduz Juízo, Vingança e escala de vida a 30%', () => {
+    const strike = (opts = {}) => {
+        const { atkHp = 100, attackerBoss = false, defenderBoss = false, ...skill } = opts;
+        const b = new Battle(
+            [F('a', { atk: 10, hp: atkHp, maxHp: 100, boss: attackerBoss,
+                skills: [S('Golpe', 'dmg', [], { mult: 1, ...skill })] })],
+            [F('b', { hp: 300, maxHp: 400, tier: defenderBoss ? 'boss' : 'mob' })]
+        );
+        b.rng = { chance: () => false, next: () => 0.5, pick: (a) => a[0] };
+        b.player('a').energy = 100;
+        b.useSkill('a', 0);
+        return 300 - b.player('b').fighter.hp;
+    };
+    // alvo perdeu 100 de 400: Juízo 20% vale 20 (ou 6 quando um chefe está envolvido)
+    assert.equal(strike({ missingHp: 0.2 }), 30);
+    assert.equal(strike({ missingHp: 0.2, attackerBoss: true }), 16);
+    assert.equal(strike({ missingHp: 0.2, defenderBoss: true }), 16);
+    // atacante perdeu 50 de 100: Vingança 20% vale 10 (ou 3)
+    assert.equal(strike({ vengeance: 0.2, atkHp: 50 }), 20);
+    assert.equal(strike({ vengeance: 0.2, atkHp: 50, attackerBoss: true }), 13);
+    // 10% da vida máxima do atacante vale 10 (ou 3)
+    assert.equal(strike({ hpScale: 0.1 }), 20);
+    assert.equal(strike({ hpScale: 0.1, defenderBoss: true }), 13);
+});
+
+t('IA usa o mesmo fator 30% no dano por vida com chefe', () => {
+    const ai = new AI(2);
+    const wrap = (fighter) => ({ fighter, mods: [], sum: () => 0, mult: () => 1, stat: () => 0, has: () => false,
+        side: fighter.id, team: [fighter] });
+    const dmg = (attackerBoss, defenderBoss) => {
+        const A = wrap(F('a', { atk: 10, hp: 50, maxHp: 100, boss: attackerBoss }));
+        const D = wrap(F('b', { hp: 300, maxHp: 400, tier: defenderBoss ? 'boss' : 'mob' }));
+        return ai.dmgOf(A, D, S('Golpe', 'dmg', [], { mult: 1, missingHp: 0.2, vengeance: 0.2, hpScale: 0.1 })).exp;
+    };
+    assert.equal(dmg(false, false), 50);            // 10 + 20 (Juízo) + 10 (Vingança) + 10 (vida)
+    assert.equal(dmg(true, false), 22);             // 10 + 6 + 3 + 3
+    assert.equal(dmg(false, true), 22);
+});
+
 console.log('stat scaling ok');
 process.exit(0);

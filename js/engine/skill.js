@@ -3,7 +3,7 @@
 //   strike: esquiva -> monta o golpe -> b.deliver (interrupção, defesas dos modificadores, dano)
 import { typeMult, typesOf } from './types.js';
 import { runEffects } from './effects.js';
-import { evaChance, critChance } from '../core/balance.js';
+import { evaChance, critChance, hpBonusFactor } from '../core/balance.js';
 
 const CRIT_MULT = 1.5;   // o balance.js tem CRIT_DMG = 2.0, mas o combate antigo sempre usou 1.5. Troque aqui se quiser.
 
@@ -38,7 +38,8 @@ export function resolveSkill(b, side, skill) {
     const ctx = { skill, attacker: A, defender: hostile, dealt: 0, firstDealt: 0, crit: false, crits: 0, recoil: 0, backlashList: [],
         backlash(amount, source) { if (amount > 0) this.backlashList.push({ amount, source }); } };
     const attackerFront = A.fighter, front = hostile.fighter;
-    const targets = charmed ? (skill.aoe ? A.team.filter(f => f.alive) : [A.fighter]) : (skill.aoe ? D.team.filter(f => f.alive) : [front]);
+    const targets = charmed ? (skill.aoe ? A.team.filter(f => f.alive && !A.isInLimbo?.(f)) : [A.fighter])
+        : (skill.aoe ? D.team.filter(f => f.alive && !D.isInLimbo?.(f)) : [front]);
     const lifesteal = effects.find(e => e.type === 'lifesteal');
     const toxics = effects.filter(e => e.type === 'toxic');               // todos os venenos entram; os despertares somam o dano por segundo
 
@@ -141,14 +142,14 @@ function strike(b, ctx, target, nTargets) {
     // Base da habilidade = ATK × mult + % da SUA vida máxima + % da SUA esquiva + bônus explícitos.
     // As escalas entram antes de tipo/crítico/buffs, então vantagem de tipo e crítico valem para elas.
     // Em skill de vários golpes, cada golpe vê a vida do momento (juízo: alvo; vingança: você).
-    // JUÍZO CONTRA CHEFE: 30% de eficiência — a barra gigante de um chefe tornaria o finalizador destrutivo demais no modo PvE.
-    // (Vingança não muda: depende da SUA vida, não escala com o chefe).
-    const bossTarget = target.boss === true || target.tier === 'boss';
-    const missingHpFactor = bossTarget ? 0.3 : 1;
-    const base = atk * skill.mult + A.fighter.maxHp * hpScale + evasion * evaScale
+    // DANO POR VIDA ENVOLVENDO CHEFE: 30% de eficiência. No PvE o finalizador já era limitado
+    // quando o alvo era chefe; agora o mesmo vale quando o CHEFE ATACA — Juízo, Vingança e a
+    // escala de vida máxima dele são reduzidas, já que a barra de um chefe é muito maior.
+    const hpFactor = hpBonusFactor(A.fighter, target);
+    const base = atk * skill.mult + A.fighter.maxHp * hpScale * hpFactor + evasion * evaScale
         + brutoAtk
-        + (skill.missingHp > 0 ? Math.max(0, target.maxHp - target.hp) * skill.missingHp * missingHpFactor : 0)
-        + (skill.vengeance > 0 ? Math.max(0, A.fighter.maxHp - A.fighter.hp) * skill.vengeance : 0);
+        + (skill.missingHp > 0 ? Math.max(0, target.maxHp - target.hp) * skill.missingHp * hpFactor : 0)
+        + (skill.vengeance > 0 ? Math.max(0, A.fighter.maxHp - A.fighter.hp) * skill.vengeance * hpFactor : 0);
     const raw = base * A.mult('dealt') * tm * D.mult('taken')
         * (nTargets > 1 ? 0.5 : 1) * (crit ? (b.arena?.critMult ?? CRIT_MULT) : 1)
         + A.sum('stats', 'atk') / hits;                       // buff/nerf de ataque dividido entre os golpes

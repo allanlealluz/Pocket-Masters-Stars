@@ -73,6 +73,7 @@ export function describeEffect(raw) {
         case 'stat_pct':     return `${e.value > 0 ? '+' : ''}${e.value}% de ${STAT[e.stat]} ${who}${d || ' por 5s'} (multiplica o atributo base)`;
         case 'weak':         return `Fraqueza${d || ' por 1s'}: ataques do inimigo causam -${Math.abs(e.value ?? 10)} de dano`;
         case 'stun':         return `⛔ Atordoa o inimigo${dur(e, 1)}: não usa skill, não esquiva e não recupera energia`;
+        case 'limbo':        return `🌑 LIMBO${d || ' por 4s'}: o lutador SAIRÁ DO JOGO — não pode ser selecionado, atacado, curado nem receber efeitos, e não regenera energia. Outro aliado vivo assume na hora. Não manda o último lutador jogável para o limbo`;
         case 'curse':        return `☠️ Maldição${d || ' por 5s'}: energia do inimigo regenera pela metade`;
         case 'vulnerable':   return `💔 Vulnerável${d || ' por 5s'}: inimigo recebe +50% de dano`;
         case 'nobuffs':      return `🚫 Inimigo não consegue receber buffs${d}`;
@@ -230,8 +231,8 @@ export function describeSkill(s, atkOrFighter) {
             if (brutoPart > 0) terms.push(`${num(brutoPart)} (bruto)`);
             lines.push(`💥 Dano por golpe: ${terms.length > 1 ? `${terms.join(' + ')} → ` : ''}${final}`);
         }
-        if (s.missingHp > 0) lines.push(`⚖️ JUÍZO: +${Math.round(s.missingHp * 100)}% da vida perdida do alvo (30% contra chefes)`);
-        if (s.hpScale > 0) lines.push(`🩸 VIDA MÁXIMA: +${hpPct}% da sua vida máxima`);
+        if (s.missingHp > 0) lines.push(`⚖️ JUÍZO: +${Math.round(s.missingHp * 100)}% da vida perdida do alvo (30% de eficiência quando um chefe está envolvido)`);
+        if (s.hpScale > 0) lines.push(`🩸 VIDA MÁXIMA: +${hpPct}% da sua vida máxima (30% de eficiência quando um chefe está envolvido)`);
         if (s.evaScale > 0) lines.push(`🌀 ESQUIVA: +${evaPct}% da sua esquiva final`);
         if (s.aoe) lines.push('🌪️ EM ÁREA: atinge TODA a equipe inimiga (com mais de um alvo, cada um leva metade do dano)');
         if (s.unavoidable) lines.push('🎯 INESQUIVÁVEL: o golpe sempre acerta, mesmo contra quem tem muita esquiva');
@@ -242,7 +243,7 @@ export function describeSkill(s, atkOrFighter) {
     if (s.vengeance > 0) {
         const pct = Math.round(s.vengeance * 100);
         lines.push(dealsDamage(s)
-            ? `🔥 VINGANÇA: cada golpe causa +${pct}% da vida que VOCÊ já perdeu como dano extra (quanto mais ferido, mais forte)`
+            ? `🔥 VINGANÇA: cada golpe causa +${pct}% da vida que VOCÊ já perdeu como dano extra (quanto mais ferido, mais forte; 30% de eficiência quando um chefe está envolvido)`
             : `⚠️ VINGANÇA (${pct}%) INATIVA: este despertar só funciona em habilidades de dano, e esta não causa dano. Escolha outra habilidade ou outro despertar para aproveitar o efeito.`);
     }
     if (s.channel) lines.push('🟣 SKILL ROXA: gasta a energia na hora e conjura sozinha; a energia NÃO é devolvida nem ao terminar nem se for interrompida. Enquanto carrega, você não regenera energia');

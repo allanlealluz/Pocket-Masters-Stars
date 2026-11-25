@@ -56,6 +56,15 @@ export class Player {
             && (m.key === 'intangible' || (m.flags instanceof Set ? m.flags.has('intangible') : (m.flags || []).includes('intangible'))));
     }
 
+    // LIMBO (Nidere, o demônio do Limbo): o lutador fica FORA da luta. Não pode ser
+    // escolhido, atacado, curado nem receber efeitos. A marca é pessoal (owner), então vale
+    // mesmo depois de a frente ser trocada.
+    isInLimbo(f = this.fighter) {
+        const owner = this.team.indexOf(f);
+        return this.mods.some(m => (m.owner == null || m.owner === owner)
+            && (m.key === 'limbo' || (m.flags instanceof Set ? m.flags.has('limbo') : (m.flags || []).includes('limbo'))));
+    }
+
     // ---- modificadores ----
     addMod(m) {
         if (m.tag === 'buff' && this.has('noBuffs')) return false;          // bloqueio de buff: UM lugar só
@@ -96,7 +105,7 @@ export class Player {
         const foe = battle?.players?.[this.side === 'a' ? 'b' : 'a'];
         const slowed = !!foe && foe.mods.some(m => m.key === 'controle' && m.data?.controller === this.side && m.data?.paid !== false);
         const mult = this.mult('regen') * (slowed ? 0.5 : 1);
-        return this.has('stunned') || this.has('energyLock') ? 0 : BASE_REGEN * mult;
+        return this.has('stunned') || this.has('energyLock') || this.isInLimbo() ? 0 : BASE_REGEN * mult;
     }
     gain(v) { this.energy = clamp(this.energy + v, 0, 100); }
 

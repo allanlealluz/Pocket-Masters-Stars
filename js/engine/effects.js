@@ -60,6 +60,7 @@ export function normalize(raw) {
 // skipFoe: o alvo caiu durante a skill, então o que era "contra o inimigo" não vale para quem entrou no lugar.
 // Efeitos que a UI anuncia ("POSE DE CONTRA-ATAQUE", "ATORDOADO"...). Buff barrado por noBuffs não é anunciado.
 // skill: a habilidade que invocou estes efeitos (o Controle lê o custo dela para o teto de energia do charme).
+// `limbo` NÃO entra aqui: o evento próprio é emitido antes da troca forçada, com o nome de quem saiu.
 const ANNOUNCE = new Set(['stun', 'curse', 'vulnerable', 'nobuffs', 'noswitch', 'weak', 'haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'energylock', 'flames', 'bleed', 'controle', 'focus', 'efficiency', 'immortal']);
 const BUFF_TYPES = new Set(['haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency', 'immortal']);
 
@@ -78,6 +79,8 @@ function applyEffect(b, src, foe, ef, def, { skipFoe, skill, aux, forceTarget })
         b.emit('intangible', { side: dst.side, name: dst.fighter.name });
         return;
     }
+    // LIMBO: está fora da luta — nem efeitos aliados nem hostis chegam nele (nem cura).
+    if (dst.isInLimbo?.(dst.fighter)) return;
     if (dst !== src) b.interrupt(dst, 'efeito inimigo');   // qualquer efeito hostil cancela a skill roxa
     def.apply({ b, src, dst, ef, skill, aux });
     if (ANNOUNCE.has(ef.type) && !(BUFF_TYPES.has(ef.type) && dst.has('noBuffs')))

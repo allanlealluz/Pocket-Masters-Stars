@@ -10,7 +10,7 @@ const TIMER_ALIAS = {
 };
 const TIMER_KEYS = ['stunned', 'cursed', 'vulnerable', 'weak', 'shield', 'haste', 'guard', 'critResist',
     'counter', 'focus', 'efficiency', 'intangible', 'bulwark', 'protector', 'protectorInverse',
-    'revive', 'immortal', 'controle', 'shock', 'flames', 'buffBlock', 'switchBlock'];
+    'revive', 'immortal', 'controle', 'shock', 'flames', 'buffBlock', 'switchBlock', 'limbo'];
 
 function side(S, statics) {
     const find = (k) => S.mods.find(m => m.key === k);
@@ -25,7 +25,7 @@ function side(S, statics) {
         const f = S.team[i] || {};
         const dyn = {};
         for (const k of ['name', 'image', 'rarity', 'role', 'types', 'atk', 'crit', 'eva', 'skills', 'form']) if (f[k] !== undefined) dyn[k] = f[k];
-        return { ...d, ...dyn, hp: f.hp, maxHp: f.maxHp, isToxic: f.toxic, charges: f.charges || [] };
+        return { ...d, ...dyn, hp: f.hp, maxHp: f.maxHp, isToxic: f.toxic, limbo: !!f.limbo, charges: f.charges || [] };
     });
     const cast = S.cast;
     const summons = S.mods.filter(m => m.tag === 'summon').map(m => ({
@@ -79,6 +79,7 @@ function side(S, statics) {
             protector: prot ? { share: prot.data?.share ?? 0.5, reduce: prot.data?.reduce ?? 0.3 } : null,
             protectorInverse: inv ? { share: inv.data?.share ?? 1 } : null,
             buffBlock: has('nobuffs'), switchBlock: has('noswitch'), healBlock: 0,
+            limbo: has('limbo') || team.some(c => c.limbo),
             revive: has('revive'), immortal: has('immortal'), controle: find('controle') ? (find('controle').data?.pending ? 'pending' : 'locked') : null,
             flames: has('flames') ? 1 : 0, noHeal: flag('noHeal') ? 1 : 0,
             shock: has('shock') ? {} : null, shockLock: lock ? lock.left : 0,

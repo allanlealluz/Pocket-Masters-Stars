@@ -4,7 +4,7 @@ const STATUS_TXT = {
     counter: '⚔️ entrou em POSE DE CONTRA-ATAQUE', shield: '🔰 ergueu um ESCUDO', guard: '🛡️ ergueu a GUARDA (dano pela metade)', crit_resist: '🛡️ ativou RESISTÊNCIA A CRÍTICO (só corta dano de crítico)', haste: '⚡ está com PRESSA',
     stun: '⛔ foi ATORDOADO', curse: '☠️ foi AMALDIÇOADO', vulnerable: '💔 ficou VULNERÁVEL', weak: '📉 ficou com FRAQUEZA',
     nobuffs: '🚫 não pode receber buffs', noswitch: '⛓️ não pode trocar de lutador',
-    intangible: '👻 ficou INTANGÍVEL', bulwark: '🧱 assumiu a POSTURA DE MURALHA',
+    intangible: '👻 ficou INTANGÍVEL', limbo: '🌑 foi para o LIMBO (fora da luta)', bulwark: '🧱 assumiu a POSTURA DE MURALHA',
     protector: '🛡️ virou o PROTETOR da equipe', protector_inverse: '🪞 ativou REFLEXÃO',
     energylock: '⏳ teve a BARRA DE ENERGIA travada', flames: '🔥 está PEGANDO FOGO', bleed: '🩸 está SANGRANDO (atacar piora)', controle: '😵 está com CONTROLE MENTAL!',
     focus: '🎯 está com FOCO (acertos garantidos)', efficiency: '⚡ está com EFICIÊNCIA (custos reduzidos)',
@@ -12,7 +12,7 @@ const STATUS_TXT = {
 };
 const TAG_TXT = {
     counter: '⚔️ POSE DE CONTRA-ATAQUE', shield: '🔰 ESCUDO', guard: '🛡️ GUARDA', crit_resist: '🛡️ RESIST. CRÍTICO', haste: '⚡ PRESSA', stun: '⛔ ATORDOADO', curse: '☠️ MALDIÇÃO',
-    vulnerable: '💔 VULNERÁVEL', weak: '📉 FRAQUEZA', nobuffs: '🚫 SEM BUFFS', noswitch: '⛓️ SEM TROCA', intangible: '👻 INTANGÍVEL',
+    vulnerable: '💔 VULNERÁVEL', weak: '📉 FRAQUEZA', nobuffs: '🚫 SEM BUFFS', noswitch: '⛓️ SEM TROCA', intangible: '👻 INTANGÍVEL', limbo: '🌑 LIMBO',
     bulwark: '🧱 MURALHA', protector: '🛡️ PROTETOR', protector_inverse: '🪞 REFLEXÃO', energylock: '⏳ BARRA TRAVADA', flames: '🔥 CHAMAS', bleed: '🩸 SANGRAMENTO', healBlocked: '🚫 SEM CURA', controle: '😵 CONTROLE MENTAL',
     focus: '🎯 FOCO', efficiency: '⚡ EFICIÊNCIA'};
 const team = (s) => (s === 'a' ? 'AZUL' : 'VERMELHA');
@@ -66,6 +66,9 @@ const T = {
     buffBlocked: (e) => [`🚫 Buff bloqueado em ${e.name}!`, C.dmg],
     healBlocked: (e) => [`🚫 ${e.name} NÃO conseguiu se curar (chamas)!`, C.dmg],
     intangible:  (e) => [`👻 ${e.name} ficou INTANGÍVEL: golpes e efeitos passam direto!`, C.buff],
+    limbo:       (e) => [`🌑 ${e.name} foi para o LIMBO por ${e.duration}s: saiu do jogo, outro lutador assume!`, C.dmg],
+    limboEnd:    (e) => [`🌑 ${e.name} voltou do LIMBO.`, C.buff],
+    limboAvoid:  (e) => [`🌑 ${e.name} está no LIMBO — o golpe não encosta!`, C.dim],
     bulwark:     (e) => [`🧱 ${e.name}: MURALHA ${e.stacks}/${e.max}${e.reduce ? ` (-${Math.round(e.reduce)}% de dano recebido)` : ''}${e.dmg ? ` (+${Math.round(e.dmg)}% de dano causado)` : ''}${e.decayed ? ' — um acúmulo se desfez' : ''}`, C.buff],
     protector:   (e) => [`🛡️ ${e.name} absorveu ${e.amount} de dano de ${e.from}!`, C.buff],
     protectorInverse: (e) => [`🪞 ${e.name} desviou ${e.amount} de dano para ${e.to}!`, C.buff],
@@ -135,6 +138,9 @@ export function cueOf(e) {
         case 'buffBlocked': return [tag(e.side, '🚫 BUFF BLOQUEADO', 'bad')];
         case 'healBlocked': return [tag(e.side, '🚫 SEM CURA!', 'bad')];
         case 'intangible':  return [tag(e.side, '👻 INTANGÍVEL', 'good')];
+        case 'limbo':       return [tag(e.side, '🌑 LIMBO!', 'bad')];
+        case 'limboEnd':    return [tag(e.side, '🌑 VOLTOU DO LIMBO', 'good')];
+        case 'limboAvoid':  return [tag(e.side, '🌑 FORA DO JOGO', 'info')];
         case 'bulwark':     return [tag(e.side, `🧱 MURALHA ${e.stacks}/${e.max}`, e.decayed ? 'info' : 'good')];
         case 'protector':   return [tag(e.side, '🛡️ ABSORVEU', 'good')];
         case 'protectorInverse': return [tag(e.side === 'a' ? 'b' : 'a', '🪞 DANO DESVIADO', 'bad')];

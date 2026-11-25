@@ -202,6 +202,20 @@ defineEffect('intangible', { target: 'self', apply({ b, dst, ef }) {
         mult: { regen } });
 } });
 
+// LIMBO (Nidere): diferente de atordoar/travar troca, o lutador sai do jogo por um tempo.
+// Não pode ser selecionado, atacado, curado nem receber efeitos; outro aliado vivo assume na hora.
+// Nunca manda o último lutador jogável para o limbo — se o time todo estivesse lá, a luta travaria.
+defineEffect('limbo', { target: 'enemy', apply({ b, dst, ef }) {
+    const idx = dst.active;
+    const jogaveis = dst.team.filter(f => f.alive && !dst.isInLimbo?.(f));
+    if (jogaveis.length <= 1) return;
+    const m = give(dst, { key: 'limbo', owner: idx, durationMs: ms(ef, 4), tag: 'debuff',
+        flags: ['limbo'], data: { fighter: idx } });
+    if (!m) return;
+    b.emit('limbo', { side: dst.side, name: dst.fighter.name, duration: ef.duration || 4 });
+    b.ensureAvailable?.(dst);
+} });
+
 // Imortalidade (1x por batalha): por alguns segundos, o HP não cai abaixo de 1.
 // Ainda toma dano e interrupção normalmente. Buff removível por Dispel; noBuffs bloqueia a aplicação.
 defineEffect('immortal', { target: 'self', apply({ b, dst, ef }) {

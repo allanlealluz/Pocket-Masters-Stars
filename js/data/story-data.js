@@ -205,7 +205,8 @@ export const CHAPTER2 = {
             bosses: [
                 { pick: 0, title: 'Emissário da Redoma', aux: 'diario_de_deus', hpMult: 2.4, stardust: 2 },
                 { pick: 1, title: 'Mago das Profundezas', aux: 'pulso_sombrio', hpMult: 2.6, stardust: 2 },
-                { pick: 2, title: 'Chama da Inquisição', aux: 'reator_turbo', hpMult: 2.8, stardust: 2 },
+                // Fase 15: o demônio em pessoa, não uma máscara escolhida do catálogo.
+                { id: 'npc_sb_nidere', name: 'Nidere', charName: 'Nidere', title: 'O Demônio do Limbo', aux: 'reator_turbo', hpMult: 2.8, stardust: 2 },
                 { pick: 3, title: 'Caçador de Umbra', aux: 'escudo_reserva', hpMult: 3.2, stardust: 3 }
             ]
         },
