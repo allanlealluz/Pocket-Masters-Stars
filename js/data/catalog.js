@@ -38,12 +38,12 @@ let chars = null, auxes = null;
 let npcs = null, champs = null;
 let skins = null;
 
-// As sprites dos NPCs de Azaroth, Silversword, Midgard, Sabath e Tellus (Cap. 2) são locais.
+// As sprites dos NPCs de Azaroth, Silversword, Midgard, Sabath, Tellus e Sombra do Condor são locais.
 // O Firestore ainda guarda caminhos .svg que não existem mais (alguns até apontam para o sprite
 // de outro NPC), então o <img> dava 404 e o fallback de js/ui/img.js deixava o personagem em
 // branco. Corrigimos na leitura: o banco continua sendo a fonte dos dados, mas a arte é resolvida
 // pelo id. Nada é escrito. Midgard é "mitgard" no banco/JSON, por isso a chave é o id, não o mundo.
-const LOCAL_ART_PREFIX = ['npc_az_', 'npc_sv_', 'npc_mg_', 'npc_sb_', 'npc_tl2_'];
+const LOCAL_ART_PREFIX = ['npc_az_', 'npc_sv_', 'npc_mg_', 'npc_sb_', 'npc_tl2_', 'npc_cd_'];
 // Cap. 1 de Tellus: só estes 14 têm sprite própria. Os demais npc_tl_* (academia) não
 // aparecem em fase nenhuma; por isso a lista é explícita, e não o prefixo inteiro.
 const LOCAL_ART_IDS = new Set([

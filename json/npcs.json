@@ -6016,7 +6016,7 @@
     "types": [
       "Neutro"
     ],
-    "image": "img/npcs/npc_cd_ladrao.svg",
+    "image": "img/npcs/npc_cd_ladrao.png",
     "hp": 20,
     "maxHp": 20,
     "atk": 11,
@@ -6092,7 +6092,7 @@
     "types": [
       "Neutro"
     ],
-    "image": "img/npcs/npc_cd_olheiro.svg",
+    "image": "img/npcs/npc_cd_olheiro.png",
     "hp": 20,
     "maxHp": 20,
     "atk": 9,
@@ -6167,7 +6167,7 @@
     "types": [
       "Neutro"
     ],
-    "image": "img/npcs/npc_cd_capanga_esquina.svg",
+    "image": "img/npcs/npc_cd_capanga_esquina.png",
     "hp": 34,
     "maxHp": 34,
     "atk": 8,
@@ -6231,7 +6231,7 @@
     "types": [
       "Terra"
     ],
-    "image": "img/npcs/npc_cd_lider_quadrilha.svg",
+    "image": "img/npcs/npc_cd_lider_quadrilha.png",
     "hp": 48,
     "maxHp": 48,
     "atk": 10,
@@ -6323,7 +6323,7 @@
     "types": [
       "Fogo"
     ],
-    "image": "img/npcs/npc_cd_soldado_faccao.svg",
+    "image": "img/npcs/npc_cd_soldado_faccao.png",
     "hp": 30,
     "maxHp": 30,
     "atk": 10,
@@ -6390,7 +6390,7 @@
     "types": [
       "Eletrico"
     ],
-    "image": "img/npcs/npc_cd_atirador_faccao.svg",
+    "image": "img/npcs/npc_cd_atirador_faccao.png",
     "hp": 22,
     "maxHp": 22,
     "atk": 10,
@@ -6458,7 +6458,7 @@
     "types": [
       "Terra"
     ],
-    "image": "img/npcs/npc_cd_seguranca.svg",
+    "image": "img/npcs/npc_cd_seguranca.png",
     "hp": 40,
     "maxHp": 40,
     "atk": 8,
@@ -6528,7 +6528,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_cd_matador_aluguel.svg",
+    "image": "img/npcs/npc_cd_matador_aluguel.png",
     "hp": 57,
     "maxHp": 57,
     "atk": 14,
@@ -6608,7 +6608,7 @@
     "types": [
       "Neutro"
     ],
-    "image": "img/npcs/npc_cd_policial_corrupto.svg",
+    "image": "img/npcs/npc_cd_policial_corrupto.png",
     "hp": 40,
     "maxHp": 40,
     "atk": 10,
@@ -6682,7 +6682,7 @@
     "types": [
       "Eletrico"
     ],
-    "image": "img/npcs/npc_cd_investigador_vendido.svg",
+    "image": "img/npcs/npc_cd_investigador_vendido.png",
     "hp": 28,
     "maxHp": 28,
     "atk": 10,
@@ -6755,7 +6755,7 @@
     "types": [
       "Vento"
     ],
-    "image": "img/npcs/npc_cd_atirador_tropa.svg",
+    "image": "img/npcs/npc_cd_atirador_tropa.png",
     "hp": 24,
     "maxHp": 24,
     "atk": 11,
@@ -6823,7 +6823,7 @@
     "types": [
       "Neutro"
     ],
-    "image": "img/npcs/npc_cd_delegado.svg",
+    "image": "img/npcs/npc_cd_delegado.png",
     "hp": 72,
     "maxHp": 72,
     "atk": 15,
@@ -6912,7 +6912,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_cd_capanga_condor.svg",
+    "image": "img/npcs/npc_cd_capanga_condor.png",
     "hp": 36,
     "maxHp": 36,
     "atk": 11,
@@ -6978,7 +6978,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_cd_assassino_condor.svg",
+    "image": "img/npcs/npc_cd_assassino_condor.png",
     "hp": 22,
     "maxHp": 22,
     "atk": 12,
@@ -7057,7 +7057,7 @@
     "types": [
       "Eletrico"
     ],
-    "image": "img/npcs/npc_cd_hacker.svg",
+    "image": "img/npcs/npc_cd_hacker.png",
     "hp": 28,
     "maxHp": 28,
     "atk": 10,
@@ -7144,7 +7144,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_cd_condor.svg",
+    "image": "img/npcs/npc_cd_condor.png",
     "hp": 80,
     "maxHp": 80,
     "atk": 20,
@@ -7918,7 +7918,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_cd_capanga_condor.svg",
+    "image": "img/npcs/npc_cd_agente_sombra.png",
     "hp": 43,
     "maxHp": 43,
     "atk": 13,
@@ -7984,7 +7984,7 @@
     "types": [
       "Eletrico"
     ],
-    "image": "img/npcs/npc_cd_hacker.svg",
+    "image": "img/npcs/npc_cd_drone_vigilancia.png",
     "hp": 34,
     "maxHp": 34,
     "atk": 12,
