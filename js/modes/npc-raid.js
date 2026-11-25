@@ -11,6 +11,9 @@ export const NPC_RAID_MIN_MS = 4 * 60 * 60 * 1000;  // janela mínima entre ataq
 export const NPC_RAID_AUTO_MS = 90 * 1000;          // online e ignorado: auto-simula
 export const NPC_RAID_CHANCE = 0.7;                 // chance quando elegível (era 0.45)
 export const NPC_RAID_TERRITORY_CHANCE = 0.65;      // ataques contra bases conquistadas (era 0.45)
+// Níveis baixos ficam fora do pool de invasões aleatórias: só bases/territórios com
+// defesa de ameaça >= 39 podem ser alvos. Usa a ameaça REAL da defesa calculada abaixo.
+export const NPC_RAID_MIN_THREAT = 39;
 const NPC_RAID_CAP_LOG = 10;
 const NPC_RAID_CATCHUP_MAX = 3;                     // máximo de ataques simulados no catch-up offline
 
@@ -78,6 +81,7 @@ export function buildNpcRaid(profile, catalog = [], opts = {}) {
         : (profile?.base?.fortressDefenses || (profile?.base?.fortressDefense ? [profile.base.fortressDefense] : []));
     const defAux = isTerritory ? null : (profile?.base?.defenseAux || null);
     const defThreat = threatLevel(defGuards, catalog, { fortressDefenses: defDefs, defenseAux: defAux }).total || 1;
+    if (defThreat < NPC_RAID_MIN_THREAT) return null;   // iniciantes/fraquezas não viram alvo de NPC
     const baseAtkLevel = Math.max(3, Math.min(45, Math.round(((defGuards[0]?.lv || 5) * (0.9 + rng() * 0.25) + diff.levelBonus) * diff.levelMul)));
     const atkTarget = { worldId, vault: Math.round(defThreat * 20), domination: { conquered: [] }, uid: 'npc-' + seed };
     let attackers = baseDefenseEntries(atkTarget, catalog).map(e => ({ ...e, lv: baseAtkLevel }));
@@ -189,6 +193,7 @@ export function maybeCreatePendingNpcRaid(catalog = []) {
             if (r() > NPC_RAID_CHANCE) continue;
             if (protectedByAgiota) continue;
             const raid = buildNpcRaid(getProfile(), catalog, { seed });
+            if (!raid) continue;                       // defesa abaixo do limite: nem no catch-up
             raid.auto = true;
             raid.createdAt = last + (i + 1) * NPC_RAID_MIN_MS;
             raid.at = raid.createdAt;
@@ -204,6 +209,7 @@ export function maybeCreatePendingNpcRaid(catalog = []) {
     const r = rand(now ^ (p.coins || 0));
     if (r() > NPC_RAID_CHANCE) { b.lastNpcRaidAt = now; saveProfile(p); return null; }
     const raid = buildNpcRaid(p, catalog);
+    if (!raid) { b.lastNpcRaidAt = now; saveProfile(p); return null; }
     b.pendingNpcRaid = raid;
     b.lastNpcRaidAt = now;
     saveProfile(p);

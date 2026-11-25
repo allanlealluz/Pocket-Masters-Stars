@@ -97,7 +97,18 @@
             commons = (await getCharacters()).list.filter(c => isCommon(c) && podeObter(c, 'base'));
             if (commons.length < 3) throw new Error('Menos de 3 personagens comuns no catálogo.');
         } catch (e) {
-            console.error(e);
+            // O time inicial não pode ficar vazio só porque o banco demorou/voltou incompleto.
+            // O banco continua sendo a fonte principal; o JSON local é apenas o plano B.
+            console.warn('[história] catálogo principal indisponível, tentando JSON local', e);
+            try {
+                const r = await fetch('json/personagens.json');
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                const local = await r.json();
+                commons = (Array.isArray(local) ? local : []).filter(c => isCommon(c) && podeObter(c, 'base'));
+            } catch (err) { console.error('[história] fallback local falhou', err); }
+        }
+        if (!commons || commons.length < 3) {
+            console.error('[história] nenhum personagem comum de time inicial disponível');
             $('view').innerHTML = '<p class="msg err">Não consegui carregar os personagens. Confira se está rodando por um servidor (http://) e recarregue.</p>';
             return;
         }
