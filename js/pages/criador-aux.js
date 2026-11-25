@@ -118,11 +118,11 @@ const FX = {
                         N('reduce', 'Redução do dano em você (0 a 1)', 0.3, { placeholder: 'Ex.: 0.3' })] },
     protector_inverse: { g: 'Atributos e buffs', icon: '🪞', label: 'Reflexão (desvia dano ao oponente, reduz seu dano)', target: 'self',
                     hint: 'Enquanto ativo, parte do dano que a sua equipe sofreria é desviada para o oponente. Seu dano causado cai na mesma proporção da reflexão (ex.: 75% refletido = 25% de dano), com mínimo de 10%.',
-                    p: [DUR(5), N('share', 'Fração desviada para o oponente (0 a 1)', 1, { placeholder: 'Ex.: 1' })] },
+                    p: [DUR(5), N('share', 'Fração desviada para o oponente (0 a 1)', 1, { placeholder: 'Ex.: 1' }), C('team', 'Vale para o time todo (inclusive a reserva)')] },
     intangible:   { g: 'Atributos e buffs', icon: '👻', label: 'Intangível (não pode ser atingido)', target: 'self',
                     hint: 'Imune a TODO dano (inclusive veneno, chamas e dano da arena), efeitos hostis e interrupções. Só o Dispel remove. Em troca, a energia regenera mais devagar.',
-                    p: [DUR(5), N('regenMult', 'Regen de energia (0,5 = metade)', 0.5, { placeholder: 'Ex.: 0.5' })] },
-    cleanse:      { g: 'Atributos e buffs', icon: '✨', label: 'Purificar (tira seus debuffs e veneno)', target: 'self', p: [] },
+                    p: [DUR(5), N('regenMult', 'Regen de energia (0,5 = metade)', 0.5, { placeholder: 'Ex.: 0.5' }), C('team', 'Vale para o time todo (cada lutador recebe o seu)')] },
+    cleanse:      { g: 'Atributos e buffs', icon: '✨', label: 'Purificar (tira seus debuffs e veneno)', target: 'self', p: [C('team', 'Purificar o time todo (inclusive a reserva)')] },
 
     stun:         { g: 'Debuffs e controle', icon: '⛔', label: 'Atordoar', target: 'enemy', p: [DUR(2)] },
     repel:        { g: 'Debuffs e controle', icon: '💨', label: 'Empurrão (o inimigo da frente sai de campo)', target: 'enemy',
@@ -155,7 +155,7 @@ const FX = {
                          N('buff_regen', 'Multiplicador de regeneração', '')] },
     revive:       { g: 'Especiais', icon: '🔥', label: 'Renascimento (volta ao cair)', target: 'self',
                      hint: 'Na ficha a marca dura a batalha inteira. No artefato ela só vale enquanto ele estiver ativo: se expirar antes da queda, o renascimento não acontece. Volta com a barra de energia zerada e sem forma. Dispel inimigo remove a marca.',
-                     p: [N('value', 'Vida ao voltar (% da vida máxima)', 30, { req: true, nz: true })] },
+                     p: [N('value', 'Vida ao voltar (% da vida máxima)', 30, { req: true, nz: true }), C('team', 'Vale para o time todo (cada lutador tem sua marca)')] },
     transform:    { g: 'Transformação', icon: '✨', label: 'Transformação total (vira outro lutador)', target: 'self',
                      hint: 'No artefato a forma some quando ele expirar ou for desinstalado, e só o MESMO artefato pode encerrá-la com Reverter. Modo fixo usa um id do catálogo; "inimigo da frente" copia quem está te encarando; "escolha" usa a seleção da UI.',
                      p: [DUR(10),
@@ -185,7 +185,7 @@ const FX = {
                      p: [] },
     immortal:     { g: 'Especiais', icon: '✨', label: 'Imortalidade (1x por batalha)', target: 'self',
                      hint: 'Uso único por batalha: por alguns segundos, seu HP não cai abaixo de 1. Você ainda toma dano e interrupção normalmente. É um buff — o Dispel inimigo pode remover.',
-                     p: [N('duration', 'Duração (s)', 10, { req: true, nz: true })] },
+                     p: [N('duration', 'Duração (s)', 10, { req: true, nz: true }), C('team', 'Vale para o time todo (cada lutador tem sua marca)')] },
     box:          { g: 'Especiais', icon: '🎁', label: 'Caixa surpresa', target: 'self', p: [N('count', 'Quantidade', 1)] }
 };
 const GROUPS = [...new Set(Object.values(FX).map(d => d.g))];

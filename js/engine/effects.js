@@ -63,26 +63,47 @@ export function normalize(raw) {
 const ANNOUNCE = new Set(['stun', 'curse', 'vulnerable', 'nobuffs', 'noswitch', 'weak', 'haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'energylock', 'flames', 'bleed', 'controle', 'focus', 'efficiency', 'immortal']);
 const BUFF_TYPES = new Set(['haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency', 'immortal']);
 
+// Alguns efeitos "self" com `team: true` (ex.: "Para os que cairam eu estarei aqui") precisam criar
+// uma MARCA PESSOAL POR LUTADOR, inclusive na reserva: revive, immortal, intangible e cleanse são
+// resolvidos pelo índice do lutador (`Player.addMod` usa `active`; `checkRevives`/`damageFighter`
+// procuram `owner === índice`). Trocamos o `active` só durante a aplicação e devolvemos em seguida.
+// Curas de equipe já cuidam dos aliados por conta própria — não entram aqui (evita cura dobrada).
+const PER_FIGHTER_TEAM_FX = new Set(['revive', 'immortal', 'intangible', 'cleanse']);
+
+function applyEffect(b, src, foe, ef, def, { skipFoe, skill, aux, forceTarget }) {
+    const dst = forceTarget === 'foe' ? foe : forceTarget === 'self' ? src : (ef.target === 'self' ? src : foe);
+    if (skipFoe && dst !== src) return;
+    // Intangível: efeitos hostis não acertam (dispel ainda pode remover o buff, como contra-jogada)
+    if (dst !== src && dst.isIntangible() && ef.type !== 'dispel') {
+        b.emit('intangible', { side: dst.side, name: dst.fighter.name });
+        return;
+    }
+    if (dst !== src) b.interrupt(dst, 'efeito inimigo');   // qualquer efeito hostil cancela a skill roxa
+    def.apply({ b, src, dst, ef, skill, aux });
+    if (ANNOUNCE.has(ef.type) && !(BUFF_TYPES.has(ef.type) && dst.has('noBuffs')))
+        b.emit('status', { side: dst.side, name: dst.fighter.name, kind: ef.type, duration: ef.duration });
+}
+
 // forceTarget: quando o GATILHO define o alvo (ex.: reação a crítico), ele tem prioridade sobre o
 // "target" gravado no efeito — senão um efeito com alvo "self/enemy" overrida o alvo escolhido no gatilho.
 export function runEffects(b, src, foe, effects = [], { skipDamageMods = false, skipFoe = false, skill, aux, forceTarget = null } = {}) {
     // Efeito de artefato: tudo que ele criar vive no máximo até o fim do artefato.
     return withAux(aux, () => {
+        const ctx = { skipFoe, skill, aux, forceTarget };
         for (const ef of effects) {
             if (b.winner) return;
             const def = EFFECTS[ef.type];
             if (skipDamageMods && def.damageMod) continue;
-            const dst = forceTarget === 'foe' ? foe : forceTarget === 'self' ? src : (ef.target === 'self' ? src : foe);
-            if (skipFoe && dst !== src) continue;
-            // Intangível: efeitos hostis não acertam (dispel ainda pode remover o buff, como contra-jogada)
-            if (dst !== src && dst.isIntangible() && ef.type !== 'dispel') {
-                b.emit('intangible', { side: dst.side, name: dst.fighter.name });
-                continue;
-            }
-            if (dst !== src) b.interrupt(dst, 'efeito inimigo');   // qualquer efeito hostil cancela a skill roxa
-            def.apply({ b, src, dst, ef, skill, aux });
-            if (ANNOUNCE.has(ef.type) && !(BUFF_TYPES.has(ef.type) && dst.has('noBuffs')))
-                b.emit('status', { side: dst.side, name: dst.fighter.name, kind: ef.type, duration: ef.duration });
+            if (ef.team && PER_FIGHTER_TEAM_FX.has(ef.type) && ef.target === 'self' && !forceTarget && !skipFoe) {
+                const previous = src.active;
+                try {
+                    for (let i = 0; i < src.team.length && !b.winner; i++) {
+                        if (!src.team[i].alive) continue;
+                        src.active = i;
+                        applyEffect(b, src, foe, ef, def, ctx);
+                    }
+                } finally { src.active = previous; }
+            } else applyEffect(b, src, foe, ef, def, ctx);
         }
     });
 }

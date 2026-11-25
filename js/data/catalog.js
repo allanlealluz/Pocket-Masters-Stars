@@ -72,7 +72,24 @@ export const getNpcs = () => (npcs ||= fetchList('loadNpcs', 'json/npcs.json')
     .then(r => ({ ...r, list: localNpcArt(r.list) }))
     .catch(e => { npcs = null; throw e; }));
 
-export const getCharacters = () => (chars ||= fetchList('loadCharacters', 'json/personagens.json').catch(e => { chars = null; throw e; }));
+// Correção de leitura (nada é escrito no banco): a skill "Para os que cairam eu estarei aqui" do
+// Astral Clérigo promete cobrir a equipe, mas o Firestore gravou revive/immortal/cleanse/
+// protector_inverse como "self". Marcamos `team` para o motor aplicar a cada lutador, inclusive
+// a reserva. Sem isso, revive/immortal ficavam presos a quem estava na frente no momento do cast.
+const TEAM_BUFF_SKILLS = {
+    astral_clerigo: new Set(['Para os que cairam eu estarei aqui']),
+};
+const teamBuffSkills = (list) => list.map(c => {
+    const names = TEAM_BUFF_SKILLS[c?.id];
+    if (!names || !Array.isArray(c.skills)) return c;
+    return { ...c, skills: c.skills.map(s => names.has(s?.name)
+        ? { ...s, effects: (s.effects || []).map(e => e?.target === 'self' ? { ...e, team: true } : e) }
+        : s) };
+});
+
+export const getCharacters = () => (chars ||= fetchList('loadCharacters', 'json/personagens.json')
+    .then(r => ({ ...r, list: teamBuffSkills(r.list) }))
+    .catch(e => { chars = null; throw e; }));
 // Os artefatos exclusivos (Dominação, Coliseu e Boss Hunt) vivem no código e entram no catálogo
 // sem alterar a fonte oficial dos artefatos da História. Nenhum deles tem `world`, então nunca
 // vira drop aleatório dos chefes da História.

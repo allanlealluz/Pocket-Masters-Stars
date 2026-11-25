@@ -65,8 +65,8 @@ export function describeEffect(raw) {
             return `Cura ${e.percent || 0}% ${base}${flat}${who}`;
         }
         case 'heal_team':    return `Cura ${e.value} HP de cada aliado vivo`;
-        case 'revive':      return `🔥 RENASCIMENTO: uma vez por batalha, se você cair você volta com ${e.value || 30}% da vida máxima (barra zerada, sem a forma). É um buff — o Dispel inimigo pode REMOVER a marca antes de você cair`;
-        case 'immortal':    return `✨ IMORTALIDADE${d || ' por 10s'}: uma vez por batalha, enquanto ativa seu HP não cai abaixo de 1 (ainda toma dano e interrupção). É um buff — o Dispel inimigo pode remover`;
+        case 'revive':      return `${e.team ? '🔥 RENASCIMENTO DE EQUIPE' : '🔥 RENASCIMENTO'}: uma vez por batalha, ${e.team ? 'cada lutador do seu time (inclusive a reserva) volta com' : 'se você cair você volta com'} ${e.value || 30}% da vida máxima (barra zerada, sem a forma). É um buff — o Dispel inimigo pode REMOVER a marca antes da queda`;
+        case 'immortal':    return `✨ IMORTALIDADE${e.team ? ' DE EQUIPE' : ''}${d || ' por 10s'}: uma vez por batalha, enquanto ativa ${e.team ? 'o HP de cada lutador do seu time (inclusive a reserva) não cai' : 'seu HP não cai'} abaixo de 1 (ainda toma dano e interrupção). É um buff — o Dispel inimigo pode remover`;
         case 'regen':        return `🌿 Regeneração${dur(e, 10)}: cura ${e.value || 0} HP de cada aliado vivo a cada ${e.every || 2}s (continua mesmo se o lutador da frente cair)`;
         case 'energy':       return `${e.value >= 0 ? 'Ganha' : 'Perde'} ${Math.abs(e.value)} de energia ${who === 'em si' ? '' : 'do inimigo'}`.trim();
         case 'stat':         return `${e.value > 0 ? '+' : ''}${e.value} de ${STAT[e.stat]} ${who}${d || ' por 5s'}`;
@@ -104,14 +104,14 @@ case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades do
             const shareFrac = frac(e.share, 1);
             const share = Math.round(shareFrac * 100);
             const dealt = Math.round(Math.max(0.1, 1 - shareFrac) * 100);
-            return `🪞 REFLEXÃO${dur(e, 5)}: ${share}% do dano que a sua equipe receberia é desviado para o oponente, mas você causa apenas ${dealt}% do dano enquanto ativo (mínimo 10%). Se você sair de campo, acaba`;
+            return `🪞 REFLEXÃO${dur(e, 5)}: ${share}% do dano que a sua equipe receberia é desviado para o oponente, mas você causa apenas ${dealt}% do dano enquanto ativo (mínimo 10%). ${e.team ? 'O efeito vale para todo o time, inclusive a reserva.' : 'Se você sair de campo, acaba.'}`;
         }
         case 'intangible': {
             const regen = e.regenMult ?? 0.5;
-            return `👻 INTANGÍVEL${d || ' por 5s'}: imune a todo dano (golpes, veneno, chamas, arena) e interrupções; só o Dispel tira. A energia regenera ${regen === 0 ? '0x (parada)' : `${regen}x (mais devagar)`}`;
+            return `👻 INTANGÍVEL${e.team ? ' DE EQUIPE' : ''}${d || ' por 5s'}: imune a todo dano (golpes, veneno, chamas, arena) e interrupções; só o Dispel tira. ${e.team ? 'Vale para todo o time, inclusive a reserva (cada lutador é intangível por sua vez).' : ''} A energia regenera ${regen === 0 ? '0x (parada)' : `${regen}x (mais devagar)`}`;
         }
         case 'dispel':       return '🧹 Remove todos os buffs do inimigo';
-        case 'cleanse':      return Array.isArray(e.statuses) ? '✨ Remove alguns debuffs de si' : '✨ Remove todos os seus debuffs e veneno';
+        case 'cleanse':      return Array.isArray(e.statuses) ? (e.team ? '✨ Remove alguns debuffs do time todo' : '✨ Remove alguns debuffs de si') : (e.team ? '✨ Remove todos os debuffs e o veneno do time todo (inclusive a reserva)' : '✨ Remove todos os seus debuffs e veneno');
         case 'lifesteal':    return `🩸 Cura ${e.percent ?? e.value ?? 0}% do dano causado`;
         case 'toxic':        return typeof e.value === 'number'
             ? `🦠 Veneno: ${e.value} de dano por segundo durante ${e.duration || 5}s`
