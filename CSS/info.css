@@ -59,7 +59,8 @@
 /* botão ℹ️ */
 .info-btn { margin: 0 2px; padding: 0 5px; font-size: .8rem; line-height: 1.4; background: #2a2d38; color: #fff; border: 1px solid #444; border-radius: 6px; cursor: pointer; }
 .card-info { position: absolute; top: -8px; left: -8px; width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 0; background: #2a2d38;
-    color: #fff; font-size: .8rem; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,.6); z-index: 3; }
+    color: #fff; font-size: .8rem; line-height: 1; display: grid; place-items: center; user-select: none;
+    cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,.6); z-index: 3; }
 .card-info:hover { background: #00d2d3; }
 
 /* aviso de fonte de dados */

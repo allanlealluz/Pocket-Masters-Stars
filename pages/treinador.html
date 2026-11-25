@@ -108,7 +108,14 @@
         $('view').innerHTML = list.length
             ? `<div class="mgrid">${list.map(c => cardHtml(c, { lv: p.chars[c.id].lv })).join('')}</div>`
             : '<p class="msg">Nenhum personagem disponível agora.</p>';
-        $('view').querySelectorAll('button.mcard').forEach(b => b.onclick = () => openPanel(b.dataset.id));
+        $('view').querySelectorAll('button.mcard').forEach(b => b.onclick = (ev) => {
+            if (ev.target.closest('[data-info]')) {
+                const base = byId(b.dataset.id), entry = p.chars[b.dataset.id];
+                if (base && entry) showCharInfo([applyProgress(base, entry)], 0);
+                return;
+            }
+            openPanel(b.dataset.id);
+        });
     }
 
     function renderAll() { renderAway(); renderGrid(); refreshCoins(); }

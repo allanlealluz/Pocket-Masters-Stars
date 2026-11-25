@@ -92,5 +92,14 @@ t('carta bloqueada mostra onde encontrar o personagem', () => {
     assert.match(html, /\?\?\?/);   // identidade continua escondida
 });
 
+t('cartas normais mostram ℹ️ de detalhes sem botão dentro de botão', () => {
+    const html = cardHtml(char('inicial', 'normal', { role: 'Lutador', types: ['Neutro'] }), { sel: true });
+    assert.match(html, /class="card-info" data-info="inicial"/);
+    assert.match(html, /title="Ver detalhes de inicial"/);
+    assert.doesNotMatch(html, /<button[^>]*class="card-info"/, 'não pode haver button dentro do mcard');
+    const locked = cardHtml(char('bloqueado', 'rare'), { locked: true });
+    assert.doesNotMatch(locked, /card-info/, 'carta bloqueada não abre ficha');
+});
+
 console.log('acquisition ok');
 process.exit(0);
