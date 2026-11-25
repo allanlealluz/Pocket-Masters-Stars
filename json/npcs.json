@@ -3532,7 +3532,7 @@
     "types": [
       "Luz"
     ],
-    "image": "img/npcs/npc_sb_sentinela.svg",
+    "image": "img/npcs/npc_sb_sentinela.png",
     "hp": 40,
     "maxHp": 40,
     "atk": 8,
@@ -3600,7 +3600,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_sb_aldeao_possuido.svg",
+    "image": "img/npcs/npc_sb_aldeao_possuido.png",
     "hp": 28,
     "maxHp": 28,
     "atk": 10,
@@ -3665,7 +3665,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_sb_sombra_errante.svg",
+    "image": "img/npcs/npc_sb_sombra_errante.png",
     "hp": 20,
     "maxHp": 20,
     "atk": 11,
@@ -3737,7 +3737,7 @@
     "types": [
       "Luz"
     ],
-    "image": "img/npcs/npc_sb_guardiao_redoma.svg",
+    "image": "img/npcs/npc_sb_guardiao_redoma.png",
     "hp": 54,
     "maxHp": 54,
     "atk": 10,
@@ -3834,7 +3834,7 @@
     "types": [
       "Luz"
     ],
-    "image": "img/npcs/npc_sb_soldado_inq.svg",
+    "image": "img/npcs/npc_sb_soldado_inq.png",
     "hp": 40,
     "maxHp": 40,
     "atk": 8,
@@ -3903,7 +3903,7 @@
     "types": [
       "Fogo"
     ],
-    "image": "img/npcs/npc_sb_inquisidor_flamejante.svg",
+    "image": "img/npcs/npc_sb_inquisidor_flamejante.png",
     "hp": 24,
     "maxHp": 24,
     "atk": 11,
@@ -3970,7 +3970,7 @@
     "types": [
       "Neutro"
     ],
-    "image": "img/npcs/npc_sb_cacador_hereges.svg",
+    "image": "img/npcs/npc_sb_cacador_hereges.png",
     "hp": 22,
     "maxHp": 22,
     "atk": 10,
@@ -4033,7 +4033,7 @@
     "types": [
       "Luz"
     ],
-    "image": "img/npcs/npc_sb_grande_inquisidor.svg",
+    "image": "img/npcs/npc_sb_grande_inquisidor.png",
     "hp": 52,
     "maxHp": 52,
     "atk": 14,
@@ -4129,7 +4129,7 @@
     "types": [
       "Terra"
     ],
-    "image": "img/npcs/npc_sb_guerrilheiro.svg",
+    "image": "img/npcs/npc_sb_guerrilheiro.png",
     "hp": 24,
     "maxHp": 24,
     "atk": 12,
@@ -4202,7 +4202,7 @@
     "types": [
       "Neutro"
     ],
-    "image": "img/npcs/npc_sb_sabio_equilibrio.svg",
+    "image": "img/npcs/npc_sb_sabio_equilibrio.png",
     "hp": 34,
     "maxHp": 34,
     "atk": 9,
@@ -4279,7 +4279,7 @@
     "types": [
       "Neutro"
     ],
-    "image": "img/npcs/npc_sb_guardiao_equilibrio.svg",
+    "image": "img/npcs/npc_sb_guardiao_equilibrio.png",
     "hp": 46,
     "maxHp": 46,
     "atk": 8,
@@ -4345,7 +4345,7 @@
     "types": [
       "Neutro"
     ],
-    "image": "img/npcs/npc_sb_lider_oposicao.svg",
+    "image": "img/npcs/npc_sb_lider_oposicao.png",
     "hp": 72,
     "maxHp": 72,
     "atk": 15,
@@ -4439,7 +4439,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_sb_discipulo_umbra.svg",
+    "image": "img/npcs/npc_sb_discipulo_umbra.png",
     "hp": 30,
     "maxHp": 30,
     "atk": 12,
@@ -4518,7 +4518,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_sb_besta_domada.svg",
+    "image": "img/npcs/npc_sb_besta_domada.png",
     "hp": 38,
     "maxHp": 38,
     "atk": 11,
@@ -4590,7 +4590,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_sb_sombra_servil.svg",
+    "image": "img/npcs/npc_sb_sombra_servil.png",
     "hp": 24,
     "maxHp": 24,
     "atk": 12,
@@ -4658,7 +4658,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_sb_mestre_umbra.svg",
+    "image": "img/npcs/npc_sb_mestre_umbra.png",
     "hp": 74,
     "maxHp": 74,
     "atk": 19,
@@ -7648,7 +7648,7 @@
     "types": [
       "Fogo"
     ],
-    "image": "img/npcs/npc_sb_inquisidor_flamejante.svg",
+    "image": "img/npcs/npc_sb_inquisidor_cinzas.png",
     "hp": 29,
     "maxHp": 29,
     "atk": 13,
@@ -7715,7 +7715,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_sb_sombra_errante.svg",
+    "image": "img/npcs/npc_sb_fantasma_redoma.png",
     "hp": 24,
     "maxHp": 24,
     "atk": 13,

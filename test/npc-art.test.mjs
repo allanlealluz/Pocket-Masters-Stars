@@ -1,4 +1,4 @@
-// node test/npc-art.test.mjs — arte local dos NPCs de Azaroth/Silversword/Midgard prevalece sobre o banco.
+// node test/npc-art.test.mjs — arte local dos NPCs de Azaroth/Silversword/Midgard/Sabath prevalece sobre o banco.
 // O Firestore ainda guarda .svg inexistentes (alguns apontam para outro NPC); a correção é só na leitura.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -14,6 +14,7 @@ const expected = [
     ['npc_az_', 'azaroth', 17],
     ['npc_sv_', 'silversword', 18],
     ['npc_mg_', 'mitgard', 18],
+    ['npc_sb_', 'sabath', 18],
 ];
 let total = 0;
 for (const [prefix, world, count] of expected) {
@@ -31,7 +32,7 @@ for (const [prefix, world, count] of expected) {
         total++;
     }
 }
-assert.equal(total, 53, 'devem existir 53 sprites locais');
+assert.equal(total, 71, 'devem existir 71 sprites locais');
 
 const outsiderId = 'npc_tl_vv_velho';
 const outsider = list.find(n => n.id === outsiderId);
@@ -39,4 +40,4 @@ const raw = json.find(n => n.id === outsiderId);
 assert.equal(outsider.image, raw.image, 'outros mundos não devem ser alterados');
 assert.match(outsider.image, /\.svg$/, 'o caminho original deve ser preservado');
 
-console.log('ok - 53 sprites resolvidas localmente, sem escrita no banco');
+console.log('ok - 71 sprites resolvidas localmente, sem escrita no banco');
