@@ -37,7 +37,18 @@ async function fetchList(fn, jsonUrl) {
 let chars = null, auxes = null;
 let npcs = null, champs = null;
 let skins = null;
-export const getNpcs = () => (npcs ||= fetchList('loadNpcs', 'json/npcs.json').catch(e => { npcs = null; throw e; }));
+
+// As sprites dos NPCs de Azaroth são locais. O Firestore ainda guarda caminhos .svg que não
+// existem mais (dois até apontam para o sprite de outro NPC), então o <img> dava 404 e o
+// fallback de js/ui/img.js deixava o personagem em branco. Corrigimos na leitura: o banco
+// continua sendo a fonte dos dados, mas o caminho da arte é resolvido pelo id. Nada é escrito.
+const localNpcArt = (list) => list.map(n => (typeof n?.id === 'string' && n.id.startsWith('npc_az_'))
+    ? { ...n, image: `img/npcs/${n.id}.png` }
+    : n);
+
+export const getNpcs = () => (npcs ||= fetchList('loadNpcs', 'json/npcs.json')
+    .then(r => ({ ...r, list: localNpcArt(r.list) }))
+    .catch(e => { npcs = null; throw e; }));
 
 export const getCharacters = () => (chars ||= fetchList('loadCharacters', 'json/personagens.json').catch(e => { chars = null; throw e; }));
 // Os artefatos exclusivos (Dominação, Coliseu e Boss Hunt) vivem no código e entram no catálogo
