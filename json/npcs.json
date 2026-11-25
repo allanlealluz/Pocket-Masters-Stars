@@ -9255,7 +9255,7 @@
     "types": [
       "Neutro"
     ],
-    "image": "img/npcs/npc_tl_bandido_sem_mana.svg",
+    "image": "img/npcs/npc_tl2_treinador_rude.png",
     "hp": 46,
     "maxHp": 46,
     "atk": 13,
@@ -9320,7 +9320,7 @@
     "types": [
       "Terra"
     ],
-    "image": "img/npcs/npc_tl_monitor.svg",
+    "image": "img/npcs/npc_tl2_mercenario_vila.png",
     "hp": 50,
     "maxHp": 50,
     "atk": 12,
@@ -9397,7 +9397,7 @@
     "types": [
       "Vento"
     ],
-    "image": "img/npcs/npc_tl_estudante_veterano.svg",
+    "image": "img/npcs/npc_tl2_lutador_mana.png",
     "hp": 44,
     "maxHp": 44,
     "atk": 14,
@@ -9468,7 +9468,7 @@
     "types": [
       "Fogo"
     ],
-    "image": "img/npcs/npc_tl_aprendiz_fugitivo.svg",
+    "image": "img/npcs/npc_tl2_mulher_irritada.png",
     "hp": 88,
     "maxHp": 88,
     "atk": 16,
@@ -9540,7 +9540,7 @@
     "types": [
       "Vento"
     ],
-    "image": "img/npcs/npc_tl_lobo_mana.svg",
+    "image": "img/npcs/npc_tl2_lobo_arcano.png",
     "hp": 40,
     "maxHp": 40,
     "atk": 13,
@@ -9610,7 +9610,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_tl_familiar.svg",
+    "image": "img/npcs/npc_tl2_corvo_feitico.png",
     "hp": 34,
     "maxHp": 34,
     "atk": 12,
@@ -9693,7 +9693,7 @@
     "types": [
       "Terra"
     ],
-    "image": "img/npcs/npc_tl_golem_runico.svg",
+    "image": "img/npcs/npc_tl2_javali_runa.png",
     "hp": 54,
     "maxHp": 54,
     "atk": 14,
@@ -9853,7 +9853,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_tl_grimorio_vivo.svg",
+    "image": "img/npcs/npc_tl2_demonio_sussurro.png",
     "hp": 42,
     "maxHp": 42,
     "atk": 13,
@@ -9928,7 +9928,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_tl_bandido_sem_mana.svg",
+    "image": "img/npcs/npc_tl2_demonio_garras.png",
     "hp": 48,
     "maxHp": 48,
     "atk": 15,
@@ -10011,7 +10011,7 @@
       "Trevas",
       "Fogo"
     ],
-    "image": "img/npcs/npc_tl_mago_elite.svg",
+    "image": "img/npcs/npc_tl2_demonio_sangue.png",
     "hp": 46,
     "maxHp": 46,
     "atk": 14,
@@ -10093,7 +10093,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_tl_mago_supremo.svg",
+    "image": "img/npcs/npc_tl2_pai_mae.png",
     "hp": 96,
     "maxHp": 96,
     "atk": 17,
@@ -10186,7 +10186,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_tl_bandido_sem_mana.svg",
+    "image": "img/npcs/npc_tl2_fiel_libertacao.png",
     "hp": 46,
     "maxHp": 46,
     "atk": 13,

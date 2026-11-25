@@ -38,15 +38,24 @@ let chars = null, auxes = null;
 let npcs = null, champs = null;
 let skins = null;
 
-// As sprites dos NPCs de Azaroth, Silversword, Midgard e Sabath são locais. O Firestore ainda
-// guarda caminhos .svg que não existem mais (alguns até apontam para o sprite de outro NPC),
-// então o <img> dava 404 e o fallback de js/ui/img.js deixava o personagem em branco. Corrigimos
-// na leitura: o banco continua sendo a fonte dos dados, mas a arte é resolvida pelo id. Nada é escrito.
-// Midgard está gravado como "mitgard" no banco/JSON, por isso o id é a chave, não o mundo.
-const LOCAL_ART_PREFIX = ['npc_az_', 'npc_sv_', 'npc_mg_', 'npc_sb_'];
-const localNpcArt = (list) => list.map(n => (typeof n?.id === 'string' && LOCAL_ART_PREFIX.some(p => n.id.startsWith(p)))
-    ? { ...n, image: `img/npcs/${n.id}.png` }
-    : n);
+// As sprites dos NPCs de Azaroth, Silversword, Midgard, Sabath e Tellus (Cap. 2) são locais.
+// O Firestore ainda guarda caminhos .svg que não existem mais (alguns até apontam para o sprite
+// de outro NPC), então o <img> dava 404 e o fallback de js/ui/img.js deixava o personagem em
+// branco. Corrigimos na leitura: o banco continua sendo a fonte dos dados, mas a arte é resolvida
+// pelo id. Nada é escrito. Midgard é "mitgard" no banco/JSON, por isso a chave é o id, não o mundo.
+const LOCAL_ART_PREFIX = ['npc_az_', 'npc_sv_', 'npc_mg_', 'npc_sb_', 'npc_tl2_'];
+// Estes ids de NPC são espelhos de personagens do banco: usamos a arte deles, sem gerar sprite.
+const DB_ART_FOR_NPC = {
+    npc_tl2_satoru: 'img/satoru_pixelart.png',
+    npc_tl2_elsa: 'img/elsa_letter_rin_pixelart.png',
+    npc_tl2_cap_capivara: 'img/cap_pixelart.png',
+    npc_tl_lalatina_dustford: 'img/lalatina_pixelart.png',
+};
+const localNpcArt = (list) => list.map(n => {
+    const id = typeof n?.id === 'string' ? n.id : '';
+    if (DB_ART_FOR_NPC[id]) return { ...n, image: DB_ART_FOR_NPC[id] };
+    return LOCAL_ART_PREFIX.some(p => id.startsWith(p)) ? { ...n, image: `img/npcs/${id}.png` } : n;
+});
 
 export const getNpcs = () => (npcs ||= fetchList('loadNpcs', 'json/npcs.json')
     .then(r => ({ ...r, list: localNpcArt(r.list) }))
