@@ -31,8 +31,12 @@ function statusTags(p, c) {
     const steals = Array.isArray(c.stolen) ? c.stolen : c.stolen ? [c.stolen] : [];
     let h = '';
     [['atk', '⚔️', '#f6b93b'], ['crit', '🎯', '#f1c40f'], ['eva', '💨', '#a55eea']].forEach(([k, ico, col]) => {
-        const v = p.buffs[k] || 0;   // já inclui buffs, debuffs e passivos de auxiliar
-        if (v) h += tagSpan(v > 0 ? col : '#ff5e57', `${ico}${v > 0 ? '+' : ''}${v}`);
+        const v = p.buffs[k] || 0;                                  // bônus fixo (inclui auxiliares)
+        const pct = Math.round(((p.mult?.[k] ?? 1) - 1) * 1000) / 10; // stat_pct: 1,2 -> +20%
+        const bits = [];
+        if (v) bits.push(`${v > 0 ? '+' : ''}${v}`);
+        if (pct) bits.push(`${pct > 0 ? '+' : ''}${pct}%`);
+        if (bits.length) h += tagSpan(v + pct >= 0 ? col : '#ff5e57', `${ico}${bits.join(' ')}`);
     });
     [
         [st.stunned, '#b2bec3', `⛔STUN${cd('stunned')}`], [st.cursed, '#a29bfe', `☠️CURSE${cd('cursed')}`], [st.vulnerable, '#ff7675', `💔VULN${cd('vulnerable')}`],
@@ -87,9 +91,9 @@ export function renderHud(elId, key, mine) {
         <div class="hud-top">
             <div class="team-roster">${rosterHtml(p, key, mine)}</div>
             <div class="hud-stats">
-                <span>⚔️ <b>${c.atk + (p.buffs.atk || 0)}</b></span>
-                <span>🎯 <b>${c.crit + (p.buffs.crit || 0)}</b></span>
-                <span>💨 <b>${c.eva + (p.buffs.eva || 0)}</b></span>
+                <span>⚔️ <b>${Math.round((c.atk + (p.buffs.atk || 0)) * (p.mult?.atk ?? 1))}</b></span>
+                <span>🎯 <b>${Math.round((c.crit + (p.buffs.crit || 0)) * (p.mult?.crit ?? 1))}</b></span>
+                <span>💨 <b>${Math.round((c.eva + (p.buffs.eva || 0)) * (p.mult?.eva ?? 1))}</b></span>
             </div>
         </div>
         <div class="hud-name"><b>${c.name}</b><button class="info-btn" onclick="showInfo('${key}', ${p.activeIdx})" title="Ver detalhes">ℹ️</button>${p.phases?.length ? '<span class="tag boss">👹 CHEFE</span>' : ''}${phaseTags(p)}${tags}${statusTags(p, c)}</div>

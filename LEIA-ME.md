@@ -244,7 +244,10 @@ Para buffs em porcentagem, o efeito `stat_pct` (`atk`, `crit` ou `eva`) multipli
 atributo base por `1 + valor/100` durante a duração, usando os mesmos `mult` que a
 Resistência a crítico e os outros modifiers já usam. O `stat` continua existindo para
 buff/nerf em valor fixo. A IA avalia o ganho percentual como o ganho fixo equivalente no
-atributo, e a descrição deixa claro que o multiplicador é sobre o base.
+atributo, e a descrição deixa claro que o multiplicador é sobre o base. O snapshot da luta
+agora carrega esses multiplicadores (`mult`), então a HUD mostra o selo do atributo com o
+percentual (por exemplo `⚔️+20%`) e já exibe o atributo efetivo — antes só o bônus fixo
+aparecia e o buff percentual passava despercebido na tela.
 
 Nenhuma ficha de `json/personagens.json` foi alterada: as escalas e os efeitos novos só
 entram quando você os configura no Criador. `node test/stat-scaling.test.mjs` cobre o

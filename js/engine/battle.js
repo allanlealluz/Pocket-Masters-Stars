@@ -461,6 +461,9 @@ export class Battle {
         const snap = (P) => ({
             active: P.active, energy: P.energy, switchCd: P.switchCd, cast: P.cast, charges: P.charges,
             stats: { atk: P.sum('stats', 'atk'), crit: P.sum('stats', 'crit'), eva: P.sum('stats', 'eva') },
+            // Multiplicadores (stat_pct e passivos) também precisam chegar à UI: sem eles o
+            // selo do buff percentual não aparece e o atributo mostrado fica defasado.
+            mult: { atk: P.mult('atk'), crit: P.mult('crit'), eva: P.mult('eva') },
             mods: P.mods.map(m => ({ key: m.key, tag: m.tag, left: Number.isFinite(m.left) ? m.left : null, flags: [...m.flags], data: m.data })),
             aux: P.aux ? P.aux.snapshot() : null,
             struct: P.struct ? P.struct.snapshot() : null,

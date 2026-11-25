@@ -58,6 +58,7 @@ function side(S, statics) {
         phases,
         ward: wd ? { bars: [...(wd.data.bars || [])], max: wd.data.max || 1, count: wd.data.count || 0, left: wd.left || 0 } : null,
         buffs: S.stats,                                   // já inclui buffs, debuffs e passivos de auxiliar
+        mult: S.mult || { atk: 1, crit: 1, eva: 1 },      // multiplicadores percentuais (stat_pct)
         mods: [], consumables: [],
         status: {
             // timers: ms restantes de cada status, no mesmo vocabulário de `status` (usado pelos selos do battle)
