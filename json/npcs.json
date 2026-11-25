@@ -2295,7 +2295,7 @@
     "types": [
       "Agua"
     ],
-    "image": "img/npcs/npc_mg_pescador.svg",
+    "image": "img/npcs/npc_mg_pescador.png",
     "hp": 34,
     "maxHp": 34,
     "atk": 8,
@@ -2365,7 +2365,7 @@
     "types": [
       "Vento"
     ],
-    "image": "img/npcs/npc_mg_arqueiro_fiorde.svg",
+    "image": "img/npcs/npc_mg_arqueiro_fiorde.png",
     "hp": 20,
     "maxHp": 20,
     "atk": 10,
@@ -2441,7 +2441,7 @@
     "types": [
       "Agua"
     ],
-    "image": "img/npcs/npc_mg_lobo_branco.svg",
+    "image": "img/npcs/npc_mg_lobo_branco.png",
     "hp": 20,
     "maxHp": 20,
     "atk": 10,
@@ -2513,7 +2513,7 @@
     "types": [
       "Agua"
     ],
-    "image": "img/npcs/npc_mg_batedor_nivargar.svg",
+    "image": "img/npcs/npc_mg_batedor_nivargar.png",
     "hp": 46,
     "maxHp": 46,
     "atk": 11,
@@ -2596,7 +2596,7 @@
     "types": [
       "Fogo"
     ],
-    "image": "img/npcs/npc_mg_viking_berserker.svg",
+    "image": "img/npcs/npc_mg_viking_berserker.png",
     "hp": 30,
     "maxHp": 30,
     "atk": 10,
@@ -2669,7 +2669,7 @@
     "types": [
       "Terra"
     ],
-    "image": "img/npcs/npc_mg_escudeiro.svg",
+    "image": "img/npcs/npc_mg_escudeiro.png",
     "hp": 42,
     "maxHp": 42,
     "atk": 8,
@@ -2739,7 +2739,7 @@
     "types": [
       "Eletrico"
     ],
-    "image": "img/npcs/npc_mg_skald.svg",
+    "image": "img/npcs/npc_mg_skald.png",
     "hp": 28,
     "maxHp": 28,
     "atk": 9,
@@ -2811,7 +2811,7 @@
     "types": [
       "Agua"
     ],
-    "image": "img/npcs/npc_mg_jarl.svg",
+    "image": "img/npcs/npc_mg_jarl.png",
     "hp": 60,
     "maxHp": 60,
     "atk": 13,
@@ -2911,7 +2911,7 @@
     "types": [
       "Neutro"
     ],
-    "image": "img/npcs/npc_mg_ronin.svg",
+    "image": "img/npcs/npc_mg_ronin.png",
     "hp": 24,
     "maxHp": 24,
     "atk": 12,
@@ -2978,7 +2978,7 @@
     "types": [
       "Vento"
     ],
-    "image": "img/npcs/npc_mg_yumi.svg",
+    "image": "img/npcs/npc_mg_yumi.png",
     "hp": 24,
     "maxHp": 24,
     "atk": 11,
@@ -3046,7 +3046,7 @@
     "types": [
       "Terra"
     ],
-    "image": "img/npcs/npc_mg_monge_guerreiro.svg",
+    "image": "img/npcs/npc_mg_monge_guerreiro.png",
     "hp": 46,
     "maxHp": 46,
     "atk": 9,
@@ -3119,7 +3119,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_mg_samurai_corrompido.svg",
+    "image": "img/npcs/npc_mg_samurai_corrompido.png",
     "hp": 68,
     "maxHp": 68,
     "atk": 17,
@@ -3211,7 +3211,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_mg_corrompido.svg",
+    "image": "img/npcs/npc_mg_corrompido.png",
     "hp": 38,
     "maxHp": 38,
     "atk": 11,
@@ -3283,7 +3283,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_mg_sacerdote_sombrio.svg",
+    "image": "img/npcs/npc_mg_sacerdote_sombrio.png",
     "hp": 30,
     "maxHp": 30,
     "atk": 11,
@@ -3354,7 +3354,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_mg_draugr.svg",
+    "image": "img/npcs/npc_mg_draugr.png",
     "hp": 36,
     "maxHp": 36,
     "atk": 11,
@@ -3434,7 +3434,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_mg_senhor_sombra.svg",
+    "image": "img/npcs/npc_mg_senhor_sombra.png",
     "hp": 74,
     "maxHp": 74,
     "atk": 19,
@@ -7504,7 +7504,7 @@
     "types": [
       "Fogo"
     ],
-    "image": "img/npcs/npc_mg_viking_berserker.svg",
+    "image": "img/npcs/npc_mg_jotun_frost.png",
     "hp": 36,
     "maxHp": 36,
     "atk": 12,
@@ -7577,7 +7577,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_mg_sacerdote_sombrio.svg",
+    "image": "img/npcs/npc_mg_valkiria_corrompida.png",
     "hp": 36,
     "maxHp": 36,
     "atk": 13,

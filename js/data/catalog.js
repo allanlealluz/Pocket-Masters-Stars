@@ -38,11 +38,12 @@ let chars = null, auxes = null;
 let npcs = null, champs = null;
 let skins = null;
 
-// As sprites dos NPCs de Azaroth e Silversword são locais. O Firestore ainda guarda caminhos
-// .svg que não existem mais (alguns até apontam para o sprite de outro NPC), então o <img>
-// dava 404 e o fallback de js/ui/img.js deixava o personagem em branco. Corrigimos na leitura:
-// o banco continua sendo a fonte dos dados, mas o caminho da arte é resolvido pelo id. Nada é escrito.
-const LOCAL_ART_PREFIX = ['npc_az_', 'npc_sv_'];
+// As sprites dos NPCs de Azaroth, Silversword e Midgard são locais. O Firestore ainda guarda
+// caminhos .svg que não existem mais (alguns até apontam para o sprite de outro NPC), então o
+// <img> dava 404 e o fallback de js/ui/img.js deixava o personagem em branco. Corrigimos na
+// leitura: o banco continua sendo a fonte dos dados, mas a arte é resolvida pelo id. Nada é escrito.
+// Midgard está gravado como "mitgard" no banco/JSON, por isso o id é a chave, não o mundo.
+const LOCAL_ART_PREFIX = ['npc_az_', 'npc_sv_', 'npc_mg_'];
 const localNpcArt = (list) => list.map(n => (typeof n?.id === 'string' && LOCAL_ART_PREFIX.some(p => n.id.startsWith(p)))
     ? { ...n, image: `img/npcs/${n.id}.png` }
     : n);
