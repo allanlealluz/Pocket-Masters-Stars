@@ -92,6 +92,25 @@ t('aprimorar academia gera soldados mais fortes sem usar personagens', () => {
     assert.deepEqual(getProfile().domination.territories[ac.id].garrison, []);
 });
 
+t('emboscadas são frequentes, mas nunca garantidas', () => {
+    const p = getProfile();
+    p.domination = null;
+    saveProfile(p);
+    for (const id of DOMINATION_WORLD_ORDER) {
+        for (const b of DOMINATION_WORLDS[id].territories) {
+            assert.ok(b.ambushChance >= 0.35 && b.ambushChance <= 0.75, `${b.id}: ${b.ambushChance}`);
+        }
+    }
+    const easy = DOMINATION_WORLDS.azaroth.territories.find(b => b.difficulty === 1);
+    const hard = DOMINATION_WORLDS.azaroth.territories.find(b => b.difficulty === 5);
+    assert.ok(easy && hard);
+    assert.ok(effectiveAmbushChance({ ...hard, artifactId: null }) > effectiveAmbushChance({ ...easy, artifactId: null }), 'dificuldade aumenta a chance');
+    const plain = { ...hard, facility: null, artifactId: null };
+    const valued = { ...plain, facility: 'academy', artifactId: 'artefato' };
+    assert.ok(Math.abs(effectiveAmbushChance(valued) - effectiveAmbushChance(plain) - 0.10) < 1e-9);
+    assert.ok(effectiveAmbushChance(valued) <= 0.85, 'teto preservado');
+});
+
 t('emboscada tem atacantes identificados e proteção reduz a chance', () => {
     const p = getProfile();
     p.domination = null;

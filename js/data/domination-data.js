@@ -393,8 +393,9 @@ function enrichTerritory(world, t, counters) {
         locale: t.locale || region?.locales?.[Math.floor(idx / 3) % (region?.locales?.length || 1)] || region?.name || '',
         area: t.area || AREA_NAMES[idx % AREA_NAMES.length],
         difficultyLabel: DIFFICULTY_LABELS[Math.max(1, Math.min(5, Number(t.difficulty) || 1))],
-        ambushChance: t.ambushChance ?? Math.min(0.45,
-            0.16 + (Number(t.difficulty) || 1) * 0.04 + (t.area === 'Reduto' ? 0.05 : 0)),
+        // Emboscadas eram raras demais: agora difficulty 1..5 => 36%..60%, com bônus de Reduto.
+        ambushChance: t.ambushChance ?? Math.min(0.75,
+            0.30 + (Number(t.difficulty) || 1) * 0.06 + (t.area === 'Reduto' ? 0.06 : 0)),
         artifactId: art?.id || null,
         artifactName: art?.name || null,
     };

@@ -7,11 +7,12 @@ import { getDominationWorld, getTerritory } from '../data/domination-data.js';
 import { hasAgiotaProtection } from '../core/domination.js';
 import { FORTRESS_DEFENSE_DAMAGE } from '../data/fortress-defenses.js';
 
-const NPC_RAID_MIN_MS = 8 * 60 * 60 * 1000;   // janela mínima entre ataques
-export const NPC_RAID_AUTO_MS = 90 * 1000;      // online e ignorado: auto-simula
-const NPC_RAID_CHANCE = 0.45;                  // chance quando elegível
+export const NPC_RAID_MIN_MS = 4 * 60 * 60 * 1000;  // janela mínima entre ataques (era 8h; mais invasões)
+export const NPC_RAID_AUTO_MS = 90 * 1000;          // online e ignorado: auto-simula
+export const NPC_RAID_CHANCE = 0.7;                 // chance quando elegível (era 0.45)
+export const NPC_RAID_TERRITORY_CHANCE = 0.65;      // ataques contra bases conquistadas (era 0.45)
 const NPC_RAID_CAP_LOG = 10;
-const NPC_RAID_CATCHUP_MAX = 2;                // máximo de ataques simulados no catch-up offline
+const NPC_RAID_CATCHUP_MAX = 3;                     // máximo de ataques simulados no catch-up offline
 
 function pickWorldId(profile) {
     return profile?.domination?.worldId || 'azaroth';
@@ -59,7 +60,7 @@ export function buildNpcRaid(profile, catalog = [], opts = {}) {
     const rng = rand(seed);
     const diff = difficultyFor(profile);
     const territories = conqueredTerritories(profile);
-    const targetTerritory = !opts.forceBase && territories.length && rng() < 0.45 ? territories[Math.floor(rng() * territories.length)] : null;
+    const targetTerritory = !opts.forceBase && territories.length && rng() < NPC_RAID_TERRITORY_CHANCE ? territories[Math.floor(rng() * territories.length)] : null;
 
     const isTerritory = !!targetTerritory;
     const guards = isTerritory

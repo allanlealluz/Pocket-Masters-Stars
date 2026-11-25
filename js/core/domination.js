@@ -109,11 +109,11 @@ const AMBUSH_GROUPS = {
 export function effectiveAmbushChance(territory) {
     let chance = Number(territory?.ambushChance) || 0;
     // Centros de treino e bases com artefato valem mais: mais gente tenta tomá-las.
-    if (territory?.facility) chance += 0.05;
-    if (territory?.artifactId) chance += 0.03;
+    if (territory?.facility) chance += 0.06;
+    if (territory?.artifactId) chance += 0.04;
     // A proteção paga reduz (mas não elimina) a chance de ataques.
-    if (hasAgiotaProtection()) chance *= 0.35;
-    return Math.max(0, Math.min(0.5, chance));
+    if (hasAgiotaProtection()) chance *= 0.4;
+    return Math.max(0, Math.min(0.85, chance));
 }
 
 function pickAmbushAttackers(territory, worldId) {
