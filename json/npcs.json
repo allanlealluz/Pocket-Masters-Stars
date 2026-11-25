@@ -85,7 +85,7 @@
     "types": [
       "Planta"
     ],
-    "image": "img/npcs/npc_az_goblin_arqueiro.svg",
+    "image": "img/npcs/npc_az_goblin_arqueiro.png",
     "hp": 20,
     "maxHp": 20,
     "atk": 10,
@@ -148,7 +148,7 @@
     "types": [
       "Neutro"
     ],
-    "image": "img/npcs/npc_az_bandido.svg",
+    "image": "img/npcs/npc_az_bandido.png",
     "hp": 34,
     "maxHp": 34,
     "atk": 8,
@@ -294,7 +294,7 @@
     "types": [
       "Fogo"
     ],
-    "image": "img/npcs/npc_az_ork_guerreiro.svg",
+    "image": "img/npcs/npc_az_ork_guerreiro.png",
     "hp": 36,
     "maxHp": 36,
     "atk": 9,
@@ -359,7 +359,7 @@
     "types": [
       "Terra"
     ],
-    "image": "img/npcs/npc_az_ork_xama.svg",
+    "image": "img/npcs/npc_az_ork_xama.png",
     "hp": 24,
     "maxHp": 24,
     "atk": 9,
@@ -440,7 +440,7 @@
     "types": [
       "Fogo"
     ],
-    "image": "img/npcs/npc_az_ork_berserker.svg",
+    "image": "img/npcs/npc_az_ork_berserker.png",
     "hp": 28,
     "maxHp": 28,
     "atk": 10,
@@ -506,7 +506,7 @@
     "types": [
       "Luz"
     ],
-    "image": "img/npcs/npc_az_valmont_soldado.svg",
+    "image": "img/npcs/npc_az_valmont_soldado.png",
     "hp": 46,
     "maxHp": 46,
     "atk": 9,
@@ -570,7 +570,7 @@
     "types": [
       "Vento"
     ],
-    "image": "img/npcs/npc_az_valmont_arqueiro.svg",
+    "image": "img/npcs/npc_az_valmont_arqueiro.png",
     "hp": 24,
     "maxHp": 24,
     "atk": 11,
@@ -638,7 +638,7 @@
     "types": [
       "Luz"
     ],
-    "image": "img/npcs/npc_az_valmont_clerigo.svg",
+    "image": "img/npcs/npc_az_valmont_clerigo.png",
     "hp": 34,
     "maxHp": 34,
     "atk": 10,
@@ -712,7 +712,7 @@
     "types": [
       "Luz"
     ],
-    "image": "img/npcs/npc_az_cavaleiro_valmont.svg",
+    "image": "img/npcs/npc_az_cavaleiro_valmont.png",
     "hp": 70,
     "maxHp": 70,
     "atk": 15,
@@ -798,7 +798,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_az_sombra_rastejante.svg",
+    "image": "img/npcs/npc_az_sombra_rastejante.png",
     "hp": 22,
     "maxHp": 22,
     "atk": 12,
@@ -872,7 +872,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_az_cultista_trevas.svg",
+    "image": "img/npcs/npc_az_cultista_trevas.png",
     "hp": 30,
     "maxHp": 30,
     "atk": 12,
@@ -942,7 +942,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_az_besta_sombria.svg",
+    "image": "img/npcs/npc_az_besta_sombria.png",
     "hp": 38,
     "maxHp": 38,
     "atk": 11,
@@ -1021,7 +1021,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_az_rei_demonio.svg",
+    "image": "img/npcs/npc_az_rei_demonio.png",
     "hp": 74,
     "maxHp": 74,
     "atk": 19,
@@ -7241,7 +7241,7 @@
     "types": [
       "Luz"
     ],
-    "image": "img/npcs/npc_az_valmont_soldado.svg",
+    "image": "img/npcs/npc_az_cavaleiro_cinzas.png",
     "hp": 55,
     "maxHp": 55,
     "atk": 10,
@@ -7305,7 +7305,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_az_cultista_trevas.svg",
+    "image": "img/npcs/npc_az_bruxa_peste.png",
     "hp": 36,
     "maxHp": 36,
     "atk": 14,
