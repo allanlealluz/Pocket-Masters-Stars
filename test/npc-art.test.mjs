@@ -1,4 +1,4 @@
-// node test/npc-art.test.mjs — arte local dos NPCs de Azaroth/Silversword/Midgard/Sabath/Tellus Cap. 2 prevalece sobre o banco.
+// node test/npc-art.test.mjs — arte local dos NPCs de Azaroth/Silversword/Midgard/Sabath/Tellus prevalece sobre o banco.
 // O Firestore ainda guarda .svg inexistentes (alguns apontam para outro NPC); a correção é só na leitura.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -48,7 +48,28 @@ for (const [prefix, world, count] of expected) {
         total++;
     }
 }
-assert.equal(total, 83, 'devem existir 83 sprites locais');
+// Cap. 1 de Tellus: lista explícita (os demais npc_tl_* não têm sprite própria).
+const cap1Ids = [
+    'npc_tl_vv_velho', 'npc_tl_vv_crianca', 'npc_tl_vv_mulher',
+    'npc_tl_des_tigre', 'npc_tl_des_cervo', 'npc_tl_des_urso', 'npc_tl_urso_rei',
+    'npc_tl_saq_batedor', 'npc_tl_saq_emboscador', 'npc_tl_saq_mistico',
+    'npc_tl_mestre_saqueador',
+    'npc_tl_claw_jovem', 'npc_tl_claw_cavaleiro', 'npc_tl_claw_arcanista',
+];
+for (const id of cap1Ids) {
+    const n = list.find(x => x.id === id);
+    assert.ok(n, `NPC faltando: ${id}`);
+    assert.equal(n.world, 'tellus', `mundo errado para ${id}`);
+    assert.equal(n.image, `img/npcs/${id}.png`, `caminho errado para ${id}`);
+    const file = new URL(`../${n.image}`, import.meta.url);
+    assert.ok(fs.existsSync(file), `sprite faltando: ${n.image}`);
+    const png = fs.readFileSync(file);
+    assert.equal(png.readUInt32BE(16), 1024, `largura errada: ${n.image}`);
+    assert.equal(png.readUInt32BE(20), 1024, `altura errada: ${n.image}`);
+    assert.equal(png[25], 6, `PNG precisa ter canal alpha: ${n.image}`);
+    total++;
+}
+assert.equal(total, 97, 'devem existir 97 sprites locais');
 
 for (const [id, image] of Object.entries(dbArt)) {
     const n = list.find(x => x.id === id);
@@ -57,10 +78,10 @@ for (const [id, image] of Object.entries(dbArt)) {
     assert.ok(fs.existsSync(new URL(`../${image}`, import.meta.url)), `arte do banco faltando: ${image}`);
 }
 
-const outsiderId = 'npc_tl_vv_velho';
+const outsiderId = 'npc_tl_bandido_sem_mana';
 const outsider = list.find(n => n.id === outsiderId);
 const raw = json.find(n => n.id === outsiderId);
 assert.equal(outsider.image, raw.image, 'outros mundos não devem ser alterados');
 assert.match(outsider.image, /\.svg$/, 'o caminho original deve ser preservado');
 
-console.log('ok - 83 sprites resolvidas localmente, sem escrita no banco');
+console.log('ok - 97 sprites resolvidas localmente, sem escrita no banco');

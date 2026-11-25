@@ -8071,7 +8071,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_tl_monitor.svg",
+    "image": "img/npcs/npc_tl_vv_velho.png",
     "hp": 30,
     "maxHp": 30,
     "atk": 8,
@@ -8153,7 +8153,7 @@
     "types": [
       "Planta"
     ],
-    "image": "img/npcs/npc_tl_familiar.svg",
+    "image": "img/npcs/npc_tl_vv_crianca.png",
     "hp": 22,
     "maxHp": 22,
     "atk": 9,
@@ -8227,7 +8227,7 @@
     "types": [
       "Fogo"
     ],
-    "image": "img/npcs/npc_tl_estudante_veterano.svg",
+    "image": "img/npcs/npc_tl_vv_mulher.png",
     "hp": 28,
     "maxHp": 28,
     "atk": 10,
@@ -8306,7 +8306,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_tl_lobo_mana.svg",
+    "image": "img/npcs/npc_tl_des_tigre.png",
     "hp": 34,
     "maxHp": 34,
     "atk": 12,
@@ -8382,7 +8382,7 @@
     "types": [
       "Vento"
     ],
-    "image": "img/npcs/npc_tl_arqueiro_magico.svg",
+    "image": "img/npcs/npc_tl_des_cervo.png",
     "hp": 30,
     "maxHp": 30,
     "atk": 11,
@@ -8451,7 +8451,7 @@
     "types": [
       "Terra"
     ],
-    "image": "img/npcs/npc_tl_golem_runico.svg",
+    "image": "img/npcs/npc_tl_des_urso.png",
     "hp": 44,
     "maxHp": 44,
     "atk": 11,
@@ -8524,7 +8524,7 @@
       "Terra",
       "Trevas"
     ],
-    "image": "img/npcs/npc_tl_golem_runico.svg",
+    "image": "img/npcs/npc_tl_urso_rei.png",
     "hp": 78,
     "maxHp": 78,
     "atk": 15,
@@ -8613,7 +8613,7 @@
     "types": [
       "Vento"
     ],
-    "image": "img/npcs/npc_tl_arqueiro_magico.svg",
+    "image": "img/npcs/npc_tl_saq_batedor.png",
     "hp": 26,
     "maxHp": 26,
     "atk": 10,
@@ -8686,7 +8686,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_tl_bandido_sem_mana.svg",
+    "image": "img/npcs/npc_tl_saq_emboscador.png",
     "hp": 30,
     "maxHp": 30,
     "atk": 11,
@@ -8757,7 +8757,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_tl_grimorio_vivo.svg",
+    "image": "img/npcs/npc_tl_saq_mistico.png",
     "hp": 24,
     "maxHp": 24,
     "atk": 10,
@@ -8838,7 +8838,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/npc_tl_bandido_sem_mana.svg",
+    "image": "img/npcs/npc_tl_mestre_saqueador.png",
     "hp": 72,
     "maxHp": 72,
     "atk": 15,
@@ -8925,7 +8925,7 @@
     "types": [
       "Fogo"
     ],
-    "image": "img/npcs/npc_tl_aprendiz_fugitivo.svg",
+    "image": "img/npcs/npc_tl_claw_jovem.png",
     "hp": 20,
     "maxHp": 20,
     "atk": 13,
@@ -8997,7 +8997,7 @@
     "types": [
       "Luz"
     ],
-    "image": "img/npcs/npc_tl_cavaleiro_aprendiz.svg",
+    "image": "img/npcs/npc_tl_claw_cavaleiro.png",
     "hp": 38,
     "maxHp": 38,
     "atk": 11,
@@ -9078,7 +9078,7 @@
     "types": [
       "Eletrico"
     ],
-    "image": "img/npcs/npc_tl_mago_elite.svg",
+    "image": "img/npcs/npc_tl_claw_arcanista.png",
     "hp": 24,
     "maxHp": 24,
     "atk": 12,

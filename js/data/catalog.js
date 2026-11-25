@@ -44,6 +44,15 @@ let skins = null;
 // branco. Corrigimos na leitura: o banco continua sendo a fonte dos dados, mas a arte é resolvida
 // pelo id. Nada é escrito. Midgard é "mitgard" no banco/JSON, por isso a chave é o id, não o mundo.
 const LOCAL_ART_PREFIX = ['npc_az_', 'npc_sv_', 'npc_mg_', 'npc_sb_', 'npc_tl2_'];
+// Cap. 1 de Tellus: só estes 14 têm sprite própria. Os demais npc_tl_* (academia) não
+// aparecem em fase nenhuma; por isso a lista é explícita, e não o prefixo inteiro.
+const LOCAL_ART_IDS = new Set([
+    'npc_tl_vv_velho', 'npc_tl_vv_crianca', 'npc_tl_vv_mulher',
+    'npc_tl_des_tigre', 'npc_tl_des_cervo', 'npc_tl_des_urso', 'npc_tl_urso_rei',
+    'npc_tl_saq_batedor', 'npc_tl_saq_emboscador', 'npc_tl_saq_mistico',
+    'npc_tl_mestre_saqueador',
+    'npc_tl_claw_jovem', 'npc_tl_claw_cavaleiro', 'npc_tl_claw_arcanista',
+]);
 // Estes ids de NPC são espelhos de personagens do banco: usamos a arte deles, sem gerar sprite.
 const DB_ART_FOR_NPC = {
     npc_tl2_satoru: 'img/satoru_pixelart.png',
@@ -54,7 +63,9 @@ const DB_ART_FOR_NPC = {
 const localNpcArt = (list) => list.map(n => {
     const id = typeof n?.id === 'string' ? n.id : '';
     if (DB_ART_FOR_NPC[id]) return { ...n, image: DB_ART_FOR_NPC[id] };
-    return LOCAL_ART_PREFIX.some(p => id.startsWith(p)) ? { ...n, image: `img/npcs/${id}.png` } : n;
+    return (LOCAL_ART_IDS.has(id) || LOCAL_ART_PREFIX.some(p => id.startsWith(p)))
+        ? { ...n, image: `img/npcs/${id}.png` }
+        : n;
 });
 
 export const getNpcs = () => (npcs ||= fetchList('loadNpcs', 'json/npcs.json')
