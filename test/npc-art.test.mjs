@@ -9,10 +9,6 @@ globalThis.fetch = async () => ({ ok: true, json: async () => json });
 const { getNpcs } = await import('../js/data/catalog.js');
 const { list } = await getNpcs();
 
-// Sprite ainda pendente: o usuário vai enviar a arte do Nidere. Quando o PNG chegar,
-// remover daqui, subir 'npc_sb_' para 19 e o total no fim do arquivo para 116.
-const PENDING_ART_IDS = new Set(['npc_sb_nidere']);
-
 // Ids de NPC que são espelhos de personagens do banco: usam a arte existente, sem PNG novo.
 const DB_ART_IDS = new Set([
     'npc_tl2_satoru',
@@ -32,13 +28,13 @@ const expected = [
     ['npc_az_', 'azaroth', 17],
     ['npc_sv_', 'silversword', 18],
     ['npc_mg_', 'mitgard', 18],
-    ['npc_sb_', 'sabath', 18],
+    ['npc_sb_', 'sabath', 19],
     ['npc_tl2_', 'tellus', 15],
     ['npc_cd_', 'condor', 18],
 ];
 let total = 0;
 for (const [prefix, world, count] of expected) {
-    const group = list.filter(n => n.id.startsWith(prefix) && !PENDING_ART_IDS.has(n.id));
+    const group = list.filter(n => n.id.startsWith(prefix));
     assert.equal(group.length, count, `deve haver ${count} NPCs com id ${prefix}*`);
     for (const n of group) {
         if (DB_ART_IDS.has(n.id)) continue;                // validado separadamente abaixo
@@ -74,7 +70,7 @@ for (const id of cap1Ids) {
     assert.equal(png[25], 6, `PNG precisa ter canal alpha: ${n.image}`);
     total++;
 }
-assert.equal(total, 115, 'devem existir 115 sprites locais');
+assert.equal(total, 116, 'devem existir 116 sprites locais');
 
 for (const [id, image] of Object.entries(dbArt)) {
     const n = list.find(x => x.id === id);
@@ -89,4 +85,4 @@ const raw = json.find(n => n.id === outsiderId);
 assert.equal(outsider.image, raw.image, 'outros mundos não devem ser alterados');
 assert.match(outsider.image, /\.svg$/, 'o caminho original deve ser preservado');
 
-console.log('ok - 115 sprites resolvidas localmente, sem escrita no banco');
+console.log('ok - 116 sprites resolvidas localmente, sem escrita no banco');
