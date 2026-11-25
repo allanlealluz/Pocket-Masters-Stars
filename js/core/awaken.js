@@ -63,10 +63,11 @@ const scaleDuration = (skill, factor, min = 1) => {
         }
     }
 };
-const dur = (skill, min = 5) => {
-    const cost = Number(skill?.cost) || 10;
-    return min + Math.max(0, Math.floor((cost - 10) / 25));
-};
+// Duração padrão dos despertares: começa em 5s e ganha +3s a cada 25 de custo de energia
+// acima da referência de 10E. Atordoamento tem regra própria: base 2s e +2s a cada 30E.
+const costOf = (skill) => Number(skill?.cost) || 10;
+const dur = (skill, min = 5) => min + Math.max(0, Math.floor((costOf(skill) - 10) / 25)) * 3;
+const durStun = (skill) => 2 + Math.max(0, Math.floor((costOf(skill) - 10) / 30)) * 2;
 // Duração escalada pelo custo, mas com teto (ex.: imortalidade de 4 a 8s).
 const durCap = (skill, min, max) => Math.min(max, dur(skill, min));
 
@@ -238,7 +239,7 @@ const CLASS_EXTRAS = [
 
     // --- CONTROLE (atordoar, prender, empurrar, travar energia) ---
     AW('control_gelo', 'control', 'Gelo Profundo', '❄️', 'Atordoa o alvo e trava a regeneração de energia dele.', 66,
-        s => { s.effects = [...(s.effects || []), { type: 'stun', target: 'enemy', duration: dur(s, 2) }, { type: 'energylock', target: 'enemy', duration: dur(s, 3) }]; }),
+        s => { s.effects = [...(s.effects || []), { type: 'stun', target: 'enemy', duration: durStun(s) }, { type: 'energylock', target: 'enemy', duration: dur(s, 3) }]; }),
     AW('control_hemorragia', 'control', 'Hemorragia', '🩸', 'Causa 12% de Ferida e impede a troca por 5s.', 62,
         s => { s.effects = [...(s.effects || []), { type: 'wound', target: 'enemy', percent: 12 }, { type: 'noswitch', target: 'enemy', duration: 5 }]; }),
     AW('control_terra', 'control', 'Aprisionamento', '⛰️', 'Empurra o inimigo da frente e o impede de trocar por 6s.', 60,
@@ -320,13 +321,13 @@ AW('selvagem_presas', 'role', 'Presas Cruéis', '🦷', 'Rouba 45% do dano e cau
 AW('selvagem_camuflagem', 'role', 'Camuflagem', '🍃', 'Ganha +20% de esquiva e limpa seus debuffs.', 68,
     s => { s.effects = [...(s.effects || []), { type: 'stat', stat: 'eva', value: 20, target: 'self', duration: dur(s) }, { type: 'cleanse', target: 'self' }]; }, { natures: ['buff', 'heal'], role: 'selvagem' }),
 AW('selvagem_rugido', 'role', 'Rugido Aterrorizante', '😱', 'Atordoa o alvo e reduz o ATK dele em 6.', 70,
-    s => { s.effects = [...(s.effects || []), { type: 'stun', target: 'enemy', duration: dur(s, 2) }, { type: 'weak', target: 'enemy', value: 6, duration: dur(s) }]; }, { natures: ['debuff'], role: 'selvagem' }),
+    s => { s.effects = [...(s.effects || []), { type: 'stun', target: 'enemy', duration: durStun(s) }, { type: 'weak', target: 'enemy', value: 6, duration: dur(s) }]; }, { natures: ['debuff'], role: 'selvagem' }),
 
 // Fofo
 AW('fofo_cantiga', 'role', 'Cantiga de Ninar', '🎵', 'Cura 10 HP do time e reduz o custo das skills em 20%.', 76,
     s => { s.effects = [...(s.effects || []), { type: 'heal_team', target: 'self', value: 10 }, { type: 'efficiency', target: 'self', value: 20, duration: dur(s) }]; }, { natures: ['heal', 'buff'], role: 'fofo' }),
 AW('fofo_colhe', 'role', 'Colhe Folclórica', '🍬', 'Causa 18% do ATK e atordoa o alvo.', 70,
-    s => { s.effects = [...(s.effects || []), { type: 'damage', target: 'enemy', atkPercent: 18, source: '🍬 colhe' }, { type: 'stun', target: 'enemy', duration: dur(s, 2) }]; }, { natures: ['dmg', 'debuff'], role: 'fofo' }),
+    s => { s.effects = [...(s.effects || []), { type: 'damage', target: 'enemy', atkPercent: 18, source: '🍬 colhe' }, { type: 'stun', target: 'enemy', duration: durStun(s) }]; }, { natures: ['dmg', 'debuff'], role: 'fofo' }),
 AW('fofo_abraco', 'role', 'Abraço Quentinho', '🤗', 'Cura 8% da vida máxima de cada aliado e regenera 2 HP/s.', 74,
     s => { s.effects = [...(s.effects || []), { type: 'heal_target_max', target: 'self', value: 8, team: true }, { type: 'regen', target: 'self', value: 2, every: 2, duration: dur(s) }]; }, { natures: ['heal'], role: 'fofo' }),
 AW('fofo_brilho', 'role', 'Brilho Encantador', '💫', 'Ganha +10% de crítico e Renascimento de 20%.', 68,
@@ -338,7 +339,7 @@ AW('lutador_combo', 'role', 'Combo de Lutador', '🥊', 'Sobe +0,15 o multiplica
 AW('lutador_ferro', 'role', 'Postura de Ferro', '🛡️', 'Ganha Guarda e Muralha com reparo.', 72,
     s => { s.effects = [...(s.effects || []), { type: 'guard', target: 'self', duration: dur(s) }, { type: 'bulwark', target: 'self', duration: dur(s), reducePerHit: 8, maxStacks: 5, maxReduce: 50, healPerHit: 1 }]; }, { natures: ['buff', 'heal'], role: 'lutador' }),
 AW('lutador_arremesso', 'role', 'Arremesso', '🌪️', 'Empurra e atordoa o inimigo e causa 8% de Ferida.', 70,
-    s => { s.effects = [...(s.effects || []), { type: 'repel', target: 'enemy' }, { type: 'stun', target: 'enemy', duration: dur(s, 2) }, { type: 'wound', target: 'enemy', percent: 8 }]; }, { natures: ['dmg', 'debuff'], role: 'lutador' }),
+    s => { s.effects = [...(s.effects || []), { type: 'repel', target: 'enemy' }, { type: 'stun', target: 'enemy', duration: durStun(s) }, { type: 'wound', target: 'enemy', percent: 8 }]; }, { natures: ['dmg', 'debuff'], role: 'lutador' }),
 AW('lutador_guarde', 'role', 'Guarda-Costas', '🤝', 'Cura 14 HP e compartilha 40% do dano do time.', 70,
     s => { s.effects = [...(s.effects || []), { type: 'heal', target: 'self', value: 14 }, { type: 'protector', target: 'self', duration: dur(s), share: 0.4, reduce: 0.25 }]; }, { natures: ['heal', 'buff'], role: 'lutador' }),
 
@@ -361,7 +362,7 @@ AW('agua_redemoinho', 'element', 'Redemoinho', '🌊', 'Causa 26% do ATK e reduz
 AW('agua_presenca', 'element', 'Presença Serena', '💧', 'Cura 10% da vida máxima do time e regenera 2 HP/s.', 74,
     s => { s.effects = [...(s.effects || []), { type: 'heal_target_max', target: 'self', value: 10, team: true }, { type: 'regen', target: 'self', value: 2, every: 2, duration: dur(s) }]; }, { natures: ['heal', 'buff'], element: 'agua' }),
 AW('agua_iceberg', 'element', 'Iceberg', '🧊', 'Reduz a energia pela metade e atordoa o alvo.', 72,
-    s => { s.effects = [...(s.effects || []), { type: 'freeze_half', target: 'enemy' }, { type: 'stun', target: 'enemy', duration: dur(s, 2) }]; }, { natures: ['debuff', 'dmg'], element: 'agua' }),
+    s => { s.effects = [...(s.effects || []), { type: 'freeze_half', target: 'enemy' }, { type: 'stun', target: 'enemy', duration: durStun(s) }]; }, { natures: ['debuff', 'dmg'], element: 'agua' }),
 AW('agua_correnteza', 'element', 'Correnteza', '🌬️', 'Dá Pressa à equipe e devolve 12 de energia.', 70,
     s => { s.effects = [...(s.effects || []), { type: 'haste', target: 'self', duration: dur(s) }, { type: 'energy', target: 'self', value: 12 }]; }, { natures: ['buff'], element: 'agua' }),
 
@@ -407,7 +408,7 @@ AW('vento_voo', 'element', 'Vento Ligeiro', '🕊️', 'Dá Pressa à equipe e f
 
 // Terra
 AW('terra_avalanche', 'element', 'Avalanche', '🏔️', 'Causa 32% do ATK em área e atordoa o alvo.', 78,
-    s => { s.effects = [...(s.effects || []), { type: 'damage', target: 'enemy', atkPercent: 32, aoe: true, source: '🏔️ avalanche' }, { type: 'stun', target: 'enemy', duration: dur(s, 2) }]; }, { natures: ['dmg'], element: 'terra' }),
+    s => { s.effects = [...(s.effects || []), { type: 'damage', target: 'enemy', atkPercent: 32, aoe: true, source: '🏔️ avalanche' }, { type: 'stun', target: 'enemy', duration: durStun(s) }]; }, { natures: ['dmg'], element: 'terra' }),
 AW('terra_muros', 'element', 'Muros de Pedra', '🧱', 'Ganha Guarda, escudo e regenera 2 HP/s.', 74,
     s => { s.effects = [...(s.effects || []), { type: 'guard', target: 'self', duration: dur(s) }, { type: 'shield', target: 'self', duration: dur(s) }, { type: 'regen', target: 'self', value: 2, every: 2, duration: dur(s) }]; }, { natures: ['buff', 'heal'], element: 'terra' }),
 AW('terra_fenda', 'element', 'Fenda Abissal', '⛰️', 'Causa 12% de Ferida, Vulnerabilidade e -5 ATK.', 72,
@@ -421,7 +422,7 @@ AW('trevas_sombras', 'element', 'Sombras Profanas', '🌑', 'Causa 28% do ATK e 
 AW('trevas_vazio', 'element', 'Vazio Reconfortante', '🕳️', 'Drena 10 de vida, limpa debuffs e fica Intangível por 1s.', 72,
     s => { s.effects = [...(s.effects || []), { type: 'drain', target: 'enemy', value: 10, percent: 100 }, { type: 'cleanse', target: 'self' }, { type: 'intangible', target: 'self', duration: 1 }]; }, { natures: ['heal', 'buff'], element: 'trevas' }),
 AW('trevas_terror', 'element', 'Terror Noturno', '🕸️', 'Atordoa, bloqueia buffs e amaldiçoa o alvo.', 74,
-    s => { s.effects = [...(s.effects || []), { type: 'stun', target: 'enemy', duration: dur(s, 2) }, { type: 'nobuffs', target: 'enemy', duration: dur(s) }, { type: 'curse', target: 'enemy', duration: dur(s) }]; }, { natures: ['debuff'], element: 'trevas' }),
+    s => { s.effects = [...(s.effects || []), { type: 'stun', target: 'enemy', duration: durStun(s) }, { type: 'nobuffs', target: 'enemy', duration: dur(s) }, { type: 'curse', target: 'enemy', duration: dur(s) }]; }, { natures: ['debuff'], element: 'trevas' }),
 AW('trevas_eterno', 'element', 'Trevas Eternas', '💀', 'Imortalidade curta e Renascimento de 25% (exige custo ≥ 40E).', 76,
     s => { s.effects = [...(s.effects || []), { type: 'immortal', target: 'self', duration: durCap(s, 4, 8) }, { type: 'revive', target: 'self', value: 25 }]; }, { natures: ['buff', 'heal'], element: 'trevas', minCost: 40 }),
 
@@ -481,7 +482,7 @@ export const AWAKENINGS = [
     { id: 'golpe_pesado', kind: 'dmg', name: "Golpe Pesado", icon: "🔨", desc: "O multiplicador da habilidade sobe +0,20 (dano bruto).", apply(skill) { skill.mult = Math.round((Number(skill.mult) || 0) * 10 + 2) / 10; } },
     { id: 'marca_predador', kind: 'dmg', name: "Marca do Predador", icon: "🎯", desc: "Ao acertar, o alvo fica Vulnerável por alguns segundos (recebe +50% de dano).", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'vulnerable', target: 'enemy', duration: dur(skill) }]; } },
     { id: 'sangria', kind: 'dmg', name: "Sangria", icon: "🩸", desc: "Roubo de vida: cura 40% do dano causado (mín. 1).", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'lifesteal', percent: 40, floor1: true }]; } },
-    { id: 'golpe_atonal', kind: 'dmg', name: "Impacto Atordoante", icon: "💥", desc: "Ao acertar, atordoa o alvo (stun escala com o custo).", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stun', target: 'enemy', duration: dur(skill, 2) }]; } },
+    { id: 'golpe_atonal', kind: 'dmg', name: "Impacto Atordoante", icon: "💥", desc: "Ao acertar, atordoa o alvo (stun escala com o custo).", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stun', target: 'enemy', duration: durStun(skill) }]; } },
     { id: 'golpe_relâmpago', kind: 'dmg', name: "Golpe Paralisante", icon: "⚡", desc: "Ao acertar, aplica Choque (dano contínuo e trava energia).", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'shock', target: 'enemy', duration: dur(skill), every: 2, lock: 1, damage: 1 }]; } },
     { id: 'golpe_fiador', kind: 'dmg', name: "Golpe Drenante", icon: "🔋", desc: "Ao acertar, drena a vida do alvo (dreno direto: 8 de dano, cura 30% do causado).", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'drain', target: 'enemy', value: 8, percent: 30 }]; } },
     { id: 'golpe_ruptura', kind: 'dmg', name: "Ruptura de Mira", icon: "💢", desc: "Ao acertar, reduz a esquiva do alvo em 20 pontos por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'eva', value: -20, target: 'enemy', duration: dur(skill) }]; } },
@@ -522,7 +523,7 @@ export const AWAKENINGS = [
     { id: 'debilidade', kind: 'debuff', name: "Debilidade", icon: "💀", desc: "Ao acertar, reduz o ATK do alvo em 4 por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: -4, target: 'enemy', duration: dur(skill) }]; } },
     { id: 'selo_ferro', kind: 'debuff', name: "Selo de Contenção", icon: "⛓️", desc: "Ao acertar, impede o alvo de trocar por 4s e trava sua energia por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'noswitch', target: 'enemy', duration: 4 }, { type: 'energylock', target: 'enemy', duration: dur(skill, 3) }]; } },
     { id: 'maldicao_anatema', kind: 'debuff', name: "Veneno Paralisante", icon: "🌀", desc: "Ao acertar, envenena o alvo e drena 8 de energia.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'toxic', target: 'enemy', value: 2, duration: dur(skill) }, { type: 'steal_energy', target: 'enemy', value: 8 }]; } },
-    { id: 'maldicao_aturdente', kind: 'debuff', name: "Choque Atordoante", icon: "😵", desc: "Ao acertar, atordoa o alvo (stun escala com o custo).", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stun', target: 'enemy', duration: dur(skill, 2) }]; } },
+    { id: 'maldicao_aturdente', kind: 'debuff', name: "Choque Atordoante", icon: "😵", desc: "Ao acertar, atordoa o alvo (stun escala com o custo).", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stun', target: 'enemy', duration: durStun(skill) }]; } },
     { id: 'maldicao_bloqueio', kind: 'debuff', name: "Ancoragem", icon: "⚓", desc: "Ao acertar, impede o alvo de trocar de lutador por 6s.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'noswitch', target: 'enemy', duration: 6 }]; } },
     { id: 'maldicao_ignorancia', kind: 'debuff', name: "Visão Turva", icon: "😶", desc: "Ao acertar, reduz o crítico do alvo em 15 pontos por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'crit', value: -15, target: 'enemy', duration: dur(skill) }]; } },
     { id: 'maldicao_ruptura', kind: 'debuff', name: "Exposição", icon: "🌪️", desc: "Ao acertar, o alvo fica Vulnerável por alguns segundos (recebe mais dano).", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'vulnerable', target: 'enemy', duration: dur(skill) }]; } },
@@ -536,7 +537,7 @@ export const AWAKENINGS = [
     { id: 'heroi_nova', kind: 'role', role: 'heroi', natures: ['buff', 'heal'], name: "Chamado do Bastião", icon: "☀️", desc: "Ao usar, invoca um guardião que compartilha dano com a equipe por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'summon', target: 'self', name: 'Guardião', icon: '🛡️', mode: 'shared', hp: 20, redirect: 0.4, share: 0.5, duration: 12 }]; } },
     { id: 'heroi_fantasma', kind: 'role', role: 'heroi', natures: ['buff', 'heal'], name: "Renascimento Heroico", icon: "👻", desc: "Ao usar, marca Renascimento: se cair, volta com 25% da vida (1x por batalha).", minCost: 40, apply(skill) { skill.effects = [...(skill.effects || []), { type: 'revive', target: 'self', value: 25 }]; } },
     { id: 'heroi_evasivo', kind: 'role', role: 'heroi', natures: ['buff'], name: "Postura do Campeão", icon: "⚔️", desc: "Ao usar, entra em contra-ataque (devolve dano recebido + 40% do seu ATK) e ganha +10% de crítico por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'counter', target: 'self', duration: dur(skill), value: 10, reflectAtk: 0.4 }, { type: 'stat', stat: 'crit', value: 10, target: 'self', duration: dur(skill) }]; } },
-    { id: 'heroi_escudo_impacto', kind: 'role', role: 'heroi', natures: ['dmg'], name: "Escudo de Impacto", icon: "🛡️", desc: "Ao usar, empurra o inimigo da frente e atordoa o alvo por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'repel', target: 'enemy' }, { type: 'stun', target: 'enemy', duration: dur(skill, 2) }]; } },
+    { id: 'heroi_escudo_impacto', kind: 'role', role: 'heroi', natures: ['dmg'], name: "Escudo de Impacto", icon: "🛡️", desc: "Ao usar, empurra o inimigo da frente e atordoa o alvo por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'repel', target: 'enemy' }, { type: 'stun', target: 'enemy', duration: durStun(skill) }]; } },
     { id: 'heroi_gravame', kind: 'role', role: 'heroi', natures: ['debuff'], name: "Gravame Heroico", icon: "⛓️", desc: "Ao usar, reduz o ATK do oponente em 6 e trava a regeneração de energia dele por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: -6, target: 'enemy', duration: dur(skill) }, { type: 'energylock', target: 'enemy', duration: dur(skill, 3) }]; } },
 
     // ===== PAPEL — MÁGICO (debuff/controle) =====
@@ -566,7 +567,7 @@ export const AWAKENINGS = [
     { id: 'fofo_fumaça', kind: 'role', role: 'fofo', natures: ['heal', 'buff'], name: "Bolha Aconchegante", icon: "🫧", desc: "Ao usar, ganha um escudo e regenera 2 HP por segundo por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'shield', target: 'self', duration: dur(skill) }, { type: 'regen', target: 'self', duration: dur(skill), value: 2, every: 2 }]; } },
     { id: 'fofo_refletia', kind: 'role', role: 'fofo', natures: ['buff'], name: "Brilho Estelar", icon: "✨", desc: "Ao usar, invoca uma Caixa Surpresa e ganha +6% de crítico por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'box', target: 'self', count: 1 }, { type: 'stat', stat: 'crit', value: 6, target: 'self', duration: dur(skill) }]; } },
     { id: 'fofo_peqeno', kind: 'role', role: 'fofo', natures: ['heal'], name: "Abraço Revigorante", icon: "☁️", desc: "Ao usar, cura 6 HP de cada aliado e ganha +8 de energia.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'heal_team', target: 'self', value: 6 }, { type: 'energy', target: 'self', value: 8 }]; } },
-    { id: 'fofo_beijo', kind: 'role', role: 'fofo', natures: ['dmg'], name: "Beijo Atordoante", icon: "💘", desc: "Ao usar, atordoa o alvo e remove os buffs dele.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stun', target: 'enemy', duration: dur(skill, 2) }, { type: 'dispel', target: 'enemy' }]; } },
+    { id: 'fofo_beijo', kind: 'role', role: 'fofo', natures: ['dmg'], name: "Beijo Atordoante", icon: "💘", desc: "Ao usar, atordoa o alvo e remove os buffs dele.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stun', target: 'enemy', duration: durStun(skill) }, { type: 'dispel', target: 'enemy' }]; } },
     { id: 'fofo_tristeza', kind: 'role', role: 'fofo', natures: ['debuff'], name: "Olhar Magoado", icon: "🥺", desc: "Ao usar, reduz o ATK e o crítico do oponente por alguns segundos e drena 6 de energia dele.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stat', stat: 'atk', value: -5, target: 'enemy', duration: dur(skill) }, { type: 'stat', stat: 'crit', value: -10, target: 'enemy', duration: dur(skill) }, { type: 'steal_energy', target: 'enemy', value: 6 }]; } },
 
     // ===== PAPEL — LUTADOR (bruiser/tank) =====
@@ -602,7 +603,7 @@ export const AWAKENINGS = [
     { id: 'fogo_catastrofe', kind: 'element', element: 'fogo', natures: ['dmg'], name: "Erupção", icon: "☄️", desc: "Ao usar, causa dano direto extra (25% do ATK) em área e deixa o alvo Vulnerável.", minCost: 40, apply(skill) { skill.effects = [...(skill.effects || []), { type: 'damage', target: 'enemy', atkPercent: 25, aoe: true, source: '☄️ erupção' }, { type: 'vulnerable', target: 'enemy', duration: dur(skill) }]; } },
     { id: 'fogo_depois', kind: 'element', element: 'fogo', natures: ['buff', 'heal'], name: "Fênix em Brasas", icon: "🧨", desc: "Ao usar, marca Renascimento ardente: se cair, volta com 20% da vida (1x por batalha).", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'revive', target: 'self', value: 20 }]; } },
     { id: 'fogo_turbulento', kind: 'element', element: 'fogo', natures: ['dmg'], name: "Explosão Térmica", icon: "♨️", desc: "Ao usar, causa 10% de Ferida no alvo e o enfraquece (-5 ATK).", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'wound', target: 'enemy', percent: 10 }, { type: 'weak', target: 'enemy', value: 5, duration: dur(skill) }]; } },
-    { id: 'fogo_fervura', kind: 'element', element: 'fogo', natures: ['debuff'], name: "Caldeirão", icon: "🍲", desc: "Ao usar, atordoa o alvo, trava a regeneração de energia dele e reduz o ATK em 5.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stun', target: 'enemy', duration: dur(skill, 2) }, { type: 'energylock', target: 'enemy', duration: dur(skill, 3) }, { type: 'weak', target: 'enemy', value: 5, duration: dur(skill) }]; } },
+    { id: 'fogo_fervura', kind: 'element', element: 'fogo', natures: ['debuff'], name: "Caldeirão", icon: "🍲", desc: "Ao usar, atordoa o alvo, trava a regeneração de energia dele e reduz o ATK em 5.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stun', target: 'enemy', duration: durStun(skill) }, { type: 'energylock', target: 'enemy', duration: dur(skill, 3) }, { type: 'weak', target: 'enemy', value: 5, duration: dur(skill) }]; } },
     { id: 'fogo_calor', kind: 'element', element: 'fogo', natures: ['heal'], name: "Calor Reconfortante", icon: "🕯️", desc: "Ao usar, cura 12 HP, remove seus debuffs e ganha um escudo de cinzas.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'heal', target: 'self', value: 12 }, { type: 'cleanse', target: 'self' }, { type: 'shield', target: 'self', duration: dur(skill) }]; } },
 
     // ===== ELEMENTO — ELÉTRICO (choque, velocidade e sobrecarga) =====
@@ -632,7 +633,7 @@ export const AWAKENINGS = [
     // ===== ELEMENTO — TERRA (atordoamento, defesa e ruptura) =====
     { id: 'terra_pedra', kind: 'element', element: 'terra', natures: ['buff', 'heal'], name: "Pele de Pedra", icon: "🪨", desc: "Ao usar, ganha Muralha pesada: cada golpe recebido reduz muito o dano sofrido.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'bulwark', target: 'self', duration: dur(skill), reducePerHit: 10, maxStacks: 5, maxReduce: 60, healPerHit: 2 }]; } },
     { id: 'terra_fraqueza', kind: 'element', element: 'terra', natures: ['dmg', 'debuff'], name: "Fissura", icon: "⛰️", desc: "Ao usar, o alvo fica Vulnerável e com a esquiva reduzida por alguns segundos.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'vulnerable', target: 'enemy', duration: dur(skill) }, { type: 'stat', stat: 'eva', value: -18, target: 'enemy', duration: dur(skill) }]; } },
-    { id: 'terra_impacto', kind: 'element', element: 'terra', natures: ['dmg'], name: "Terremoto", icon: "🌋", desc: "Ao usar, atordoa o alvo e causa 10% de Ferida.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stun', target: 'enemy', duration: dur(skill, 2) }, { type: 'wound', target: 'enemy', percent: 10 }]; } },
+    { id: 'terra_impacto', kind: 'element', element: 'terra', natures: ['dmg'], name: "Terremoto", icon: "🌋", desc: "Ao usar, atordoa o alvo e causa 10% de Ferida.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'stun', target: 'enemy', duration: durStun(skill) }, { type: 'wound', target: 'enemy', percent: 10 }]; } },
     { id: 'terra_pedregosa', kind: 'element', element: 'terra', natures: ['buff', 'heal'], name: "Armadura Rochosa", icon: "🗿", desc: "Ao usar, reduz pela metade o dano recebido e ganha um escudo.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'guard', target: 'self', duration: dur(skill) }, { type: 'shield', target: 'self', duration: dur(skill) }]; } },
     { id: 'terra_convergente', kind: 'element', element: 'terra', natures: ['dmg', 'debuff'], name: "Peso da Montanha", icon: "🏔️", desc: "Ao usar, impede a troca do alvo por 6s e reduz seu ATK (exige custo ≥ 50E).", minCost: 50, apply(skill) { skill.effects = [...(skill.effects || []), { type: 'noswitch', target: 'enemy', duration: 6 }, { type: 'stat', stat: 'atk', value: -5, target: 'enemy', duration: dur(skill) }]; } },
     { id: 'terra_seiva', kind: 'element', element: 'terra', natures: ['heal'], name: "Seiva Mineral", icon: "💠", desc: "Ao usar, cura 15 HP, ganha um escudo e remove seus debuffs.", apply(skill) { skill.effects = [...(skill.effects || []), { type: 'heal', target: 'self', value: 15 }, { type: 'shield', target: 'self', duration: dur(skill) }, { type: 'cleanse', target: 'self' }]; } },

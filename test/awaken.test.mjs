@@ -247,8 +247,8 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
         return f.skills[0].effects.find(e => e.type === 'immortal');
     };
     assert.deepEqual(effectFor(10), { type: 'immortal', target: 'self', duration: 4 }, 'custo mínimo: 4s');
-    assert.equal(effectFor(35).duration, 5);
-    assert.equal(effectFor(60).duration, 6);
+    assert.equal(effectFor(35).duration, 7);
+    assert.equal(effectFor(60).duration, 8, 'teto de 8s');
     assert.equal(effectFor(110).duration, 8, 'teto de 8s');
     assert.equal(effectFor(200).duration, 8, 'custo altíssimo não passa de 8s');
 
@@ -258,8 +258,28 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
     assert.equal(b.useSkill('a', 0), true);
     const mod = b.player('a').mods.find(m => m.key === 'immortal');
     assert.ok(mod, 'buff de imortalidade aplicado na luta');
-    assert.equal(mod.total, 6000, '6s viraram 6000ms no modificador');
+    assert.equal(mod.total, 8000, '8s viraram 8000ms no modificador');
     console.log('ok - imortalidade sombria (4..8s pelo custo)');
+}
+
+// --- 15b) duração dos despertares: base 5s +3s/25E; atordoamento base 2s +2s/30E ---
+{
+    const mk = (id, cost, type = 'dmg') => {
+        const f = F('Teste', 'Lutador', ['Terra'], 100, 10, 0, 0, [S('Golpe', cost, type, 1, 1, [])]);
+        return applyAwake({ awake: { '0': id } }, f).skills[0].effects;
+    };
+    const normal = (cost) => mk('solidez', cost, 'buff').find(e => e.type === 'stat').duration;
+    assert.equal(normal(10), 5, 'base 5s');
+    assert.equal(normal(35), 8, '35E = 5 + 3');
+    assert.equal(normal(60), 11, '60E = 5 + 6');
+    assert.equal(normal(9), 5, 'custo baixo não dá bônus');
+
+    const stun = (cost) => mk('golpe_atonal', cost).find(e => e.type === 'stun').duration;
+    assert.equal(stun(10), 2, 'atordoamento: base 2s');
+    assert.equal(stun(39), 2, 'atordoamento: precisa de 30E acima da base');
+    assert.equal(stun(40), 4, 'atordoamento: 40E = 2 + 2');
+    assert.equal(stun(70), 6, 'atordoamento: 70E = 2 + 4');
+    console.log('ok - tempo de efeito dos despertares (5+3/25, stun 2+2/30)');
 }
 
 // --- 16) bônus da ficha + despertar SOMAM (vingança, juízo, bruto, crítico e cura) ---
