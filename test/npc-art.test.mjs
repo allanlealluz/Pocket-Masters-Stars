@@ -13,7 +13,12 @@ const az = list.filter(n => n.world === 'azaroth');
 assert.equal(az.length, 17, 'deve haver 17 NPCs de Azaroth no catálogo');
 for (const n of az) {
     assert.equal(n.image, `img/npcs/${n.id}.png`, `caminho errado para ${n.id}`);
-    assert.ok(fs.existsSync(new URL(`../${n.image}`, import.meta.url)), `sprite faltando: ${n.image}`);
+    const file = new URL(`../${n.image}`, import.meta.url);
+    assert.ok(fs.existsSync(file), `sprite faltando: ${n.image}`);
+    const png = fs.readFileSync(file);
+    assert.equal(png.readUInt32BE(16), 1024, `largura errada: ${n.image}`);
+    assert.equal(png.readUInt32BE(20), 1024, `altura errada: ${n.image}`);
+    assert.equal(png[25], 6, `PNG precisa ter canal alpha: ${n.image}`);
 }
 const outsiderId = 'npc_tl_vv_velho';
 const outsider = list.find(n => n.id === outsiderId);
