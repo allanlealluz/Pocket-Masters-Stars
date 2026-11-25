@@ -36,7 +36,8 @@ function statusTags(p, c) {
         const bits = [];
         if (v) bits.push(`${v > 0 ? '+' : ''}${v}`);
         if (pct) bits.push(`${pct > 0 ? '+' : ''}${pct}%`);
-        if (bits.length) h += tagSpan(v + pct >= 0 ? col : '#ff5e57', `${ico}${bits.join(' ')}`);
+        const s = secs(st.statBuffs?.[k]?.left || 0);
+        if (bits.length) h += tagSpan(v + pct >= 0 ? col : '#ff5e57', `${ico}${bits.join(' ')}${s ? ` <b class="cd">${s}s</b>` : ''}`);
     });
     [
         [st.stunned, '#b2bec3', `⛔STUN${cd('stunned')}`], [st.cursed, '#a29bfe', `☠️CURSE${cd('cursed')}`], [st.vulnerable, '#ff7675', `💔VULN${cd('vulnerable')}`],

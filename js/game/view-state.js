@@ -52,6 +52,14 @@ function side(S, statics) {
         ? { hpBelow: m.hpBelow ?? 0.5, banner: m.banner || '', on: !!find(`mech:${i}:on`) }
         : null).filter(Boolean).sort((x, y) => y.hpBelow - x.hpBelow);
     const wd = S.mods.find(m => m.data?.mech === 'ward');
+    // Buffs de atributo (stat fixo e stat_pct): a UI precisa do valor E do tempo restante.
+    // O modificador desses efeitos não tem `key`, então localizamos pelo que ele altera.
+    const statBuff = (k) => {
+        const contributors = S.mods.filter(m => (m.stats?.[k] || 0) !== 0 || (m.mult?.[k] ?? 1) !== 1);
+        const left = contributors.reduce((a, m) => Math.max(a, Number.isFinite(m.left) ? m.left : 0), 0);
+        return { flat: S.stats?.[k] || 0, pct: Math.round(((S.mult?.[k] ?? 1) - 1) * 1000) / 10, left };
+    };
+    const statBuffs = Object.fromEntries(['atk', 'crit', 'eva'].map(k => [k, statBuff(k)]));
     return {
         ready: true, team, activeIdx: S.active, energy: S.energy, switchCooldown: S.switchCd,
         boss: statics.boss || null,
@@ -75,6 +83,7 @@ function side(S, statics) {
             flames: has('flames') ? 1 : 0, noHeal: flag('noHeal') ? 1 : 0,
             shock: has('shock') ? {} : null, shockLock: lock ? lock.left : 0,
             charges: S.charges,
+            statBuffs,                                   // atk/crit/eva: valor fixo, percentual e tempo restante
             // from..target = trecho da barra de energia que a skill roxa drenou (o gasto é definitivo); prog = % já preenchido
             channel: cast ? { idx: cast.idx, name: castName, from: cast.from ?? 0, target: Math.min(100, (cast.from ?? 0) + cast.need), prog: Math.min(100, cast.prog / cast.need * 100) } : null
         },

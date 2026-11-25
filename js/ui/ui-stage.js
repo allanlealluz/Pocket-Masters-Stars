@@ -37,6 +37,16 @@ export function badgeHtml(st = {}, c = {}) {
         }
         return `<span class="${tone}">${txt}${tail(k)}</span>`;
     });
+    // Buffs de atributo (statfixo/stat_pct) também são selos da plaquinha, com tempo restante.
+    for (const [k, ico, label] of [['atk', '⚔️', 'ATAQUE'], ['crit', '🎯', 'CRIT'], ['eva', '💨', 'EVASÃO']]) {
+        const b = st.statBuffs?.[k];
+        if (!b || (!b.flat && !b.pct)) continue;
+        const bits = [];
+        if (b.flat) bits.push(`${b.flat > 0 ? '+' : ''}${b.flat}`);
+        if (b.pct) bits.push(`${b.pct > 0 ? '+' : ''}${b.pct}%`);
+        const s = secs(b.left || 0);
+        chips.push(`<span class="${b.flat + b.pct >= 0 ? 'good' : 'bad'}">${ico} ${label} ${bits.join(' ')}${s ? ` <b class="cd">${s}s</b>` : ''}</span>`);
+    }
     if (c.isToxic) chips.push('<span class="bad">🦠 VENENO</span>');
     if (st.channel) chips.push('<span class="chan">🟣 CANALIZANDO</span>');
     return chips.join('');
