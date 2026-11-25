@@ -93,7 +93,8 @@ case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades do
             const per = Number(e.reducePerHit ?? 8), max = Number(e.maxStacks ?? 5), heal = Number(e.healPerHit ?? 3);
             const cap = Math.min(Number(e.maxReduce ?? 60), per * max), dmg = Number(e.dmgPerHit ?? 0);
             const reflect = Math.max(0, Number(e.reflect) || 0), reflectAtk = Math.max(0, Number(e.reflectAtk) || 0);
-            return `🧱 POSTURA DE MURALHA${dur(e, 8)}: cada golpe sofrido acumula 1 carga (até ${max}). Cada carga dá -${per}% de dano recebido (teto -${cap}%)${dmg > 0 ? ` e +${dmg}% de dano causado` : ''}${heal > 0 ? `, além de curar ${heal} HP por golpe` : ''}${reflect > 0 ? `. Revida ${Math.round(reflect * 100)}% do dano recebido${reflectAtk > 0 ? ` + ${Math.round(reflectAtk * 100)}% do seu ATK` : ''} ao atacante (não vale para veneno/dano direto)` : ''}. Você continua usando skills`;
+            const energy = Math.max(0, Math.min(50, Number(e.energyPerHit) || 0));
+            return `🧱 POSTURA DE MURALHA${dur(e, 8)}: cada golpe sofrido acumula 1 carga (até ${max}). Cada carga dá -${per}% de dano recebido (teto -${cap}%)${dmg > 0 ? ` e +${dmg}% de dano causado` : ''}${heal > 0 ? `, além de curar ${heal} HP por golpe` : ''}${energy > 0 ? ` e ganha ${energy} de energia por golpe de atacante` : ''}${reflect > 0 ? `. Revida ${Math.round(reflect * 100)}% do dano recebido${reflectAtk > 0 ? ` + ${Math.round(reflectAtk * 100)}% do seu ATK` : ''} ao atacante (não vale para veneno/dano direto)` : ''}. Você continua usando skills`;
         }
         case 'protector': {
             const share = Math.round(frac(e.share, 0.5) * 100), red = Math.round(frac(e.reduce, 0.3) * 100);
@@ -288,6 +289,7 @@ export function skillBadges(s) {
     if (s.channel) b.push('🟣 Roxa');
     if ((Number(s.reaperEnergy) || 0) > 0 || (Number(s.reaperDuration) || 0) > 0 || (Number(s.reaperHeal) || 0) > 0 || REAP_BUFF_LABEL[String(s.reaperBuff || '')]) b.push('💀 Ceifador');
     if ((s.effects || []).some(e => e?.type === 'bulwark' && (Number(e.reflect) || 0) > 0)) b.push('⚔️ Muralha que revida');
+    if ((s.effects || []).some(e => e?.type === 'bulwark' && (Number(e.energyPerHit) || 0) > 0)) b.push('⚡ Muralha que carrega');
     if ((s.effects || []).some(e => e?.type === 'bleed')) b.push('🩸 Sangramento');
     if (s.chargeRequired) b.push(`⏳ ${s.chargeRequired} cargas`);
     if (s.type === 'heal') b.push('💚 Cura');

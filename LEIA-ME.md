@@ -147,22 +147,24 @@ habilidade conta — golpe normal, bruto, dreno e dano de efeito. Custo em vida,
 não ativam o Ceifador. Há também o despertar universal `universal_ceifador` (**Ceifador**, +20E e +3s),
 que soma aos campos da ficha e aparece no pool das quatro naturezas; ele não foi alterado.
 
-### Muralha que revida
+### Muralha que revida e carrega
 
-A **Postura de muralha** (`bulwark`) ganhou dois campos no Criador, ao lado de resistência e dano
-por acúmulo:
+A **Postura de muralha** (`bulwark`) ganhou campos no Criador (e no Criador de Artefatos), ao lado
+de resistência e dano por acúmulo:
 
 - `reflect` — fração (0 a 2) do dano **já reduzido pela muralha** devolvida a quem atacou;
-- `reflectAtk` — fração (0 a 2) do ATK de quem está na muralha somada ao revide.
+- `reflectAtk` — fração (0 a 2) do ATK de quem está na muralha somada ao revide;
+- `energyPerHit` — energia (0 a 50) recolocada na barra a cada golpe de atacante recebido.
 
 Cada golpe recebido continua gerando 1 carga (até `maxStacks`), e essa carga **já vale no golpe que a
-gerou**: a defesa sobe golpe a golpe enquanto o revide devolve parte do dano. O revide usa o mesmo
-canal do contra-ataque (`hit.reflect`), corta o roubo de vida do atacante e emite o aviso
-`⚔️ CONTRA-ATACOU!`. Dano direto (veneno, dreno, arena, boneco) não devolve, para não loopar.
-Quem usa a muralha **continua usando skills** — a diferença é a da *Pose de Contra-Ataque*, que
-trava as habilidades e deixa a regeneração em 1/4. Os despertars que já usam `bulwark`
-(`muralha_viva`, `lutador_ferro`, `planta_bosque`, `terra_muros`) seguem com `reflect` em 0, ou seja,
-exatamente como antes.
+gerou**: a defesa sobe golpe a golpe enquanto o revide devolve parte do dano e a barra recarrega. O
+revide usa o mesmo canal do contra-ataque (`hit.reflect`), corta o roubo de vida do atacante e emite
+o aviso `⚔️ CONTRA-ATACOU!`. Dano direto (veneno, dreno, arena, boneco) não devolve nem dá energia,
+para não loopar. Quem usa a muralha **continua usando skills** — a diferença é a da *Pose de
+Contra-Ataque*, que trava as habilidades e deixa a regeneração em 1/4. Os despertars que já usam
+`bulwark` (`muralha_viva`, `lutador_ferro`, `planta_bosque`, `terra_muros`) seguem com `reflect` e
+`energyPerHit` em 0, ou seja, exatamente como antes. A IA também pontua a energia ganha ao decidir
+usar a postura.
 
 ### Sangramento
 

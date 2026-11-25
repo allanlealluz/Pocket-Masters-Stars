@@ -488,8 +488,10 @@ export class AI {
             case 'bulwark': {
                 if (noBuff) return 0;
                 const cap = Math.min(Number(ef.maxReduce ?? 60), Number(ef.reducePerHit ?? 8) * Number(ef.maxStacks ?? 5)) / 100;
-                const heal = Math.max(0, Number(ef.healPerHit ?? 3)) * this.foeAttacksIn(d, S);
-                return (0.55 * cap * foeSec * d + heal) * risk * def * fresh(P, 'bulwark');
+                const attacks = this.foeAttacksIn(d, S);
+                const heal = Math.max(0, Number(ef.healPerHit ?? 3)) * attacks;
+                const energy = Math.max(0, Math.min(50, Number(ef.energyPerHit) || 0)) * attacks * 0.03;
+                return (0.55 * cap * foeSec * d + heal + energy) * risk * def * fresh(P, 'bulwark');
             }
             case 'protector': {
                 if (noBuff) return 0;

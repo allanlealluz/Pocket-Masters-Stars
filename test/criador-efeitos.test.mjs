@@ -1,8 +1,9 @@
 // node test/criador-efeitos.test.mjs
 // Os dois efeitos do Criador que ganharam campos novos:
-//   • Postura de muralha (bulwark): revida o golpe e acumula defesa.
+//   • Postura de muralha (bulwark): revida, acumula defesa e recarrega a barra ao ser atacada.
 //   • Ceifador (reaperHeal / reaperBuff): cura e/ou dá buff ao time ao derrubar um alvo.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 
 const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k), clear: () => store.clear() };
@@ -15,8 +16,8 @@ const { describeSkill, skillBadges } = await import('../js/engine/describe.js');
 const S = (name, cost, type, mult, effects = [], extra = {}) => ({ name, cost, type, mult, hits: 1, critBonus: 0, critMult: 1, effects, ...extra });
 const F = (name, hp, atk, skills) => ({ id: name, name, rarity: 'rare', role: 'lutador', types: ['Terra'], image: '', hp, maxHp: hp, atk, crit: 0, eva: 0, skills });
 const HIT = S('Golpe', 10, 'dmg', 1);
-const WALL = () => S('Muralha', 10, 'buff', 0, [{ type: 'bulwark', target: 'self', duration: 30,
-    reducePerHit: 10, maxStacks: 5, maxReduce: 50, reflect: 0.5, reflectAtk: 0, healPerHit: 0 }]);
+const WALL = (over = {}) => S('Muralha', 10, 'buff', 0, [{ type: 'bulwark', target: 'self', duration: 30,
+    reducePerHit: 10, maxStacks: 5, maxReduce: 50, reflect: 0.5, reflectAtk: 0, healPerHit: 0, energyPerHit: 5, ...over }]);
 
 const test = (name, fn) => { fn(); console.log('ok - ' + name); };
 
@@ -51,6 +52,38 @@ test('muralha: revida somente golpes com atacante (veneno/dano direto não devol
     b.direct(b.player('b'), b.player('a'), 10, { source: '🦠 veneno' });
     assert.equal(A.hp, 91, 'dano direto ainda sofre a redução da muralha');
     assert.equal(B.hp, 100, 'mas não leva revide');
+});
+
+test('muralha: cada golpe do atacante recarrega a barra de energia', () => {
+    const b = new Battle([F('A', 100, 10, [WALL({ reflect: 0 })])], [F('B', 100, 10, [HIT])], { seed: 21 });
+    b.player('a').energy = 100;
+    assert.equal(b.useSkill('a', 0), true, 'muralha ativada');
+    b.player('a').energy = 0;                       // zera depois de ativar (o custo já foi pago)
+
+    b.player('b').energy = 100; b.useSkill('b', 0);
+    assert.equal(b.player('a').energy, 5, 'primeiro golpe: +5 de energia');
+    b.player('b').energy = 100; b.useSkill('b', 0);
+    assert.equal(b.player('a').energy, 10, 'segundo golpe: +5 de energia');
+    b.player('b').energy = 100; b.useSkill('b', 0);
+    assert.equal(b.player('a').energy, 15, 'terceiro golpe: +5 de energia');
+});
+
+test('muralha: dano direto (veneno/dreno) não dá energia', () => {
+    const b = new Battle([F('A', 100, 10, [WALL({ reflect: 0 })])], [F('B', 100, 10, [HIT])], { seed: 22 });
+    b.player('a').energy = 100; b.useSkill('a', 0);
+    b.player('a').energy = 0;
+    b.direct(b.player('b'), b.player('a'), 10, { source: '🦠 veneno' });
+    assert.equal(b.player('a').energy, 0, 'golpe direto não recarrega a barra');
+});
+
+test('muralha: energia por golpe é limitada a 50 e a barra a 100', () => {
+    const b = new Battle([F('A', 100, 10, [WALL({ reflect: 0, energyPerHit: 999 })])], [F('B', 100, 10, [HIT])], { seed: 23 });
+    b.player('a').energy = 100; b.useSkill('a', 0);
+    b.player('a').energy = 0;
+    b.player('b').energy = 100; b.useSkill('b', 0);
+    assert.equal(b.player('a').energy, 50, 'motor limita energyPerHit a 50');
+    b.player('b').energy = 100; b.useSkill('b', 0);
+    assert.equal(b.player('a').energy, 100, 'a barra não passa de 100');
 });
 
 test('ceifador: cura TODOS os aliados vivos ao derrubar o alvo', () => {
@@ -96,14 +129,29 @@ test('ceifador: cura respeita a arena Sem Cura', () => {
     assert.equal(b.player('a').fighter.hp, 60, 'Sem Cura: a cura do ceifador vale 0');
 });
 
-test('descrições e badges mostram as duas mecânicas novas', () => {
+test('descrições e badges mostram as mecânicas novas', () => {
     const wall = WALL();
     assert.ok(describeSkill(wall).some(l => /Revida 50% do dano recebido/.test(l)));
+    assert.ok(describeSkill(wall).some(l => /ganha 5 de energia por golpe de atacante/.test(l)));
     assert.ok(skillBadges(wall).includes('⚔️ Muralha que revida'));
+    assert.ok(skillBadges(wall).includes('⚡ Muralha que carrega'));
 
     const sk = S('Ceifar', 20, 'dmg', 20, [], { reaperHeal: 8, reaperBuff: 'haste' });
     assert.ok(describeSkill(sk).some(l => /CEIFADOR: ao derrotar.*cura 8 HP em cada aliado vivo.*concede Pressa/.test(l)));
     assert.ok(skillBadges(sk).includes('💀 Ceifador'));
 });
 
-console.log('\nEfeitos do Criador (muralha que revida + ceifador de time): tudo ok');
+test('os dois Criadores expõem energyPerHit na Postura de muralha', () => {
+    for (const path of ['../js/pages/criador.js', '../js/pages/criador-aux.js']) {
+        const src = fs.readFileSync(new URL(path, import.meta.url), 'utf8');
+        const at = src.indexOf("bulwark:      {");
+        assert.ok(at >= 0, `${path}: definição de bulwark não encontrada`);
+        const rest = src.slice(at);
+        const next = rest.search(/\n\s{4}[a-z_]+:\s*\{/);   // próxima definição de efeito
+        const bloco = next >= 0 ? rest.slice(0, next) : rest;
+        assert.match(bloco, /energyPerHit/, `${path}: falta energyPerHit no bulwark`);
+        assert.match(bloco, /0 a 50/, `${path}: falta o limite documentado (0 a 50)`);
+    }
+});
+
+console.log('\nEfeitos do Criador (muralha que revida/carrega + ceifador de time): tudo ok');

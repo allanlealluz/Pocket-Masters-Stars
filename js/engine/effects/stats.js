@@ -89,6 +89,7 @@ defineEffect('counter', { target: 'self', apply({ b, dst, ef }) {
 // decayEvery > 0: perde 1 carga a cada X segundos sem levar golpe. refreshOnHit: renovar a duração a cada golpe.
 // reflect/reflectAtk (0 a 2): a muralha também REVIDA — devolve fração do golpe já reduzido ao atacante,
 // mais fração do ATK de quem muralha. Não vale para dano direto (veneno/dreno) para não loopar.
+// energyPerHit (0 a 50): cada golpe de atacante também recarrega a barra de energia de quem muralha.
 defineEffect('bulwark', { target: 'self', apply({ b, dst, ef }) {
     const f = dst.fighter;
     const per = Math.max(0, Number(ef.reducePerHit ?? 8));
@@ -100,6 +101,7 @@ defineEffect('bulwark', { target: 'self', apply({ b, dst, ef }) {
     const refresh = !!ef.refreshOnHit;
     const reflect = Math.max(0, Math.min(2, Number(ef.reflect) || 0));
     const reflectAtk = Math.max(0, Math.min(2, Number(ef.reflectAtk) || 0));
+    const energy = Math.max(0, Math.min(50, Math.floor(Number(ef.energyPerHit) || 0)));
     const data = { stacks: 0, max, per, maxReduce, reduce: 0, dmg: 0, idle: 0 };
     const sync = (m) => {
         data.reduce = Math.min(maxReduce, data.stacks * per);
@@ -127,6 +129,8 @@ defineEffect('bulwark', { target: 'self', apply({ b, dst, ef }) {
             if (refresh) m.left = m.total;
             if (data.reduce > 0) hit.amount = Math.max(1, Math.floor(hit.amount * (1 - data.reduce / 100)));
             if (heal > 0) (hit.after ||= []).push((h, battle) => { if (f.alive) battle.heal(owner, f, heal, 'muralha'); });
+            // Barra: golpes de atacante recolocam energia; dano direto não conta (mesma regra do revide).
+            if (energy > 0 && !hit.direct && hit.attacker) owner.gain(energy);
             // Revide: usa o dano JÁ reduzido pela muralha e exige um atacante de golpe.
             // hit.direct (veneno, dreno, arena, boneco) não devolve — evita reflexo em cadeia.
             if (reflect > 0 && !hit.direct && hit.attacker && !hit.blocked && hit.amount > 0) {
