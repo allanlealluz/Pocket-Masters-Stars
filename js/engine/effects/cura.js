@@ -162,6 +162,7 @@ defineEffect('repel', { target: 'enemy', apply({ b, src, dst, ef }) {
 
 // Trava de energia: a barra NÃO regenera durante a duração (o que já está nela continua lá).
 // É a "barra travada" do Cthulhu: nem skill, nem regeneração — só esperar o tempo passar.
+// Como todo debuff comum, vale para o TIME INTEIRO (`team:true` em helpers.js).
 defineEffect('energylock', { target: 'enemy', apply({ dst, ef }) {
     give(dst, { key: 'energyLock', durationMs: ms(ef, 3), tag: 'debuff', flags: ['energyLock'] });
 } });

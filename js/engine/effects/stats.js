@@ -1,4 +1,6 @@
 // js/engine/effects/stats.js — atributos, buffs, debuffs, defesas, foco e eficiência.
+// Escopo: `give()`/`grant()` em helpers.js marcam todo mod como `team:true` por padrão.
+// Aqui só muralha, protetor e reflexão continuam pessoais (ver PERSONAL_KEYS).
 import { defineEffect } from './registry.js';
 import { ms, give, frac, grant, scaleDuration, dur, eachTarget } from './helpers.js';
 
@@ -42,11 +44,13 @@ defineEffect('efficiency', { target: 'self',  apply({ b, dst, ef }) {
     grant(b, dst, { key: 'efficiency', durationMs: ms(ef, 6), tag: 'buff', team: true, mult: { cost: mult } });
 } });
 
-defineEffect('shield', { target: 'self', apply({ b, dst, ef }) {                // bloqueia o próximo golpe e some
+// Escudo de EQUIPE: bloqueia o próximo golpe recebido por qualquer lutador e some para todos.
+defineEffect('shield', { target: 'self', apply({ b, dst, ef }) {
     grant(b, dst, { key: 'shield', durationMs: ms(ef), tag: 'buff', order: -10,
         onIncoming(hit, m, owner) { if (hit.blocked || hit.pierce) return; hit.blocked = true; owner.removeMods(x => x === m); } });
 } });
 
+// Guarda de EQUIPE: qualquer lutador do time leva a fração configurada do dano.
 defineEffect('guard', { target: 'self', apply({ b, dst, ef }) {                 // dano pela metade (ou fração em value)
     const keep = (ef.value > 0 && ef.value < 1) ? ef.value : 0.5;
     grant(b, dst, { key: 'guard', durationMs: ms(ef), tag: 'buff', order: 10,
@@ -68,6 +72,7 @@ defineEffect('crit_resist', { target: 'self', apply({ b, dst, ef }) {
 } });
 
 // Postura de contra-ataque: não usa skills, regen/4, leva 30% do golpe e devolve o resto; cada golpe dá energia (value).
+// Agora é de equipe: a postura acompanha o time, inclusive quem entra no lugar.
 defineEffect('counter', { target: 'self', apply({ b, dst, ef }) {
     const gain = Number(ef.value ?? 10);
     const reflectAtk = Math.max(0, Math.min(2, Number(ef.reflectAtk ?? 0.4)));

@@ -88,6 +88,8 @@ defineEffect('bleed', { target: 'enemy', apply({ b, src, dst, ef }) {
     b.emit('bleedStart', { side: dst.side, name: dst.fighter.name, duration });
 } });
 
+// CHOQUE: o DANO é pessoal (fica no mod `shock` de quem recebeu), mas a TRAVA DA BARRA é de
+// equipe — `energyLock` entra na regra padrão (`team:true`) e vale para todos os lutadores.
 defineEffect('shock', { target: 'enemy', apply({ b, dst, ef }) {
     const every = (ef.every || 2) * 1000, lock = (ef.lock ?? 1) * 1000, dmg = ef.damage ?? 1;
     let acc = 0;

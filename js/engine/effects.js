@@ -64,10 +64,11 @@ export function normalize(raw) {
 const ANNOUNCE = new Set(['stun', 'curse', 'vulnerable', 'nobuffs', 'noswitch', 'weak', 'haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'energylock', 'flames', 'bleed', 'controle', 'focus', 'efficiency', 'immortal']);
 const BUFF_TYPES = new Set(['haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency', 'immortal']);
 
-// Alguns efeitos "self" com `team: true` (ex.: "Para os que cairam eu estarei aqui") precisam criar
-// uma MARCA PESSOAL POR LUTADOR, inclusive na reserva: revive, immortal, intangible e cleanse são
-// resolvidos pelo índice do lutador (`Player.addMod` usa `active`; `checkRevives`/`damageFighter`
-// procuram `owner === índice`). Trocamos o `active` só durante a aplicação e devolvemos em seguida.
+// Estes efeitos "self" SEMPRE criam uma MARCA PESSOAL POR LUTADOR, inclusive na reserva e mesmo
+// quando a ficha não traz `team:true`: revive, immortal, intangible e cleanse são resolvidos pelo
+// índice do lutador (`Player.addMod` usa `active`; `checkRevives`/`damageFighter` procuram
+// `owner === índice`). Um único mod com `owner:null` NÃO serve para eles. Trocamos o `active` só
+// durante a aplicação e devolvemos em seguida.
 // Curas de equipe já cuidam dos aliados por conta própria — não entram aqui (evita cura dobrada).
 const PER_FIGHTER_TEAM_FX = new Set(['revive', 'immortal', 'intangible', 'cleanse']);
 
@@ -97,7 +98,7 @@ export function runEffects(b, src, foe, effects = [], { skipDamageMods = false, 
             if (b.winner) return;
             const def = EFFECTS[ef.type];
             if (skipDamageMods && def.damageMod) continue;
-            if (ef.team && PER_FIGHTER_TEAM_FX.has(ef.type) && ef.target === 'self' && !forceTarget && !skipFoe) {
+            if (PER_FIGHTER_TEAM_FX.has(ef.type) && ef.target === 'self' && !forceTarget && !skipFoe) {
                 const previous = src.active;
                 try {
                     for (let i = 0; i < src.team.length && !b.winner; i++) {

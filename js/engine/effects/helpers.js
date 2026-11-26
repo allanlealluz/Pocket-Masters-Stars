@@ -3,6 +3,28 @@ import { Modifier } from '../modifiers.js';
 
 export const ms = (ef, fallbackSec = 5) => (ef.duration || fallbackSec) * 1000;
 
+// REGRA DE EQUIPE: buffs/debuffs criados por efeitos valem para o TIME INTEIRO por padrão.
+// Um único modificador com `team:true` cobre a reserva e quem entrar depois (owner == null).
+// Exceções (modificadores que permanecem presos a um lutador):
+//   revive/immortal/intangible -> marca por lutador (runEffects aplica um por lutador vivo);
+//   bulwark/protector/protector_inverse -> defesas de quem usou (o protetor absorve pelos aliados);
+//   limbo -> tira um lutador específico de campo;
+//   toxic/bleed/flames/shock -> dano contínuo em quem recebeu (a trava do choque é de equipe).
+// `team:false` explícito também é respeitado. O boneco (`summon:`) é de quem o invocou; o
+// buff que ele concede (`summonBuff:`) entra na regra normal e passa a ser de equipe.
+const PERSONAL_KEYS = new Set([
+    'revive', 'immortal', 'intangible',
+    'bulwark', 'protector', 'protector_inverse', 'limbo',
+    'toxic', 'bleed', 'flames', 'shock'
+]);
+const PERSONAL_PREFIX = ['summon:'];
+function teamScope(o) {
+    if (o.team !== undefined) return o;
+    const key = String(o.key || '');
+    if (PERSONAL_KEYS.has(key) || PERSONAL_PREFIX.some(p => key.startsWith(p))) return { ...o, team: false };
+    return { ...o, team: true };
+}
+
 // REGULAÇÃO DE ARTEFATO: um efeito disparado por auxiliar não pode sobreviver ao auxiliar.
 // runEffects() abre este contexto só enquanto aplica os efeitos; `give()` limita a duração
 // de TODO modificador criado ali (buff, debuff, chamas, boneco, forma...) ao tempo do artefato
@@ -15,11 +37,12 @@ export function withAux(aux, fn) {
 }
 
 export function give(dst, o) {
+    const scoped = teamScope(o);
     const aux = activeAux;
-    if (aux && Number.isFinite(o.durationMs) && o.durationMs > 0) {
-        o.durationMs = Math.min(o.durationMs, aux.def.durationMs);
+    if (aux && Number.isFinite(scoped.durationMs) && scoped.durationMs > 0) {
+        scoped.durationMs = Math.min(scoped.durationMs, aux.def.durationMs);
     }
-    const m = dst.addMod(new Modifier(o));
+    const m = dst.addMod(new Modifier(scoped));
     if (aux && m) aux.track(m);
     return m;
 }

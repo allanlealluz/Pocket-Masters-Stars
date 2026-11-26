@@ -458,14 +458,14 @@ test('artefato com aceleração de barra vale para o time todo, mesmo trocando',
     assert.equal(b.player('a').mult('regen'), 2, 'artefato continua acelerando com C na frente');
 });
 
-test('contra-ataque continua pessoal: não vale para quem entrou na frente', () => {
+test('contra-ataque é de equipe: acompanha quem entrou na frente', () => {
     const b = new Battle(
         [dummy('A', [S('ct', 10, 'buff', 0, 0, [{ type: 'counter', target: 'self', duration: 20 }])]), dummy('C', [])],
         [dummy('B', [])]);
     fill(b, 'a'); b.useSkill('a', 0);
     assert.equal(b.player('a').mult('regen'), 0.25);                           // contra-ataque 1/4 de regen
     b.switchTo('a', 1);
-    assert.equal(b.player('a').mult('regen'), 1, 'quem entrou na frente não está em contra-ataque');
+    assert.equal(b.player('a').mult('regen'), 0.25, 'a postura vale para o time inteiro');
 });
 
 // ---------- simulação: IA × IA ----------

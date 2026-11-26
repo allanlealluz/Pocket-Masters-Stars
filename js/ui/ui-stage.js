@@ -9,7 +9,7 @@ import { esc, secs } from './ui-util.js';
 const mem = {};   // memória por lado: quem estava em campo, HP e energia no frame anterior
 const STATUS_CLS = ['stunned', 'shield', 'haste', 'focus', 'efficiency', 'cursed', 'guard', 'critResist', 'vulnerable', 'counter', 'intangible', 'bulwark', 'protector', 'protectorInverse', 'flames', 'immortal', 'toxic'];
 // selos fixos embaixo do nome: o que está ativo AGORA naquele lado
-// A cor/ícone segue o HUD: 🔁INVERSO roxo, 🔌SHOCK amarelo, 🦠TOXIC verde e um único 📉WEAK.
+// A cor/ícone segue o HUD: 🔁INVERSO roxo, 🔌SHOCK azul, 🦠TOXIC verde e um único 📉WEAK.
 const BADGES = [
     ['counter', '⚔️ CONTRA-ATAQUE', 'good', 'Devolve parte do dano recebido'], ['shield', '🔰 ESCUDO', 'good', 'Bloqueia o próximo golpe'],
     ['guard', '🛡️ GUARDA', 'good', 'Reduz o dano recebido'], ['critResist', '🛡️ RESIST. CRÍTICO', 'good', 'Corta só o dano de crítico'],
@@ -23,7 +23,7 @@ const BADGES = [
     ['bleed', '🩸 SANGRAMENTO', 'bad', 'Leva dano nos pulsos e pelo dano que causa'],
     ['revive', '🔥 RENASCIMENTO', 'good', 'Volta uma vez ao cair'], ['immortal', '✨ IMORTAL', 'good', 'Não cai abaixo de 1 HP uma vez'],
     ['controle', '😵 CONTROLE MENTAL', 'bad', 'Ataca a própria equipe'],
-    ['shock', '🔌 SHOCK', 'shock', 'Dano periódico e barra de energia travada'],
+    ['shock', '🔌 SHOCK', 'shock', 'Dano em quem recebe e barra de energia travada para o time'],
     ['buffBlock', '🚫 SEM BUFFS', 'bad', 'Não pode receber buffs'], ['switchBlock', '⛓️ SEM TROCA', 'bad', 'Não pode trocar de lutador'],
     ['flames', '🔥 CHAMAS', 'bad', 'Dano por segundo e sem cura']
 ];

@@ -55,7 +55,7 @@ function statusTags(p, c) {
         [st.haste, '#f1c40f', `⚡HASTE${cd('haste')}`, 'Pressa: energia da equipe regenera mais rápido'],
         [st.focus, '#00d2d3', `🎯FOCO${cd('focus')}`, 'Foco: acertos garantidos'],
         [st.efficiency, '#f39c12', `⚡EFICIÊNCIA${cd('efficiency')}`, 'Eficiência: habilidades custam menos energia'],
-        [st.shock, '#f9ca24', `🔌SHOCK${cd('shock')}`, 'Choque: dano periódico e barra travada'],
+        [st.shock, '#3dc6ff', `🔌SHOCK${cd('shock')}`, 'Choque: dano em quem recebe e barra travada para o time'],
         [st.regen, '#55efc4', `🌿REGEN${cd('regen')}`, 'Regeneração: cura a equipe com o tempo'],
         [st.bleed, '#ff5e57', `🩸SANGRA${cd('bleed')}`, 'Sangramento: leva dano nos pulsos e pelo dano que causa'],
         [st.revive, '#f1c40f', '🔥RENASCE', 'Marca de renascimento: volta uma vez ao cair'],

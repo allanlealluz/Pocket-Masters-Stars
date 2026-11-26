@@ -91,7 +91,7 @@ body { height: 100dvh; }
 .fighter.st-efficiency img { filter: drop-shadow(0 0 9px #f39c12); }.fighter.st-cursed img     { filter: drop-shadow(0 0 9px #a29bfe) saturate(.6); }
 .fighter.st-toxic img      { filter: drop-shadow(0 0 9px #2ecc71); }
 .fighter.st-flames img     { filter: drop-shadow(0 0 12px #ff6b35) brightness(1.15); }
-.fighter.st-shock img      { filter: drop-shadow(0 0 11px #f9ca24) brightness(1.15); }
+.fighter.st-shock img      { filter: drop-shadow(0 0 11px #3dc6ff) brightness(1.15); }
 .fighter.st-vulnerable img { filter: drop-shadow(0 0 9px #ff4d4d); }
 .fighter.st-intangible img { opacity: .55; filter: drop-shadow(0 0 12px #74b9ff) saturate(.5); animation: ghostFloat 1.6s ease-in-out infinite alternate; }
 @keyframes ghostFloat { from { transform: translateY(0); } to { transform: translateY(-4px); } }
@@ -194,9 +194,9 @@ body { height: 100dvh; }
 .is-haste .e-fill  { background: linear-gradient(180deg, #ffe680, #f1c40f 45%, #c98a00); box-shadow: 0 0 14px rgba(241,196,15,.8); }
 .is-curse .e-fill  { background: linear-gradient(180deg, #c4b8ff, #a29bfe 45%, #6c5ce7); box-shadow: 0 0 14px rgba(162,155,254,.7); }
 .is-stun .e-fill   { background: #636e72; box-shadow: none; }
-.is-shock .e-track { background: #241f05; border-color: #f9ca24; box-shadow: 0 0 6px rgba(249,202,36,.7), inset 0 3px 8px rgba(0,0,0,.85); }
-.is-shock .e-fill  { background: linear-gradient(180deg, #ffe680, #f9ca24); box-shadow: none; }
-.is-locked .e-track { box-shadow: 0 0 12px #f9ca24; }
+.is-shock .e-track { background: #04141f; border-color: #3dc6ff; box-shadow: 0 0 6px rgba(61,198,255,.7), inset 0 3px 8px rgba(0,0,0,.85); }
+.is-shock .e-fill  { background: linear-gradient(180deg, #bff0ff, #3dc6ff); box-shadow: none; }
+.is-locked .e-track { box-shadow: 0 0 12px #3dc6ff; }
 
 /* ================= SKILLS ================= */
 .skills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }

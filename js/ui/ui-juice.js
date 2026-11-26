@@ -313,8 +313,8 @@ function cueEffects(meKey) {
         } else if (/CHAMAS|PEGANDO FOGO/i.test(text)) {
             sparks(role, '#ff6b35', 5 + Math.round(roll * 7), { mag: .4, seed });
         } else if (/SHOCK|CHOQUE/i.test(text)) {
-            if (roll > .4) ring(role, '#f9ca24', 380 + Math.round(roll * 160), { dashed: roll > .75 });
-            sparks(role, '#f9ca24', 4 + Math.round(roll * 4), { seed });
+            if (roll > .4) ring(role, '#3dc6ff', 380 + Math.round(roll * 160), { dashed: roll > .75 });
+            sparks(role, '#3dc6ff', 4 + Math.round(roll * 4), { seed });
         } else if (/CONGELADA|ATORDOADO|MALDIÇÃO|VULNERÁVEL|FRAQUEZA|WEAK|CONTROLE|FERIDA/i.test(text)) {
             if (roll > .4) ring(role, '#a29bfe', 380 + Math.round(roll * 160), { dashed: roll > .75 });
             sparks(role, '#a29bfe', 4 + Math.round(roll * 4), { seed });

@@ -33,19 +33,21 @@ t('revive de time marca a reserva e devolve cada um ao cair', () => {
     assert.equal(b.player('a').active, 0, 'front preservado após a aplicação');
 });
 
-// --- 2) revive sem `team` continua pessoal (o da frente só marca a si) ---
-t('revive sem team continua marcando só quem usou', () => {
+// --- 2) revive sem `team` também marca o time inteiro (marca por lutador) ---
+t('revive sem team marca todos os lutadores vivos', () => {
     const A1 = F('a1', 'Papaco', 80, 10, [S('Renascimento', 0, 'buff', 0, 0, [fx('revive', { value: 50 })])]);
     const A2 = F('a2', 'Sisori', 90, 10, []);
     const B = F('b', 'Carrasco', 999, 30, [S('Aniquilar', 10, 'dmg', 10, 1, [], { aoe: true })]);
     const b = new Battle([A1, A2], [B]);
     fill(b, 'a'); fill(b, 'b');
     b.useSkill('a', 0);
-    assert.equal(b.player('a').mods.filter(m => m.key === 'revive').length, 1);
-    assert.equal(b.player('a').mods.find(m => m.key === 'revive').owner, 0);
+    const marks = b.player('a').mods.filter(m => m.key === 'revive');
+    assert.equal(marks.length, 2, 'uma marca por lutador, mesmo sem team:true na ficha');
+    assert.deepEqual(marks.map(m => m.owner).sort(), [0, 1]);
+    assert.ok(marks.every(m => m.team === false), 'a marca é pessoal: checkRevives procura owner === índice');
     b.useSkill('b', 0);
     assert.ok(b.player('a').team[0].alive, 'o da frente renasce');
-    assert.equal(b.player('a').team[1].alive, false, 'a reserva não estava marcada');
+    assert.ok(b.player('a').team[1].alive, 'a reserva também renasce');
 });
 
 // --- 3) intangível de time: a reserva também não pode ser atingida ---
