@@ -11,13 +11,13 @@ export const BOSS = {
     minTeam: 1, maxTeam: 3,
     // 3 contra 1: o time de caçadores concentra todos os esforços num único alvo — leve vantagem.
     hunterAtk: 1.05,       // +5% de ataque para a SUA equipe
-    // ASCENSÃO: cada vitória conta como um piso a mais para a próxima caça. Vida +20% e ATK +1% por
+    // ASCENSÃO: cada vitória conta como um piso a mais para a próxima caça. Vida +25% e ATK +1% por
     // vitória (teto 15) — o chefe que você derrotou uma vez já não é o mesmo na próxima vez.
     // No teto (15/15) o chefe também desperta o PROTOCOLO FINAL: joga no nível de IA Mestre (4) com o
     // perfil calmo de chefe; as mecânicas pulsadas disparam em 75% do intervalo original (~33% mais
     // frequentes). É a curva de dificuldade do "conforme passa o jogo", sem transformar a luta numa
     // chuva de golpes: a Dilatação do Cthulhu demora a chegar no início e volta antes no teto.
-    ascension: { hpPerWin: 0.20, atkPerWin: 0.01, maxLevel: 15, masterAi: 4, pulseMult: 0.75 },
+    ascension: { hpPerWin: 0.25, atkPerWin: 0.01, maxLevel: 15, masterAi: 4, pulseMult: 0.75 },
     // PISO DE DIFICULDADE: o chefe não pode ser uma formalidade quando você vai sozinho.
     // O time ainda cresce com a energia de cada lutador, mas a faixa ficou bem mais estreita:
     // 1 lutador = 80%, 2 = 100%, 3 = 120% da vida base (antes era 40% / 70% / 100%).
