@@ -293,7 +293,11 @@ function cueEffects(meKey) {
             ring(role, '#f1c40f', 720, { scale: 1.1, force: true });
             sparks(role, '#f1c40f', 12 + Math.round(roll * 9), { mag: .8, seed });
             enter(role);
-        } else if (/CONTRA-ATACOU|REFLEXO|REFLEXÃO|DEVOLVEU/.test(text)) {
+        } else if (/INVERSO|REFLEXO|REFLEXÃO/.test(text)) {
+            pop(role, '🔁 INVERSO', 'j-status', { seed });
+            if (roll > .35) ring(role, '#8e44ad', 520, { dashed: roll > .7 });
+            sparks(role, '#b07cc6', 6 + Math.round(roll * 7), { seed });
+        } else if (/CONTRA-ATACOU|DEVOLVEU/.test(text)) {
             pop(role, '⚔️ CONTRA-ATAQUE!', 'j-status', { seed });
             if (roll > .35) ring(role, '#ff9f43', 520, { dashed: roll > .7 });
             sparks(role, '#ff9f43', 6 + Math.round(roll * 7), { seed });
@@ -304,11 +308,14 @@ function cueEffects(meKey) {
             ring(role, '#74b9ff', 460 + Math.round(roll * 180), { dashed: roll > .6 });
             if (roll > .8) sparks(role, '#74b9ff', 5, { seed });
         } else if (/INFECTADO|VENENO|TOXIC/i.test(text)) {
-            if (roll > .35) pop(role, '🦠 VENENO', 'j-status', { seed, ms: 780 });
+            if (roll > .35) pop(role, '🦠TOXIC', 'j-status', { seed, ms: 780 });
             sparks(role, '#2ecc71', 4 + Math.round(roll * 5), { seed });
         } else if (/CHAMAS|PEGANDO FOGO/i.test(text)) {
             sparks(role, '#ff6b35', 5 + Math.round(roll * 7), { mag: .4, seed });
-        } else if (/CHOQUE|CONGELADA|ATORDOADO|MALDIÇÃO|VULNERÁVEL|FRAQUEZA|CONTROLE|FERIDA/i.test(text)) {
+        } else if (/SHOCK|CHOQUE/i.test(text)) {
+            if (roll > .4) ring(role, '#f9ca24', 380 + Math.round(roll * 160), { dashed: roll > .75 });
+            sparks(role, '#f9ca24', 4 + Math.round(roll * 4), { seed });
+        } else if (/CONGELADA|ATORDOADO|MALDIÇÃO|VULNERÁVEL|FRAQUEZA|WEAK|CONTROLE|FERIDA/i.test(text)) {
             if (roll > .4) ring(role, '#a29bfe', 380 + Math.round(roll * 160), { dashed: roll > .75 });
             sparks(role, '#a29bfe', 4 + Math.round(roll * 4), { seed });
         } else if (/CARGA MÁXIMA|TRANSFORMA|INVOCADO|ATIVADO|BARRA QUEBRADA/.test(text)) {

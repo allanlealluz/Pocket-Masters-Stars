@@ -136,7 +136,7 @@ export const MECH = {
             if (!F.fighter.alive || F.isIntangible()) return;
             b.interrupt(F, 'tempestade viva');
             EFFECTS.shock.apply({ b, dst: F, ef: { duration: 6, every: 2, lock: 1, damage: 2 } });
-            b.emit('arena', { side: 'a', tag: '⚡ CHOQUE', tone: 'bad' });
+            b.emit('arena', { side: 'a', tag: '🔌 SHOCK', tone: 'bad' });
         }, 6000);
     }
 };

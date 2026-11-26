@@ -569,9 +569,9 @@ export function playCue(c) {
         return;
     }
     if (/CRÍTICO/.test(text)) return;            // sideEffects já toca o crítico com o delta de HP
-    if (/INTANGÍVEL DISSIPADO|SEM CURA|BUFF BLOQUEADO|CONTROLE|MALDIÇÃO|INFECTADO|VENENO|FERIDA|ENDURECIDA/.test(text)) play('corrupt');
+    if (/INTANGÍVEL DISSIPADO|SEM CURA|BUFF BLOQUEADO|CONTROLE|MALDIÇÃO|INFECTADO|VENENO|TOXIC|FERIDA|ENDURECIDA/.test(text)) play('corrupt');
     else if (/CHAMAS|PEGANDO FOGO/.test(text)) play('fire');
-    else if (/CONGELADA|CHOQUE/.test(text)) play('ice');
+    else if (/CONGELADA|CHOQUE|SHOCK/.test(text)) play('ice');
     else if (/ESQUIVOU|EMPURROU|EMPURRADO/.test(text)) play('wind');
     else if (/BLOQUEOU|ESCUDO|GUARDA|MURALHA|PROTETOR|ABSORVEU/.test(text)) play('shield');
     else if (/INVOCADO|☠️/.test(text)) { play('summon'); if (/☠️/.test(text)) play('corrupt'); }

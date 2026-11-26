@@ -91,7 +91,7 @@ body { height: 100dvh; }
 .fighter.st-efficiency img { filter: drop-shadow(0 0 9px #f39c12); }.fighter.st-cursed img     { filter: drop-shadow(0 0 9px #a29bfe) saturate(.6); }
 .fighter.st-toxic img      { filter: drop-shadow(0 0 9px #2ecc71); }
 .fighter.st-flames img     { filter: drop-shadow(0 0 12px #ff6b35) brightness(1.15); }
-.fighter.st-shock img      { filter: drop-shadow(0 0 11px #4aa8ff) brightness(1.25); }
+.fighter.st-shock img      { filter: drop-shadow(0 0 11px #f9ca24) brightness(1.15); }
 .fighter.st-vulnerable img { filter: drop-shadow(0 0 9px #ff4d4d); }
 .fighter.st-intangible img { opacity: .55; filter: drop-shadow(0 0 12px #74b9ff) saturate(.5); animation: ghostFloat 1.6s ease-in-out infinite alternate; }
 @keyframes ghostFloat { from { transform: translateY(0); } to { transform: translateY(-4px); } }
@@ -147,6 +147,8 @@ body { height: 100dvh; }
 .hud-name .tag { font-size: .62rem; }
 .buff-tag { font-size: .7rem; font-weight: bold; margin-left: 2px; }
 .buff-tag .cd { color: #fff; background: rgba(0,0,0,.42); border-radius: 3px; padding: 0 3px; margin-left: 1px; font-size: .9em; font-variant-numeric: tabular-nums; }
+/* selos de status: quebram linha, mas não empurram as skills para fora do painel */
+.status-tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; max-height: 3.2em; overflow: hidden; }
 
 .hp-track { position: relative; height: 14px; background: #111; border: 1px solid #333; border-radius: 5px; overflow: hidden; }
 .hp-fill { height: 100%; background: linear-gradient(90deg, #c0392b, #e74c3c); transition: width .2s; }
@@ -192,9 +194,9 @@ body { height: 100dvh; }
 .is-haste .e-fill  { background: linear-gradient(180deg, #ffe680, #f1c40f 45%, #c98a00); box-shadow: 0 0 14px rgba(241,196,15,.8); }
 .is-curse .e-fill  { background: linear-gradient(180deg, #c4b8ff, #a29bfe 45%, #6c5ce7); box-shadow: 0 0 14px rgba(162,155,254,.7); }
 .is-stun .e-fill   { background: #636e72; box-shadow: none; }
-.is-shock .e-track { background: #071533; border-color: #4aa8ff; box-shadow: 0 0 6px rgba(74,168,255,.7), inset 0 3px 8px rgba(0,0,0,.85); }
-.is-shock .e-fill  { background: linear-gradient(180deg, #8cc8ff, #0a58ff); box-shadow: none; }
-.is-locked .e-track { box-shadow: 0 0 12px #4aa8ff; }
+.is-shock .e-track { background: #241f05; border-color: #f9ca24; box-shadow: 0 0 6px rgba(249,202,36,.7), inset 0 3px 8px rgba(0,0,0,.85); }
+.is-shock .e-fill  { background: linear-gradient(180deg, #ffe680, #f9ca24); box-shadow: none; }
+.is-locked .e-track { box-shadow: 0 0 12px #f9ca24; }
 
 /* ================= SKILLS ================= */
 .skills { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }

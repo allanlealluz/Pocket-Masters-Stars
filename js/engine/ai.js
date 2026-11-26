@@ -20,6 +20,9 @@ import { battleStealPool, skillLocked, stealCfg, stealPower, COPY_COST_MULT } fr
 const BASE_REGEN = 6;   // energia por segundo (igual ao player.js)
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const lerp = (a, b, t) => a + (b - a) * t;
+// Custo efetivo = a mesma conta do Battle.useSkill (P.mult('cost') vem da Eficiência).
+// Sem isto, a IA acha que uma skill de 40E ainda custa 40E quando ela custa 30E.
+const costOf = (s, P) => Math.max(1, Math.round((Number(s?.cost) || 0) * P.mult('cost')));
 
 const DEFAULTS = {
     reaction: [600, 1200], smart: 0.8, noise: 0.2, types: 1, combo: 0.85, finish: 1, interrupt: 0.85, defend: 0.85,
@@ -32,7 +35,7 @@ const isDamage = (s) => s.type !== 'heal' && s.mult > 0;
 // efeito hostil -> flag que o alvo pode ter como imunidade ("immune:stunned" nos chefes)
 const IMMUNE_FLAG = { stun: 'stunned', shock: 'shocked', nobuffs: 'noBuffs', noswitch: 'noSwitch' };
 // duração padrão do motor quando a ficha não informa (effects.js)
-const DEF_DUR = { stun: 1, weak: 1, counter: 1, regen: 10, bulwark: 8, shock: 5, intangible: 5, protector: 6, protector_inverse: 5, crit_resist: 6, limbo: 4 };
+const DEF_DUR = { stun: 1, weak: 1, counter: 1, regen: 10, bulwark: 8, shock: 5, intangible: 5, protector: 6, protector_inverse: 5, crit_resist: 6, limbo: 4, focus: 4, efficiency: 6, immortal: 10 };
 // efeitos que o motor guarda com chave própria (renovar não empilha: só estende a duração)
 const KEYED = new Set(['stun', 'curse', 'vulnerable', 'weak', 'nobuffs', 'noswitch', 'haste', 'shield', 'guard', 'crit_resist', 'counter', 'bulwark', 'regen', 'shock', 'summon', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency']);
 const BUFF_FX = new Set(['haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency']);const IDLE = 0.5;            // abaixo disto (em HP equivalente) a melhor jogada não compensa: espera
@@ -129,15 +132,15 @@ export class AI {
         }
         const i = this.randIdx, s = c.skills[i];
         const cap = this.costCeil(P, F);
-        if (!s || skillLocked(s) || s.cost > cap) { this.randIdx = null; return; }     // virou inútil enquanto esperava: sorteia de novo
+        if (!s || skillLocked(s) || costOf(s, P) > cap) { this.randIdx = null; return; }     // virou inútil enquanto esperava: sorteia de novo
         if (P.skillCdLeft(c, i, this.b.time) > 0) { this.randIdx = null; return; }     // entrou em recarga enquanto esperava
         if (this.futile(s, P, F, c)) { this.randIdx = null; return; }     // virou inútil enquanto esperava: sorteia de novo
-        if (P.energy >= s.cost) { this.randIdx = null; this.cast(i, c); }
+        if (P.energy >= costOf(s, P)) { this.randIdx = null; this.cast(i, c); }
     }
 
     pickDumb(P, F, c) {
         const cap = this.costCeil(P, F);
-        const all = c.skills.map((_, i) => i).filter(i => !skillLocked(c.skills[i]) && c.skills[i].cost <= cap
+        const all = c.skills.map((_, i) => i).filter(i => !skillLocked(c.skills[i]) && costOf(c.skills[i], P) <= cap
             && P.skillCdLeft(c, i, this.b.time) <= 0);
         const ok = all.filter(i => !this.futile(c.skills[i], P, F, c));
         const list = ok.length ? ok : all;
@@ -151,11 +154,11 @@ export class AI {
         let best = -1, bestScore = -Infinity, bestRaw = -Infinity;
         c.skills.forEach((s, i) => {
             if (skillLocked(s)) return;                                  // bloqueada por roubo: não tenta
-            if (s.cost > cap) return;                                      // acima do teto do controle: nem tenta conjurar
+            if (costOf(s, P) > cap) return;                                // acima do teto do controle: nem tenta conjurar
             if (P.skillCdLeft(c, i, this.b.time) > 0) return;              // ainda recarregando: nem considera
             const raw = this.skillValue(s, S);
-            let score = raw / Math.max(s.cost, 10);                                      // HP "ganho" por energia gasta
-            const waitSec = Math.max(0, s.cost - P.energy) / Math.max(1, S.myRate);
+            let score = raw / Math.max(costOf(s, P), 10);                              // HP "ganho" por energia gasta
+            const waitSec = Math.max(0, costOf(s, P) - P.energy) / Math.max(1, S.myRate);
             score /= 1 + 0.2 * waitSec;                                                  // esperar tem um custo
             if (score > 0) score *= this.repeatPenalty(c, s);                            // não fica repetindo skill de efeito
             score *= 1 + (this.rng.next() - 0.5) * 2 * this.L.noise;                    // erro de julgamento
@@ -163,7 +166,7 @@ export class AI {
         });
         if (best === -1) return;
         if (bestRaw <= IDLE && P.energy < 95) return;                                    // nada compensa agora: guarda a energia
-        if (P.energy >= c.skills[best].cost) { this.randIdx = null; this.cast(best, c); }
+        if (P.energy >= costOf(c.skills[best], P)) { this.randIdx = null; this.cast(best, c); }
         // senão: espera juntar energia para a melhor jogada
     }
 
@@ -176,23 +179,23 @@ export class AI {
         const foeExp = theirs.map(s => this.dmgOf(F, P, s).exp);
         // piso de 10 de energia: skill de custo 0 (ex.: Tromba do Ganesha) não pode virar "dano por energia infinito"
         // e inflar o valor de Pressa/Eficiência a ponto de a IA só querer se buffar.
-        const dpe = (skills, exps) => skills.length ? Math.max(...skills.map((s, i) => exps[i] / Math.max(10, s.cost))) : 0.1;
+        const dpe = (skills, exps, who) => skills.length ? Math.max(...skills.map((s, i) => exps[i] / Math.max(10, costOf(s, who)))) : 0.1;
         const avg = (a, d) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : d;
         const foeRateNow = F.has('stunned') ? 0 : BASE_REGEN * F.mult('regen');
-        const foeAffordable = theirs.map((s, i) => ({ s, exp: foeExp[i], cost: s.cost })).filter(x => x.cost <= F.energy + foeRateNow * 2.5);
-        const foeBest = (foeAffordable.length ? foeAffordable : theirs.map((s, i) => ({ s, exp: foeExp[i], cost: s.cost })))
+        const foeAffordable = theirs.map((s, i) => ({ s, exp: foeExp[i], cost: costOf(s, F) })).filter(x => x.cost <= F.energy + foeRateNow * 2.5);
+        const foeBest = (foeAffordable.length ? foeAffordable : theirs.map((s, i) => ({ s, exp: foeExp[i], cost: costOf(s, F) })))
             .sort((a, b) => b.exp / Math.max(10, b.cost) - a.exp / Math.max(10, a.cost))[0] || null;
         const foeThreat = foeBest ? foeBest.exp : (theirs.length ? Math.max(...foeExp) : 4);
         return {
             P, F, c, t,
             myRate: BASE_REGEN * P.mult('regen'),
             foeRate: foeRateNow,
-            myDpe: dpe(mine, myExp),                        // dano por energia (melhor skill)
-            foeDpe: dpe(theirs, foeExp),
-            avgCost: avg(mine.map(s => s.cost), 40),
-            foeAvgCost: avg(theirs.map(s => s.cost), 40),
+            myDpe: dpe(mine, myExp, P),                     // dano por energia (melhor skill)
+            foeDpe: dpe(theirs, foeExp, F),
+            avgCost: avg(mine.map(s => costOf(s, P)), 40),
+            foeAvgCost: avg(theirs.map(s => costOf(s, F)), 40),
             avgDmg: avg(myExp, 6),
-            foeMinCost: theirs.length ? Math.min(...theirs.map(s => s.cost)) : 30,
+            foeMinCost: theirs.length ? Math.min(...theirs.map(s => costOf(s, F))) : 30,
             // maior golpe isolado que ele pode dar (o que o escudo bloquearia)
             foeHit: theirs.length ? Math.max(...theirs.map((s, i) => foeExp[i] / (s.hits || 1))) : 4,
             foeThreat, foeBest
@@ -267,7 +270,7 @@ export class AI {
             // acertar quem está carregando skill roxa cancela a skill
             if (F.cast && L.interrupt > 0) {
                 const cs = t.skills[F.cast.idx];
-                if (cs) v += L.interrupt * d.hitAny * (this.dmgOf(F, P, cs).exp * (0.6 + 0.4 * F.cast.prog / Math.max(1, F.cast.need)) + cs.cost * S.foeDpe);
+                if (cs) v += L.interrupt * d.hitAny * (this.dmgOf(F, P, cs).exp * (0.6 + 0.4 * F.cast.prog / Math.max(1, F.cast.need)) + costOf(cs, F) * S.foeDpe);
             }
         }
         for (const ef of s.effects || []) v += this.effectValue(ef, s, S);
@@ -292,13 +295,14 @@ export class AI {
     stealCandidates(s, S) {
         const P = S.P, cfg = stealCfg(s);
         if (!cfg) return [];
-        const budget = Math.min(100, Math.max(0, P.energy - s.cost) + P.regenPerSec() * cfg.duration);
+        const budget = Math.min(100, Math.max(0, P.energy - costOf(s, P)) + P.regenPerSec() * cfg.duration);
         const mine = new Set(P.fighter.skills.filter(x => x && !x.steal && !x.stolen).map(x => x.name));
         const out = [];
         for (const x of battleStealPool(this.b, P, s)) {
             // no modo cópia, a skill copiada fica 25% mais barata: a conta usa o custo real dela
             const rawCost = Number(x.skill.cost) || 0;
-            const cost = Math.max(10, cfg.mode === 'copy' ? Math.round(rawCost * COPY_COST_MULT) : rawCost);
+            const base = cfg.mode === 'copy' ? Math.round(rawCost * COPY_COST_MULT) : rawCost;
+            const cost = Math.max(10, Math.round(base * P.mult('cost')));
             if (cost > 100) continue;                                     // energia máxima é 100: nunca daria para usar
             let v = this.skillValue(x.skill, S);
             if (v <= 0) continue;
@@ -346,7 +350,7 @@ export class AI {
     // Quantos ataques meus cabem numa janela de `d` segundos, depois de pagar a skill `s`.
     // Sem noção de combo (nível baixo) assume sempre 1; com noção, calcula de verdade.
     attacksIn(d, s, S) {
-        const n = Math.max(0.2, (Math.max(0, S.P.energy - s.cost) + S.myRate * d) / S.avgCost);
+        const n = Math.max(0.2, (Math.max(0, S.P.energy - costOf(s, S.P)) + S.myRate * d) / S.avgCost);
         return lerp(1, n, this.L.combo);
     }
     foeAttacksIn(d, S) { return Math.max(0.2, d * S.foeRate / S.foeAvgCost); }

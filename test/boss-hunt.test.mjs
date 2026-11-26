@@ -502,7 +502,7 @@ test('Ganesha ataca em vez de ficar só se curando', () => {
     const prece = g.skills.find(s => s.name === 'Prece de Ganesha');
     const golpe = g.skills.find(s => s.name === 'Golpe Solar');
     assert.ok(prece.cooldown >= 10, 'a cura tem recarga longa');
-    assert.ok(prece.effects.some(e => e.type === 'heal' && e.value <= 5), 'a cura da prece é pequena');
+    assert.ok(prece.effects.some(e => e.type === 'heal' && e.value === 15), 'a prece cura 15 HP');
     assert.ok(golpe.mult >= 0.7, 'o golpe solar continua sendo o ataque principal');
 
     // Com a IA Difícil, o ataque vale mais que a cura+haste num duelo normal.
@@ -541,14 +541,17 @@ test('Ganesha tem exatamente três habilidades: Solar, Prece e Investida', () =>
     assert.ok(areas <= 2, `os ataques em área não podem virar spam (${areas} em 60s)`);
 });
 
-test('Ganesha: Prece 40E limpa/cura/pressa, Solar 30E e Investida 50E com dispel em área', () => {
+test('Ganesha: Prece 30E limpa/cura/pressa, Solar 30E e Investida 50E com dispel em área', () => {
     const g = BOSSES.find(b => b.id === 'boss_ganesha');
     const prece = g.skills.find(s => s.name === 'Prece de Ganesha');
     const solar = g.skills.find(s => s.name === 'Golpe Solar');
     const investida = g.skills.find(s => s.name === 'Investida da Luz');
 
-    assert.equal(prece.cost, 40);
+    assert.equal(prece.cost, 30);
+    assert.equal(prece.cooldown, 10);
     assert.deepEqual(prece.effects.map(e => e.type), ['cleanse', 'heal', 'haste']);
+    assert.equal(prece.effects.find(e => e.type === 'heal').value, 15);
+    assert.equal(prece.effects.find(e => e.type === 'haste').duration, 8);
     assert.equal(solar.cost, 30);
     assert.equal(solar.mult, 0.7);
     assert.equal(solar.hits, 1);
@@ -571,7 +574,7 @@ test('Prece de Ganesha limpa debuffs, cura e dá pressa', () => {
     P.addMod(new Modifier({ key: 'veneno', tag: 'debuff', durationMs: 10000 }));
     P.energy = 100;
     assert.equal(b.useSkill('b', 0), true);
-    assert.equal(P.fighter.hp, 24, 'cura 4 HP');
+    assert.equal(P.fighter.hp, 35, 'cura 15 HP');
     assert.equal(P.has('veneno'), false, 'removeu o debuff');
     assert.ok(P.has('haste'), 'ganhou pressa');
 });

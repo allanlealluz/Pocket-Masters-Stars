@@ -190,7 +190,7 @@ defineEffect('protector_inverse', { target: 'self', apply({ b, dst, ef }) {
             const moved = Math.min(hit.amount, Math.floor(hit.amount * share));
             if (moved <= 0) return;
             hit.amount -= moved;
-            (hit.redirects ||= []).push({ player: foe, fighter: target, amount: moved, source: '🪞 reflexão', attacker: foe });
+            (hit.redirects ||= []).push({ player: foe, fighter: target, amount: moved, source: '🔁 INVERSO', attacker: foe });
             battle.emit('protectorInverse', { side: owner.side, name: f.name, to: target.name, amount: moved });
         } });
 } });
@@ -238,15 +238,23 @@ defineEffect('dispel', { target: 'enemy', apply({ b, dst, ef }) {
     // `aoe: true` limpa cada lutador vivo do time inimigo (Investida da Luz do Ganesha);
     // sem a flag, mantém o comportamento antigo de limpar os buffs do alvo atual.
     eachTarget(dst, ef, ({ f, i }) => {
-        const hadIntangible = dst.isIntangible?.() === true;
-        const pred = ef?.aoe
-            ? (m) => m.tag === 'buff' && (m.owner == null || m.owner === i)
-            : (m) => m.tag === 'buff';
-        const n = dst.removeMods(pred);
+        const hadIntangible = dst.isIntangible?.(f) === true;
+        // Mesmo sem aoe, só os buffs do lutador alvo (e os de equipe) saem — não os da reserva.
+        const n = dst.removeMods(m => m.tag === 'buff' && (m.owner == null || m.owner === i));
         b.emit('dispel', { side: dst.side, name: f.name, count: n,
-            lostIntangible: hadIntangible && dst.isIntangible?.() !== true });
+            lostIntangible: hadIntangible && dst.isIntangible?.(f) !== true });
     });
 } });
+
+// Move um modificador de uma equipe para outra preservando o ÍNDICE do lutador (o `owner`).
+// Não pode zerar o owner: addMod() interpretaria null como "quem está na frente" e um debuff da
+// reserva passaria a valer para o lutador errado. `replace` garante que o valor transferido
+// sobrescreva um mod de mesma chave em vez de só renovar o antigo.
+function transferMod(b, dst, m) {
+    m.replace = true;
+    dst.addMod(m);
+    if (m.key === 'immortal') b.immortalUsed?.add(dst.team[m.owner ?? dst.active] || dst.fighter);
+}
 
 // INVERSÃO (Espiral Temporal do Cthulhu): os buffs que o inimigo tinha passam para quem lança,
 // e os debuffs que tinha quem lança passam para o inimigo. Tempo restante é preservado; mods
@@ -257,21 +265,29 @@ defineEffect('invert_buffs', { target: 'enemy', apply({ b, src, dst }) {
     const paraEle = dst.mods.filter(m => m.tag === 'buff');
     if (paraVoce.length) src.removeMods(m => paraVoce.includes(m));
     if (paraEle.length) dst.removeMods(m => paraEle.includes(m));
-    for (const m of paraEle) { m.owner = null; src.addMod(m); }
-    for (const m of paraVoce) { m.owner = null; dst.addMod(m); }
+    for (const m of paraEle) transferMod(b, src, m);
+    for (const m of paraVoce) {
+        // Controle mental troca de dono: quem paga a barra agora é o lado que o recebeu.
+        if (m.key === 'controle' && m.data) m.data.controller = src.side;
+        transferMod(b, dst, m);
+    }
     b.emit('invert', { by: src.fighter.name, side: dst.side, toMe: paraEle.length, toYou: paraVoce.length });
 } });
 
-const CURE_KEYS = { cursed: 'curse', stunned: 'stun', buffBlock: 'nobuffs', switchBlock: 'noswitch' };
+const CURE_KEYS = { cursed: 'curse', stunned: 'stun', buffBlock: 'nobuffs', switchBlock: 'noswitch', shocked: 'shock' };
 defineEffect('cleanse', { target: 'self', apply({ b, dst, ef }) {
+    // com `team: true`, runEffects já chama uma vez por lutador (cada um com seu índice em active).
+    // Sem a flag, vale só para quem está na frente — inclusive o veneno.
+    const i = dst.active;
+    const mine = (m) => m.owner == null || m.owner === i;
+    const keys = Array.isArray(ef.statuses) ? new Set(ef.statuses.map(s => CURE_KEYS[s] || s)) : null;
     let n = 0;
-    if (Array.isArray(ef.statuses)) {                                           // lista explícita (auxiliares)
-        const keys = new Set(ef.statuses.map(s => CURE_KEYS[s] || s));
-        n += dst.removeMods(m => m.tag === 'debuff' && keys.has(m.key));
-        if (keys.has('toxic')) dst.team.forEach(f => { if (f.toxic) { f.toxic = null; n++; } });
+    if (keys) {                                                                 // lista explícita (auxiliares)
+        n += dst.removeMods(m => m.tag === 'debuff' && mine(m) && keys.has(m.key));
     } else {                                                                    // padrão: tudo que é debuff + veneno
-        n += dst.removeMods(m => m.tag === 'debuff');
-        dst.team.forEach(f => { if (f.toxic) { f.toxic = null; n++; } });
+        n += dst.removeMods(m => m.tag === 'debuff' && mine(m));
     }
+    const f = dst.fighter;
+    if (f.toxic && (!keys || keys.has('toxic'))) { f.toxic = null; n++; }
     b.emit('cleanse', { side: dst.side, name: dst.fighter.name, count: n });
 } });

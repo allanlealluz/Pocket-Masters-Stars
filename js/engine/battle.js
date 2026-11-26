@@ -212,7 +212,12 @@ export class Battle {
             return 0;
         }
         this.interrupt(D, 'atingido');
+        // Defesas (escudo, guarda, contra-ataque...) são PESSOAIS: só o mod de quem está sendo
+        // atingido vale. O golpe pode vir de um redirecionamento para a reserva, então o índice
+        // certo é o de hit.target — não o da frente.
+        const ti = D.team.indexOf(hit.target);
         for (const m of [...D.mods].sort((x, y) => x.order - y.order)) {
+            if (m.owner != null && ti >= 0 && m.owner !== ti) continue;
             m.onIncoming?.(hit, m, D, this);
             if (hit.blocked) break;
         }
@@ -230,7 +235,9 @@ export class Battle {
         // Quem ATACA também pode mexer no golpe antes de ele ser aplicado (ex.: chefe que causa
         // menos dano em personagens de uma certa afinidade).
         if (hit.amount > 0 && hit.attacker) {
+            const ai = hit.attacker.team.indexOf(hit.attacker.fighter);
             for (const m of [...hit.attacker.mods].sort((x, y) => x.order - y.order)) {
+                if (m.owner != null && ai >= 0 && m.owner !== ai) continue;
                 m.onOutgoing?.(hit, m, hit.attacker, this);
                 if (hit.amount <= 0) break;
             }
@@ -392,7 +399,7 @@ export class Battle {
             t.acc += dt;
             while (t.acc >= 1000 && f.toxic === t) {
                 t.acc -= 1000;
-                this.damageFighter(P, f, t.dmg, { source: '🦠 veneno' });
+                this.damageFighter(P, f, t.dmg, { source: '🦠 TOXIC' });
                 if (f.toxic === t && --t.ticks <= 0) { f.toxic = null; this.emit('toxicEnd', { side: P.side, name: f.name }); }
             }
         }
@@ -501,17 +508,20 @@ export class Battle {
             stats: { atk: P.sum('stats', 'atk'), crit: P.sum('stats', 'crit'), eva: P.sum('stats', 'eva') },
             // Multiplicadores (stat_pct e passivos) também precisam chegar à UI: sem eles o
             // selo do buff percentual não aparece e o atributo mostrado fica defasado.
-            mult: { atk: P.mult('atk'), crit: P.mult('crit'), eva: P.mult('eva') },
+            mult: { atk: P.mult('atk'), crit: P.mult('crit'), eva: P.mult('eva'), cost: P.mult('cost') },
             // stats/mult viajam junto para a UI saber QUEM deu o buff e há quanto tempo ele acaba.
             mods: P.mods.map(m => ({ key: m.key, tag: m.tag, left: Number.isFinite(m.left) ? m.left : null, flags: [...m.flags], data: m.data,
-                stats: m.stats ? { ...m.stats } : null, mult: m.mult ? { ...m.mult } : null })),
+                stats: m.stats ? { ...m.stats } : null, mult: m.mult ? { ...m.mult } : null,
+                owner: m.owner, team: !!m.team })),
             aux: P.aux ? P.aux.snapshot() : null,
             struct: P.struct ? P.struct.snapshot() : null,
             structs: (P.structs || (P.struct ? [P.struct] : [])).map(s => s.snapshot()),
             team: P.team.map(f => ({
                 name: f.name, image: f.image, rarity: f.rarity, role: f.role, types: f.types,
                 atk: f.atk, crit: f.crit, eva: f.eva, skills: f.skills,
-                hp: f.hp, maxHp: f.maxHp, toxic: !!f.toxic, form: !!f.form, limbo: P.isInLimbo?.(f),
+                hp: f.hp, maxHp: f.maxHp,
+                toxic: f.toxic ? { dmg: f.toxic.dmg, ticks: f.toxic.ticks } : null,
+                form: !!f.form, limbo: P.isInLimbo?.(f),
                 charges: f.skills.map(s => s.charges || 0)
             }))
         });

@@ -31,29 +31,50 @@ function statusTags(p, c) {
     const cd = (k) => { const s = secs(tm[k]); return s ? ` <b class="cd">${s}s</b>` : ''; };
     const steals = Array.isArray(c.stolen) ? c.stolen : c.stolen ? [c.stolen] : [];
     let h = '';
-    [['atk', '⚔️', '#f6b93b'], ['crit', '🎯', '#f1c40f'], ['eva', '💨', '#a55eea']].forEach(([k, ico, col]) => {
-        const v = p.buffs[k] || 0;                                  // bônus fixo (inclui auxiliares)
-        const pct = Math.round(((p.mult?.[k] ?? 1) - 1) * 1000) / 10; // stat_pct: 1,2 -> +20%
+    [['atk', '⚔️', '#f6b93b', 'Ataque'], ['crit', '🎯', '#f1c40f', 'Crítico'], ['eva', '💨', '#a55eea', 'Evasão']].forEach(([k, ico, col, label]) => {
+        const b = st.statBuffs?.[k] || {};
+        const v = b.flat || 0, pct = b.pct || 0;              // weak NÃO entra aqui: tem selo próprio
         const bits = [];
         if (v) bits.push(`${v > 0 ? '+' : ''}${v}`);
         if (pct) bits.push(`${pct > 0 ? '+' : ''}${pct}%`);
-        const s = secs(st.statBuffs?.[k]?.left || 0);
-        if (bits.length) h += tagSpan(v + pct >= 0 ? col : '#ff5e57', `${ico}${bits.join(' ')}${s ? ` <b class="cd">${s}s</b>` : ''}`);
+        const s = secs(b.left || 0);
+        if (bits.length) h += tagSpan(v + pct >= 0 ? col : '#ff5e57',
+            `${ico}${bits.join(' ')}${s ? ` <b class="cd">${s}s</b>` : ''}`,
+            `${label}: bônus temporário de atributo`);
     });
     [
-        [st.stunned, '#b2bec3', `⛔STUN${cd('stunned')}`], [st.cursed, '#a29bfe', `☠️CURSE${cd('cursed')}`], [st.vulnerable, '#ff7675', `💔VULN${cd('vulnerable')}`],
-        [st.weak > 0, '#fab1a0', `📉WEAK${cd('weak')}`], [c.isToxic, '#2ecc71', '🦠TOXIC'], [st.guard, '#74b9ff', `🛡️GUARD${cd('guard')}`],
-        [st.counter, '#ff9f43', `⚔️CONTRA-ATAQUE${cd('counter')}`], [st.shield, '#55efc4', `🔰SHIELD${cd('shield')}`], [st.haste, '#f1c40f', `⚡HASTE${cd('haste')}`], [st.focus, '#00d2d3', `🎯FOCO${cd('focus')}`], [st.efficiency, '#f39c12', `⚡EFICIÊNCIA${cd('efficiency')}`], [st.shock, '#f9ca24', `🔌SHOCK${cd('shock')}`],        [st.bulwark, '#e17055', `🧱MURALHA${st.bulwark ? ' ' + st.bulwark.stacks + '/' + st.bulwark.max : ''}${cd('bulwark')}`],
-        [st.flames, '#ff6b35', `🔥CHAMAS${cd('flames')}`],
-        [st.protector, '#0984e3', `🛡️PROTETOR${cd('protector')}`], [st.protectorInverse, '#8e44ad', `🔁INVERSO${cd('protectorInverse')}`],
-        [st.intangible, '#74b9ff', `👻INTANGÍVEL${cd('intangible')}`], [st.immortal, '#dff9fb', `✨IMORTAL${cd('immortal')}`],
-        [c.limbo, '#8e44ad', `🌑LIMBO${cd('limbo')}`],
-        [steals.length > 0, '#1dd1a1', steals.map(s => `${s.mode === 'copy' ? '📋CÓPIA' : '🌀ROUBO'} ${secs(s.left)}s`).join(' · ')],
-        [st.channel, '#c58cff', '🟣CANALIZANDO'], [st.buffBlock, '#ff7675', `🚫SEM BUFFS${cd('buffBlock')}`], [st.switchBlock, '#ff7675', `⛓️SEM TROCA${cd('switchBlock')}`]
-    ].forEach(([on, col, txt]) => { if (on) h += tagSpan(col, txt); });
+        [st.stunned, '#b2bec3', `⛔STUN${cd('stunned')}`, 'Atordoado: não usa habilidades'],
+        [st.cursed, '#a29bfe', `☠️CURSE${cd('cursed')}`, 'Amaldiçoado: recupera energia pela metade'],
+        [st.vulnerable, '#ff7675', `💔VULN${cd('vulnerable')}`, 'Vulnerável: recebe mais dano'],
+        [st.weak > 0, '#fab1a0', `📉WEAK${cd('weak')}`, 'Fraqueza: causa menos dano'],
+        [c.isToxic, '#2ecc71', `🦠TOXIC${c.toxic?.ticks ? ` ${c.toxic.ticks}` : ''}${cd('toxic')}`,
+            c.toxic ? `Veneno: ${c.toxic.dmg} de dano por segundo, ${c.toxic.ticks} pulso(s) restante(s)` : 'Envenenado'],
+        [st.guard, '#74b9ff', `🛡️GUARD${cd('guard')}`, 'Guarda: dano recebido reduzido'],
+        [st.counter, '#ff9f43', `⚔️CONTRA-ATAQUE${cd('counter')}`, 'Contra-ataque: devolve parte do dano'],
+        [st.shield, '#55efc4', `🔰SHIELD${cd('shield')}`, 'Escudo: bloqueia o próximo golpe'],
+        [st.haste, '#f1c40f', `⚡HASTE${cd('haste')}`, 'Pressa: energia da equipe regenera mais rápido'],
+        [st.focus, '#00d2d3', `🎯FOCO${cd('focus')}`, 'Foco: acertos garantidos'],
+        [st.efficiency, '#f39c12', `⚡EFICIÊNCIA${cd('efficiency')}`, 'Eficiência: habilidades custam menos energia'],
+        [st.shock, '#f9ca24', `🔌SHOCK${cd('shock')}`, 'Choque: dano periódico e barra travada'],
+        [st.regen, '#55efc4', `🌿REGEN${cd('regen')}`, 'Regeneração: cura a equipe com o tempo'],
+        [st.bleed, '#ff5e57', `🩸SANGRA${cd('bleed')}`, 'Sangramento: leva dano nos pulsos e pelo dano que causa'],
+        [st.revive, '#f1c40f', '🔥RENASCE', 'Marca de renascimento: volta uma vez ao cair'],
+        [st.critResist, '#74b9ff', `🛡️RES.CRIT${cd('critResist')}`, 'Resistência a crítico: corta só dano de crítico'],
+        [st.bulwark, '#e17055', `🧱MURALHA${st.bulwark ? ' ' + st.bulwark.stacks + '/' + st.bulwark.max : ''}${cd('bulwark')}`, 'Muralha: acumula cargas ao levar golpes'],
+        [st.flames, '#ff6b35', `🔥CHAMAS${cd('flames')}`, 'Chamas: dano por segundo e sem cura'],
+        [st.protector, '#0984e3', `🛡️PROTETOR${cd('protector')}`, 'Protetor: desvia parte do dano da equipe'],
+        [st.protectorInverse, '#8e44ad', `🔁INVERSO${cd('protectorInverse')}`, 'Inverso: devolve parte do dano recebido ao oponente'],
+        [st.intangible, '#74b9ff', `👻INTANGÍVEL${cd('intangible')}`, 'Intangível: golpes e efeitos passam direto'],
+        [st.immortal, '#dff9fb', `✨IMORTAL${cd('immortal')}`, 'Imortalidade: não cai abaixo de 1 HP uma vez'],
+        [c.limbo, '#a29bfe', `🌑LIMBO${cd('limbo')}`, 'Limbo: fora da luta'],
+        [steals.length > 0, '#1dd1a1', steals.map(s => `${s.mode === 'copy' ? '📋CÓPIA' : '🌀ROUBO'} ${secs(s.left)}s`).join(' · '), 'Habilidade temporária'],
+        [st.channel, '#c58cff', '🟣CANALIZANDO', 'Carregando habilidade'],
+        [st.buffBlock, '#ff7675', `🚫SEM BUFFS${cd('buffBlock')}`, 'Não pode receber buffs'],
+        [st.switchBlock, '#ff7675', `⛓️SEM TROCA${cd('switchBlock')}`, 'Não pode trocar de lutador']
+    ].forEach(([on, col, txt, title]) => { if (on) h += tagSpan(col, txt, title); });
     const wound = woundPct(c.name);
-    if (wound > 0) h += tagSpan('#ff5e57', `🩸FERIDA -${Math.round(wound * 100)}%`);
-    return h;
+    if (wound > 0) h += tagSpan('#ff5e57', `🩸FERIDA -${Math.round(wound * 100)}%`, 'Vida máxima reduzida pela ferida');
+    return `<span class="status-tags">${h}</span>`;
 }
 
 // ---- Boss Hunt: barras de luz (mecânica ward) e fases ----

@@ -82,7 +82,16 @@ export class Player {
         m.owner = owner;                                                   // escopo EQUIPA: null; pessoal: índice do lutador
         if (i < 0) this.mods.push(m);
         else if (m.replace) this.mods[i] = m;
-        else this.mods[i].left = Math.max(this.mods[i].left, m.left);       // mesma chave: renova
+        else {
+            // Mesma chave: o VALOR novo vale (stats/mult/flags/data/hooks), mas o tempo não encurta.
+            // Antes só o relógio era renovado e o resto da reaplicação era descartado.
+            const antigo = this.mods[i];
+            const left = Math.max(antigo.left, m.left);
+            const total = Math.max(antigo.total, m.total);
+            Object.assign(antigo, m);
+            antigo.remaining = left;
+            antigo.total = total;   // refresh (ex.: muralha) não ressuscita tempo menor
+        }
         return m;
     }
     removeMods(pred) {
@@ -118,7 +127,10 @@ export class Player {
     // Lutador da frente caiu: zera o que era "da equipe". Auxiliar e boneco (persist) continuam, assim como os de escopo equipe.
     // (a forma é desfeita pelo Battle antes de chamar aqui, para que os mods de "forma" não persistam)
     onFighterDown() {
-        this.mods = this.mods.filter(m => m.persist || m.team);
+        const fallen = this.active;   // lido ANTES da troca: é o índice que acabou de cair
+        // Modos pessoais da RESERVA continuam (muralha/protetor/marca de renascimento no banco);
+        // só os pessoais de quem cai é que se vão.
+        this.mods = this.mods.filter(m => m.persist || m.team || (m.owner != null && m.owner !== fallen));
         this.energy = 0; this.cast = null; this.charges = 0; this.skillCd = {};
     }
 }

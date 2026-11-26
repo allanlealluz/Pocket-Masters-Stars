@@ -8,7 +8,7 @@ const other = (s) => (s === 'a' ? 'b' : 'a');
 const skillOf = (b, side, name) => b.player(side).fighter.skills.find(s => s.name === name);
 
 // de onde veio o dano devolvido -> título do banner (aparece do lado de QUEM devolveu)
-const REACT = { '⚔️ contra-ataque': '⚔️ CONTRA-ATAQUE!', '🗡️ contra-ataque': '🗡️ CONTRA-ATAQUE!', '🪞 reflexo': '🪞 REFLEXO!', '🪞 reflexão': '🪞 REFLEXÃO!' };
+const REACT = { '⚔️ contra-ataque': '⚔️ CONTRA-ATAQUE!', '🗡️ contra-ataque': '🗡️ CONTRA-ATAQUE!', '🔁 INVERSO': '🔁 INVERSO!', '🪞 reflexo': '🔁 INVERSO!', '🪞 reflexão': '🔁 INVERSO!' };
 
 const A = {
     skill: (e, b) => {

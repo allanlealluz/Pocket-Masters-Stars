@@ -4,18 +4,28 @@ import { state } from '../game/state.js';
 import { imgSrc } from './img.js';
 import { typeMult, typesOf } from '../engine/types.js';
 import { woundPct } from './ui-wound.js';
-import { secs } from './ui-util.js';
+import { esc, secs } from './ui-util.js';
 
 const mem = {};   // memória por lado: quem estava em campo, HP e energia no frame anterior
-const STATUS_CLS = ['stunned', 'shield', 'haste', 'focus', 'efficiency', 'cursed', 'guard', 'critResist', 'vulnerable', 'counter', 'intangible', 'bulwark', 'protector', 'protectorInverse', 'flames', 'immortal'];
+const STATUS_CLS = ['stunned', 'shield', 'haste', 'focus', 'efficiency', 'cursed', 'guard', 'critResist', 'vulnerable', 'counter', 'intangible', 'bulwark', 'protector', 'protectorInverse', 'flames', 'immortal', 'toxic'];
 // selos fixos embaixo do nome: o que está ativo AGORA naquele lado
+// A cor/ícone segue o HUD: 🔁INVERSO roxo, 🔌SHOCK amarelo, 🦠TOXIC verde e um único 📉WEAK.
 const BADGES = [
-    ['counter', '⚔️ CONTRA-ATAQUE', 'good'], ['shield', '🔰 ESCUDO', 'good'], ['guard', '🛡️ GUARDA', 'good'], ['critResist', '🛡️ RESIST. CRÍTICO', 'good'], ['haste', '⚡ PRESSA', 'good'],
-    ['intangible', '👻 INTANGÍVEL', 'good'], ['bulwark', '🧱 MURALHA', 'good'], ['protector', '🛡️ PROTETOR', 'good'], ['protectorInverse', '🪞 REFLEXÃO', 'good'],
-    ['focus', '🎯 FOCO', 'good'], ['efficiency', '⚡ EFICIÊNCIA', 'good'],
-    ['stunned', '⛔ ATORDOADO', 'bad'], ['cursed', '☠️ MALDIÇÃO', 'bad'], ['vulnerable', '💔 VULNERÁVEL', 'bad'], ['weak', '📉 FRAQUEZA', 'bad'],    ['revive', '🔥 RENASCIMENTO', 'good'], ['immortal', '✨ IMORTAL', 'good'],
-    ['controle', '😵 CONTROLE MENTAL', 'bad'],
-    ['shock', '🔌 CHOQUE', 'bad'], ['buffBlock', '🚫 SEM BUFFS', 'bad'], ['switchBlock', '⛓️ SEM TROCA', 'bad'], ['flames', '🔥 CHAMAS', 'bad']
+    ['counter', '⚔️ CONTRA-ATAQUE', 'good', 'Devolve parte do dano recebido'], ['shield', '🔰 ESCUDO', 'good', 'Bloqueia o próximo golpe'],
+    ['guard', '🛡️ GUARDA', 'good', 'Reduz o dano recebido'], ['critResist', '🛡️ RESIST. CRÍTICO', 'good', 'Corta só o dano de crítico'],
+    ['haste', '⚡ PRESSA', 'good', 'Energia da equipe regenera mais rápido'], ['regen', '🌿 REGEN', 'good', 'Cura a equipe com o tempo'],
+    ['intangible', '👻 INTANGÍVEL', 'good', 'Golpes e efeitos passam direto'], ['bulwark', '🧱 MURALHA', 'good', 'Acumula cargas ao levar golpes'],
+    ['protector', '🛡️ PROTETOR', 'good', 'Desvia parte do dano da equipe'],
+    ['protectorInverse', '🔁 INVERSO', 'inv', 'Devolve parte do dano ao oponente'],
+    ['focus', '🎯 FOCO', 'good', 'Acertos garantidos'], ['efficiency', '⚡ EFICIÊNCIA', 'good', 'Habilidades custam menos energia'],
+    ['stunned', '⛔ ATORDOADO', 'bad', 'Não usa habilidades'], ['cursed', '☠️ MALDIÇÃO', 'bad', 'Recupera energia pela metade'],
+    ['vulnerable', '💔 VULNERÁVEL', 'bad', 'Recebe mais dano'], ['weak', '📉 WEAK', 'weak', 'Causa menos dano'],
+    ['bleed', '🩸 SANGRAMENTO', 'bad', 'Leva dano nos pulsos e pelo dano que causa'],
+    ['revive', '🔥 RENASCIMENTO', 'good', 'Volta uma vez ao cair'], ['immortal', '✨ IMORTAL', 'good', 'Não cai abaixo de 1 HP uma vez'],
+    ['controle', '😵 CONTROLE MENTAL', 'bad', 'Ataca a própria equipe'],
+    ['shock', '🔌 SHOCK', 'shock', 'Dano periódico e barra de energia travada'],
+    ['buffBlock', '🚫 SEM BUFFS', 'bad', 'Não pode receber buffs'], ['switchBlock', '⛓️ SEM TROCA', 'bad', 'Não pode trocar de lutador'],
+    ['flames', '🔥 CHAMAS', 'bad', 'Dano por segundo e sem cura']
 ];
 
 // Selos do palco. `status.timers` traz os ms restantes de cada efeito (view-state.js),
@@ -23,19 +33,20 @@ const BADGES = [
 export function badgeHtml(st = {}, c = {}) {
     const tm = st.timers || {};
     const tail = (k) => { const s = secs(tm[k]); return s ? ` <b class="cd">${s}s</b>` : ''; };
-    const chips = BADGES.filter(([k]) => st[k] && st[k] !== 0).map(([k, txt, tone]) => {
+    const chip = (cls, txt, tip) => `<span class="${cls}"${tip ? ` title="${esc(tip)}"` : ''}>${txt}</span>`;
+    const chips = BADGES.filter(([k]) => st[k] && st[k] !== 0).map(([k, txt, tone, tip]) => {
         if (k === 'bulwark') {
             const b = st.bulwark || {};
             const extra = b.reduce ? ` -${Math.round(b.reduce)}%` : '';
-            return `<span class="${tone}">🧱 MURALHA ${b.stacks ?? 0}/${b.max ?? 0}${extra}${tail(k)}</span>`;
+            return chip(tone, `🧱 MURALHA ${b.stacks ?? 0}/${b.max ?? 0}${extra}${tail(k)}`, tip);
         }
-        if (k === 'protector') return `<span class="${tone}">🛡️ PROTETOR ${Math.round((st.protector?.share ?? 0) * 100)}%${tail(k)}</span>`;
-        if (k === 'protectorInverse') return `<span class="${tone}">🪞 REFLEXÃO${tail(k)}</span>`;
+        if (k === 'protector') return chip(tone, `🛡️ PROTETOR ${Math.round((st.protector?.share ?? 0) * 100)}%${tail(k)}`, tip);
+        if (k === 'protectorInverse') return chip(tone, `🔁 INVERSO${tail(k)}`, tip);
         if (k === 'controle') {
             const label = st.controle === 'pending' ? '😵 CONTROLE' : '😵 CONTROLE MENTAL';
-            return `<span class="${tone}">${label}${tail(k)}</span>`;
+            return chip(tone, `${label}${tail(k)}`, tip);
         }
-        return `<span class="${tone}">${txt}${tail(k)}</span>`;
+        return chip(tone, `${txt}${tail(k)}`, tip);
     });
     // Buffs de atributo (statfixo/stat_pct) também são selos da plaquinha, com tempo restante.
     for (const [k, ico, label] of [['atk', '⚔️', 'ATAQUE'], ['crit', '🎯', 'CRIT'], ['eva', '💨', 'EVASÃO']]) {
@@ -45,10 +56,12 @@ export function badgeHtml(st = {}, c = {}) {
         if (b.flat) bits.push(`${b.flat > 0 ? '+' : ''}${b.flat}`);
         if (b.pct) bits.push(`${b.pct > 0 ? '+' : ''}${b.pct}%`);
         const s = secs(b.left || 0);
-        chips.push(`<span class="${b.flat + b.pct >= 0 ? 'good' : 'bad'}">${ico} ${label} ${bits.join(' ')}${s ? ` <b class="cd">${s}s</b>` : ''}</span>`);
+        chips.push(chip(b.flat + b.pct >= 0 ? 'good' : 'bad',
+            `${ico} ${label} ${bits.join(' ')}${s ? ` <b class="cd">${s}s</b>` : ''}`, 'Bônus temporário de atributo'));
     }
-    if (c.isToxic) chips.push('<span class="bad">🦠 VENENO</span>');
-    if (st.channel) chips.push('<span class="chan">🟣 CANALIZANDO</span>');
+    if (c.isToxic) chips.push(chip('toxic', `🦠TOXIC${c.toxic?.ticks ? ` ${c.toxic.ticks}` : ''}`,
+        c.toxic ? `Veneno: ${c.toxic.dmg} de dano por segundo, ${c.toxic.ticks} pulso(s) restante(s)` : 'Envenenado'));
+    if (st.channel) chips.push(chip('chan', '🟣 CANALIZANDO', 'Carregando habilidade'));
     return chips.join('');
 }
 

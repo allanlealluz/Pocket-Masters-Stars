@@ -17,8 +17,8 @@ export function energyBar(p, c) {
     const ch = st.channel;
     const shocked = !!st.shock;
     const locked = st.shockLock > 0;
-    // Consider efficiency: custo reduzido em 25%
-    const effMult = st.efficiency ? 0.75 : 1;
+    // Custo efetivo: o mesmo multiplicador de eficiência usado por Battle.useSkill.
+    const effMult = p.mult?.cost ?? 1;
     const anyReady = c.skills.some(s => e >= Math.max(1, Math.round((Number(s.cost) || 0) * effMult)));
 
     const cls = ['energy',

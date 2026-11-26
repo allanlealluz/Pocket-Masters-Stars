@@ -1,5 +1,5 @@
 // js/ui-skills.js — botões de skill, auxiliar e boneco invocado
-import { ph } from './ui-util.js';
+import { esc, ph } from './ui-util.js';
 import { wildCap } from '../engine/wild.js';
 import { stealCfg } from '../engine/steal.js';
 import './wild-style.js';
@@ -7,8 +7,6 @@ import './steal-style.js';
 import { stealHasTargets } from './ui-steal.js';
 import { transformChoose } from './ui-transform.js';
 import './awaken-style.js';
-
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
 export function skillsGrid(p, c, key) {
     const ch = p.status.channel;
@@ -20,11 +18,12 @@ export function skillsGrid(p, c, key) {
         const transformChoice = !!transformChoose(key, i);                    // transformação total com escolha de personagem
         const locked = !!s.lockedBy?.length;                      // dono está sem usar (roubo ativo)
         const noTarget = !!steal && !stealHasTargets(key, i);     // nada válido para roubar neste momento
-        const effMult = p.status.efficiency ? 0.75 : 1;   // eficiência reduz custo em 25% (valor padrão)
-    const effCost = Math.max(1, Math.round((Number(s.cost) || 0) * effMult));
-    const ready = c.hp > 0 && !p.status.stunned && !p.status.counter && !ch && e >= effCost && !noTarget && !locked;        const stolen = Array.isArray(c.stolen) ? c.stolen.find(x => x.slot === i) : c.stolen;
+        const effMult = p.mult?.cost ?? 1;                       // eficiência: o mesmo multiplicador usado pelo motor
+        const effCost = Math.max(1, Math.round((Number(s.cost) || 0) * effMult));
+        const ready = c.hp > 0 && !p.status.stunned && !p.status.counter && !ch && e >= effCost && !noTarget && !locked;
+        const stolen = Array.isArray(c.stolen) ? c.stolen.find(x => x.slot === i) : c.stolen;
         const cls = ['skill', s.channel && 'chan', s.wild && 'wild', steal && (steal.mode === 'copy' ? 'copy' : 'steal'), transformChoice && 'tf', locked && 'locked', stolen && 'stolen', s.awake && 'awake', ready && 'ready', casting && 'casting'].filter(Boolean).join(' ');
-        const fill = Math.min(100, (e / Math.max(1, s.cost)) * 100);   // o botão "enche" junto com a energia
+        const fill = Math.min(100, (e / effCost) * 100);   // o botão "enche" junto com o custo real
         // transformação total com escolha de participante: o clique abre a lista antes de gastar energia
         const chooseTransformActive = transformChoice && ready;
         // roubo com escolha do jogador: o clique abre a lista de skills antes de gastar energia

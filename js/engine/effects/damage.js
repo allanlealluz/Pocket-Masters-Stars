@@ -98,7 +98,7 @@ defineEffect('shock', { target: 'enemy', apply({ b, dst, ef }) {
             acc -= every;
             const f = owner.fighter;
             if (!f.alive) return;
-            battle.damageFighter(owner, f, dmg, { source: '⚡ CHOQUE' });
+            battle.damageFighter(owner, f, dmg, { source: '🔌 SHOCK' });
             give(owner, { key: 'energyLock', durationMs: lock, tag: 'debuff', flags: ['energyLock'] });
             battle.checkDeaths(owner);
         } });

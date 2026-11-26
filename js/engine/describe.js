@@ -69,11 +69,11 @@ export function describeEffect(raw) {
         case 'immortal':    return `✨ IMORTALIDADE${e.team ? ' DE EQUIPE' : ''}${d || ' por 10s'}: uma vez por batalha, enquanto ativa ${e.team ? 'o HP de cada lutador do seu time (inclusive a reserva) não cai' : 'seu HP não cai'} abaixo de 1 (ainda toma dano e interrupção). É um buff — o Dispel inimigo pode remover`;
         case 'regen':        return `🌿 Regeneração${dur(e, 10)}: cura ${e.value || 0} HP de cada aliado vivo a cada ${e.every || 2}s (continua mesmo se o lutador da frente cair)`;
         case 'energy':       return `${e.value >= 0 ? 'Ganha' : 'Perde'} ${Math.abs(e.value)} de energia ${who === 'em si' ? '' : 'do inimigo'}`.trim();
-        case 'invert_buffs': return '🔄 INVERSÃO: seus buffs passam para quem lança e os debuffs dele vêm para você (o tempo restante de cada um continua)';
+        case 'invert_buffs': return '🔁 INVERSO (INVERSÃO): seus buffs passam para quem lança e os debuffs dele vêm para você (o tempo restante de cada um continua)';
         case 'swap_energy':  return '🔄 TROCA DE ENERGIA: vocês trocam as barras — ele fica com a sua energia e você com a dele (já com o custo da habilidade descontado)';
         case 'stat':         return `${e.value > 0 ? '+' : ''}${e.value} de ${STAT[e.stat]} ${who}${d || ' por 5s'}`;
         case 'stat_pct':     return `${e.value > 0 ? '+' : ''}${e.value}% de ${STAT[e.stat]} ${who}${d || ' por 5s'} (multiplica o atributo base)`;
-        case 'weak':         return `Fraqueza${e.aoe ? ' em TODA a equipe inimiga' : ''}${d || ' por 1s'}: ataques do inimigo causam -${Math.abs(e.value ?? 10)} de dano`;
+        case 'weak':         return `📉 WEAK (Fraqueza)${e.aoe ? ' em TODA a equipe inimiga' : ''}${d || ' por 1s'}: ataques do inimigo causam -${Math.abs(e.value ?? 10)} de dano`;
         case 'stun':         return `⛔ Atordoa ${e.aoe ? 'TODA a equipe inimiga' : 'o inimigo'}${dur(e, 1)}: não usa skill, não esquiva e não recupera energia`;
         case 'limbo':        return `🌑 LIMBO${d || ' por 4s'}: o lutador SAIRÁ DO JOGO — não pode ser selecionado, atacado, curado nem receber efeitos, e não regenera energia. Outro aliado vivo assume na hora. Não manda o último lutador jogável para o limbo`;
         case 'curse':        return `☠️ Maldição${d || ' por 5s'}: energia do inimigo regenera pela metade`;
@@ -107,7 +107,7 @@ case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades do
             const shareFrac = frac(e.share, 1);
             const share = Math.round(shareFrac * 100);
             const dealt = Math.round(Math.max(0.1, 1 - shareFrac) * 100);
-            return `🪞 REFLEXÃO${dur(e, 5)}: ${share}% do dano que a sua equipe receberia é desviado para o oponente, mas você causa apenas ${dealt}% do dano enquanto ativo (mínimo 10%). ${e.team ? 'O efeito vale para todo o time, inclusive a reserva.' : 'Se você sair de campo, acaba.'}`;
+            return `🔁 INVERSO${dur(e, 5)}: ${share}% do dano que a sua equipe receberia é desviado para o oponente, mas você causa apenas ${dealt}% do dano enquanto ativo (mínimo 10%). ${e.team ? 'O efeito vale para todo o time, inclusive a reserva.' : 'Se você sair de campo, acaba.'}`;
         }
         case 'intangible': {
             const regen = e.regenMult ?? 0.5;
@@ -117,8 +117,8 @@ case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades do
         case 'cleanse':      return Array.isArray(e.statuses) ? (e.team ? '✨ Remove alguns debuffs do time todo' : '✨ Remove alguns debuffs de si') : (e.team ? '✨ Remove todos os debuffs e o veneno do time todo (inclusive a reserva)' : '✨ Remove todos os seus debuffs e veneno');
         case 'lifesteal':    return `🩸 Cura ${e.percent ?? e.value ?? 0}% do dano causado`;
         case 'toxic':        return typeof e.value === 'number'
-            ? `🦠 Veneno: ${e.value} de dano por segundo durante ${e.duration || 5}s`
-            : `🦠 Veneno: 20% do dano causado, por segundo, durante ${e.duration || 5}s (passa para o reserva se ele entrar)`;
+            ? `🦠 TOXIC (veneno): ${e.value} de dano por segundo durante ${e.duration || 5}s`
+            : `🦠 TOXIC (veneno): 20% do dano causado, por segundo, durante ${e.duration || 5}s (passa para o reserva se ele entrar)`;
         case 'flames':      return `🔥 Chamas${e.duration ? ` por ${e.duration}s` : ''}: ${e.value ? `${e.value} de dano` : ''}${e.atkPercent ? `${e.value ? ' + ' : ''}${e.atkPercent}% do ATK` : ''} a cada ${e.every || 1}s. Apaga escudos e o alvo não consegue se curar`;
         case 'bleed': {
             const parts = [];
@@ -128,7 +128,7 @@ case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades do
             const pct = Math.max(0, Number(e.selfPct ?? 20));
             return `🩸 SANGRAMENTO por ${e.duration || 5}s: ${base} a cada ${e.every || 1}s. Se quem sangra causar dano, guarda ${pct}% do dano causado a cada ataque (vários ataques acumulam) e leva esse total em DANO A SI no próximo pulso. Esquiva, erro, buff e cura não arma; Purificar remove`;
         }
-        case 'shock':        return `🔌 Choque por ${e.duration || 5}s: a cada ${e.every || 2}s causa ${e.damage ?? 1} de dano e trava a barra de energia por ${e.lock ?? 1}s`;
+        case 'shock':        return `🔌 SHOCK (choque) por ${e.duration || 5}s: a cada ${e.every || 2}s causa ${e.damage ?? 1} de dano e trava a barra de energia por ${e.lock ?? 1}s`;
         case 'freeze_half':  return `❄️ Congela: o inimigo perde ${Math.max(0, Number(e.value ?? 50))} de energia`;
         case 'freeze_total': return '❄️ Congelamento total: energia do inimigo vai a zero';
        case 'damage': return e.target === 'self'

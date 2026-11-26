@@ -513,7 +513,7 @@ export function syncMechanics(b, P) {
     F.removeMods(m => m.key && m.key.startsWith(`mechfoe:${P.side}:`));
     const f = P.fighter;
     if (!f.alive) return;
-    if (f.boss) {
+    if (f.boss === true || f.tier === 'boss') {
         // Todo chefe é imune a atordoamento desde o 1º segundo — não depende de fase.
         P.addMod(new Modifier({ key: 'mech:boss-immunity', tag: 'mech', persist: true,
             flags: ['immune:stunned'], data: { mech: 'boss', immune: ['stunned'] } }));

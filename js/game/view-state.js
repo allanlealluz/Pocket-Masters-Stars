@@ -5,17 +5,28 @@ const KEY = { a: 'p1', b: 'p2' };
 // Estados que a UI mostra com contagem regressiva. Quando a chave do STATUS é diferente
 // da chave do Modifier (ex.: "stunned" vem do mod "stun"), a tradução fica aqui.
 const TIMER_ALIAS = {
-    stunned: 'stun', critResist: 'crit_resist', protectorInverse: 'protector_inverse',
+    stunned: 'stun', cursed: 'curse', critResist: 'crit_resist', protectorInverse: 'protector_inverse',
     buffBlock: 'nobuffs', switchBlock: 'noswitch'
 };
 const TIMER_KEYS = ['stunned', 'cursed', 'vulnerable', 'weak', 'shield', 'haste', 'guard', 'critResist',
     'counter', 'focus', 'efficiency', 'intangible', 'bulwark', 'protector', 'protectorInverse',
-    'revive', 'immortal', 'controle', 'shock', 'flames', 'buffBlock', 'switchBlock', 'limbo'];
+    'revive', 'immortal', 'controle', 'shock', 'flames', 'buffBlock', 'switchBlock', 'limbo',
+    'regen', 'bleed'];
 
 function side(S, statics) {
-    const find = (k) => S.mods.find(m => m.key === k);
+    // Mod de equipe (owner == null / team) vale para todos; o pessoal só vale para quem está na frente.
+    // Sem este filtro, um debuff da reserva aparecia no selo do lutador ativo (e vice-versa).
+    const mine = (m) => m.owner == null || m.team || m.owner === S.active;
+    const find = (k) => {
+        // Regeneração cria um mod por fonte (`regen:1`, `regen:2`...): o selo mostra a maior duração.
+        if (k === 'regen') {
+            return S.mods.filter(m => String(m.key || '').startsWith('regen:') && mine(m))
+                .reduce((best, m) => !best || Number(m.left) > Number(best.left) ? m : best, null);
+        }
+        return S.mods.find(m => m.key === (TIMER_ALIAS[k] || k) && mine(m));
+    };
     const has = (k) => !!find(k);
-    const flag = (f) => S.mods.some(m => m.flags.includes(f));
+    const flag = (f) => S.mods.some(m => mine(m) && (m.flags || []).includes(f));
     // ms restantes; Infinity (revive, por exemplo) vira 0 e não ganha número na tela
     const leftMs = (k) => { const m = find(k); return m && Number.isFinite(m.left) ? m.left : 0; };
     const timers = Object.fromEntries(TIMER_KEYS.map(k => [k, leftMs(TIMER_ALIAS[k] || k)]));
@@ -25,7 +36,9 @@ function side(S, statics) {
         const f = S.team[i] || {};
         const dyn = {};
         for (const k of ['name', 'image', 'rarity', 'role', 'types', 'atk', 'crit', 'eva', 'skills', 'form']) if (f[k] !== undefined) dyn[k] = f[k];
-        return { ...d, ...dyn, hp: f.hp, maxHp: f.maxHp, isToxic: f.toxic, limbo: !!f.limbo, charges: f.charges || [] };
+        return { ...d, ...dyn, hp: f.hp, maxHp: f.maxHp, isToxic: !!f.toxic,
+            toxic: f.toxic ? { dmg: f.toxic.dmg, ticks: f.toxic.ticks } : null,
+            limbo: !!f.limbo, charges: f.charges || [] };
     });
     const cast = S.cast;
     const summons = S.mods.filter(m => m.tag === 'summon').map(m => ({
@@ -55,9 +68,14 @@ function side(S, statics) {
     // Buffs de atributo (stat fixo e stat_pct): a UI precisa do valor E do tempo restante.
     // O modificador desses efeitos não tem `key`, então localizamos pelo que ele altera.
     const statBuff = (k) => {
-        const contributors = S.mods.filter(m => (m.stats?.[k] || 0) !== 0 || (m.mult?.[k] ?? 1) !== 1);
+        // `weak` é um debuff de ATK com seu próprio selo 📉WEAK: não pode virar um ⚔️-10 duplicado.
+        const contributors = S.mods.filter(m => mine(m) && !(k === 'atk' && m.key === 'weak')
+            && ((m.stats?.[k] || 0) !== 0 || (m.mult?.[k] ?? 1) !== 1));
+        const weakFlat = k === 'atk'
+            ? S.mods.filter(m => mine(m) && m.key === 'weak').reduce((a, m) => a + (m.stats?.atk || 0), 0)
+            : 0;
         const left = contributors.reduce((a, m) => Math.max(a, Number.isFinite(m.left) ? m.left : 0), 0);
-        return { flat: S.stats?.[k] || 0, pct: Math.round(((S.mult?.[k] ?? 1) - 1) * 1000) / 10, left };
+        return { flat: (S.stats?.[k] || 0) - weakFlat, pct: Math.round(((S.mult?.[k] ?? 1) - 1) * 1000) / 10, left };
     };
     const statBuffs = Object.fromEntries(['atk', 'crit', 'eva'].map(k => [k, statBuff(k)]));
     return {
@@ -66,20 +84,20 @@ function side(S, statics) {
         phases,
         ward: wd ? { bars: [...(wd.data.bars || [])], max: wd.data.max || 1, count: wd.data.count || 0, left: wd.left || 0 } : null,
         buffs: S.stats,                                   // já inclui buffs, debuffs e passivos de auxiliar
-        mult: S.mult || { atk: 1, crit: 1, eva: 1 },      // multiplicadores percentuais (stat_pct)
-        mods: [], consumables: [],
+        mult: { atk: 1, crit: 1, eva: 1, cost: 1, ...(S.mult || {}) },  // multiplicadores percentuais (stat_pct/eficiência)
+        mods: S.mods || [], consumables: [],
         status: {
             // timers: ms restantes de cada status, no mesmo vocabulário de `status` (usado pelos selos do battle)
             timers,
             stunned: flag('stunned'), cursed: has('curse'), vulnerable: has('vulnerable'), weak: has('weak') ? 1 : 0,
             shield: has('shield'), haste: has('haste'), guard: has('guard'), critResist: has('crit_resist'), counter: has('counter'),
             focus: has('focus'), efficiency: has('efficiency'),
-            regen: has('regen'), intangible: has('intangible'),
+            regen: has('regen'), bleed: has('bleed'), toxic: team[S.active]?.toxic || null, intangible: has('intangible'),
             bulwark: bw ? { stacks: bw.data?.stacks || 0, max: bw.data?.max || 0, reduce: bw.data?.reduce || 0, dmg: bw.data?.dmg || 0 } : null,
             protector: prot ? { share: prot.data?.share ?? 0.5, reduce: prot.data?.reduce ?? 0.3 } : null,
             protectorInverse: inv ? { share: inv.data?.share ?? 1 } : null,
             buffBlock: has('nobuffs'), switchBlock: has('noswitch'), healBlock: 0,
-            limbo: has('limbo') || team.some(c => c.limbo),
+            limbo: !!team[S.active]?.limbo,     // limbo é pessoal: só aparece no selo de quem está fora
             revive: has('revive'), immortal: has('immortal'), controle: find('controle') ? (find('controle').data?.pending ? 'pending' : 'locked') : null,
             flames: has('flames') ? 1 : 0, noHeal: flag('noHeal') ? 1 : 0,
             shock: has('shock') ? {} : null, shockLock: lock ? lock.left : 0,

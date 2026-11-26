@@ -336,7 +336,7 @@
           {
             "type": "haste",
             "target": "self",
-            "duration": 5
+            "duration": 8
           }
         ]
       },

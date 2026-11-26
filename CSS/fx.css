@@ -1,6 +1,6 @@
 /* CSS/fx.css — efeitos visuais de status (gelo, veneno, pressa, choque). Movido do antigo ui.js */
 :root {
-    --bolt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16'%3E%3Cpath fill='%23e8f6ff' stroke='%23ffffff' stroke-width='.4' d='M6.5 0 1.5 9h3.2L3 16l6-10H5.8z'/%3E%3C/svg%3E");
+    --bolt: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16'%3E%3Cpath fill='%23f9ca24' stroke='%23ffe680' stroke-width='.4' d='M6.5 0 1.5 9h3.2L3 16l6-10H5.8z'/%3E%3C/svg%3E");
 }
 
 @keyframes iceShatter {
@@ -40,5 +40,5 @@
     background-image: var(--bolt), var(--bolt); background-size: 22px 100%, 31px 75%; background-repeat: repeat-x;
     animation: shockCrackle .36s steps(1, end) infinite; animation-delay: var(--ph, 0s); }
 .fx-shock-bar.locked { background-image: var(--bolt), var(--bolt), var(--bolt);
-    background-size: 17px 100%, 23px 85%, 29px 65%; box-shadow: inset 0 0 8px rgba(120,200,255,.9);
+    background-size: 17px 100%, 23px 85%, 29px 65%; box-shadow: inset 0 0 8px rgba(249,202,36,.9);
     animation: shockCrackleLock .18s steps(1, end) infinite; animation-delay: var(--ph, 0s); }
