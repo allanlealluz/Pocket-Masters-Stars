@@ -86,19 +86,20 @@ export function enterForm(b, P, f, ef) {
         const entry = getProfile().chars[alt.id];
         const spent = entry?.spent || enemySpent(Math.max(0, lvl - 1));
         const prog = applyProgress(alt, { lv: lvl, spent });
-        // CHEFE: virar um chefe inteiro venceria o Boss Hunt sozinho — a cópia entra com METADE da vida
-        // máxima (barra cheia) e PERDE todas as mecânicas dele (pulsos, fases, ward, engulf…).
+        // CHEFE: virar um chefe inteiro venceria o Boss Hunt sozinho — a cópia entra com 30% da vida
+        // máxima (barra cheia), 50% do ataque e PERDE todas as mecânicas dele (pulsos, fases, ward, engulf…).
         const isBoss = alt?.boss === true || alt?.tier === 'boss';
         const hpRatio = f.maxHp ? f.hp / f.maxHp : 1;
         Object.assign(f, {
             name: prog.name, image: prog.image, rarity: prog.rarity, role: prog.role, types: prog.types || [],
-            atk: prog.atk, crit: prog.crit, eva: prog.eva, mechanics: isBoss ? [] : prog.mechanics || [], level: lvl,
+            atk: isBoss ? Math.max(1, Math.ceil(prog.atk * 0.5)) : prog.atk,
+            crit: prog.crit, eva: prog.eva, mechanics: isBoss ? [] : prog.mechanics || [], level: lvl,
             skills: (prog.skills || []).map(s => materializeSkill(s))
         });
         f.maxHp = prog.maxHp ?? prog.hp;
-        if (isBoss) f.maxHp = Math.max(1, Math.ceil(f.maxHp * 0.5));
+        if (isBoss) f.maxHp = Math.max(1, Math.ceil(f.maxHp * 0.3));
         applyWoundToMaxHp(f);                                                   // ferida persiste na batalha: reaplica sobre o máximo da forma
-        f.hp = isBoss ? f.maxHp : Math.max(1, Math.round(f.maxHp * hpRatio));   // chefe: metade da vida máxima; senão proporcional à anterior
+        f.hp = isBoss ? f.maxHp : Math.max(1, Math.round(f.maxHp * hpRatio));   // chefe: 30% da vida máxima; senão proporcional à anterior
         if (f.hp > f.maxHp) f.hp = f.maxHp;
     }
     for (const k of ['name', 'image', 'role', 'types']) if (def[k] !== undefined) f[k] = def[k];

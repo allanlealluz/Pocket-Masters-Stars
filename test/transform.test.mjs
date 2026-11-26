@@ -129,7 +129,7 @@ const t = (name, fn) => { fn(); console.log('ok -', name); };
     console.log('ok - forma parcial descarta efeito vazio e normaliza o resto');
 }
 
-// --- 7) chefe: ao se transformar em um, entra com METADE da vida e SEM mecânicas dele ---
+// --- 7) chefe: ao se transformar em um, entra com 30% da vida, 50% do ataque e SEM mecânicas dele ---
 {
     const bossLike = { id: 'boss_teste', name: 'Chutulhu', rarity: 'legendary', level: 20, role: 'Magico', types: ['Trevas'], image: '', hp: 999, maxHp: 999, atk: 40, crit: 10, eva: 5,
         skills: [S('Dilatação', 10, 'dmg', 1, 1)], boss: true,
@@ -141,9 +141,10 @@ const t = (name, fn) => { fn(); console.log('ok -', name); };
     const f = b.player('a').fighter;
     assert.equal(f.name, 'Chutulhu');
     assert.deepEqual(f.mechanics, [], 'nenhuma mecânica do chefe veio junto');
-    assert.equal(f.maxHp, Math.ceil(999 / 2), 'metade da vida máxima');
-    assert.equal(f.hp, f.maxHp, 'entra com a barra cheia (metade da vida máxima)');
-    console.log('ok - chefe: metade da vida e sem mecânicas');
+    assert.equal(f.maxHp, Math.ceil(999 * 0.3), '30% da vida máxima');
+    assert.equal(f.hp, f.maxHp, 'entra com a barra cheia (30% da vida máxima)');
+    assert.equal(f.atk, 20, '50% do ataque do chefe');
+    console.log('ok - chefe: 30% da vida, 50% do ataque e sem mecânicas');
 }
 
 // --- 8) dois transformadores de frente: copiar a forma do outro não pode somar pontos de novo ---
