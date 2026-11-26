@@ -209,8 +209,8 @@
     "phases": [
       0.5
     ],
-    "hp": 180,
-    "maxHp": 180,
+    "hp": 200,
+    "maxHp": 200,
     "atk": 6,
     "crit": 5,
     "eva": 10,
@@ -277,15 +277,15 @@
           {
             "type": "heal",
             "target": "self",
-            "value": 3
+            "value": 10
           },
           {
             "type": "haste",
             "target": "self",
-            "duration": 5
+            "duration": 8
           }
         ],
-        "desc": "A cada 26s cura 3 e ganha pressa por 5s."
+        "desc": "A cada 26s cura 10 e ganha pressa por 8s."
       },
       {
         "type": "enrage",
@@ -316,8 +316,8 @@
       },
       {
         "name": "Prece de Ganesha",
-        "cost": 40,
-        "cooldown": 14,
+        "cost": 30,
+        "cooldown": 10,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -331,7 +331,7 @@
           {
             "type": "heal",
             "target": "self",
-            "value": 4
+            "value": 15
           },
           {
             "type": "haste",
