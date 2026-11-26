@@ -10,7 +10,7 @@ import { loadBosses } from './boss-hunt-run.js';
 import { storyBossCard } from '../data/story-bosses.js';
 import { WORLDS } from '../data/story-data.js';
 import {
-    CYCLE_LEN, difficulty, waveKind, buildOpponents, rampFighter, avgLevel, pickBoss,
+    CYCLE_LEN, difficulty, buildOpponents, rampFighter, pickBoss,
     coinsForWave, treasureOptions, applyPassiveBoosts, applyImmediateBoost, startingEnergy
 } from './abismo.js';
 
@@ -119,7 +119,9 @@ export async function buildAbismoWave({ run, team, catalog = [], bossPool = [], 
     const D = difficulty(level);
     const rng = makeRng((Number(seed) || 1) + level * 7919);
     const alive = (team || []).filter(f => f && typeof f === 'object' && 'alive' in f ? f.alive : true);
-    const descriptors = alive.map(f => ({ ...f }));
+    // Nível/raridade dos adversários vêm da onda, não do time do jogador. O bossMatch abaixo também
+    // usa estes descritores, então o chefe escala pelo nível base do Abismo e não pela sua coleção.
+    const descriptors = alive.map(f => ({ ...f, level: D.baseLevel, rarity: D.rarity }));
 
     // Reforços passivos entram aqui (uma vez por stack); os imediatos já agiram no tesouro.
     applyPassiveBoosts(team || [], run.boosts);
@@ -144,9 +146,9 @@ export async function buildAbismoWave({ run, team, catalog = [], bossPool = [], 
     const label = D.kind === 'boss' ? `👑 ${boss?.name || 'Chefe'}` : D.kind === 'elite' ? '💀 Elite' : '⚔️ Normal';
     return {
         teamA: team, teamB, arena: null, bg, boss,
-        avgLv: avgLevel(descriptors), aiLevel,
+        avgLv: D.baseLevel, aiLevel,
         level, kind: D.kind, energyBonus: startingEnergy(run.boosts),
-        title: `Abismo — Nível ${level} · ${label}`
+        title: `Abismo — Onda ${level} · inimigos nível ${D.baseLevel} · ${label}`
     };
 }
 

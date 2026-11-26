@@ -108,16 +108,19 @@ export async function renderIntro(mode) {
     }
 
     if (mode.kind === 'abismo') {
-        const [{ getRun, abismoStats }, { waveKind }] = await Promise.all([
+        const [{ getRun, abismoStats }, { difficulty }] = await Promise.all([
             import('../../modes/abismo-run.js'),
             import('../../modes/abismo.js')
         ]);
         const run = getRun(), stats = abismoStats();
-        const next = waveKind(run?.level || 1);
-        const nextLabel = next === 'boss' ? '👑 chefe + tesouro' : next === 'elite' ? '💀 inimigo mais forte' : '⚔️ onda normal';
+        const next = run?.level || 1;
+        const d = difficulty(next);
+        const rarities = { normal: 'comum', rare: 'raro', epic: 'épico', legendary: 'lendário' };
+        const nextLabel = d.kind === 'boss' ? '👑 chefe + tesouro' : d.kind === 'elite' ? '💀 inimigo mais forte' : '⚔️ onda normal';
         if (title) title.textContent = '🕳️ Abismo — monte seu time';
         showInfo(`<span style="color:#ccc;font-weight:bold">${run ? `Run em andamento: onda ${run.level} · ${run.coins} 🪙 guardados · ${run.boosts.length} reforço(s)` : 'Nova run: onda 1 · 0 🪙 guardados'}</span>
-            <span style="color:#a29bfe;font-size:.85rem">Próxima: ${nextLabel}. 1–3 aquecimento, 4 normal, 5 elite, 6–9 normais, 10 chefe + tesouro.</span>
+            <span style="color:#55efc4;font-size:.85rem">Próxima: ${nextLabel} · inimigos nível ${d.baseLevel}, raridade ${rarities[d.rarity]}. A dificuldade é do Abismo: não sobe com o nível do seu time.</span>
+            <span style="color:#a29bfe;font-size:.85rem">1–3 aquecimento, 4 normal, 5 elite, 6–9 normais, 10 chefe + tesouro.</span>
             <span style="color:#f1c40f;font-size:.85rem">O time mantém o HP entre ondas; só o tesouro cura ou levanta quem caiu. Derrota zera a run e paga as moedas acumuladas.</span>
             <span style="color:#8b8b99;font-size:.85rem">Recorde: onda ${stats?.best || 0} · ${stats?.runs || 0} run(s) encerrada(s).</span>
             <a href="pages/abismo.html" style="color:#8b8b99;font-size:.85rem">← Voltar ao Abismo</a>

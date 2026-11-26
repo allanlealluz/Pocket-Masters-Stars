@@ -31,7 +31,7 @@
     import { requireLogin } from './js/data/cloud.js';
     import { getProfile } from './js/core/save.js';
     import { getRun, closeAbismoRun, abismoStats } from './js/modes/abismo-run.js';
-    import { waveKind, BOOSTS } from './js/modes/abismo.js';
+    import { difficulty, BOOSTS } from './js/modes/abismo.js';
 
     const $ = (id) => document.getElementById(id);
     await requireLogin();                                            // login + progresso da conta antes de ler o perfil
@@ -41,7 +41,9 @@
     function render() {
         const run = getRun(), stats = abismoStats() || {};
         const level = run?.level || 1;
-        const kind = waveKind(level);
+        const d = difficulty(level);
+        const kind = d.kind;
+        const rarities = { normal: 'comum', rare: 'raro', epic: 'épico', legendary: 'lendário' };
         const label = kind === 'boss' ? '👑 chefe + tesouro' : kind === 'elite' ? '💀 inimigo mais forte' : '⚔️ onda normal';
         const lastAt = stats.lastAt ? new Date(stats.lastAt).toLocaleString('pt-BR') : '—';
         const reason = stats.lastReason === 'derrota' ? 'derrota' : stats.lastReason === 'saida' ? 'saque voluntário' : '—';
@@ -58,8 +60,9 @@
                 <div class="ico">${kind === 'boss' ? '👑' : kind === 'elite' ? '💀' : '🕳️'}</div>
                 <div>
                     <h2>${run ? `Continuar na onda ${level}` : 'Iniciar uma nova run'}</h2>
-                    <p>Próxima luta: ${label}. ${run ? `${run.wins || 0} vitória(s) nesta run.` : 'Seu time entra cheio de vida e energia.'}</p>
-                    <p style="margin-top:4px;color:var(--dim)">${run ? 'As moedas só são pagas quando a run termina.' : 'As moedas são acumuladas e pagas ao fim da run.'}</p>
+                    <p>Próxima luta: ${label} · inimigos nível ${d.baseLevel}, raridade ${rarities[d.rarity]}.</p>
+                    <p style="margin-top:4px;color:#55efc4">A dificuldade é do Abismo: o nível dos inimigos não sobe com o nível do seu time.</p>
+                    <p style="margin-top:4px;color:var(--dim)">${run ? `${run.wins || 0} vitória(s) nesta run. As moedas só são pagas quando a run termina.` : 'Seu time entra cheio de vida e energia. As moedas são acumuladas e pagas ao fim da run.'}</p>
                 </div>
             </div>
             <div class="actions" style="margin-top:0">
@@ -75,6 +78,7 @@
 
             <h3 class="sect">Como funciona</h3>
             <div class="rules">
+                <div><b>Nível</b>O Abismo começa no nível base 1 e sobe +1 nível de inimigo a cada 2 ondas, com raridades próprias (5 raro, 10 épico, 18 lendário). O nível do seu time NÃO entra nessa conta.</div>
                 <div><b>Ritmo</b>1–3 aquecimento (mais leve) · 4 normal · 5 elite · 6–9 normais · 10 chefe e tesouro. O ciclo recomeça em 11, 21, 31...</div>
                 <div><b>Desgaste</b>O HP, a energia e os aliados caídos continuam da onda anterior. Um lutador caído fica fora até um tesouro de Renascimento.</div>
                 <div><b>Tesouro</b>A cada 10 ondas, escolha 1 de 3 reforços. Remédio cura 35% da vida máxima de quem está vivo.</div>

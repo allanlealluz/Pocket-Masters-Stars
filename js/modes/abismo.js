@@ -10,24 +10,39 @@ export const ELITE_EVERY = 5;           // a cada 5 ondas: inimigo mais forte (m
 export const TREASURE_EVERY = CYCLE_LEN;
 
 // ----- dificuldade -----
-// A força inicial é a faixa 1-4; depois sobe por faixas: 1-10 ~ nível +0/+1, 11-20 +1/+2...
-// A rampa de atributos é suave (o desgaste do time é o verdadeiro dificultador).
+// O Abismo tem nível PRÓPRIO. Ele não olha o nível do seu time: a onda 1 é nível base 1 e a
+// dificuldade sobe com o nível da onda (nível dos inimigos, raridade, atributos e IA).
 export const RAMP = {
-    band: 10,
-    statPerLevel: 0.012,
+    baseLevel: 1,
+    levelEvery: 2,          // +1 nível de inimigo a cada 2 ondas, desde a primeira
+    levelCap: 30,
+    statPerLevel: 0.012,    // +1,2% de vida/ataque POR ONDA (a dificuldade muda toda fase)
     statPerBand: 0.05,
     statCap: 2.2,
     critEvaShare: 0.5,
     critEvaMax: 60
 };
 
-// Aquecimento do começo da run: o desgaste é persistente, então as primeiras ondas precisam
-// entrar mais leves para a dificuldade SER progressiva. O nível 4 já volta ao normal.
+// Raridade também é do Abismo, não do seu time. O teto de nível de cada raridade vem de progression.js.
+export const RARITY_STEPS = [
+    { from: 1, key: 'normal' },
+    { from: 5, key: 'rare' },
+    { from: 10, key: 'epic' },
+    { from: 18, key: 'legendary' }
+];
+
+// Aquecimento do começo da run: o desgaste é persistente, então as primeiras ondas entram leves.
 export const WARMUP = {
     levels: 3,
-    lvBonus: [-2, -1, 0],   // níveis 1, 2 e 3
     aiLevel: 1,             // IA Fácil só nos dois primeiros
     aiEasyUntil: 2
+};
+
+export const rarityForWave = (level) => {
+    const n = Math.max(1, Math.floor(Number(level)) || 1);
+    let key = RARITY_STEPS[0].key;
+    for (const step of RARITY_STEPS) if (n >= step.from) key = step.key;
+    return key;
 };
 
 const ORDER = ['normal', 'rare', 'epic', 'legendary'];
@@ -43,11 +58,10 @@ export function waveKind(level) {
 
 export function difficulty(level) {
     const n = Math.max(1, Math.floor(Number(level)) || 1);
-    const band = Math.floor((n - 1) / RAMP.band);
-    const pos = ((n - 1) % RAMP.band) + 1;         // 1..10 dentro da faixa
-    const half = pos > 5 ? 1 : 0;                  // 1-5 = +0, 6-10 = +1, 11-15 = +1, 16-20 = +2...
+    const band = Math.floor((n - 1) / CYCLE_LEN);
     const warming = n <= WARMUP.levels;
-    const lvBonus = warming ? (WARMUP.lvBonus[n - 1] ?? 0) : Math.min(30, band + half);
+    // Nível base 1, +1 a cada 2 ondas. Nunca olha o nível do time do jogador.
+    const baseLevel = clamp(RAMP.baseLevel + Math.floor((n - 1) / RAMP.levelEvery), 1, RAMP.levelCap);
     const mult = Math.min(RAMP.statCap, 1 + (n - 1) * RAMP.statPerLevel + band * RAMP.statPerBand);
     const kind = waveKind(n);
     const aiLevel = clamp(
@@ -57,7 +71,8 @@ export function difficulty(level) {
     );
     // Quantos adversários chamar no aquecimento: 1 na onda 1, 2 na onda 2, time inteiro depois.
     const warmupCount = warming ? Math.min(3, n) : null;
-    return { level: n, band, lvBonus, mult, aiLevel, kind, warmupCount };
+    const rarity = rarityForWave(n);
+    return { level: n, band, baseLevel, mult, aiLevel, kind, warmupCount, rarity, rarityIndex: Math.max(0, ORDER.indexOf(rarity)) };
 }
 
 // Mesma ideia da rampa do Coliseu: vida/ataque crescem cheio; crítico/esquiva, pela metade e com teto.
@@ -71,8 +86,9 @@ export function rampFighter(c, mult) {
 
 export const avgLevel = (team) => Math.max(1, Math.round(team.reduce((a, c) => a + (c.level || 1), 0) / Math.max(1, team.length)));
 
-// Um adversário por lutador seu QUE AINDA ESTÁ VIVO. O aliado caído fica fora da próxima onda e
-// também não "chama" um inimigo extra: o desgaste já é castigo suficiente. Elite leva +1 adversário.
+// Um adversário por lutador seu QUE AINDA ESTÁ VIVO — mas com nível/raridade do Abismo, não do time.
+// O aliado caído fica fora da próxima onda e também não "chama" um inimigo extra: o desgaste já é
+// castigo suficiente. Elite leva +1 adversário.
 export function buildOpponents({ pool, team, rng, level, D = null }) {
     const d = D || difficulty(level);
     const alive = team.filter(aliveOf);
@@ -80,11 +96,11 @@ export function buildOpponents({ pool, team, rng, level, D = null }) {
     // Elite continua chamando +1; no aquecimento o número de adversários cresce 1 → 2 → time inteiro.
     const count = d.kind === 'elite' ? size + 1 : Math.max(1, Math.min(size, d.warmupCount ?? size));
     const mine = new Set(alive.map(c => c.id)), used = new Set();
-    const baseLv = avgLevel(alive) + d.lvBonus;
 
     return Array.from({ length: count }, (_, i) => {
+        // Raridade e nível vêm da onda, nunca do time que o jogador trouxe.
         const bump = d.band > 0 && rng.chance(Math.min(0.5, d.band * 0.1)) ? 1 : 0;
-        const want = Math.min(ORDER.length - 1, ORDER.indexOf(rarityKey(alive[i % size]?.rarity)) + bump);
+        const want = Math.min(ORDER.length - 1, d.rarityIndex + bump);
         const byDistance = [...ORDER].sort((x, y) => Math.abs(ORDER.indexOf(x) - want) - Math.abs(ORDER.indexOf(y) - want));
         let cands = [];
         for (const r of byDistance) {
@@ -96,7 +112,7 @@ export function buildOpponents({ pool, team, rng, level, D = null }) {
         const pick = rng.pick(cands);
         used.add(pick?.id);
 
-        let lv = clamp(baseLv + rng.pick([-1, 0, 0, 1]) + (d.kind === 'elite' && i === count - 1 ? 1 : 0), 1, maxLevel(rarityKey(pick?.rarity)));
+        let lv = clamp(d.baseLevel + rng.pick([-1, 0, 0, 1]) + (d.kind === 'elite' && i === count - 1 ? 1 : 0), 1, maxLevel(rarityKey(pick?.rarity)));
         const f = applyProgress(pick, { lv, spent: enemySpent(lv - 1) });
         let out = rampFighter(pick.npc ? easeFighter(f, 'npc') : f, d.mult);
         if (d.kind === 'elite') {

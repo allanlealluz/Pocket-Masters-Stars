@@ -53,21 +53,16 @@ t('ritmo: 1-4 normais, 5 elite, 6-9 normais, 10 chefe + tesouro', () => {
     assert.equal(CYCLE_LEN, 10);
 });
 
-t('aquecimento: 1-3 mais leves, 4 faz a ponte, depois a rampa por faixas continua', () => {
-    assert.equal(difficulty(1).lvBonus, -2);
-    assert.equal(difficulty(2).lvBonus, -1);
-    assert.equal(difficulty(3).lvBonus, 0);
+t('aquecimento e dificuldade própria: nível base sobe por onda, não pelo time', () => {
+    assert.deepEqual([1, 2, 3, 4, 5, 6, 10, 11, 16, 20].map(n => difficulty(n).baseLevel), [1, 1, 2, 2, 3, 3, 5, 6, 8, 10]);
+    assert.deepEqual([1, 2, 3, 4].map(n => difficulty(n).warmupCount), [1, 2, 3, null]);
     assert.equal(difficulty(1).aiLevel, 1);
     assert.equal(difficulty(2).aiLevel, 1);
     assert.equal(difficulty(3).aiLevel, 2);
-    assert.deepEqual([1, 2, 3, 4].map(n => difficulty(n).warmupCount), [1, 2, 3, null]);
-    assert.equal(difficulty(4).lvBonus, 0);
-    assert.equal(difficulty(5).lvBonus, 0);
-    assert.equal(difficulty(6).lvBonus, 1);
-    assert.equal(difficulty(10).lvBonus, 1);
-    assert.equal(difficulty(11).lvBonus, 1);
-    assert.equal(difficulty(16).lvBonus, 2);
     assert.equal(difficulty(5).aiLevel, 3);
+    assert.deepEqual([1, 4, 5, 10, 18, 30].map(n => difficulty(n).rarity),
+        ['normal', 'normal', 'rare', 'epic', 'legendary', 'legendary']);
+    assert.equal(difficulty(200).baseLevel, 30, 'teto de nível base');
     assert.ok(difficulty(20).mult > difficulty(10).mult);
     assert.ok(difficulty(20).mult > difficulty(1).mult);
     assert.ok(difficulty(200).mult <= 2.2);
@@ -75,6 +70,18 @@ t('aquecimento: 1-3 mais leves, 4 faz a ponte, depois a rampa por faixas continu
     assert.equal(scaled.maxHp, 220);
     assert.equal(scaled.atk, 220);
     assert.ok(scaled.crit <= 60 && scaled.eva <= 60, `crítico/esquiva precisam ter teto: ${scaled.crit}/${scaled.eva}`);
+});
+
+t('número de inimigos não muda com o nível do time; nível/raridade vêm da onda', () => {
+    const low = [fighter('a'), fighter('b')];
+    const high = [fighter('a', 100, { level: 30, rarity: 'legendary' }), fighter('b', 100, { level: 30, rarity: 'legendary' })];
+    for (const level of [1, 4, 5, 10]) {
+        const a = buildOpponents({ pool, team: low, rng: makeRng(7), level });
+        const b = buildOpponents({ pool, team: high, rng: makeRng(7), level });
+        assert.equal(a.length, b.length, `quantidade na onda ${level}`);
+        assert.deepEqual(a.map(f => f.level), b.map(f => f.level), `nível na onda ${level}`);
+        assert.deepEqual(a.map(f => f.rarity), b.map(f => f.rarity), `raridade na onda ${level}`);
+    }
 });
 
 t('recompensa: chefe > elite > normal; cofre do tesouro dá +20%', () => {
@@ -152,6 +159,18 @@ await ta('fundo: imagem enviada cadastrada no catálogo e forçada em ondas norm
     assert.equal(bossWave.bg, 'abismo', 'chefe não pode trocar o fundo da arena');
     assert.equal(bossWave.kind, 'boss');
     assert.equal(bossWave.teamB.length, 1);
+});
+
+await ta('chefe: escala pelo nível base do Abismo, não pelo nível da coleção', async () => {
+    const boss = { ...fighter('fake_boss', 500), rarity: 'legendary', name: 'Chefe de teste', source: 'bosshunt' };
+    const base = { ...startRun(), level: 10 };
+    const low = await buildAbismoWave({ run: base, team: [fighter('a', 100, { level: 1 })], catalog: [], bossPool: [boss], seed: 3 });
+    const high = await buildAbismoWave({ run: base, team: [fighter('a', 100, { level: 30, rarity: 'legendary' })], catalog: [], bossPool: [boss], seed: 3 });
+    assert.equal(low.avgLv, difficulty(10).baseLevel);
+    assert.equal(high.avgLv, low.avgLv);
+    assert.equal(high.teamB[0].maxHp, low.teamB[0].maxHp);
+    assert.equal(high.teamB[0].atk, low.teamB[0].atk);
+    assert.match(high.title, /inimigos nível 5/);
 });
 
 await ta('run: vitória acumula moedas, avança de nível e só pontua a onda registrada', async () => {

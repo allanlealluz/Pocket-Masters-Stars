@@ -1,15 +1,17 @@
 // js/abismo-hook.js — fim de onda do Abismo: acumula moedas, oferece o tesouro do 10 e troca de
 // adversário SEM recarregar a página (o time do jogador continua na mesma Battle).
 import { isAbismo, getNow, recordAbismoWin, chooseAbismoTreasure, settleAbismoRun } from './abismo-run.js';
-import { waveKind } from './abismo.js';
+import { difficulty } from './abismo.js';
 import { getAbismoTeam, advanceAbismoWave } from '../game/game.js';
 
 if (isAbismo()) import('../data/cloud.js').then(m => m.requireLogin()).catch(e => console.warn('[cloud]', e));
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const RARITIES = { normal: 'comum', rare: 'raro', epic: 'épico', legendary: 'lendário' };
 const label = (n) => {
-    const k = waveKind(n);
-    return k === 'boss' ? '👑 chefe + tesouro' : k === 'elite' ? '💀 inimigo mais forte' : '⚔️ onda normal';
+    const d = difficulty(n);
+    const kind = d.kind === 'boss' ? '👑 chefe + tesouro' : d.kind === 'elite' ? '💀 inimigo mais forte' : '⚔️ onda normal';
+    return `${kind} · inimigos nível ${d.baseLevel}, raridade ${RARITIES[d.rarity]}`;
 };
 
 function actions(btn) {
@@ -25,7 +27,7 @@ function actions(btn) {
             <p style="margin:0;color:#55efc4;font-size:1.05rem">${esc(r.icon)} ${esc(r.name)} escolhido!</p>
             <p style="margin:0;color:#c9c9d3;font-size:.9rem">${esc(r.desc || '')}</p>
             <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
-                <button onclick="abismoNext()" style="${btn}">Continuar — onda ${esc(getNow()?.result?.nextLevel || '?')}</button>
+                <button onclick="abismoNext()" style="${btn}">Continuar — onda ${esc(getNow()?.result?.nextLevel || '?')} · inimigos nível ${difficulty(getNow()?.result?.nextLevel || 1).baseLevel}</button>
                 <button onclick="abismoExit('pages/seletor.html?modo=abismo')" style="${btn}">Sacar e trocar time</button>
             </div>`);
     };
