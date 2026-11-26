@@ -711,6 +711,114 @@ test('Rei Demônio: ataque e reação ao crítico foram suavizados', () => {
     assert.ok(ceia.effects.some(e => e.type === 'drain' && e.atkPercent <= 30), 'o dreno foi reduzido');
 });
 
+test('Rei Demônio: Postura Púrpura reflete tudo; Garras, Imps e Coroa foram reajustados', () => {
+    const rei = BOSSES.find(b => b.id === 'boss_rei_demonio');
+    const postura = rei.mechanics.find(m => m.banner === '🟣 POSTURA PÚRPURA');
+    assert.deepEqual(postura.effects.map(e => e.type), ['protector_inverse'], 'não é mais contra-ataque');
+    assert.equal(postura.effects[0].duration, 4);
+    assert.equal(postura.effects[0].share, 1, 'reflete tudo');
+    assert.match(describeMechanic(postura), /REFLEXÃO TOTAL/);
+
+    const garras = rei.skills.find(s => s.name === 'Garras do Rei');
+    assert.equal(garras.cost, 25);
+    assert.equal(garras.mult, 0.6);
+    assert.equal(garras.hits, 1);
+    assert.equal(garras.effects.find(e => e.type === 'weak').duration, 8);
+
+    const imps = rei.skills.find(s => s.name === 'Imps Vorazes');
+    assert.equal(imps.cost, 30);
+    assert.deepEqual(imps.effects.map(e => e.type), ['summon'], 'agora invoca em vez de bater com veneno');
+    const inv = imps.effects[0];
+    assert.equal(inv.mode, 'volley');
+    assert.equal(inv.name, 'Imp Infernal');
+    assert.equal(inv.atkPercent, 38);
+    assert.equal(inv.every, 3);
+    assert.equal(inv.duration, 13);
+    assert.equal(inv.aoe, undefined);
+
+    const coroa = rei.skills.find(s => s.name === 'Coroa de Fogo');
+    assert.equal(coroa.cost, 60);
+    assert.equal(coroa.mult, 1);
+    assert.equal(coroa.hits, 1);
+    assert.equal(coroa.unavoidable, true, 'acerto garantido');
+    assert.equal(coroa.channel, undefined, 'não é skill roxa');
+    assert.equal(coroa.aoe, undefined, 'um alvo só');
+    assert.equal(coroa.reaperEnergy, 40);
+    assert.equal(coroa.reaperHeal, 20);
+});
+
+test('Postura Púrpura: o dano vai todo para quem atacou o Rei', () => {
+    const postura = BOSSES.find(b => b.id === 'boss_rei_demonio')
+        .mechanics.find(m => m.banner === '🟣 POSTURA PÚRPURA').effects[0];
+    const b = new Battle(
+        [F('Herói', 200, 10, [S('Golpe', 10, 'dmg', 1, 1)])],
+        [F('Rei', 200, 1, [S('Postura', 10, 'buff', 0, 0, [postura])], { rarity: 'legendary' })]
+    );
+    fill(b, 'a'); fill(b, 'b');
+    assert.equal(b.useSkill('b', 0), true);
+    assert.equal(b.useSkill('a', 0), true);
+    assert.equal(b.player('b').fighter.hp, 200, 'o Rei não recebeu o golpe');
+    assert.equal(b.player('a').fighter.hp, 190, 'o golpe voltou para quem atacou');
+});
+
+test('Garras do Rei: custa 25E, um golpe de 60% e fraqueza de 8s', () => {
+    const garras = BOSSES.find(b => b.id === 'boss_rei_demonio').skills.find(s => s.name === 'Garras do Rei');
+    const b = new Battle(
+        [F('Herói', 500, 10, [])],
+        [F('Rei', 500, 10, [garras], { rarity: 'legendary' })]
+    );
+    const A = b.player('a'), B = b.player('b');
+    B.energy = 100;
+    assert.equal(b.useSkill('b', 0), true);
+    assert.equal(B.energy, 75);
+    assert.equal(A.fighter.hp, 494, 'um golpe de 60% do ATK (10 × 0,6)');
+    const weak = A.mods.find(m => m.key === 'weak');
+    assert.ok(weak, 'o alvo ficou fraco');
+    assert.equal(weak.total, 8000);
+});
+
+test('Imps Vorazes: invoca imps que disparam sozinhos', () => {
+    const imps = BOSSES.find(b => b.id === 'boss_rei_demonio').skills.find(s => s.name === 'Imps Vorazes');
+    const b = new Battle(
+        [F('Herói', 500, 1, [])],
+        [F('Rei', 500, 10, [imps], { rarity: 'legendary' })]
+    );
+    const B = b.player('b');
+    const shots = [];
+    b.on(e => { if (e.type === 'damage' && /dispara/.test(e.source || '')) shots.push(e); });
+    B.energy = 100;
+    assert.equal(b.useSkill('b', 0), true);
+    assert.equal(B.energy, 70);
+    const m = B.mods.find(x => x.tag === 'summon');
+    assert.ok(m, 'o imp foi invocado');
+    assert.equal(m.data.mode, 'volley');
+    assert.equal(m.data.name, 'Imp Infernal');
+    run(b, 9000);
+    assert.ok(shots.length >= 2, 'os imps dispararam mais de uma vez');
+});
+
+test('Coroa de Fogo: 100% do ATK em um alvo, acerto garantido, sem roxa, e ceifa ao matar', () => {
+    const coroa = BOSSES.find(b => b.id === 'boss_rei_demonio').skills.find(s => s.name === 'Coroa de Fogo');
+    const b = new Battle(
+        [F('Herói', 10, 1, [], { eva: 100 })],
+        [F('Rei', 200, 10, [coroa], { rarity: 'legendary' })]
+    );
+    const A = b.player('a'), B = b.player('b');
+    A.fighter.hp = 8;                                   // o golpe de 10 derruba
+    B.fighter.hp = 150;                                 // sobra espaço para a cura
+    B.energy = 100;
+    const reaps = [];
+    b.on(e => { if (e.type === 'reaper') reaps.push(e); });
+    assert.equal(b.useSkill('b', 0), true);
+    assert.equal(B.cast, null, 'não ficou conjurando');
+    assert.equal(A.fighter.alive, false, 'acertou mesmo com 100 de esquiva');
+    assert.equal(B.energy, 80, 'gastou 60E e recuperou 40E ao ceifar');
+    assert.equal(B.fighter.hp, 170, 'curou 20 HP');
+    assert.equal(reaps.length, 1);
+    assert.equal(reaps[0].energy, 40);
+    assert.equal(reaps[0].heal, 20);
+});
+
 test('nerf global: os 6 chefes do Boss Hunt causam menos dano e não escalam agressividade sem limite', () => {
     assert.ok(BOSS.ascension.atkPerWin <= 0.01, 'ascensão não pode inflar o ataque');
     assert.ok(BOSS.atkPerLevel <= 0.03, 'nível médio não pode inflar o ataque');

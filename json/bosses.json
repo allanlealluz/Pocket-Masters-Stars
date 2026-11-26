@@ -758,14 +758,13 @@
         "banner": "🟣 POSTURA PÚRPURA",
         "effects": [
           {
-            "type": "counter",
+            "type": "protector_inverse",
             "target": "self",
             "duration": 4,
-            "value": 10,
-            "reflectAtk": 0.15
+            "share": 1
           }
         ],
-        "desc": "A cada 16s entra em postura púrpura por 4s: recebe o golpe com parada de língua, devolve o dano e ainda soma 15% do próprio ATK na resposta."
+        "desc": "A cada 16s entra em postura púrpura por 4s: REFLEXÃO TOTAL — desvia todo o dano recebido de volta para você. Enquanto reflete, ele mal consegue causar dano."
       },
       {
         "type": "pulse",
@@ -872,10 +871,10 @@
     "skills": [
       {
         "name": "Garras do Rei",
-        "cost": 18,
+        "cost": 25,
         "type": "dmg",
-        "mult": 0.5,
-        "hits": 2,
+        "mult": 0.6,
+        "hits": 1,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
@@ -883,25 +882,28 @@
             "type": "weak",
             "target": "enemy",
             "value": 3,
-            "duration": 4
+            "duration": 8
           }
         ]
       },
       {
         "name": "Imps Vorazes",
         "cost": 30,
-        "type": "dmg",
-        "mult": 0.4,
-        "hits": 1,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
         "critBonus": 0,
         "critMult": 1,
-        "aoe": true,
         "effects": [
           {
-            "type": "toxic",
-            "target": "enemy",
-            "value": 2,
-            "duration": 4
+            "type": "summon",
+            "target": "self",
+            "mode": "volley",
+            "name": "Imp Infernal",
+            "icon": "👹",
+            "atkPercent": 38,
+            "every": 3,
+            "duration": 13
           }
         ]
       },
@@ -909,13 +911,13 @@
         "name": "Coroa de Fogo",
         "cost": 60,
         "type": "dmg",
-        "mult": 0.95,
+        "mult": 1,
         "hits": 1,
         "critBonus": 5,
         "critMult": 1,
-        "channel": true,
-        "channelMult": 3,
-        "aoe": true,
+        "unavoidable": true,
+        "reaperEnergy": 40,
+        "reaperHeal": 20,
         "effects": [
           {
             "type": "vulnerable",
