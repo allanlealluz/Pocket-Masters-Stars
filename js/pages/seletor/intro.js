@@ -117,7 +117,7 @@ export async function renderIntro(mode) {
         const nextLabel = next === 'boss' ? '👑 chefe + tesouro' : next === 'elite' ? '💀 inimigo mais forte' : '⚔️ onda normal';
         if (title) title.textContent = '🕳️ Abismo — monte seu time';
         showInfo(`<span style="color:#ccc;font-weight:bold">${run ? `Run em andamento: onda ${run.level} · ${run.coins} 🪙 guardados · ${run.boosts.length} reforço(s)` : 'Nova run: onda 1 · 0 🪙 guardados'}</span>
-            <span style="color:#a29bfe;font-size:.85rem">Próxima: ${nextLabel}. 1–4 normais, 5 elite, 6–9 normais, 10 chefe + tesouro.</span>
+            <span style="color:#a29bfe;font-size:.85rem">Próxima: ${nextLabel}. 1–3 aquecimento, 4 normal, 5 elite, 6–9 normais, 10 chefe + tesouro.</span>
             <span style="color:#f1c40f;font-size:.85rem">O time mantém o HP entre ondas; só o tesouro cura ou levanta quem caiu. Derrota zera a run e paga as moedas acumuladas.</span>
             <span style="color:#8b8b99;font-size:.85rem">Recorde: onda ${stats?.best || 0} · ${stats?.runs || 0} run(s) encerrada(s).</span>
             <a href="pages/abismo.html" style="color:#8b8b99;font-size:.85rem">← Voltar ao Abismo</a>

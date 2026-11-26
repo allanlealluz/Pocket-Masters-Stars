@@ -53,13 +53,21 @@ t('ritmo: 1-4 normais, 5 elite, 6-9 normais, 10 chefe + tesouro', () => {
     assert.equal(CYCLE_LEN, 10);
 });
 
-t('rampa por faixas: nível e multiplicador sobem devagar, com teto em crítico/esquiva', () => {
-    assert.equal(difficulty(1).lvBonus, 0);
+t('aquecimento: 1-3 mais leves, 4 faz a ponte, depois a rampa por faixas continua', () => {
+    assert.equal(difficulty(1).lvBonus, -2);
+    assert.equal(difficulty(2).lvBonus, -1);
+    assert.equal(difficulty(3).lvBonus, 0);
+    assert.equal(difficulty(1).aiLevel, 1);
+    assert.equal(difficulty(2).aiLevel, 1);
+    assert.equal(difficulty(3).aiLevel, 2);
+    assert.deepEqual([1, 2, 3, 4].map(n => difficulty(n).warmupCount), [1, 2, 3, null]);
+    assert.equal(difficulty(4).lvBonus, 0);
     assert.equal(difficulty(5).lvBonus, 0);
     assert.equal(difficulty(6).lvBonus, 1);
     assert.equal(difficulty(10).lvBonus, 1);
     assert.equal(difficulty(11).lvBonus, 1);
     assert.equal(difficulty(16).lvBonus, 2);
+    assert.equal(difficulty(5).aiLevel, 3);
     assert.ok(difficulty(20).mult > difficulty(10).mult);
     assert.ok(difficulty(20).mult > difficulty(1).mult);
     assert.ok(difficulty(200).mult <= 2.2);
@@ -122,8 +130,10 @@ t('tesouro imediato: Remédio cura vivos e Renascimento levanta caído', () => {
 t('montagem: só lutadores vivos chamam inimigos; elite traz +1 adversário', () => {
     const team = [fighter('a'), fighter('b', 0), fighter('c')];
     const rng = makeRng(1);
-    assert.equal(buildOpponents({ pool, team, rng, level: 1 }).length, 2);
-    assert.equal(buildOpponents({ pool, team, rng, level: 5 }).length, 3);
+    assert.equal(buildOpponents({ pool, team, rng, level: 1 }).length, 1, 'onda 1: um adversário');
+    assert.equal(buildOpponents({ pool, team, rng, level: 2 }).length, 2, 'onda 2: dois adversários');
+    assert.equal(buildOpponents({ pool, team, rng, level: 4 }).length, 2, 'onda 4: time inteiro');
+    assert.equal(buildOpponents({ pool, team, rng, level: 5 }).length, 3, 'elite: +1 adversário');
     const allDead = buildOpponents({ pool, team: [fighter('x', 0)], rng, level: 1 });
     assert.equal(allDead.length, 1, 'time todo caído ainda monta um adversário para encerrar a run');
 });

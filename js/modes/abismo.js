@@ -21,6 +21,15 @@ export const RAMP = {
     critEvaMax: 60
 };
 
+// Aquecimento do começo da run: o desgaste é persistente, então as primeiras ondas precisam
+// entrar mais leves para a dificuldade SER progressiva. O nível 4 já volta ao normal.
+export const WARMUP = {
+    levels: 3,
+    lvBonus: [-2, -1, 0],   // níveis 1, 2 e 3
+    aiLevel: 1,             // IA Fácil só nos dois primeiros
+    aiEasyUntil: 2
+};
+
 const ORDER = ['normal', 'rare', 'epic', 'legendary'];
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const aliveOf = (f) => (f && typeof f === 'object' && 'alive' in f ? !!f.alive : true);
@@ -37,11 +46,18 @@ export function difficulty(level) {
     const band = Math.floor((n - 1) / RAMP.band);
     const pos = ((n - 1) % RAMP.band) + 1;         // 1..10 dentro da faixa
     const half = pos > 5 ? 1 : 0;                  // 1-5 = +0, 6-10 = +1, 11-15 = +1, 16-20 = +2...
-    const lvBonus = Math.min(30, band + half);
+    const warming = n <= WARMUP.levels;
+    const lvBonus = warming ? (WARMUP.lvBonus[n - 1] ?? 0) : Math.min(30, band + half);
     const mult = Math.min(RAMP.statCap, 1 + (n - 1) * RAMP.statPerLevel + band * RAMP.statPerBand);
     const kind = waveKind(n);
-    const aiLevel = clamp(2 + Math.floor((n - 1) / 15) + (kind === 'normal' ? 0 : 1), 2, 4);
-    return { level: n, band, lvBonus, mult, aiLevel, kind };
+    const aiLevel = clamp(
+        (warming && n <= WARMUP.aiEasyUntil ? WARMUP.aiLevel : 2)
+            + Math.floor((n - 1) / 15) + (kind === 'normal' ? 0 : 1),
+        1, 4
+    );
+    // Quantos adversários chamar no aquecimento: 1 na onda 1, 2 na onda 2, time inteiro depois.
+    const warmupCount = warming ? Math.min(3, n) : null;
+    return { level: n, band, lvBonus, mult, aiLevel, kind, warmupCount };
 }
 
 // Mesma ideia da rampa do Coliseu: vida/ataque crescem cheio; crítico/esquiva, pela metade e com teto.
@@ -61,7 +77,8 @@ export function buildOpponents({ pool, team, rng, level, D = null }) {
     const d = D || difficulty(level);
     const alive = team.filter(aliveOf);
     const size = Math.max(1, alive.length);
-    const count = d.kind === 'elite' ? size + 1 : size;
+    // Elite continua chamando +1; no aquecimento o número de adversários cresce 1 → 2 → time inteiro.
+    const count = d.kind === 'elite' ? size + 1 : Math.max(1, Math.min(size, d.warmupCount ?? size));
     const mine = new Set(alive.map(c => c.id)), used = new Set();
     const baseLv = avgLevel(alive) + d.lvBonus;
 
