@@ -1,0 +1,198 @@
+// node test/abismo.test.mjs — Modo Abismo: ritmo, rampa, tesouros, saque idempotente e fundo.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+const makeStore = () => {
+    const m = new Map();
+    return {
+        getItem: k => (m.has(k) ? m.get(k) : null),
+        setItem: (k, v) => m.set(k, String(v)),
+        removeItem: k => m.delete(k),
+        clear: () => m.clear()
+    };
+};
+globalThis.localStorage = makeStore();
+globalThis.sessionStorage = makeStore();
+sessionStorage.setItem('pocketMode', 'abismo');
+
+// buildAbismoWave() usa o catálogo de NPCs; em Node o db.js remoto não carrega, então o JSON local
+// responde pelo fetch. Nenhum dado é escrito em rede.
+const NPCS = JSON.parse(fs.readFileSync(new URL('../json/npcs.json', import.meta.url), 'utf8'));
+globalThis.fetch = async (url) => String(url).includes('npcs.json')
+    ? { ok: true, json: async () => NPCS }
+    : { ok: false, status: 404 };
+
+const {
+    waveKind, difficulty, rampFighter, coinsForWave, treasureOptions, boostCounts,
+    applyPassiveBoosts, applyImmediateBoost, buildOpponents, CYCLE_LEN
+} = await import('../js/modes/abismo.js');
+const {
+    startRun, writeRun, getRun, getNow, markAbismoWave, recordAbismoWin, chooseAbismoTreasure,
+    settleAbismoRun, buildAbismoWave, closeAbismoRun
+} = await import('../js/modes/abismo-run.js');
+const { getProfile } = await import('../js/core/save.js');
+const { makeRng } = await import('../js/engine/rng.js');
+const { ARENA_BGS, resolveArenaBg } = await import('../js/data/arena-bg.js');
+
+let n = 0;
+const t = (name, fn) => { fn(); n++; console.log('ok -', name); };
+const ta = async (name, fn) => { await fn(); n++; console.log('ok -', name); };
+const fighter = (id, hp = 100, extra = {}) => ({
+    id, name: id, rarity: 'normal', level: 1, role: 'X', types: ['Y'], image: '',
+    hp, maxHp: hp, alive: hp > 0, atk: 10, crit: 0, eva: 0, skills: [], ...extra
+});
+const pool = ['normal', 'normal', 'rare', 'rare', 'epic', 'epic', 'legendary', 'legendary']
+    .map((r, i) => ({ ...fighter(`pool${i}`), rarity: r }));
+
+t('ritmo: 1-4 normais, 5 elite, 6-9 normais, 10 chefe + tesouro', () => {
+    const kinds = Array.from({ length: 21 }, (_, i) => waveKind(i + 1));
+    assert.deepEqual(kinds.slice(0, 10), ['normal', 'normal', 'normal', 'normal', 'elite', 'normal', 'normal', 'normal', 'normal', 'boss']);
+    assert.equal(kinds[10], 'normal');
+    assert.equal(kinds[19], 'boss');      // nível 20
+    assert.equal(kinds[20], 'normal');    // nível 21: ciclo recomeçou
+    assert.equal(CYCLE_LEN, 10);
+});
+
+t('rampa por faixas: nível e multiplicador sobem devagar, com teto em crítico/esquiva', () => {
+    assert.equal(difficulty(1).lvBonus, 0);
+    assert.equal(difficulty(5).lvBonus, 0);
+    assert.equal(difficulty(6).lvBonus, 1);
+    assert.equal(difficulty(10).lvBonus, 1);
+    assert.equal(difficulty(11).lvBonus, 1);
+    assert.equal(difficulty(16).lvBonus, 2);
+    assert.ok(difficulty(20).mult > difficulty(10).mult);
+    assert.ok(difficulty(20).mult > difficulty(1).mult);
+    assert.ok(difficulty(200).mult <= 2.2);
+    const scaled = rampFighter(fighter('x', 100, { atk: 100, crit: 50, eva: 50 }), 2.2);
+    assert.equal(scaled.maxHp, 220);
+    assert.equal(scaled.atk, 220);
+    assert.ok(scaled.crit <= 60 && scaled.eva <= 60, `crítico/esquiva precisam ter teto: ${scaled.crit}/${scaled.eva}`);
+});
+
+t('recompensa: chefe > elite > normal; cofre do tesouro dá +20%', () => {
+    const base = coinsForWave({ level: 7, kind: 'normal', teamSize: 3 });
+    assert.ok(coinsForWave({ level: 7, kind: 'elite', teamSize: 3 }) > base);
+    assert.ok(coinsForWave({ level: 7, kind: 'boss', teamSize: 3 }) > coinsForWave({ level: 7, kind: 'elite', teamSize: 3 }));
+    assert.ok(coinsForWave({ level: 1, kind: 'normal', teamSize: 3 }) < base);
+    assert.equal(coinsForWave({ level: 7, kind: 'normal', teamSize: 3, boosts: ['tesouro'] }), Math.round(base * 1.2));
+});
+
+t('tesouro: 3 opções sem repetir, Renascimento só com aliado caído, tetos respeitados', () => {
+    const opts = treasureOptions([], [fighter('a')]);
+    assert.equal(opts.length, 3);
+    assert.equal(new Set(opts.map(o => o.id)).size, 3);
+    assert.ok(opts.every(o => o.id && o.name && o.desc));
+    assert.ok(!opts.some(o => o.id === 'ressurreicao'), 'sem caído não deve oferecer Renascimento');
+    const withFallen = treasureOptions([], [fighter('a'), fighter('b', 0)], makeRng(2));
+    assert.ok(withFallen.some(o => o.id === 'ressurreicao'), 'com caído deve poder oferecer Renascimento');
+    const capped = ['vitalidade', 'vitalidade', 'vitalidade', 'vitalidade', 'furia', 'furia', 'furia', 'furia',
+        'precisao', 'precisao', 'precisao', 'precisao', 'agilidade', 'agilidade', 'agilidade', 'agilidade',
+        'energia', 'energia', 'energia', 'recarga', 'recarga', 'recarga', 'tesouro', 'tesouro', 'tesouro'];
+    assert.equal(boostCounts(capped).vitalidade, 4);
+    assert.ok(!treasureOptions(capped, [fighter('a')]).some(o => o.id === 'vitalidade'));
+    assert.ok(treasureOptions(capped, [fighter('a')]).length >= 1);
+});
+
+t('reforços passivos entram uma vez por stack (não reaproveitam o mesmo lutador)', () => {
+    const f = fighter('a', 100, { atk: 10, skills: [{ name: 'x', cooldown: 10 }] });
+    const team = [f];
+    applyPassiveBoosts(team, ['furia', 'furia']);
+    const atk2 = f.atk;
+    assert.equal(atk2, Math.round(10 * 1.12 * 1.12));
+    applyPassiveBoosts(team, ['furia', 'furia']);
+    assert.equal(f.atk, atk2, 'reaplicar os mesmos stacks não pode subir o atk de novo');
+    applyPassiveBoosts(team, ['furia', 'furia', 'furia']);
+    assert.equal(f.atk, Math.round(atk2 * 1.12));
+    assert.ok(f._abismoApplied.furia === 3);
+});
+
+t('tesouro imediato: Remédio cura vivos e Renascimento levanta caído', () => {
+    const alive = fighter('a', 40, { maxHp: 100 });
+    const dead = fighter('b', 0, { maxHp: 100 });
+    const heal = applyImmediateBoost([alive, dead], 'remediar');
+    assert.equal(heal.healed, 35);
+    assert.equal(alive.hp, 75);
+    assert.equal(dead.hp, 0, 'Remédio não ressuscita');
+    const revive = applyImmediateBoost([alive, dead], 'ressurreicao');
+    assert.equal(revive.revived, dead);
+    assert.equal(dead.hp, 50);
+    assert.ok(dead.hp > 0, 'renascido precisa voltar a ter vida (alive é derivado de hp)');
+});
+
+t('montagem: só lutadores vivos chamam inimigos; elite traz +1 adversário', () => {
+    const team = [fighter('a'), fighter('b', 0), fighter('c')];
+    const rng = makeRng(1);
+    assert.equal(buildOpponents({ pool, team, rng, level: 1 }).length, 2);
+    assert.equal(buildOpponents({ pool, team, rng, level: 5 }).length, 3);
+    const allDead = buildOpponents({ pool, team: [fighter('x', 0)], rng, level: 1 });
+    assert.equal(allDead.length, 1, 'time todo caído ainda monta um adversário para encerrar a run');
+});
+
+await ta('fundo: imagem enviada cadastrada no catálogo e forçada em ondas normais e de chefe', async () => {
+    const def = resolveArenaBg('abismo');
+    assert.equal(def.img, 'img/fundos/abismo-generic.png');
+    assert.ok(fs.existsSync(new URL('../img/fundos/abismo-generic.png', import.meta.url)), 'arquivo do fundo não existe');
+    assert.equal(ARENA_BGS.abismo.name, 'Abismo');
+    const run = { ...startRun(), level: 1 };
+    const normal = await buildAbismoWave({ run, team: [fighter('a')], catalog: [], seed: 3 });
+    assert.equal(normal.bg, 'abismo');
+    assert.equal(normal.kind, 'normal');
+    const boss = { ...fighter('fake_boss', 500), rarity: 'legendary', name: 'Chefe de teste', source: 'bosshunt' };
+    const bossWave = await buildAbismoWave({ run: { ...run, level: 10 }, team: [fighter('a')], catalog: [], bossPool: [boss], seed: 3 });
+    assert.equal(bossWave.bg, 'abismo', 'chefe não pode trocar o fundo da arena');
+    assert.equal(bossWave.kind, 'boss');
+    assert.equal(bossWave.teamB.length, 1);
+});
+
+await ta('run: vitória acumula moedas, avança de nível e só pontua a onda registrada', async () => {
+    localStorage.setItem('pocketProfile', JSON.stringify({ ...getProfile(), coins: 0 }));
+    const run = startRun();
+    markAbismoWave({ run, seed: 11, kind: 'normal', team: [fighter('a')] });
+    const first = recordAbismoWin({ level: 1, kind: 'normal', teamSize: 1 });
+    assert.ok(first && first.win && first.coins > 0);
+    assert.equal(first.total, first.coins);
+    assert.equal(getRun().level, 2);
+    assert.equal(recordAbismoWin({ level: 1, kind: 'normal', teamSize: 1 }), null, 'mesma onda não pode render duas vezes');
+    markAbismoWave({ run: getRun(), seed: 11, kind: 'normal', team: [fighter('a')] });
+    const second = recordAbismoWin({ level: 2, kind: 'normal', teamSize: 1 });
+    assert.ok(second && second.win);
+    assert.equal(getNow().result.nextLevel, 3);
+    assert.equal(getRun().coins, first.coins + second.coins);
+});
+
+await ta('tesouro do 10: 3 opções, escolha validada e saque guardado para o fim', async () => {
+    localStorage.setItem('pocketProfile', JSON.stringify({ ...getProfile(), coins: 0 }));
+    let run = startRun();
+    run = writeRun({ ...run, level: 10, coins: 100 });
+    markAbismoWave({ run, seed: 5, kind: 'boss', team: [fighter('a')] });
+    const win = recordAbismoWin({ level: 10, kind: 'boss', teamSize: 1, team: [fighter('a', 40)] });
+    assert.ok(win.options && win.options.length === 3);
+    assert.equal(getRun().pendingTreasure, true);
+    assert.equal(chooseAbismoTreasure('nao-oferecido'), null);
+    const id = win.options[0].id;
+    const picked = chooseAbismoTreasure(id, [fighter('a', 40)]);
+    assert.equal(picked.id, id);
+    assert.equal(getRun().pendingTreasure, false);
+    assert.ok(getRun().boosts.includes(id));
+    assert.equal(getNow().result.treasure.id, id);
+});
+
+await ta('saque: moedas pagas uma vez, recorde mantido, derrota/saída zeram a run', async () => {
+    localStorage.setItem('pocketProfile', JSON.stringify({ ...getProfile(), coins: 0 }));
+    const run = writeRun({ ...startRun(), level: 7, bestLevel: 7, coins: 321 });
+    sessionStorage.setItem('pocketMode', 'abismo');
+    const out = closeAbismoRun();
+    assert.equal(out.coins, 321);
+    assert.equal(getProfile().coins, 321);
+    assert.equal(getProfile().abismo.best, 7);
+    assert.equal(getProfile().abismo.runs, 1);
+    assert.equal(getRun(), null, 'run encerrada some da sessão');
+    writeRun(run);
+    const again = settleAbismoRun('derrota');
+    assert.equal(again.already, true);
+    assert.equal(again.coins, 0);
+    assert.equal(getProfile().coins, 321, 'id empilhado não pode pagar duas vezes');
+    assert.equal(getRun(), null);
+});
+
+console.log(`abismo ok: ${n} verificações`);

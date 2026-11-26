@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node test/arena-bg.test.mjs && node test/engine.test.mjs && node test/view-state.test.mjs && node test/wild.test.mjs && node test/steal.test.mjs && node test/boss-hunt.test.mjs && node test/coliseu.test.mjs",
+    "test": "node test/arena-bg.test.mjs && node test/engine.test.mjs && node test/view-state.test.mjs && node test/wild.test.mjs && node test/steal.test.mjs && node test/boss-hunt.test.mjs && node test/coliseu.test.mjs && node test/abismo.test.mjs",
     "test:balance": "node test/balance-ranking.mjs --quiet",
     "test:ui": "npm i --no-save jsdom && node test/ui-smoke.mjs"
   }

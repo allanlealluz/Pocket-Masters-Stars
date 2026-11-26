@@ -1,0 +1,217 @@
+// js/modes/abismo.js — regras do Modo Abismo. Funções puras: sem DOM, sem storage, sem rede.
+// Sequência infinita de ondas com desgaste persistente: 1-4 normais, 5 elite, 6-9 normais,
+// 10 chefe (que SUBSTITUI o elite) + tesouro. O ciclo recomeça em 11, 21, 31...
+import { applyProgress, enemySpent, maxLevel, rarityKey } from '../core/progression.js';
+import { easeFighter } from '../core/balance.js';
+
+// ----- ritmo -----
+export const CYCLE_LEN = 10;            // a cada 10 ondas: chefe + tesouro
+export const ELITE_EVERY = 5;           // a cada 5 ondas: inimigo mais forte (menos no 10)
+export const TREASURE_EVERY = CYCLE_LEN;
+
+// ----- dificuldade -----
+// A força inicial é a faixa 1-4; depois sobe por faixas: 1-10 ~ nível +0/+1, 11-20 +1/+2...
+// A rampa de atributos é suave (o desgaste do time é o verdadeiro dificultador).
+export const RAMP = {
+    band: 10,
+    statPerLevel: 0.012,
+    statPerBand: 0.05,
+    statCap: 2.2,
+    critEvaShare: 0.5,
+    critEvaMax: 60
+};
+
+const ORDER = ['normal', 'rare', 'epic', 'legendary'];
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const aliveOf = (f) => (f && typeof f === 'object' && 'alive' in f ? !!f.alive : true);
+
+export function waveKind(level) {
+    const n = Math.max(1, Math.floor(Number(level)) || 1);
+    if (n % TREASURE_EVERY === 0) return 'boss';   // o chefe substitui o elite no múltiplo de 10
+    if (n % ELITE_EVERY === 0) return 'elite';
+    return 'normal';
+}
+
+export function difficulty(level) {
+    const n = Math.max(1, Math.floor(Number(level)) || 1);
+    const band = Math.floor((n - 1) / RAMP.band);
+    const pos = ((n - 1) % RAMP.band) + 1;         // 1..10 dentro da faixa
+    const half = pos > 5 ? 1 : 0;                  // 1-5 = +0, 6-10 = +1, 11-15 = +1, 16-20 = +2...
+    const lvBonus = Math.min(30, band + half);
+    const mult = Math.min(RAMP.statCap, 1 + (n - 1) * RAMP.statPerLevel + band * RAMP.statPerBand);
+    const kind = waveKind(n);
+    const aiLevel = clamp(2 + Math.floor((n - 1) / 15) + (kind === 'normal' ? 0 : 1), 2, 4);
+    return { level: n, band, lvBonus, mult, aiLevel, kind };
+}
+
+// Mesma ideia da rampa do Coliseu: vida/ataque crescem cheio; crítico/esquiva, pela metade e com teto.
+export function rampFighter(c, mult) {
+    if (!(mult > 1)) return c;
+    const hp = Math.max(1, Math.round((c.maxHp ?? c.hp) * mult));
+    const soft = 1 + (mult - 1) * RAMP.critEvaShare;
+    const lift = (v) => Math.min(Math.round(v * soft), Math.max(v, RAMP.critEvaMax));
+    return { ...c, hp, maxHp: hp, atk: Math.max(1, Math.round(c.atk * mult)), crit: lift(c.crit), eva: lift(c.eva) };
+}
+
+export const avgLevel = (team) => Math.max(1, Math.round(team.reduce((a, c) => a + (c.level || 1), 0) / Math.max(1, team.length)));
+
+// Um adversário por lutador seu QUE AINDA ESTÁ VIVO. O aliado caído fica fora da próxima onda e
+// também não "chama" um inimigo extra: o desgaste já é castigo suficiente. Elite leva +1 adversário.
+export function buildOpponents({ pool, team, rng, level, D = null }) {
+    const d = D || difficulty(level);
+    const alive = team.filter(aliveOf);
+    const size = Math.max(1, alive.length);
+    const count = d.kind === 'elite' ? size + 1 : size;
+    const mine = new Set(alive.map(c => c.id)), used = new Set();
+    const baseLv = avgLevel(alive) + d.lvBonus;
+
+    return Array.from({ length: count }, (_, i) => {
+        const bump = d.band > 0 && rng.chance(Math.min(0.5, d.band * 0.1)) ? 1 : 0;
+        const want = Math.min(ORDER.length - 1, ORDER.indexOf(rarityKey(alive[i % size]?.rarity)) + bump);
+        const byDistance = [...ORDER].sort((x, y) => Math.abs(ORDER.indexOf(x) - want) - Math.abs(ORDER.indexOf(y) - want));
+        let cands = [];
+        for (const r of byDistance) {
+            cands = pool.filter(p => !p.champion && !used.has(p.id) && !mine.has(p.id) && rarityKey(p.rarity) === r);
+            if (cands.length) break;
+        }
+        if (!cands.length) cands = pool.filter(p => !p.champion && !used.has(p.id) && !mine.has(p.id));
+        if (!cands.length) cands = pool.filter(p => p && !used.has(p.id));
+        const pick = rng.pick(cands);
+        used.add(pick?.id);
+
+        let lv = clamp(baseLv + rng.pick([-1, 0, 0, 1]) + (d.kind === 'elite' && i === count - 1 ? 1 : 0), 1, maxLevel(rarityKey(pick?.rarity)));
+        const f = applyProgress(pick, { lv, spent: enemySpent(lv - 1) });
+        let out = rampFighter(pick.npc ? easeFighter(f, 'npc') : f, d.mult);
+        if (d.kind === 'elite') {
+            const hp = Math.round(out.maxHp * 1.25);
+            out = { ...out, hp, maxHp: hp, atk: Math.max(1, Math.round(out.atk * 1.12)) };
+        }
+        return out;
+    });
+}
+
+// ----- chefes -----
+// Nível 10 = primeiro chefe do Boss Hunt; 20 = um chefe da História; 30 = próximo do Boss Hunt...
+export function pickBoss(level, pool = [], rng = null) {
+    const n = Math.max(1, Math.floor(Number(level)) || 1);
+    const cycle = Math.floor(n / CYCLE_LEN) - 1;
+    const hunt = pool.filter(b => b?.source !== 'historia');
+    const story = pool.filter(b => b?.source === 'historia');
+    const useStory = cycle % 2 === 1;
+    const list = useStory && story.length ? story : (hunt.length ? hunt : (story.length ? story : pool));
+    if (!list.length) return null;
+    const slot = Math.floor(Math.max(0, cycle) / 2) % list.length;
+    // rng é opcional: o rodízio é determinístico; a semente só embaralha quando o chamador quer.
+    return rng && rng.chance(0.25) ? list[(slot + 1) % list.length] : list[slot];
+}
+
+// ----- recompensa -----
+export const REWARD = {
+    base: 18, perLevel: 4, perBand: 12,
+    eliteMult: 2.5, bossMult: 6,
+    size: { 1: 1.2, 2: 1.1, 3: 1 }
+};
+
+export function coinsForWave({ level, kind = 'normal', teamSize = 3, boosts = [] }) {
+    const n = Math.max(1, Math.floor(Number(level)) || 1);
+    const band = Math.floor((n - 1) / CYCLE_LEN);
+    const mult = (kind === 'boss' ? REWARD.bossMult : kind === 'elite' ? REWARD.eliteMult : 1)
+        * (REWARD.size[teamSize] ?? 1);
+    const treasureCoins = boostCounts(boosts).tesouro || 0;
+    return Math.max(1, Math.round((REWARD.base + REWARD.perLevel * n + REWARD.perBand * band) * mult * (1 + 0.2 * treasureCoins)));
+}
+
+// ----- tesouros -----
+// Descritores simples. Bônus PASSIVOS são aplicados ao montar cada onda; os IMEDIATOS agem no
+// instante da escolha (só o tesouro pode curar ou tirar alguém do estado de caído).
+export const BOOSTS = {
+    vitalidade: { id: 'vitalidade', icon: '❤️', name: 'Vitalidade', desc: '+15% de vida máxima, com cura da mesma quantia.', max: 4, kind: 'passive' },
+    furia: { id: 'furia', icon: '⚔️', name: 'Fúria', desc: '+12% de ataque para todo o time.', max: 4, kind: 'passive' },
+    precisao: { id: 'precisao', icon: '🎯', name: 'Precisão', desc: '+8 pontos de crítico.', max: 4, kind: 'passive' },
+    agilidade: { id: 'agilidade', icon: '💨', name: 'Agilidade', desc: '+8 pontos de esquiva.', max: 4, kind: 'passive' },
+    energia: { id: 'energia', icon: '⚡', name: 'Surto', desc: '+25 de energia no começo de cada onda.', max: 3, kind: 'passive' },
+    recarga: { id: 'recarga', icon: '⏱️', name: 'Recarga', desc: '−10% no tempo de recarga das habilidades.', max: 3, kind: 'passive' },
+    tesouro: { id: 'tesouro', icon: '🪙', name: 'Cofre', desc: '+20% de moedas ao sacar a run.', max: 3, kind: 'passive' },
+    remediar: { id: 'remediar', icon: '✨', name: 'Remédio', desc: 'Cura 35% da vida máxima de quem está vivo.', max: 0, kind: 'immediate' },
+    ressurreicao: { id: 'ressurreicao', icon: '🕊️', name: 'Renascimento', desc: 'Levanta um aliado caído com 50% de vida.', max: 2, kind: 'immediate', needsFallen: true }
+};
+
+export function boostCounts(boosts = []) {
+    const c = {};
+    for (const id of boosts) if (BOOSTS[id]) c[id] = (c[id] || 0) + 1;
+    return c;
+}
+
+export function treasureOptions(boosts = [], team = [], rng = null) {
+    const counts = boostCounts(boosts);
+    const hasFallen = team.some(f => f && typeof f === 'object' && 'alive' in f ? !f.alive : (f?.hp ?? 1) <= 0);
+    const eligible = Object.values(BOOSTS).filter(b => {
+        if (b.needsFallen && !hasFallen) return false;
+        return !b.max || (counts[b.id] || 0) < b.max;
+    });
+    // Remédio é ilimitado: sempre fecha a lista de 3, mesmo depois de todos os tetos.
+    if (!eligible.some(b => b.id === 'remediar')) eligible.push(BOOSTS.remediar);
+    const pool = [...eligible];
+    for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor((rng ? rng.next() : Math.random()) * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, 3).map(b => ({ id: b.id, icon: b.icon, name: b.name, desc: b.desc, kind: b.kind }));
+}
+
+// Aplica só a DIFERENÇA de stacks desde a última vez: o mesmo lutador sobrevive a várias ondas,
+// então reaplicar todos os stacks em cada onda faria o poder crescer sem controle.
+export function applyPassiveBoosts(team = [], boosts = []) {
+    const counts = boostCounts(boosts);
+    for (const f of team) {
+        if (!f || typeof f !== 'object') continue;
+        const applied = (f._abismoApplied ||= {});
+        const delta = (id) => Math.max(0, (counts[id] || 0) - (applied[id] || 0));
+
+        const hp = delta('vitalidade');
+        if (hp) {
+            const maxHp = Math.max(1, f.maxHp ?? f.hp ?? 1);
+            const inc = Math.max(1, Math.round(maxHp * 0.15 * hp));
+            f.maxHp = maxHp + inc;
+            if (f.hp > 0) f.hp = Math.min(f.maxHp, f.hp + inc);
+        }
+        const atk = delta('furia');
+        if (atk) f.atk = Math.max(1, Math.round((f.atk ?? 10) * Math.pow(1.12, atk)));
+        const crit = delta('precisao');
+        if (crit) f.crit = (f.crit || 0) + 8 * crit;
+        const eva = delta('agilidade');
+        if (eva) f.eva = (f.eva || 0) + 8 * eva;
+        const cd = delta('recarga');
+        if (cd && Array.isArray(f.skills)) {
+            for (const s of f.skills) s.cooldown = Math.max(0, Math.round((Number(s.cooldown) || 0) * Math.pow(0.9, cd) * 10) / 10);
+        }
+        for (const id of ['vitalidade', 'furia', 'precisao', 'agilidade', 'recarga']) applied[id] = counts[id] || 0;
+        f._abismoApplied = applied;
+    }
+    return team;
+}
+
+export function applyImmediateBoost(team = [], id) {
+    if (id === 'remediar') {
+        let healed = 0;
+        for (const f of team) {
+            if (!f || typeof f !== 'object' || (f.hp ?? 1) <= 0) continue;
+            const before = f.hp;
+            f.hp = Math.min(f.maxHp ?? f.hp, f.hp + Math.max(1, Math.round((f.maxHp ?? f.hp) * 0.35)));
+            healed += f.hp - before;
+        }
+        return { id, healed };
+    }
+    if (id === 'ressurreicao') {
+        const fallen = team.find(f => f && typeof f === 'object' && (f.hp ?? 1) <= 0);
+        if (!fallen) return { id, revived: null };
+        fallen.maxHp = fallen.maxHp ?? fallen.hp ?? 1;
+        fallen.hp = Math.max(1, Math.round(fallen.maxHp * 0.5));
+        fallen.toxic = null;
+        fallen.form = null;
+        return { id, revived: fallen };
+    }
+    return { id };
+}
+
+export const startingEnergy = (boosts = []) => 25 * (boostCounts(boosts).energia || 0);

@@ -20,6 +20,7 @@ import { isBossHunt, buildBossMatch } from '../modes/boss-hunt-run.js';
 import { bossMatch } from '../modes/boss-hunt.js';
 import { isRaid, buildRaidEnemy, startRaidRun, getRaidTarget, getRaidRun } from '../modes/raid-run.js';
 import { isDomination, buildDominationMatch, getDominationTarget } from '../modes/domination-run.js';
+import { isAbismo, beginAbismoRun, buildAbismoWave, markAbismoWave, getRun as getAbismoRun } from '../modes/abismo-run.js';
 import { resolveFortressDefenseAux, resolveFortressDefenseAuxes } from '../data/fortress-defenses.js';
 import { updateMissionProgress } from '../core/missions.js';
 import { attachBattleAudio, onBattleEnd } from '../audio/audio.js';
@@ -27,7 +28,7 @@ import { attachBattleAudio, onBattleEnd } from '../audio/audio.js';
 const STEP = 33, SYNC_EVERY = 2;                       // simula a 30/s, manda snapshot a ~15/s
 const $ = (id) => document.getElementById(id);
 
-let battle = null, ai = null, statics = null, loop = null, ticks = 0;
+let battle = null, ai = null, statics = null, loop = null, ticks = 0, abismoCtx = null;
 
 // ---------- tela ----------
 function paint(snap) {
@@ -312,6 +313,20 @@ export async function startAIMatch() {
             structB = resolveFortressDefenseAuxes(m.structBs || m.structB || []);
             lvl = AI_LEVELS[m.aiLevel ?? 2];
             document.title = m.title;
+        } else if (isAbismo() && !story) {
+            // MODO ABISMO: mesma Battle entre ondas. A run guarda só nível/moedas/tesouros;
+            // o time continua com o HP, as feridas e os aliados caídos da onda anterior.
+            const busy = myLocalTeam.find(m => isTraining(m.id));
+            if (busy) throw new Error(`${busy.name} está em treino com o Treinador.`);
+            const owned = getProfile().chars;
+            const progressed = myLocalTeam.map(m => applyProgress(c.list.find(x => x.id === m.id) || m, owned[m.id]));
+            const m = await beginAbismoRun({ team: progressed, catalog: c.list, seed });
+            abismoCtx = { run: m.run, bossPool: m.bossPool, catalog: c.list, seed: m.seed, all: null };
+            teamA = m.teamA; teamB = m.teamB; arena = m.arena; bg = m.bg; boss = m.boss;
+            auxA = ownAux(myLocalAux, a.list);                               // só artefatos COM VOCÊ
+            auxB = null;
+            lvl = m.aiLevel;
+            document.title = m.title;
         } else if (story) {
             // MODO HISTÓRIA
             // Quem está com o Treinador não pode lutar (o time pode estar desatualizado no sessionStorage).
@@ -371,6 +386,7 @@ export async function startAIMatch() {
         }
 
         const all = story ? await withNpcs(c.list) : c.list;
+        if (abismoCtx) abismoCtx.all = all;
         teamA = effectiveList(teamA);       // skin ativa também nos modos que remontam o time (História, Raid, Coliseu, Dominação, Boss Hunt, IA)
         teamA = attachForms(teamA, all);
         teamB = attachForms(teamB, all);
@@ -386,7 +402,40 @@ export async function startAIMatch() {
         startHost();
     } catch (e) {
         console.error(e);
-        alert('Não foi possível iniciar a partida' + (story ? ' da fase' : isBossHunt() ? ' do Boss Hunt' : isDomination() ? ' da Dominação' : ' contra a IA') + ': ' + e.message);
-        location.href = isRaid() ? 'pages/fortaleza.html' : isColiseu() ? 'pages/coliseu.html' : isBossHunt() ? 'pages/boss-hunt.html' : isDomination() ? 'pages/dominacao.html' : story ? 'pages/historia.html' : 'index.html';
+        alert('Não foi possível iniciar a partida' + (story ? ' da fase' : isBossHunt() ? ' do Boss Hunt' : isDomination() ? ' da Dominação' : isAbismo() ? ' do Abismo' : ' contra a IA') + ': ' + e.message);
+        location.href = isRaid() ? 'pages/fortaleza.html' : isColiseu() ? 'pages/coliseu.html' : isBossHunt() ? 'pages/boss-hunt.html' : isDomination() ? 'pages/dominacao.html' : isAbismo() ? 'pages/abismo.html' : story ? 'pages/historia.html' : 'index.html';
     }
+}
+
+// Próxima onda do Abismo: troca só o adversário dentro da Battle já existente. Não há reload,
+// não há new Battle() e, portanto, o time do jogador mantém HP, feridas, energia e recargas.
+export function getAbismoTeam() { return battle?.players?.a?.team || []; }
+
+export async function advanceAbismoWave() {
+    if (!isAbismo() || !battle || !abismoCtx || state.running) return null;
+    const run = getAbismoRun();
+    if (!run) return null;
+    const overlay = $('gameover');
+    if (overlay) overlay.remove();
+    state.running = true;
+    sessionStorage.setItem('pocketBattle', '1');
+
+    const m = await buildAbismoWave({
+        run, team: battle.players.a.team, catalog: abismoCtx.catalog,
+        bossPool: abismoCtx.bossPool, seed: abismoCtx.seed
+    });
+    markAbismoWave({ run, seed: abismoCtx.seed, kind: m.kind, team: battle.players.a.team });
+    m.teamB = attachForms(m.teamB, abismoCtx.all || []);
+    battle.level = m.level;
+    battle.replaceEnemy(m.teamB, { bg: m.bg, boss: m.boss, arena: m.arena });
+    statics = { a: statics.a, b: { team: m.teamB, boss: m.boss }, boss: m.boss };
+    ai = new AI(battle, 'b', { seed: (abismoCtx.seed || Date.now()) + m.level * 131, level: m.aiLevel });
+    ai.wait = 1000;
+    if (m.energyBonus) battle.player('a').gain(m.energyBonus);
+    document.title = m.title;
+
+    clearInterval(loop);
+    startHost();
+    publish(true);
+    return m;
 }

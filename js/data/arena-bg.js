@@ -48,6 +48,11 @@ export const ARENA_BGS = {
         sky: '#201408', mid: '#4a3010', floor: '#7a5424', ground: '#1a1008', bottom: '#070402',
         glow: 'rgba(241,196,78,.30)'
     },
+    abismo: {
+        name: 'Abismo', img: 'img/fundos/abismo-generic.png', pos: 'center bottom',
+        sky: '#4b0084', mid: '#29094f', floor: '#321362', ground: '#0c001b', bottom: '#0a0215',
+        glow: 'rgba(155,89,255,.30)'
+    },
 
     // ---------- eventos sazonais ----------
     // Fundo do Natal: img/eventos/natal-bg.png — 960x540 (exportado do SVG com xMidYMax slice).

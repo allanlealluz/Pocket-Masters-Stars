@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <base href="../">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Abismo - Pocket Masters</title>
+    <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
+    <link rel="stylesheet" href="CSS/meta.css">
+    <link rel="stylesheet" href="CSS/coliseu.css">
+    <style>
+        .abismo-hero { height: 150px; margin-bottom: 16px; border: 1px solid var(--border); border-radius: 14px;
+            background: url('img/fundos/abismo-generic.png') center bottom / cover no-repeat, #0c001b;
+            display: grid; place-items: center; text-align: center; }
+        .abismo-hero b { font-size: 1.5rem; color: #fff; text-shadow: 0 2px 8px #000, 0 0 18px #9b59ff; }
+        .abismo-hero small { display: block; color: #d7c7ff; text-shadow: 0 2px 6px #000; }
+        .abismo-rules { color: var(--dim); font-size: .85rem; line-height: 1.45; }
+    </style>
+</head>
+<body>
+<main>
+    <nav class="topbar" id="top"></nav>
+    <h1>🕳️ Abismo</h1>
+    <p class="sub">Uma sequência infinita de ondas com desgaste persistente. O time continua ferido entre lutas: só o tesouro pode curar ou levantar quem caiu.</p>
+    <div class="abismo-hero"><div><b>🕳️ ABISMO</b><small>Até onde seu time aguenta?</small></div></div>
+    <div id="view"><p class="msg">Carregando…</p></div>
+</main>
+
+<script type="module">
+    import { topbar, esc, refreshCoins } from './js/ui/meta-ui.js';
+    import { requireLogin } from './js/data/cloud.js';
+    import { getProfile } from './js/core/save.js';
+    import { getRun, closeAbismoRun, abismoStats } from './js/modes/abismo-run.js';
+    import { waveKind, BOOSTS } from './js/modes/abismo.js';
+
+    const $ = (id) => document.getElementById(id);
+    await requireLogin();                                            // login + progresso da conta antes de ler o perfil
+    if (!getProfile().baseDone) location.replace('pages/historia.html');   // primeiro escolha o time base
+    $('top').innerHTML = topbar('abismo');
+
+    function render() {
+        const run = getRun(), stats = abismoStats() || {};
+        const level = run?.level || 1;
+        const kind = waveKind(level);
+        const label = kind === 'boss' ? '👑 chefe + tesouro' : kind === 'elite' ? '💀 inimigo mais forte' : '⚔️ onda normal';
+        const lastAt = stats.lastAt ? new Date(stats.lastAt).toLocaleString('pt-BR') : '—';
+        const reason = stats.lastReason === 'derrota' ? 'derrota' : stats.lastReason === 'saida' ? 'saque voluntário' : '—';
+        const treasures = Object.values(BOOSTS).filter(b => b.kind === 'passive').map(b => `${b.icon} ${b.name}`).join(' · ');
+
+        $('view').innerHTML = `
+            <div class="run">
+                <div><b>${level}</b><small>onda ${run ? 'atual' : 'inicial'}</small></div>
+                <div><b>${run?.coins || 0}</b><small>🪙 guardados</small></div>
+                <div><b>${run?.boosts?.length || 0}</b><small>reforços</small></div>
+                <div><b>${stats.best || 0}</b><small>recorde</small></div>
+            </div>
+            <div class="next ${kind === 'boss' ? 'champ' : ''}">
+                <div class="ico">${kind === 'boss' ? '👑' : kind === 'elite' ? '💀' : '🕳️'}</div>
+                <div>
+                    <h2>${run ? `Continuar na onda ${level}` : 'Iniciar uma nova run'}</h2>
+                    <p>Próxima luta: ${label}. ${run ? `${run.wins || 0} vitória(s) nesta run.` : 'Seu time entra cheio de vida e energia.'}</p>
+                    <p style="margin-top:4px;color:var(--dim)">${run ? 'As moedas só são pagas quando a run termina.' : 'As moedas são acumuladas e pagas ao fim da run.'}</p>
+                </div>
+            </div>
+            <div class="actions" style="margin-top:0">
+                <button class="primary" id="go">${run ? 'Continuar run' : 'Entrar no Abismo'}</button>
+                ${run ? '<button class="link" id="cashout">Sacar e encerrar run</button>' : ''}
+            </div>
+            ${run ? '<p class="sub" style="text-align:center;margin:10px 0 0">Ao continuar, você escolhe o time novamente; o nível, as moedas e os reforços da run são mantidos.</p>' : ''}
+
+            <h3 class="sect">Última run</h3>
+            <div class="rules">
+                <div><b>Recorde: onda ${stats.best || 0}</b>${stats.runs || 0} run(s) encerrada(s). Última: onda ${stats.lastLevel || 0}, ${stats.lastCoins || 0} 🪙 (${esc(reason)}) em ${esc(lastAt)}.</div>
+            </div>
+
+            <h3 class="sect">Como funciona</h3>
+            <div class="rules">
+                <div><b>Ritmo</b>1–4 normais · 5 elite · 6–9 normais · 10 chefe e tesouro. O ciclo recomeça em 11, 21, 31...</div>
+                <div><b>Desgaste</b>O HP, a energia e os aliados caídos continuam da onda anterior. Um lutador caído fica fora até um tesouro de Renascimento.</div>
+                <div><b>Tesouro</b>A cada 10 ondas, escolha 1 de 3 reforços. Remédio cura 35% da vida máxima de quem está vivo.</div>
+                <div><b>Saque</b>Moedas são guardadas durante a run e pagas uma única vez ao sair ou ao perder. Derrota zera a run; o recorde fica.</div>
+                <div><b>Reforços</b>${esc(treasures)}</div>
+            </div>`;
+        $('go').onclick = () => { location.href = 'pages/seletor.html?modo=abismo'; };
+        if ($('cashout')) $('cashout').onclick = () => {
+            if (!confirm('Encerrar a run e sacar as moedas guardadas? A run atual será zerada.')) return;
+            closeAbismoRun();
+            refreshCoins();
+            render();
+        };
+    }
+    render();
+</script>
+    <script type="module" src="js/modes/npc-raid-global.js"></script>
+</body>
+</html>

@@ -141,6 +141,23 @@ const normalizeDomination = (d) => {
     };
 };
 
+// Abismo: só o RECORDE e o histórico de saques vivem no perfil. O HP/energia da run atual fica
+// na batalha em memória (efeitos vivos não sobrevivem bem à serialização); `paidRuns` garante
+// que sacar a mesma run duas vezes não paga duas vezes.
+const emptyAbismo = () => ({ best: 0, runs: 0, lastLevel: 0, lastCoins: 0, lastReason: null, lastAt: 0, paidRuns: [] });
+const normalizeAbismo = (a) => {
+    const paid = Array.isArray(a?.paidRuns) ? [...new Set(a.paidRuns.filter(x => typeof x === 'string' && x))].slice(-20) : [];
+    return {
+        best: Math.max(0, Math.floor(Number(a?.best) || 0)),
+        runs: Math.max(0, Math.floor(Number(a?.runs) || 0)),
+        lastLevel: Math.max(0, Math.floor(Number(a?.lastLevel) || 0)),
+        lastCoins: Math.max(0, Math.floor(Number(a?.lastCoins) || 0)),
+        lastReason: typeof a?.lastReason === 'string' ? a.lastReason : null,
+        lastAt: Math.max(0, Number(a?.lastAt) || 0),
+        paidRuns: paid
+    };
+};
+
 const emptySpent = () => ({ vida: 0, atq: 0, esq: 0, crit: 0 });
 const emptyProfile = () => ({ v: 1, coins: START_COINS, baseDone: false, chars: {}, aux: [], training: [],
     base: emptyBase(),
@@ -150,6 +167,7 @@ const emptyProfile = () => ({ v: 1, coins: START_COINS, baseDone: false, chars: 
     activeSkins: {},                    // { "<charId>": "<skinId>" } — skin ativa por personagem
     missions: null,                     // missões diárias: { date, list: [...] }
     domination: emptyDomination(),      // dominação ativa (1 por vez): { worldId, startedAt, territories: {...} }
+    abismo: emptyAbismo(),              // recorde/saques do modo infinito (run atual vive na sessão)
     raidFatigue: {}                     // { [charId]: 'YYYY-MM-DD' } — cansado para raids/Coliseu até o dia seguinte
 });
 
@@ -169,6 +187,7 @@ function prepareProfile(p) {
     normalizeSkins(p);
     if (p.missions === undefined) p.missions = null;
     p.domination = normalizeDomination(p.domination);
+    p.abismo = normalizeAbismo(p.abismo);
     p.raidFatigue = (p.raidFatigue && typeof p.raidFatigue === 'object' && !Array.isArray(p.raidFatigue)) ? { ...p.raidFatigue } : {};
     if (!p.base.auxSeeded) seedAuxPlacement(p);
     cleanAuxPlacement(p);

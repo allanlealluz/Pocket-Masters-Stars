@@ -77,6 +77,35 @@ export class Battle {
 
     resyncMechanics(P) { syncMechanics(this, P); }
 
+    // ABISMO: troca só o lado inimigo e mantém o SEU time vivo no mesmo objeto (HP, feridas,
+    // energia, recargas e modificadores continuam). O relógio NÃO zera: as recargas usam tempo
+    // absoluto, então voltar a 0 deixaria as habilidades travadas. Marcas de renascimento/
+    // imortalidade do seu time também ficam: são por run, não por onda.
+    replaceEnemy(teamB, { auxB = null, structB = null, arena = null, bg = null, boss = null } = {}) {
+        this.players.a.removeMods(m => m.tag === 'arena');       // a dinâmica anterior acabou
+        this.players.b = new Player(teamB, 'b', auxB, structB);
+        this.arena = arena ? new Arena(this, arena) : null;
+        this.bg = bg ?? this.bg;
+        this.boss = boss ?? null;
+        this.winner = null;
+        this.drops = [];
+        this.logs = [];
+        this.cues = [];
+        this.dropSeq = 0;
+        this.cueSeq = 0;
+        // As marcas do inimigo antigo não têm mais dono nesta luta; as suas ficam.
+        for (const set of [this.revived, this.immortalUsed]) {
+            for (const f of [...set]) if (!this.players.a.team.includes(f)) set.delete(f);
+        }
+        syncMechanics(this, this.players.a);
+        syncMechanics(this, this.players.b);
+        for (const P of [this.players.a, this.players.b]) {
+            for (const st of (P.structs || (P.struct ? [P.struct] : []))) { st.charge = 100; st.activate(this, P); }
+        }
+        this.emit('waveStart', { level: this.level ?? null, boss: this.boss?.name || null });
+        return true;
+    }
+
     player(side) { return this.players[side]; }
     foe(side) { return this.players[side === 'a' ? 'b' : 'a']; }
 

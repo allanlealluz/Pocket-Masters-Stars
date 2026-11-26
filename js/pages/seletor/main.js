@@ -84,7 +84,7 @@ async function boot() {
     state.story = mode.kind === 'historia' ? getCurrentStage() : null;
 
     // Modos com conta exigem login antes de ler o perfil.
-    const needsLogin = mode.kind === 'historia' || mode.kind === 'coliseu' || mode.kind === 'bosshunt' || mode.kind === 'pvpcolecao' || mode.kind === 'raid' || mode.kind === 'dominacao';
+    const needsLogin = mode.kind === 'historia' || mode.kind === 'coliseu' || mode.kind === 'bosshunt' || mode.kind === 'pvpcolecao' || mode.kind === 'raid' || mode.kind === 'dominacao' || mode.kind === 'abismo';
     if (needsLogin) await (await import('../../data/cloud.js')).requireLogin();
 
     if (mode.kind === 'historia' && (!state.story || !getProfile().baseDone)) return location.replace('pages/historia.html');
