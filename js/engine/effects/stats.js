@@ -1,6 +1,6 @@
 // js/engine/effects/stats.js — atributos, buffs, debuffs, defesas, foco e eficiência.
 import { defineEffect } from './registry.js';
-import { ms, give, frac, grant, scaleDuration, dur } from './helpers.js';
+import { ms, give, frac, grant, scaleDuration, dur, eachTarget } from './helpers.js';
 
 // ================= ATRIBUTOS E STATUS =================
 defineEffect('stat', { target: 'self', apply({ b, dst, ef }) {
@@ -22,7 +22,9 @@ defineEffect('weak', { target: 'enemy', apply({ dst, ef }) {                    
     give(dst, { key: 'weak', durationMs: ms(ef, 1), tag: 'debuff', stats: { atk: -Math.abs(Number(ef.value ?? 10)) } });
 } });
 
-defineEffect('stun',       { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'stun', durationMs: ms(ef, 1), tag: 'debuff', flags: ['stunned'] }); } });
+defineEffect('stun',       { target: 'enemy', apply({ dst, ef }) {
+    eachTarget(dst, ef, () => give(dst, { key: 'stun', durationMs: ms(ef, 1), tag: 'debuff', flags: ['stunned'] }));
+} });
 defineEffect('curse',      { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'curse', durationMs: ms(ef), tag: 'debuff', mult: { regen: 0.5 } }); } });
 defineEffect('vulnerable', { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'vulnerable', durationMs: ms(ef), tag: 'debuff', mult: { taken: 1.5 } }); } });
 defineEffect('nobuffs',    { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'nobuffs', durationMs: ms(ef), tag: 'debuff', flags: ['noBuffs'] }); } });
@@ -230,13 +232,34 @@ defineEffect('immortal', { target: 'self', apply({ b, dst, ef }) {
     }
 } });
 
-defineEffect('dispel', { target: 'enemy', apply({ b, dst }) {
+defineEffect('dispel', { target: 'enemy', apply({ b, dst, ef }) {
     // Aviso explícito: Dispel é a contra-jogada do intangível. Sem isto, o jogador vê o
     // buff sumir e leva a cabeçada em seguida sem entender por que o "intangível não funcionou".
-    const hadIntangible = dst.isIntangible?.() === true;
-    const n = dst.removeMods(m => m.tag === 'buff');
-    b.emit('dispel', { side: dst.side, name: dst.fighter.name, count: n,
-        lostIntangible: hadIntangible && dst.isIntangible?.() !== true });
+    // `aoe: true` limpa cada lutador vivo do time inimigo (Investida da Luz do Ganesha);
+    // sem a flag, mantém o comportamento antigo de limpar os buffs do alvo atual.
+    eachTarget(dst, ef, ({ f, i }) => {
+        const hadIntangible = dst.isIntangible?.() === true;
+        const pred = ef?.aoe
+            ? (m) => m.tag === 'buff' && (m.owner == null || m.owner === i)
+            : (m) => m.tag === 'buff';
+        const n = dst.removeMods(pred);
+        b.emit('dispel', { side: dst.side, name: f.name, count: n,
+            lostIntangible: hadIntangible && dst.isIntangible?.() !== true });
+    });
+} });
+
+// INVERSÃO (Espiral Temporal do Cthulhu): os buffs que o inimigo tinha passam para quem lança,
+// e os debuffs que tinha quem lança passam para o inimigo. Tempo restante é preservado; mods
+// de mecânica/arena/forma (tag diferente de buff/debuff) não viajam.
+defineEffect('invert_buffs', { target: 'enemy', apply({ b, src, dst }) {
+    if (!src || !dst || src === dst) return;
+    const paraVoce = src.mods.filter(m => m.tag === 'debuff');
+    const paraEle = dst.mods.filter(m => m.tag === 'buff');
+    if (paraVoce.length) src.removeMods(m => paraVoce.includes(m));
+    if (paraEle.length) dst.removeMods(m => paraEle.includes(m));
+    for (const m of paraEle) { m.owner = null; src.addMod(m); }
+    for (const m of paraVoce) { m.owner = null; dst.addMod(m); }
+    b.emit('invert', { by: src.fighter.name, side: dst.side, toMe: paraEle.length, toYou: paraVoce.length });
 } });
 
 const CURE_KEYS = { cursed: 'curse', stunned: 'stun', buffBlock: 'nobuffs', switchBlock: 'noswitch' };

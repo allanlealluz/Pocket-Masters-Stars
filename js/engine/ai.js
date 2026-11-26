@@ -433,6 +433,16 @@ export class AI {
                 if (self) return v > 0 && !noBuff ? Math.min(v, 100 - P.energy) * S.myDpe : 0;
                 return v < 0 ? Math.min(F.energy, -v) * S.foeDpe : 0;           // tirar energia dele também vale
             }
+            case 'invert_buffs': {
+                // Espiral Temporal: os buffs do inimigo (F) vêm para nós e os nossos debuffs vão para ele.
+                const ganho = F.mods.filter(m => m.tag === 'buff').length * 3;
+                const dano = P.mods.filter(m => m.tag === 'debuff').length * 2;
+                return ganho + dano;
+            }
+            case 'swap_energy': {
+                // A barra dele entra na nossa (depois do custo); a nossa vai para ele — por isso o desconto.
+                return Math.max(0, F.energy * S.myDpe - P.energy * S.foeDpe);
+            }
             case 'stat_pct':
             case 'stat': {
                 const stat = ef.stat;
@@ -517,7 +527,13 @@ export class AI {
             }
             case 'intangible': return noBuff ? 0 : 0.7 * (risk * S.foeHit + foeSec * d) * def * fresh(P, 'intangible');
             case 'dispel': {
-                const buffs = F.mods.filter(m => m.tag === 'buff');
+                // Dispel em área (Investida da Luz) vale pelos buffs de cada inimigo vivo,
+                // não só pelos do lutador da frente.
+                const owners = ef.aoe
+                    ? F.team.map((f, i) => ({ f, i })).filter(({ f }) => f.alive && !F.isInLimbo?.(f))
+                    : [{ f: F.fighter, i: F.active }];
+                const buffs = F.mods.filter(m => m.tag === 'buff'
+                    && (!ef.aoe || m.owner == null || owners.some(o => o.i === m.owner)));
                 if (!buffs.length) return 0;
                 const impact = buffs.reduce((a, m) => {
                     const k = m.key || '';

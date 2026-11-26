@@ -38,6 +38,15 @@ export const scaleDuration = (skill, factor, min = 1) => {
         }
     }
 };
+// Alvos de um efeito: o lutador da frente, ou toda a equipe viva quando `aoe: true`.
+// `active` é trocado só durante o callback para que addMod/removeMods marquem o lutador certo.
+export function eachTarget(dst, ef, cb) {
+    const list = ef?.aoe
+        ? dst.team.map((f, i) => ({ f, i })).filter(({ f }) => f.alive && !dst.isInLimbo?.(f))
+        : [{ f: dst.fighter, i: dst.active }];
+    const previous = dst.active;
+    try { for (const t of list) { dst.active = t.i; cb(t); } } finally { dst.active = previous; }
+}
 // duração dos despertares: base 5s e cresce com o CUSTO da habilidade — cada 25E além de 10E soma +1s.
 // (stun começa em 2s)  10-34E → 5s · 35-59E → 6s · 60-84E → 7s · 85E+ → 8s+
 export const dur = (skill, min = 5) => {

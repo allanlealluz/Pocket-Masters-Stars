@@ -69,10 +69,12 @@ export function describeEffect(raw) {
         case 'immortal':    return `✨ IMORTALIDADE${e.team ? ' DE EQUIPE' : ''}${d || ' por 10s'}: uma vez por batalha, enquanto ativa ${e.team ? 'o HP de cada lutador do seu time (inclusive a reserva) não cai' : 'seu HP não cai'} abaixo de 1 (ainda toma dano e interrupção). É um buff — o Dispel inimigo pode remover`;
         case 'regen':        return `🌿 Regeneração${dur(e, 10)}: cura ${e.value || 0} HP de cada aliado vivo a cada ${e.every || 2}s (continua mesmo se o lutador da frente cair)`;
         case 'energy':       return `${e.value >= 0 ? 'Ganha' : 'Perde'} ${Math.abs(e.value)} de energia ${who === 'em si' ? '' : 'do inimigo'}`.trim();
+        case 'invert_buffs': return '🔄 INVERSÃO: seus buffs passam para quem lança e os debuffs dele vêm para você (o tempo restante de cada um continua)';
+        case 'swap_energy':  return '🔄 TROCA DE ENERGIA: vocês trocam as barras — ele fica com a sua energia e você com a dele (já com o custo da habilidade descontado)';
         case 'stat':         return `${e.value > 0 ? '+' : ''}${e.value} de ${STAT[e.stat]} ${who}${d || ' por 5s'}`;
         case 'stat_pct':     return `${e.value > 0 ? '+' : ''}${e.value}% de ${STAT[e.stat]} ${who}${d || ' por 5s'} (multiplica o atributo base)`;
         case 'weak':         return `Fraqueza${d || ' por 1s'}: ataques do inimigo causam -${Math.abs(e.value ?? 10)} de dano`;
-        case 'stun':         return `⛔ Atordoa o inimigo${dur(e, 1)}: não usa skill, não esquiva e não recupera energia`;
+        case 'stun':         return `⛔ Atordoa ${e.aoe ? 'TODA a equipe inimiga' : 'o inimigo'}${dur(e, 1)}: não usa skill, não esquiva e não recupera energia`;
         case 'limbo':        return `🌑 LIMBO${d || ' por 4s'}: o lutador SAIRÁ DO JOGO — não pode ser selecionado, atacado, curado nem receber efeitos, e não regenera energia. Outro aliado vivo assume na hora. Não manda o último lutador jogável para o limbo`;
         case 'curse':        return `☠️ Maldição${d || ' por 5s'}: energia do inimigo regenera pela metade`;
         case 'vulnerable':   return `💔 Vulnerável${d || ' por 5s'}: inimigo recebe +50% de dano`;
@@ -111,7 +113,7 @@ case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades do
             const regen = e.regenMult ?? 0.5;
             return `👻 INTANGÍVEL${e.team ? ' DE EQUIPE' : ''}${d || ' por 5s'}: imune a todo dano (golpes, veneno, chamas, arena) e interrupções; só o Dispel tira. ${e.team ? 'Vale para todo o time, inclusive a reserva (cada lutador é intangível por sua vez).' : ''} A energia regenera ${regen === 0 ? '0x (parada)' : `${regen}x (mais devagar)`}`;
         }
-        case 'dispel':       return '🧹 Remove todos os buffs do inimigo';
+        case 'dispel':       return e.aoe ? '🧹 Remove todos os buffs de TODO o time inimigo' : '🧹 Remove todos os buffs do inimigo';
         case 'cleanse':      return Array.isArray(e.statuses) ? (e.team ? '✨ Remove alguns debuffs do time todo' : '✨ Remove alguns debuffs de si') : (e.team ? '✨ Remove todos os debuffs e o veneno do time todo (inclusive a reserva)' : '✨ Remove todos os seus debuffs e veneno');
         case 'lifesteal':    return `🩸 Cura ${e.percent ?? e.value ?? 0}% do dano causado`;
         case 'toxic':        return typeof e.value === 'number'
@@ -153,7 +155,7 @@ case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades do
         case 'box':          return `🎁 Faz surgir ${e.count || 1} Caixa(s) Surpresa`;
         case 'wound': {
             const pct = e.percent ?? e.value ?? 5;
-            return `🩸 FERIDA: reduz a vida máxima do alvo em ${pct}% (da vida máxima base) e causa dano igual ao corte. Acumula até 50% da vida máxima e dura a batalha inteira. Não afeta chefes`;
+            return `🩸 FERIDA${e.aoe ? ' EM ÁREA' : ''}: reduz a vida máxima de ${e.aoe ? 'cada inimigo vivo' : 'alvo'} em ${pct}% (da vida máxima base) e causa dano igual ao corte. Acumula até 50% da vida máxima e dura a batalha inteira. Não afeta chefes`;
         }
         case 'transform': {
             const secs = e.duration ? ` por ${e.duration}s` : '';

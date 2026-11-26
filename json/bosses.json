@@ -151,16 +151,12 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "steal_energy",
-            "target": "enemy",
-            "value": 10
+            "type": "invert_buffs",
+            "target": "enemy"
           },
           {
-            "type": "stat",
-            "stat": "eva",
-            "value": -10,
-            "target": "enemy",
-            "duration": 5
+            "type": "swap_energy",
+            "target": "enemy"
           }
         ]
       },
@@ -169,23 +165,23 @@
         "cost": 55,
         "cooldown": 20,
         "type": "dmg",
-        "mult": 0.85,
-        "hits": 1,
+        "mult": 0.5,
+        "hits": 3,
         "critBonus": 5,
         "critMult": 1,
-        "channel": true,
-        "channelMult": 3,
         "aoe": true,
         "effects": [
           {
-            "type": "stun",
+            "type": "wound",
             "target": "enemy",
-            "duration": 1.2
+            "percent": 10,
+            "aoe": true
           },
           {
-            "type": "vulnerable",
+            "type": "stun",
             "target": "enemy",
-            "duration": 3
+            "duration": 1.2,
+            "aoe": true
           }
         ]
       }
@@ -304,9 +300,9 @@
     "skills": [
       {
         "name": "Golpe Solar",
-        "cost": 20,
+        "cost": 30,
         "type": "dmg",
-        "mult": 0.75,
+        "mult": 0.7,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
@@ -314,13 +310,13 @@
           {
             "type": "vulnerable",
             "target": "enemy",
-            "duration": 5
+            "duration": 10
           }
         ]
       },
       {
         "name": "Prece de Ganesha",
-        "cost": 30,
+        "cost": 40,
         "cooldown": 14,
         "type": "buff",
         "mult": 0,
@@ -328,6 +324,10 @@
         "critBonus": 0,
         "critMult": 1,
         "effects": [
+          {
+            "type": "cleanse",
+            "target": "self"
+          },
           {
             "type": "heal",
             "target": "self",
@@ -342,7 +342,7 @@
       },
       {
         "name": "Investida da Luz",
-        "cost": 30,
+        "cost": 50,
         "cooldown": 10,
         "type": "dmg",
         "mult": 0.85,
@@ -350,7 +350,13 @@
         "critBonus": 5,
         "critMult": 1,
         "aoe": true,
-        "effects": []
+        "effects": [
+          {
+            "type": "dispel",
+            "target": "enemy",
+            "aoe": true
+          }
+        ]
       },
       {
         "name": "Julgamento da Luz",

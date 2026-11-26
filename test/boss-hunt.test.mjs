@@ -7,6 +7,8 @@ import { normalize } from '../js/engine/effects.js';
 import { MECHANICS, describeMechanic } from '../js/engine/mechanics.js';
 import { AI } from '../js/engine/ai.js';
 import { AI_LEVELS, bossAiLevel } from '../js/core/ai-levels.js';
+import { describeEffect } from '../js/engine/describe.js';
+import { Modifier } from '../js/engine/modifiers.js';
 import { BOSS, avgLevel, bossLevel, scaleBoss, bossMatch, bossRewards, ascensionDisplay, isValidBoss, REWARD } from '../js/modes/boss-hunt.js';
 import { TRUE_FORMS } from '../js/data/story-bosses.js';
 
@@ -541,8 +543,63 @@ test('Ganesha: a Tromba é um dispel raro, não um ataque em área spamável', (
         b.tick(100);
         ai.update(100);
     }
-    assert.ok(trombas <= 2, `a Tromba não pode virar spam (${trombas} em 60s)`);
+    // Com Solar 30E / Prece 40E / Investida 50E, a Tromba é o enchimento barato:
+    // 3 usos em 60s ainda respeitam a recarga de 12s (teto teórico: 5).
+    assert.ok(trombas <= 3, `a Tromba não pode virar spam (${trombas} em 60s)`);
     assert.ok(areas <= 2, `os ataques em área não podem virar spam (${areas} em 60s)`);
+});
+
+test('Ganesha: Prece 40E limpa/cura/pressa, Solar 30E e Investida 50E com dispel em área', () => {
+    const g = BOSSES.find(b => b.id === 'boss_ganesha');
+    const prece = g.skills.find(s => s.name === 'Prece de Ganesha');
+    const solar = g.skills.find(s => s.name === 'Golpe Solar');
+    const investida = g.skills.find(s => s.name === 'Investida da Luz');
+
+    assert.equal(prece.cost, 40);
+    assert.deepEqual(prece.effects.map(e => e.type), ['cleanse', 'heal', 'haste']);
+    assert.equal(solar.cost, 30);
+    assert.equal(solar.mult, 0.7);
+    assert.equal(solar.hits, 1);
+    assert.equal(solar.effects.find(e => e.type === 'vulnerable').duration, 10);
+    assert.equal(investida.cost, 50);
+    assert.equal(investida.aoe, true);
+    const dispel = investida.effects.find(e => e.type === 'dispel');
+    assert.ok(dispel?.aoe, 'o dispel da Investida atinge o time inimigo');
+    assert.match(describeEffect(dispel), /TODO o time inimigo/);
+});
+
+test('Prece de Ganesha limpa debuffs, cura e dá pressa', () => {
+    const prece = BOSSES.find(b => b.id === 'boss_ganesha').skills.find(s => s.name === 'Prece de Ganesha');
+    const b = new Battle(
+        [F('Herói', 100, 1, [])],
+        [F('Ganesha', 1000, 6, [prece], { rarity: 'legendary' })]
+    );
+    const P = b.player('b');
+    P.fighter.hp = 20;
+    P.addMod(new Modifier({ key: 'veneno', tag: 'debuff', durationMs: 10000 }));
+    P.energy = 100;
+    assert.equal(b.useSkill('b', 0), true);
+    assert.equal(P.fighter.hp, 24, 'cura 4 HP');
+    assert.equal(P.has('veneno'), false, 'removeu o debuff');
+    assert.ok(P.has('haste'), 'ganhou pressa');
+});
+
+test('Investida da Luz dispela todos os inimigos vivos, inclusive a reserva', () => {
+    const investida = BOSSES.find(b => b.id === 'boss_ganesha').skills.find(s => s.name === 'Investida da Luz');
+    const b = new Battle(
+        [F('A', 100, 1, []), F('B', 100, 1, []), F('C', 100, 1, [])],
+        [F('Ganesha', 1000, 6, [investida], { rarity: 'legendary' })]
+    );
+    const P = b.player('a');
+    for (let i = 0; i < P.team.length; i++) {
+        P.active = i;
+        P.addMod(new Modifier({ key: `buff${i}`, tag: 'buff', durationMs: 10000 }));
+    }
+    P.active = 0;
+    assert.equal(P.mods.filter(m => m.tag === 'buff').length, 3);
+    b.player('b').energy = 100;
+    assert.equal(b.useSkill('b', 0), true);
+    assert.equal(P.mods.filter(m => m.tag === 'buff').length, 0, 'limpou os três lutadores');
 });
 
 test('habilidade com cooldown só volta depois da recarga (e a IA não a considera)', () => {
@@ -583,6 +640,63 @@ test('Cthulhu: pulsos mais espaçados, travas curtas e cooldown nas habilidades'
         .mechanics.find(m => m.banner === '⏳ DILATAÇÃO TEMPORAL');
     assert.equal(fast.every, Math.max(1, Math.ceil(dil.every * BOSS.ascension.pulseMult)));
     assert.ok(fast.every >= 25, 'no PROTOCOLO FINAL ainda volta antes, mas sem sufocar');
+});
+
+test('Cthulhu: Espiral inverte efeitos e troca energia; Colapso é 3x0,5 em área sem roxa', () => {
+    const cth = BOSSES.find(b => b.id === 'boss_cthulhu');
+    const espiral = cth.skills.find(s => s.name === 'Espiral Temporal');
+    assert.equal(espiral.cost, 30);
+    assert.deepEqual(espiral.effects.map(e => e.type), ['invert_buffs', 'swap_energy']);
+    assert.match(describeEffect(espiral.effects[0]), /INVERSÃO/);
+    assert.match(describeEffect(espiral.effects[1]), /TROCA DE ENERGIA/);
+    const colapso = cth.skills.find(s => s.name === 'Colapso Temporal');
+    assert.equal(colapso.channel, undefined, 'não é skill roxa');
+    assert.equal(colapso.mult, 0.5);
+    assert.equal(colapso.hits, 3);
+    assert.equal(colapso.aoe, true);
+    const wound = colapso.effects.find(e => e.type === 'wound');
+    const stun = colapso.effects.find(e => e.type === 'stun');
+    assert.ok(wound?.aoe && wound.percent === 10);
+    assert.ok(stun?.aoe && stun.duration === 1.2);
+    assert.match(describeEffect(wound), /EM ÁREA/);
+});
+
+test('Espiral Temporal: buffs/debuffs invertem e as barras trocam depois do custo', () => {
+    const espiral = BOSSES.find(b => b.id === 'boss_cthulhu').skills.find(s => s.name === 'Espiral Temporal');
+    const b = new Battle(
+        [F('Herói', 200, 5, [])],
+        [F('Cthulhu', 1000, 6, [espiral], { rarity: 'legendary' })]
+    );
+    const A = b.player('a'), B = b.player('b');
+    A.addMod(new Modifier({ key: 'escudo', tag: 'buff', durationMs: 10000, stats: { atk: 5 } }));
+    B.addMod(new Modifier({ key: 'veneno', tag: 'debuff', durationMs: 10000, mult: { regen: 0.5 } }));
+    A.energy = 25;
+    B.energy = 70;                                     // 30E do custo saem antes da troca: 40E
+    assert.equal(b.useSkill('b', 0), true);
+    assert.equal(B.has('escudo'), true, 'o buff do herói foi para o chefe');
+    assert.equal(A.has('escudo'), false);
+    assert.equal(A.has('veneno'), true, 'o debuff do chefe veio para o herói');
+    assert.equal(B.has('veneno'), false);
+    assert.equal(B.energy, 25, 'o chefe ficou com a energia do herói');
+    assert.equal(A.energy, 40, 'o herói ficou com a energia do chefe depois do custo');
+});
+
+test('Colapso Temporal: fere e atordoa toda a equipe, sem virar canalização', () => {
+    const colapso = BOSSES.find(b => b.id === 'boss_cthulhu').skills.find(s => s.name === 'Colapso Temporal');
+    const b = new Battle(
+        [F('A', 400, 1, []), F('B', 400, 1, [])],
+        [F('Cthulhu', 1000, 20, [colapso], { rarity: 'legendary' })]
+    );
+    const A = b.player('a'), B = b.player('b');
+    B.energy = 100;
+    assert.equal(b.useSkill('b', 0), true);
+    assert.equal(B.cast, null, 'skill normal: não fica conjurando');
+    for (let i = 0; i < 2; i++) {
+        A.active = i;
+        assert.ok(A.fighter.hp < 400, `lutador ${i} levou dano`);
+        assert.ok(A.fighter.woundPct > 0, `lutador ${i} ficou ferido`);
+        assert.ok(A.has('stun'), `lutador ${i} foi atordoado`);
+    }
 });
 
 test('Rei Demônio: ataque e reação ao crítico foram suavizados', () => {

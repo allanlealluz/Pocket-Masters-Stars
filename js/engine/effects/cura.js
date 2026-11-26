@@ -95,6 +95,17 @@ defineEffect('steal_energy', { target: 'enemy', apply({ b, src, dst, ef }) {
     b.emit('steal', { side: dst.side, name: dst.fighter.name, amount: got, to: src?.fighter?.name });
 } });
 
+// Troca de barras (Espiral Temporal do Cthulhu): ele fica com a energia que o inimigo tinha e o
+// inimigo com a dele — esta última já com o custo da habilidade descontado pelo Battle.
+defineEffect('swap_energy', { target: 'enemy', apply({ b, src, dst }) {
+    if (!src || !dst || src === dst) return;
+    const theirs = Math.max(0, Math.min(100, Math.floor(dst.energy)));
+    const mine = Math.max(0, Math.min(100, Math.floor(src.energy)));
+    dst.energy = mine;
+    src.energy = theirs;
+    b.emit('energySwap', { by: src.fighter.name, side: dst.side, name: dst.fighter.name, mine, theirs });
+} });
+
 // CONTROLE MENTAL: o alvo passa a servir o seu próprio time ao contrário — toda a ofensiva dele é aplicada na equipe
 // DELE (golpes, área e efeitos hostis), e só pode lançar habilidades de custo ≤ ao custo da skill que aplicou o charme.
 // Buffs/curas/escudos dele funcionam normalmente. Chefes são imunes. (Skill de Controle exige custo ≥ 40E no criador.)
