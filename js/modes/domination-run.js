@@ -108,9 +108,9 @@ export async function buildDominationMatch({ team, catalog, worldId, territoryId
     if (kind === 'ambush' && !ambush) throw new Error('Esta emboscada não está mais disponível.');
 
     if (kind === 'conquest') {
-        const chk = canConquer(territoryId);
+        const chk = canConquer(territoryId, { heldBy: sessionTarget?.heldBy || [] });
         if (!chk.ok) {
-            const msg = { no_domination: 'Você não tem uma dominação ativa.', conquered: 'Esse território já foi conquistado.', requires: 'Conquiste os territórios anteriores primeiro.' };
+            const msg = { no_domination: 'Você não tem uma dominação ativa.', conquered: 'Esse território já foi conquistado.', rival: 'Este território pertence a um rival: ataque a base dele, não conquiste.', requires: 'Conquiste os territórios anteriores primeiro.' };
             throw new Error(msg[chk.reason] || 'Não é possível conquistar este território agora.');
         }
     }
@@ -171,7 +171,7 @@ export function settleDomination(win) {
             out.ambush = r;
         }
     } else if (win) {
-        const r = conquerTerritory(now.territoryId);
+        const r = conquerTerritory(now.territoryId, Date.now(), Math.random, { heldBy: now.heldBy || [] });
         out.conquered = !!r.ok;
         out.coins = r.ok ? (r.coins || 0) : 0;
         out.artifact = r.artifact || null;

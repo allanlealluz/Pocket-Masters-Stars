@@ -86,12 +86,15 @@ export function requirementsMet(worldId, territoryId) {
     return reqs.every(id => isConquered(id));
 }
 
-export function canConquer(territoryId) {
+export function canConquer(territoryId, opts = {}) {
     const d = activeDomination();
     if (!d) return { ok: false, reason: 'no_domination' };
     const t = getTerritory(d.worldId, territoryId);
     if (!t) return { ok: false, reason: 'territory' };
     if (isConquered(territoryId)) return { ok: false, reason: 'conquered' };
+    // Posse pública: um território ocupado por rival se ataca (defesa do dono), nunca se conquista.
+    const heldBy = Array.isArray(opts.heldBy) ? opts.heldBy.filter(Boolean) : [];
+    if (heldBy.length) return { ok: false, reason: 'rival', heldBy };
     if (!requirementsMet(d.worldId, territoryId)) return { ok: false, reason: 'requires' };
     return { ok: true, territory: t };
 }
@@ -144,8 +147,8 @@ function rollAmbush(territory, now, worldId) {
     };
 }
 
-export function conquerTerritory(territoryId, now = Date.now(), rng = Math.random) {
-    const chk = canConquer(territoryId);
+export function conquerTerritory(territoryId, now = Date.now(), rng = Math.random, opts = {}) {
+    const chk = canConquer(territoryId, opts);
     if (!chk.ok) return chk;
     const p = getProfile();
     const d = p.domination;
@@ -331,6 +334,41 @@ export function academyBonus(level) {
     return trainingDefenseBonus(level);
 }
 
+// Cada academia é um acampamento que protege TODOS os territórios da mesma região.
+// states pode vir do perfil local (conquistas próprias) ou dos holds publicados por um rival.
+export function activeAcademyInRegion(worldId, regionId, states = {}) {
+    if (!regionId) return null;
+    const world = getDominationWorld(worldId);
+    if (!world) return null;
+    const academies = (world.territories || []).filter(t => t.regionId === regionId && t.facility === 'academy');
+    for (const territory of academies) {
+        const st = states?.[territory.id];
+        if (!st?.conquered || st.campDestroyed) continue;
+        return {
+            territory,
+            state: st,
+            level: Math.max(0, Math.min(ACADEMY_MAX_LEVEL, Number(st.trainingLevel) || 0)),
+        };
+    }
+    return null;
+}
+
+export function regionDefenseLevel(worldId, regionId, states = {}) {
+    return activeAcademyInRegion(worldId, regionId, states)?.level || 0;
+}
+
+// Converte os holds publicados por um rival no mesmo formato usado pelo perfil local.
+export function holdsAsStates(rival) {
+    const out = {};
+    const holds = rival?.domination?.holds;
+    if (Array.isArray(holds)) {
+        for (const h of holds) if (h?.id) out[h.id] = { ...h, conquered: true };
+    } else {
+        for (const id of (rival?.domination?.conquered || [])) out[id] = { id, garrison: [] };
+    }
+    return out;
+}
+
 export function academyInfo(territoryId) {
     const d = activeDomination();
     if (!d) return null;
@@ -341,16 +379,19 @@ export function academyInfo(territoryId) {
     const level = Math.max(0, Math.min(ACADEMY_MAX_LEVEL, Number(st.trainingLevel) || 0));
     const cost = level >= ACADEMY_MAX_LEVEL ? null : academyCost(level);
     const p = getProfile();
+    const campDestroyed = !!st.campDestroyed;
     return {
         territory: t, name: t.facilityName || 'Centro de Treinamento',
         level, maxLevel: ACADEMY_MAX_LEVEL, cost, bonus: academyBonus(level),
-        canUpgrade: cost !== null && (p.coins || 0) >= cost,
+        campDestroyed,
+        canUpgrade: !campDestroyed && cost !== null && (p.coins || 0) >= cost,
     };
 }
 
 export function upgradeAcademy(territoryId) {
     const info = academyInfo(territoryId);
     if (!info) return { ok: false, reason: 'facility' };
+    if (info.campDestroyed) return { ok: false, reason: 'destroyed' };
     if (info.cost === null) return { ok: false, reason: 'max' };
     const p = getProfile();
     if ((p.coins || 0) < info.cost) return { ok: false, reason: 'coins', cost: info.cost };

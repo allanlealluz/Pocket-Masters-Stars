@@ -74,7 +74,9 @@ function renderBanner(raid) {
         removeBanner();
         const msg = r.defenderWon
             ? '🛡️ Invasão NPC repelida (simulada).'
-            : (r.territoryLost ? `⚠️ Invasão NPC: você perdeu o território ${raid.territoryName || raid.territoryId}.` : `⚠️ Invasão NPC: ${fmt(r.coins)} 🪙 saqueado(s) do cofre.`);
+            : (r.campDestroyed ? `⚠️ Invasão NPC: acampamento destruído em ${raid.territoryName || raid.territoryId} — a região ficou sem defesa reforçada.`
+                : r.territoryLost ? `⚠️ Invasão NPC: você perdeu o território ${raid.territoryName || raid.territoryId}.`
+                    : `⚠️ Invasão NPC: ${fmt(r.coins)} 🪙 saqueado(s) do cofre.`);
         toast(msg);
         import('../data/base-public.js').then(bp => bp.syncMyBase?.()).catch(() => {});
         if (isFortalezaPage()) setTimeout(() => location.reload(), 350);
@@ -114,7 +116,9 @@ function renderBanner(raid) {
             removeBanner();
             const msg = r.defenderWon
                 ? '🛡️ Invasão NPC auto-simulada: defesa venceu.'
-                : (r.territoryLost ? `⚠️ Invasão NPC auto-simulada: você perdeu o território ${pending.territoryName || pending.territoryId}.` : `⚠️ Invasão NPC auto-simulada: ${fmt(r.coins)} 🪙 saqueado(s) do cofre.`);
+                : (r.campDestroyed ? `⚠️ Invasão NPC auto-simulada: acampamento destruído em ${pending.territoryName || pending.territoryId} — região sem defesa reforçada.`
+                    : r.territoryLost ? `⚠️ Invasão NPC auto-simulada: você perdeu o território ${pending.territoryName || pending.territoryId}.`
+                        : `⚠️ Invasão NPC auto-simulada: ${fmt(r.coins)} 🪙 saqueado(s) do cofre.`);
             toast(msg, !r.defenderWon);
             import('../data/base-public.js').then(bp => bp.syncMyBase?.()).catch(() => {});
             if (isFortalezaPage() || isDominacaoPage()) setTimeout(() => location.reload(), 350);

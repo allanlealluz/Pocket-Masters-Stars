@@ -18,6 +18,13 @@ import { initTabelas } from './tabelas.js';
 
 const $ = (id) => document.getElementById(id);
 
+// Posse pública: um rival pode publicar holds[] (atual) ou conquered[] (legado).
+function holdOfRival(rival, territoryId) {
+    const holds = rival?.domination?.holds;
+    if (Array.isArray(holds)) return holds.some(h => h?.id === territoryId);
+    return (rival?.domination?.conquered || []).includes(territoryId);
+}
+
 function showSource() {
     const badge = $('data-badge');
     if (!badge) return;
@@ -102,8 +109,15 @@ async function boot() {
             if (!r.ok) return location.replace('pages/dominacao.html');
             state.dominationTarget = { worldId, territoryId, territory: t, ambush: r.ambush };
         } else {
-            mod.setDominationTarget({ worldId, territoryId, name: t.name, kind: 'conquest', bossFight: !!t.bossFight, at: Date.now(), result: null });
-            const chk = canConquer(territoryId);
+            // Um território já tomado por rival se ataca (com a defesa do dono), nunca se
+            // conquista como neutro — senão o atalho PvE burla a guarnição/academia.
+            const { listDominationRivals } = await import('../../data/base-public.js');
+            const rivals = await listDominationRivals(worldId, 50);
+            const heldBy = rivals
+                .filter(r => holdOfRival(r, territoryId))
+                .map(r => r.uid);
+            mod.setDominationTarget({ worldId, territoryId, name: t.name, kind: 'conquest', bossFight: !!t.bossFight, heldBy, at: Date.now(), result: null });
+            const chk = canConquer(territoryId, { heldBy });
             if (!chk.ok) return location.replace('pages/dominacao.html');
             state.dominationTarget = { worldId, territoryId, territory: t };
         }

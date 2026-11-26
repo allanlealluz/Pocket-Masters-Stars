@@ -41,7 +41,9 @@ export function buildMine() {
             garrison: (st.garrison || []).map(cid => publicFighter(cid, p.chars[cid])).filter(Boolean),
             // Academia aprimorada gera soldados automáticos mais fortes (visível para rivais).
             facility: territory?.facility || null,
+            regionId: territory?.regionId || null,
             trainingLevel: Math.max(0, Math.min(3, Math.floor(Number(st.trainingLevel) || 0))),
+            campDestroyed: !!st.campDestroyed,   // academia destruída não defende a região
             fortressDefenses: (Array.isArray(st.fortressDefenses) ? st.fortressDefenses : (st.fortressDefense ? [st.fortressDefense] : [])).filter(d => d && d.id).map(d => ({ ...d }))
         });
     }
@@ -170,6 +172,7 @@ export async function settleMyBase() {
     const p = getProfile();
     let coins = 0; const auxIds = []; const log = [];
     const lostTerritories = [];
+    const destroyedCamps = [];
     let wins = 0, fails = 0;
 
     // Ordena pela hora e COLAPSA "tentativa + vitória" do mesmo ataque em uma entrada só
@@ -204,14 +207,24 @@ export async function settleMyBase() {
             const cCoins = Math.max(0, Math.floor(Number(win.coins) || 0));
             coins += cCoins;
             if (win.auxId) auxIds.push(win.auxId);
-            // Ataque a vila/castelo: o dono perde o território (e a guarnição volta a ficar livre).
+            // Ataque a vila/castelo: o dono perde o território. Se o alvo é o acampamento
+            // (território com academia), ele só é destruído — a posse fica com o dono, mas a
+            // região perde os soldados reforçados.
+            let campDestroyedNow = false;
             if (kind === 'territory' && territoryId && p.domination?.territories?.[territoryId]) {
-                delete p.domination.territories[territoryId];
-                lostTerritories.push(getTerritory(p.domination.worldId, territoryId)?.name || territoryId);
+                const territory = getTerritory(p.domination.worldId, territoryId);
+                if (territory?.facility === 'academy') {
+                    p.domination.territories[territoryId].campDestroyed = true;
+                    destroyedCamps.push(territory.name || territoryId);
+                    campDestroyedNow = true;
+                } else {
+                    delete p.domination.territories[territoryId];
+                    lostTerritories.push(territory?.name || territoryId);
+                }
             } else if (kind === 'base') {
                 for (const fd of (p.base.fortressDefenses || [])) fd.durability = Math.max(0, (fd.durability || 0) - (FORTRESS_DEFENSE_DAMAGE.loss || 30));
             }
-            log.push({ at: win.at || Date.now(), who: win.attackerName || 'Invasor', win: true, outcome: 'win', coins: cCoins, auxId: win.auxId || null, duplicate: !!win.duplicate, territoryId, kind, team });
+            log.push({ at: win.at || Date.now(), who: win.attackerName || 'Invasor', win: true, outcome: campDestroyedNow ? 'camp_destroyed' : 'win', coins: cCoins, auxId: win.auxId || null, duplicate: !!win.duplicate, territoryId, kind, team });
             settledItems.push(...g.items);
         } else if (loss) {
             fails++;
@@ -246,7 +259,7 @@ export async function settleMyBase() {
     try { await setDoc(ref, { claims: pendingClaims, exposed: [...loc.loose], defenseAux: loc.defenseAux, fortressDefenses: (p.base.fortressDefenses || []).map(d => ({ ...d })), fortressDefense: (p.base.fortressDefenses || [])[0] || null, domination: buildMine().domination }, { merge: true }); }
     catch (e) { console.warn('[bases] não consegui limpar as claims', e); }
     notifyChange();
-    return { coins: taken, auxIds: lost, settled: settledItems.length, wins, fails, lostTerritories };
+    return { coins: taken, auxIds: lost, settled: settledItems.length, wins, fails, lostTerritories, destroyedCamps };
 }
 
 // ---------- assinatura em tempo real (a Fortaleza usa para pegar invasões na hora) ----------

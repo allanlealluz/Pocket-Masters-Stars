@@ -9,7 +9,8 @@ import {
     activeDomination, startDomination, abandonDomination, switchDominationWorld, isConquered,
     requirementsMet, pendingIncome, collectAll, collectTerritory, getPendingAmbush, fleeAmbush,
     addToGarrison, removeFromGarrison, storyWorldCleared, agiotaOffer, buyAgiotaProtection,
-    academyInfo, upgradeAcademy, effectiveAmbushChance
+    academyInfo, upgradeAcademy, effectiveAmbushChance, canConquer,
+    activeAcademyInRegion, holdsAsStates
 } from '../core/domination.js';
 import { buildTerritoryDefense } from '../modes/domination-run.js';
 import { FORTRESS_DEFENSES, fortressDefenseById } from '../data/fortress-defenses.js';
@@ -112,7 +113,10 @@ async function startRaidAgainst(target, label) {
 async function attackRivalTerritory(rival, t, world) {
     const hold = holdOf(rival, t.id);
     const garrison = (hold?.garrison || []).filter(Boolean);
-    const academyLevel = Number(hold?.trainingLevel) || 0;
+    // A defesa não vem só do território atacado: a academia ativa da REGIÃO treina os NPCs
+    // que defendem qualquer base dessa área. Acampamento destruído = nível zero.
+    const camp = activeAcademyInRegion(world.id, t.regionId, holdsAsStates(rival));
+    const academyLevel = camp?.level || 0;
     let soldiers = [];
     if (!garrison.length || academyLevel > 0) {
         try {
@@ -167,7 +171,7 @@ function render() {
         • <b>Mapa:</b> ${world.territories.length} bases em ${(world.regions || []).length} regiões, divididas em locais e áreas (Acesso → Interior → Reduto). Dificuldade cresce de Fácil a Chefe.<br>
         • <b>Artefatos:</b> cada região guarda um artefato exclusivo, que só pode ser encontrado ao conquistar bases daqui (o castelo final tem o seu próprio).<br>
         • <b>Emboscadas:</b> ao conquistar uma base (além da luta contra a equipe local), outros grupos podem atacar logo em seguida. Enfrente os atacantes para ganhar moedas extras; recuar não custa nada além da recompensa.<br>
-        • <b>Centros de treino:</b> academias/chancarias de algumas regiões podem ser aprimoradas com moedas. Cada nível gera soldados automáticos mais fortes para defender a base — sem precisar usar seus personagens como protetores.<br>
+        • <b>Academias e acampamentos:</b> cada academia protege a região inteira: rivais e NPCs que atacam qualquer base da área enfrentam seus soldados automáticos mais fortes. O nível é da academia (até 3). Se o acampamento for destruído, a região fica sem essa defesa — a base continua sua.<br>
         • <b>Guarnição exclusiva:</b> personagens alocados em um território não podem ser usados em mais nada enquanto estiverem lá.<br>
         • <b>Fadiga de invasão:</b> personagens usados para conquistar/invadir ficam cansados e não podem participar de <b>raids/Coliseu até o dia seguinte</b> (Modo História continua normal).<br>
         • <b>Renda:</b> territórios conquistados geram moedas por dia (acumula até 3 dias). Colete aqui.<br>
@@ -613,7 +617,10 @@ function renderPanel(world) {
     }
     const conquered = isConquered(t.id);
     const holders = rivalHolders(t.id);
+    const heldBy = holders.map(x => x.rival.uid);
+    const canTake = canConquer(t.id, { heldBy }).ok;
     const open = requirementsMet(world.id, t.id);
+    const myCamp = activeAcademyInRegion(world.id, t.regionId, activeDomination()?.territories || {});
     const income = territoryIncome(t);
     const pend = conquered ? pendingIncome(t.id) : 0;
     const typeLabel = TERRITORY_TYPES[t.type]?.label || t.type;
@@ -625,7 +632,8 @@ function renderPanel(world) {
     if (region) statusTags += `<span class="tag">${esc(region.icon || '📍')} ${esc(region.name)}</span>`;
     if (t.locale || t.area) statusTags += `<span class="tag">📍 ${esc([t.locale, t.area].filter(Boolean).join(' · '))}</span>`;
     statusTags += `<span class="tag ${diffCls}">Dificuldade ${diff}/5 · ${esc(t.difficultyLabel || '—')}</span>`;
-    statusTags += `<span class="tag ${conquered ? 'ok' : open ? 'warn' : 'bad'}">${conquered ? 'Conquistado' : open ? 'Disponível para conquista' : 'Bloqueado (conquiste os anteriores)'}</span>`;
+    statusTags += `<span class="tag ${conquered ? 'ok' : heldBy.length ? 'bad' : open ? 'warn' : 'bad'}">${conquered ? 'Conquistado' : heldBy.length ? 'Território rival — ataque a base' : open ? 'Disponível para conquista' : 'Bloqueado (conquiste os anteriores)'}</span>`;
+    if (myCamp) statusTags += `<span class="tag ok">🎓 ${esc((world.regions || []).find(r => r.id === t.regionId)?.name || 'Região')} defendida — acad. nível ${myCamp.level}/3</span>`;
     if (income) statusTags += `<span class="tag">Renda: ${fmt(income)} 🪙/dia</span>`;
     if (conquered && income) statusTags += `<span class="tag ${pend ? 'warn' : ''}">Pendente: ${fmt(pend)} 🪙</span>`;
     const ambushChance = effectiveAmbushChance(t);
@@ -636,8 +644,10 @@ function renderPanel(world) {
     if (art) statusTags += `<span class="tag ${ownsAux(art.id) ? 'ok' : 'warn'}" title="${esc(art.desc || '')}">🧩 ${esc(art.icon || '')} ${esc(art.name)}${ownsAux(art.id) ? ' (obtido)' : ' (exclusivo)'}</span>`;
 
     let actions = '';
-    if (!conquered && open) {
+    if (canTake) {
         actions += `<div class="row" style="margin:10px 0"><button class="btn primary" id="act-conquer">⚔️ Conquistar</button></div>`;
+    } else if (!conquered && heldBy.length) {
+        actions += `<p class="hint">Território ocupado por rival. Use <b>Atacar</b> na base dele: a defesa da academia/região entra na luta.</p>`;
     } else if (!conquered && !open) {
         const reqNames = (t.requires || []).map(id => world.territories.find(x => x.id === id)?.name || id);
         actions += `<p class="hint">Requer: ${esc(reqNames.join(', ') || '—')}</p>`;
@@ -786,12 +796,15 @@ function renderPanel(world) {
         const b = academy.bonus;
         const costTxt = academy.cost === null ? 'Nível máximo' : `${fmt(academy.cost)} 🪙`;
         const perks = [`+${b.level} de nível`, `+${b.points} pontos`];
-        if (b.extraSoldier) perks.push('+1 soldado');
+        if (b.soldiers) perks.push(`+${b.soldiers} soldado(s)`);
+        const regionName = esc((world.regions || []).find(r => r.id === t.regionId)?.name || 'região');
         facilityHtml = `
             <hr style="border:none;border-top:1px solid rgba(255,255,255,.08);margin:12px 0">
-            <h4 style="margin:0 0 4px;color:#9be0a0">🎓 ${esc(academy.name)}</h4>
-            <p class="hint" style="margin-bottom:6px">Aprimore esta base para treinar soldados automáticos mais fortes. Eles defendem o território por você — <b>não precisam ser seus protetores</b> e não ocupam personagens.</p>
-            <p class="hint" style="margin-bottom:6px">Nível <b>${academy.level}/${academy.maxLevel}</b> · defesa atual: ${esc(perks.join(' · '))}</p>
+            <h4 style="margin:0 0 4px;color:#9be0a0">🎓 ${esc(academy.name)} — acampamento de ${regionName}</h4>
+            ${academy.campDestroyed
+                ? `<p class="hint" style="margin-bottom:6px;color:#ff7675">⛺ Acampamento destruído: esta academia <b>não defende mais</b> ${regionName}. Os soldados reforçados não entram nas lutas da região.</p>`
+                : `<p class="hint" style="margin-bottom:6px">Este acampamento protege <b>todas as bases de ${regionName}</b>: rivais e NPCs enfrentam seus soldados automáticos, sem precisar usar seus personagens como protetores.</p>
+            <p class="hint" style="margin-bottom:6px">Nível <b>${academy.level}/${academy.maxLevel}</b> · defesa atual: ${esc(perks.join(' · '))}</p>`}
             <div class="row" style="margin:10px 0"><button class="btn primary" id="act-academy" ${academy.canUpgrade ? '' : 'disabled'}>⬆️ Aprimorar (${costTxt})</button></div>`;
     }
 
@@ -799,6 +812,7 @@ function renderPanel(world) {
     if (holders.length) {
         rivalHtml = `<hr style="border:none;border-top:1px solid rgba(255,255,255,.08);margin:12px 0">
             <h4 style="margin:0 0 6px;color:#ff7675">⚑ Base(s) rival(is) aqui</h4>` + holders.map(({ rival, hold }) => {
+            const camp = activeAcademyInRegion(world.id, t.regionId, holdsAsStates(rival));
             const protectors = hold.garrison || [];
             const names = protectors.map(g => charName(g.id)).join(', ');
             const defs = (Array.isArray(hold.fortressDefenses) ? hold.fortressDefenses : (hold.fortressDefense ? [hold.fortressDefense] : [])).filter(d => d && d.id);
@@ -808,7 +822,7 @@ function renderPanel(world) {
             return `<div class="rival-hold">
                 <b>${esc(rival.username || 'Rival')}</b>
                 <small>${protectors.length ? `🛡️ Protetores: ${esc(names)}` : 'Sem protetores — soldados/autómatos locais defendem.'}</small>
-                ${hold?.facility ? `<small>🎓 ${esc(t.facilityName || 'Academia')} nível ${Number(hold.trainingLevel) || 0}/3 — soldados automáticos mais fortes.</small>` : ''}
+                ${camp ? `<small>🎓 Academia da região: nível ${camp.level}/3 — NPCs reforçados defendem esta área.</small>` : `<small>⛺ Sem academia ativa nesta região — defesa sem reforço.</small>`}
                 <small>${esc(defTxt)}</small>
                 <button class="btn danger" type="button" data-attack-territory="${esc(rival.uid)}">⚔️ Atacar ${t.bossFight ? 'castelo' : 'vila'}</button>
             </div>`;
@@ -840,7 +854,7 @@ function renderPanel(world) {
     panel.querySelector('#act-academy')?.addEventListener('click', () => {
         const r = upgradeAcademy(t.id);
         if (!r.ok) {
-            const msg = { max: 'Esta academia já está no nível máximo.', coins: `Faltam moedas (${fmt(r.cost || 0)} 🪙).`, facility: 'Esta base não tem academia.' };
+            const msg = { max: 'Esta academia já está no nível máximo.', coins: `Faltam moedas (${fmt(r.cost || 0)} 🪙).`, facility: 'Esta base não tem academia.', destroyed: 'Acampamento destruído: a região ficou sem defesa reforçada.' };
             toast(msg[r.reason] || 'Não foi possível aprimorar.');
             return;
         }

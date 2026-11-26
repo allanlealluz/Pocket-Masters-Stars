@@ -544,10 +544,14 @@ function renderRaidLog() {
             const outcome = r.outcome || (r.win ? 'win' : 'loss');
             const action = outcome === 'win'
                 ? (place ? ` conquistou ${esc(place)} — você perdeu o território` : ' venceu a invasão')
+                : outcome === 'camp_destroyed'
+                    ? ` destruiu o acampamento em ${esc(place || 'uma academia')} — região sem defesa reforçada`
                 : outcome === 'npc_defended'
                     ? (place ? ` atacou ${esc(place)} (NPC) — você defendeu` : ' atacou sua base (NPC) — você defendeu')
                 : outcome === 'npc_territory_lost'
                     ? ` tomou ${esc(place || 'um território')} (NPC) — território perdido`
+                : outcome === 'npc_camp_destroyed'
+                    ? ` destruiu o acampamento em ${esc(place || 'uma academia')} (NPC) — região sem defesa reforçada`
                 : outcome === 'npc_loss'
                     ? ' atacou sua base (NPC) — você perdeu'
                 : outcome === 'fled'
@@ -599,6 +603,7 @@ async function boot() {
                     if (settled.wins) bits.push(`${fmt(settled.coins)} 🪙${settled.auxIds.length ? ` e ${settled.auxIds.length} artefato(s)` : ''} levado(s) na sua base`);
                     if (settled.fails) bits.push(`${settled.fails} invasão(ões) rebatida(s)`);
                     if (settled.lostTerritories?.length) bits.push(`${settled.lostTerritories.length} território(s) perdido(s): ${settled.lostTerritories.join(', ')}`);
+                    if (settled.destroyedCamps?.length) bits.push(`${settled.destroyedCamps.length} acampamento(s) destruído(s): ${settled.destroyedCamps.join(', ')} — região sem defesa reforçada`);
                     toast(`⚔️ ${bits.join(' · ') || 'Sua base foi invadida'}.`);
                     renderCoins(); renderAux(); renderFortressDefense(); renderRaidLog();
                 }
@@ -628,6 +633,7 @@ async function boot() {
                                 if (settled.wins) bits.push(`${fmt(settled.coins)} 🪙${settled.auxIds.length ? ` + ${settled.auxIds.length} artefato(s)` : ''} levado(s)`);
                                 if (settled.fails) bits.push(`${settled.fails} rebatida(s)`);
                                 if (settled.lostTerritories?.length) bits.push(`${settled.lostTerritories.length} território(s) perdido(s): ${settled.lostTerritories.join(', ')}`);
+                                if (settled.destroyedCamps?.length) bits.push(`${settled.destroyedCamps.length} acampamento(s) destruído(s): ${settled.destroyedCamps.join(', ')} — região sem defesa reforçada`);
                                 toast(`⚡ Sua base está sendo invadida agora — ${bits.join(' · ') || `${fmt(settled.settled)} fatura(s)`}.`);
                                 renderCoins(); renderAux(); renderFortressDefense(); renderRaidLog();
                             }

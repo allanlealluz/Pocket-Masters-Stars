@@ -4,7 +4,7 @@ import { getProfile, saveProfile } from '../core/save.js';
 import { baseDefenseEntries, lootCoins } from './raid-run.js';
 import { threatLevel } from '../core/threat.js';
 import { getDominationWorld, getTerritory } from '../data/domination-data.js';
-import { hasAgiotaProtection } from '../core/domination.js';
+import { hasAgiotaProtection, regionDefenseLevel } from '../core/domination.js';
 import { FORTRESS_DEFENSE_DAMAGE } from '../data/fortress-defenses.js';
 
 export const NPC_RAID_MIN_MS = 4 * 60 * 60 * 1000;  // janela mínima entre ataques (era 8h; mais invasões)
@@ -54,7 +54,10 @@ function conqueredTerritories(profile) {
     if (!d?.worldId) return [];
     return Object.entries(d.territories || {})
         .filter(([, t]) => t?.conquered)
-        .map(([id, t]) => ({ id, ...t, name: getTerritory(d.worldId, id)?.name || id, worldId: d.worldId }));
+        .map(([id, t]) => {
+            const def = getTerritory(d.worldId, id);
+            return { id, ...t, name: def?.name || id, regionId: def?.regionId || null, worldId: d.worldId };
+        });
 }
 
 export function buildNpcRaid(profile, catalog = [], opts = {}) {
@@ -70,8 +73,13 @@ export function buildNpcRaid(profile, catalog = [], opts = {}) {
         ? (targetTerritory.garrison || []).map(id => { const e = profile?.chars?.[id]; return e ? { id, lv: e.lv, spent: e.spent, awake: e.awake } : null; }).filter(Boolean)
         : (profile?.base?.guards || []).map(id => { const e = profile?.chars?.[id]; return e ? { id, lv: e.lv, spent: e.spent, awake: e.awake } : null; }).filter(Boolean);
 
+    // A academia da REGIÃO defende todas as bases dela: o nível que vale é o do acampamento
+    // ativo, não o da vila atacada. Acampamento destruído não reforça a defesa.
+    const campLevel = isTerritory
+        ? regionDefenseLevel(worldId, targetTerritory?.regionId, profile?.domination?.territories)
+        : 0;
     const defenseTarget = isTerritory
-        ? { worldId, guards, domination: { conquered: territories.map(t => t.id) }, trainingLevel: targetTerritory?.trainingLevel || 0 }
+        ? { worldId, guards, domination: { conquered: territories.map(t => t.id) }, trainingLevel: campLevel }
         : { worldId, vault: profile?.base?.vault || 0, guards };
     // Protetores + soldados automáticos da academia (quando aprimorada). Nenhum deles precisa
     // ser um personagem do jogador: a academia gera a tropa extra.
@@ -137,11 +145,21 @@ export function applyNpcRaidResult(profile, raid, defenderWon, { simulated = fal
         auxId: null
     };
 
+    let campDestroyed = null;
     if (!defenderWon) {
         if (isTerritory && p.domination?.territories?.[raid.territoryId]) {
-            delete p.domination.territories[raid.territoryId];
-            entry.outcome = 'npc_territory_lost';
-            entry.win = true;
+            const territory = getTerritory(raid.worldId || p.domination.worldId, raid.territoryId);
+            if (territory?.facility === 'academy') {
+                // O acampamento é destruído: o dono mantém a base, mas a região fica sem defesa reforçada.
+                p.domination.territories[raid.territoryId].campDestroyed = true;
+                campDestroyed = raid.territoryId;
+                entry.outcome = 'npc_camp_destroyed';
+                entry.win = true;
+            } else {
+                delete p.domination.territories[raid.territoryId];
+                entry.outcome = 'npc_territory_lost';
+                entry.win = true;
+            }
         } else {
             const loss = lootCoins(b.vault);
             const taken = Math.min(b.vault, loss);
@@ -158,7 +176,10 @@ export function applyNpcRaidResult(profile, raid, defenderWon, { simulated = fal
     b.lastNpcRaidAt = Math.max(Number(b.lastNpcRaidAt) || 0, Date.now());
     b.pendingNpcRaid = null;
     saveProfile(p);
-    return { defenderWon, coins: entry.coins, entry, territoryLost: entry.outcome === 'npc_territory_lost' ? raid.territoryId : null };
+    return {
+        defenderWon, coins: entry.coins, entry, campDestroyed,
+        territoryLost: entry.outcome === 'npc_territory_lost' ? raid.territoryId : null,
+    };
 }
 
 export function maybeCreatePendingNpcRaid(catalog = []) {

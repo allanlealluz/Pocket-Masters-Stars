@@ -103,6 +103,8 @@ const normalizeDomination = (d) => {
             // Nível do centro de treino/academia da base (0..3). Gera soldados mais fortes
             // para a defesa automática, sem precisar usar personagens do jogador como protetores.
             trainingLevel: Math.max(0, Math.min(3, Math.floor(Number(t.trainingLevel) || 0))),
+            // Acampamento destruído: o território continua seu, mas a academia não defende a região.
+            campDestroyed: !!t.campDestroyed,
             lastCollect: Math.max(0, Number(t.lastCollect) || 0),
             fortressDefenses: normalizeFortressDefenses(t),
         };
