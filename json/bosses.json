@@ -1224,12 +1224,12 @@
             "name": "Escudo de Plasma",
             "icon": "🛡️",
             "hp": 14,
-            "redirect": 1,
+            "redirect": 0.5,
             "share": 0,
             "duration": 14
           }
         ],
-        "desc": "A cada 16s ergue um escudo de plasma com 14 de HP que absorve todo o dano até estourar."
+        "desc": "A cada 16s ergue um escudo de plasma com 14 de HP que absorve metade do dano (o dano em área acerta o escudo inteiro) até estourar."
       },
       {
         "type": "pulse",
@@ -1269,7 +1269,63 @@
         "immune": [
           "stunned"
         ],
-        "desc": "Abaixo de 50% de vida: transforma-se em máquina de guerra — +2 ATK, +4 crítico, energia 30% mais rápida, causa 5% mais dano, é imune a atordoamento e abandona os drones."
+        "skills": [
+          {
+            "name": "Soco Pesado",
+            "cost": 25,
+            "type": "dmg",
+            "mult": 0.7,
+            "hits": 1,
+            "critBonus": 0,
+            "critMult": 1,
+            "effects": [
+              {
+                "type": "stun",
+                "target": "enemy",
+                "duration": 1
+              }
+            ]
+          },
+          {
+            "name": "Pisão Pesado",
+            "cost": 40,
+            "type": "dmg",
+            "mult": 0.5,
+            "hits": 1,
+            "critBonus": 0,
+            "critMult": 1,
+            "aoe": true,
+            "effects": [
+              {
+                "type": "weak",
+                "target": "enemy",
+                "value": 5,
+                "duration": 6,
+                "aoe": true
+              }
+            ]
+          },
+          {
+            "name": "Mega Soco",
+            "cost": 65,
+            "type": "dmg",
+            "mult": 1.5,
+            "hits": 1,
+            "critBonus": 0,
+            "critMult": 1,
+            "effects": [
+              {
+                "type": "shock",
+                "target": "enemy",
+                "duration": 4,
+                "every": 2,
+                "lock": 1,
+                "damage": 2
+              }
+            ]
+          }
+        ],
+        "desc": "Abaixo de 50% de vida: transforma-se em máquina de guerra — +2 ATK, +4 crítico, energia 30% mais rápida, causa 5% mais dano, é imune a atordoamento, abandona os drones e TROCA as 3 habilidades por Soco Pesado, Pisão Pesado e Mega Soco."
       },
       {
         "type": "enrage",
@@ -1283,43 +1339,56 @@
     ],
     "skills": [
       {
-        "name": "Disparo Focal",
-        "cost": 18,
-        "type": "dmg",
-        "mult": 0.5,
-        "hits": 1,
+        "name": "Protocolo de Contenção",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
         "critBonus": 0,
-        "critMult": 1,
-        "effects": []
-      },
-      {
-        "name": "Flak",
-        "cost": 40,
-        "type": "dmg",
-        "mult": 0.3,
-        "hits": 4,
-        "critBonus": 5,
-        "critMult": 1,
-        "effects": []
-      },
-      {
-        "name": "Sobrecarga",
-        "cost": 65,
-        "type": "dmg",
-        "mult": 1.1,
-        "hits": 1,
-        "critBonus": 6,
         "critMult": 1,
         "effects": [
           {
-            "type": "vulnerable",
-            "target": "enemy",
-            "duration": 4
+            "type": "summon",
+            "target": "self",
+            "mode": "shared",
+            "name": "Escudo de Plasma",
+            "icon": "🛡️",
+            "hp": 14,
+            "redirect": 0.5,
+            "share": 0,
+            "duration": 14
+          },
+          {
+            "type": "summon",
+            "target": "self",
+            "mode": "shared",
+            "name": "Escudo de Plasma",
+            "icon": "🛡️",
+            "hp": 14,
+            "redirect": 0.5,
+            "share": 0,
+            "duration": 14
+          },
+          {
+            "type": "summon",
+            "target": "self",
+            "mode": "buff",
+            "name": "Gerador Tático",
+            "icon": "🔧",
+            "duration": 18,
+            "buff": {
+              "stats": {
+                "atk": 2
+              },
+              "mult": {
+                "regen": 1.25
+              }
+            }
           }
         ]
       },
       {
-        "name": "Protocolo: Drone",
+        "name": "Protocolo de Ataque",
         "cost": 25,
         "type": "buff",
         "mult": 0,
@@ -1337,12 +1406,23 @@
             "duration": 15,
             "every": 4,
             "attacks": 3
+          },
+          {
+            "type": "summon",
+            "target": "self",
+            "mode": "volley",
+            "name": "Drone de Combate",
+            "icon": "🛸",
+            "atkPercent": 25,
+            "duration": 15,
+            "every": 4,
+            "attacks": 3
           }
         ]
       },
       {
-        "name": "Protocolo: Escudo de Plasma",
-        "cost": 30,
+        "name": "Sobrecarga",
+        "cost": 65,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -1350,42 +1430,17 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "summon",
+            "type": "haste",
             "target": "self",
-            "mode": "shared",
-            "name": "Escudo de Plasma",
-            "icon": "🛡️",
-            "hp": 14,
-            "redirect": 1,
-            "share": 0,
-            "duration": 14
-          }
-        ]
-      },
-      {
-        "name": "Protocolo: Gerador Tático",
-        "cost": 35,
-        "type": "buff",
-        "mult": 0,
-        "hits": 0,
-        "critBonus": 0,
-        "critMult": 1,
-        "effects": [
+            "duration": 8
+          },
           {
-            "type": "summon",
-            "target": "self",
-            "mode": "buff",
-            "name": "Gerador Tático",
-            "icon": "🔧",
-            "duration": 18,
-            "buff": {
-              "stats": {
-                "atk": 2
-              },
-              "mult": {
-                "regen": 1.25
-              }
-            }
+            "type": "shock",
+            "target": "enemy",
+            "duration": 5,
+            "every": 2,
+            "lock": 1,
+            "damage": 2
           }
         ]
       }

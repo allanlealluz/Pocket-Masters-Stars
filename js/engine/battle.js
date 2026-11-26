@@ -363,7 +363,7 @@ export class Battle {
         const amount = Math.max(o.min ?? 1, Math.floor(raw * (o.dealt === false ? 1 : A.mult('dealt')) * D.mult('taken')));
         let total = 0;
         for (const t of targets) {
-            const hit = { amount, crit: false, blocked: false, attacker: A, defender: D, target: t, direct: true, pierce: !!o.pierce, source: o.source, skill: o.skill };
+            const hit = { amount, crit: false, blocked: false, attacker: A, defender: D, target: t, direct: true, pierce: !!o.pierce, source: o.source, skill: o.skill, aoe: !!o.aoe };
             total += this.deliver(hit);
             if (hit.blocked) break;                                  // escudo bloqueia a rajada inteira
         }

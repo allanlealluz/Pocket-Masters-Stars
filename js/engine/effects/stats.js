@@ -19,7 +19,7 @@ defineEffect('stat_pct', { target: 'self', apply({ b, dst, ef }) {
 } });
 
 defineEffect('weak', { target: 'enemy', apply({ dst, ef }) {                    // -ATK fixo
-    give(dst, { key: 'weak', durationMs: ms(ef, 1), tag: 'debuff', stats: { atk: -Math.abs(Number(ef.value ?? 10)) } });
+    eachTarget(dst, ef, () => give(dst, { key: 'weak', durationMs: ms(ef, 1), tag: 'debuff', stats: { atk: -Math.abs(Number(ef.value ?? 10)) } }));
 } });
 
 defineEffect('stun',       { target: 'enemy', apply({ dst, ef }) {

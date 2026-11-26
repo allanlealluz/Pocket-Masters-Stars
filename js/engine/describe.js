@@ -73,7 +73,7 @@ export function describeEffect(raw) {
         case 'swap_energy':  return '🔄 TROCA DE ENERGIA: vocês trocam as barras — ele fica com a sua energia e você com a dele (já com o custo da habilidade descontado)';
         case 'stat':         return `${e.value > 0 ? '+' : ''}${e.value} de ${STAT[e.stat]} ${who}${d || ' por 5s'}`;
         case 'stat_pct':     return `${e.value > 0 ? '+' : ''}${e.value}% de ${STAT[e.stat]} ${who}${d || ' por 5s'} (multiplica o atributo base)`;
-        case 'weak':         return `Fraqueza${d || ' por 1s'}: ataques do inimigo causam -${Math.abs(e.value ?? 10)} de dano`;
+        case 'weak':         return `Fraqueza${e.aoe ? ' em TODA a equipe inimiga' : ''}${d || ' por 1s'}: ataques do inimigo causam -${Math.abs(e.value ?? 10)} de dano`;
         case 'stun':         return `⛔ Atordoa ${e.aoe ? 'TODA a equipe inimiga' : 'o inimigo'}${dur(e, 1)}: não usa skill, não esquiva e não recupera energia`;
         case 'limbo':        return `🌑 LIMBO${d || ' por 4s'}: o lutador SAIRÁ DO JOGO — não pode ser selecionado, atacado, curado nem receber efeitos, e não regenera energia. Outro aliado vivo assume na hora. Não manda o último lutador jogável para o limbo`;
         case 'curse':        return `☠️ Maldição${d || ' por 5s'}: energia do inimigo regenera pela metade`;

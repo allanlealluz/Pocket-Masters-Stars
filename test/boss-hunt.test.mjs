@@ -819,6 +819,110 @@ test('Coroa de Fogo: 100% do ATK em um alvo, acerto garantido, sem roxa, e ceifa
     assert.equal(reaps[0].heal, 20);
 });
 
+test('Aleph: três habilidades antes dos 50% — contenção, ataque e sobrecarga', () => {
+    const aleph = BOSSES.find(b => b.id === 'boss_aleph');
+    assert.equal(aleph.skills.length, 3);
+    assert.deepEqual(aleph.skills.map(s => s.name),
+        ['Protocolo de Contenção', 'Protocolo de Ataque', 'Sobrecarga']);
+    assert.deepEqual(aleph.skills.map(s => s.cost), [30, 25, 65]);
+    for (const s of aleph.skills) assert.equal(s.type, 'buff', `${s.name}: não bate fisicamente`);
+
+    const contencao = aleph.skills[0];
+    assert.deepEqual(contencao.effects.map(e => e.type), ['summon', 'summon', 'summon']);
+    assert.equal(contencao.effects.filter(e => e.mode === 'shared' && e.name === 'Escudo de Plasma').length, 2);
+    assert.equal(contencao.effects.filter(e => e.mode === 'buff' && e.name === 'Gerador Tático').length, 1);
+    const ataque = aleph.skills[1];
+    assert.equal(ataque.effects.length, 2);
+    assert.ok(ataque.effects.every(e => e.mode === 'volley' && e.name === 'Drone de Combate'));
+    const sobrecarga = aleph.skills[2];
+    assert.deepEqual(sobrecarga.effects.map(e => e.type), ['haste', 'shock']);
+    assert.equal(sobrecarga.effects[0].duration, 8);
+    assert.equal(sobrecarga.effects[1].duration, 5);
+    assert.equal(sobrecarga.effects[1].damage, 2);
+});
+
+test('Aleph: ao cair abaixo de 50% troca as três habilidades pelos socos', () => {
+    const aleph = BOSSES.find(b => b.id === 'boss_aleph');
+    const fase = aleph.mechanics.find(m => m.type === 'phase' && m.hpBelow === 0.5);
+    assert.deepEqual((fase.skills || []).map(s => s.name), ['Soco Pesado', 'Pisão Pesado', 'Mega Soco']);
+    assert.deepEqual((fase.skills || []).map(s => s.cost), [25, 40, 65]);
+    assert.equal(fase.skills[0].mult, 0.7);
+    assert.equal(fase.skills[0].effects[0].type, 'stun');
+    assert.equal(fase.skills[1].aoe, true);
+    assert.equal(fase.skills[1].effects[0].value, 5);
+    assert.equal(fase.skills[2].mult, 1.5);
+    assert.equal(fase.skills[2].effects[0].type, 'shock');
+
+    const b = new Battle(
+        [F('Herói', 1000, 1, [])],
+        [F('Aleph', 200, 6, aleph.skills, { rarity: 'legendary', mechanics: [fase] })]
+    );
+    const swaps = [];
+    b.on(e => { if (e.type === 'skillSwap') swaps.push(e); });
+    b.player('b').fighter.hp = 90;
+    b.tick(33);
+    assert.equal(swaps.length, 1);
+    assert.deepEqual(b.player('b').fighter.skills.map(s => s.name),
+        ['Soco Pesado', 'Pisão Pesado', 'Mega Soco']);
+    assert.equal(b.player('b').fighter.skills[0].effects[0].target, 'enemy', 'efeitos da fase normalizados');
+});
+
+test('Protocolos de Contenção e Ataque invocam a quantidade pedida', () => {
+    const [contencao, ataque, sobrecarga] = BOSSES.find(b => b.id === 'boss_aleph').skills;
+    const b = new Battle([F('Herói', 500, 1, [])], [F('Aleph', 500, 6, [contencao, ataque, sobrecarga], { rarity: 'legendary' })]);
+    const A = b.player('a'), B = b.player('b');
+    B.energy = 100;
+    assert.equal(b.useSkill('b', 0), true);
+    let summons = B.mods.filter(m => m.tag === 'summon');
+    assert.equal(summons.length, 3, 'dois escudos e um gerador');
+    assert.equal(summons.filter(m => m.data.mode === 'shared').length, 2);
+    assert.equal(summons.filter(m => m.data.mode === 'buff').length, 1);
+    assert.ok(summons.filter(m => m.data.mode === 'shared').every(m => m.data.redirect === 0.5));
+
+    B.energy = 100;
+    assert.equal(b.useSkill('b', 1), true);
+    summons = B.mods.filter(m => m.tag === 'summon');
+    assert.equal(summons.filter(m => m.data.mode === 'volley').length, 2, 'dois drones');
+
+    B.energy = 100;
+    assert.equal(b.useSkill('b', 2), true);
+    assert.equal(B.mods.find(m => m.key === 'haste')?.total, 8000);
+    assert.equal(A.mods.find(m => m.key === 'shock')?.total, 5000);
+});
+
+test('invocados: redirect padrão é 0,2 e dano em área acerta o boneco inteiro sem tirar o do invocador', () => {
+    const invocar = S('Invocar', 10, 'buff', 0, 0, [
+        { type: 'summon', target: 'self', mode: 'shared', name: 'Escudo', icon: '🛡️', hp: 20, share: 0, duration: 20 }
+    ]);
+    const b = new Battle(
+        [F('Herói', 100, 1, [invocar])],
+        [F('Chefe', 100, 5, [S('Golpe', 10, 'dmg', 1, 1)])]
+    );
+    const A = b.player('a');
+    A.energy = 100;
+    assert.equal(b.useSkill('a', 0), true);
+    const boneco = A.mods.find(m => m.tag === 'summon');
+    assert.equal(boneco.data.redirect, 0.2, 'padrão do motor');
+
+    fill(b, 'b');
+    b.useSkill('b', 0);                                   // golpe normal: só 20% no boneco
+    assert.equal(boneco.data.hp, 19);
+    assert.equal(A.fighter.hp, 96, 'o boneco absorveu 1 dos 5');
+
+    const area = new Battle(
+        [F('Herói', 100, 1, [invocar])],
+        [F('Chefe', 100, 5, [S('Área', 10, 'dmg', 1, 1, [], { aoe: true })])]
+    );
+    const A2 = area.player('a');
+    A2.energy = 100;
+    area.useSkill('a', 0);
+    const boneco2 = A2.mods.find(m => m.tag === 'summon');
+    fill(area, 'b');
+    area.useSkill('b', 0);                                // área: boneco leva o golpe inteiro
+    assert.equal(boneco2.data.hp, 15, '5 de dano cheio no boneco');
+    assert.equal(A2.fighter.hp, 95, 'o invocador continua levando os 5 dele');
+});
+
 test('nerf global: os 6 chefes do Boss Hunt causam menos dano e não escalam agressividade sem limite', () => {
     assert.ok(BOSS.ascension.atkPerWin <= 0.01, 'ascensão não pode inflar o ataque');
     assert.ok(BOSS.atkPerLevel <= 0.03, 'nível médio não pode inflar o ataque');

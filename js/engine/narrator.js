@@ -74,6 +74,7 @@ const T = {
     bulwark:     (e) => [`🧱 ${e.name}: MURALHA ${e.stacks}/${e.max}${e.reduce ? ` (-${Math.round(e.reduce)}% de dano recebido)` : ''}${e.dmg ? ` (+${Math.round(e.dmg)}% de dano causado)` : ''}${e.decayed ? ' — um acúmulo se desfez' : ''}`, C.buff],
     protector:   (e) => [`🛡️ ${e.name} absorveu ${e.amount} de dano de ${e.from}!`, C.buff],
     protectorInverse: (e) => [`🪞 ${e.name} desviou ${e.amount} de dano para ${e.to}!`, C.buff],
+    skillSwap:   (e) => [`🔁 ${e.name} trocou de habilidades: ${e.count} novos golpes entram em campo!`, C.buff],
     wound:       (e) => e.cut > 0
         ? [`🩸 ${e.name} sofreu FERIDA: -${e.cut} de vida máxima (total ${e.totalPct}%)!`, C.dmg]
         : [`🩸 ${e.name} já está com a ferida no máximo (${e.totalPct}%).`, C.dim],
@@ -111,6 +112,7 @@ export function cueOf(e) {
             ? [{ side: e.side, kind: 'banner', text: `📋 ${e.skill}`, sub: `COPIADA DE ${String(e.from).toUpperCase()} · ${e.duration}s`, tone: 'buff' }, tag(e.side, '📋 HABILIDADE COPIADA', 'good')]
             : [{ side: e.side, kind: 'banner', text: `🌀 ${e.skill}`, sub: `ROUBADA DE ${String(e.from).toUpperCase()} · ${e.duration}s`, tone: 'buff' }, tag(e.side, '🌀 HABILIDADE ROUBADA', 'good')];
         case 'skillReturn': return [tag(e.side, e.mode === 'copy' ? '↩️ CÓPIA ACABOU' : '↩️ ROUBO ACABOU', 'info')];
+        case 'skillSwap':   return [tag(e.side, '🔁 TROCOU DE HABILIDADES!', 'bad')];
         case 'status':      return TAG_TXT[e.kind] ? [tag(e.side, TAG_TXT[e.kind], ['haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency'].includes(e.kind) ? 'good' : 'bad')] : [];        case 'countered':   return [tag(e.side, '⚔️ CONTRA-ATACOU!', 'good')];
         case 'dodge':       return [tag(e.side, '💨 ESQUIVOU!', 'info')];
         case 'graze':       return [tag(e.side, `💥 ${e.amount}`, 'bad')];

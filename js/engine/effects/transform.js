@@ -90,7 +90,7 @@ defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
         atkPercent: ef.atkPercent ?? (ef.value === undefined ? 50 : 0), value: ef.value ?? 0,
         attacksLeft: Number(ef.attacks) > 0 ? Number(ef.attacks) : null,
         hp: Math.max(0, Math.floor(Number(ef.hp) || 0)), maxHp: Math.max(0, Math.floor(Number(ef.hp) || 0)),
-        redirect: frac(ef.redirect ?? 0.5, 0.5), share: frac(ef.share ?? 0.5, 0.5),
+        redirect: frac(ef.redirect ?? 0.2, 0.2), share: frac(ef.share ?? 0.5, 0.5),
         // Corrompido: o tipo original foi trocado por Trevas (rupturas do Mefyst).
         types: Array.isArray(ef.corruptedTypes) ? [...ef.corruptedTypes] : null,
         world: ef.world || null,
@@ -146,6 +146,14 @@ defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
         // HP compartilhado: o boneco absorve uma parte do golpe e o dano volta para quem ele protege.
         onTeamIncoming(hit, mod, owner, battle) {
             if (mode !== 'shared' || hit.amount <= 0 || d.hp <= 0) return;
+            // DANO EM ÁREA: o invocado leva o golpe INTEIRO, e quem o invocou continua levando o dele.
+            // Fora de área, vale o redirect normal (padrão 0,2; escudos podem receber 0,5).
+            if (hit.aoe || hit.skill?.aoe) {
+                d.hp -= hit.amount;
+                battle.emit('summonHit', { side: owner.side, name: d.name, amount: hit.amount, area: true });
+                if (d.hp <= 0) breakPuppet(owner, battle);
+                return;
+            }
             const absorbed = Math.min(d.hp, Math.floor(hit.amount * d.redirect));
             if (absorbed <= 0) return;
             hit.amount -= absorbed;

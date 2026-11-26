@@ -46,6 +46,12 @@ defineMechanic('phase', { build(d, i, f) {
                 flags: (d.immune || []).map(x => `immune:${x}`) }));
             if ((d.immune || []).includes('stunned')) owner.removeMods(x => x.key === 'stun');
             if (d.heal) b.heal(owner, f, d.heal);
+            // A fase também pode TROCAR as habilidades (ex.: Aleph deixa os protocolos e parte para
+            // os socos ao cair abaixo da metade da barra). Cada entrada substitui um slot.
+            if (Array.isArray(d.skills) && d.skills.length) {
+                f.skills = d.skills.map(s => ({ ...s, effects: (s.effects || []).map(normalize) }));
+                b.emit('skillSwap', { side: owner.side, name: f.name, count: f.skills.length });
+            }
             if (effects.length) runEffects(b, owner, owner, effects, { forceTarget: 'self' });
             announce(b, owner, d, '👹 FASE FINAL');
         } });
