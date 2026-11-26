@@ -17,7 +17,7 @@ export const BOSS = {
     // perfil calmo de chefe; as mecânicas pulsadas disparam em 75% do intervalo original (~33% mais
     // frequentes). É a curva de dificuldade do "conforme passa o jogo", sem transformar a luta numa
     // chuva de golpes: a Dilatação do Cthulhu demora a chegar no início e volta antes no teto.
-    ascension: { hpPerWin: 0.25, atkPerWin: 0.01, maxLevel: 15, masterAi: 4, pulseMult: 0.75 },
+    ascension: { hpPerWin: 0.30, atkPerWin: 0.01, maxLevel: 15, masterAi: 4, pulseMult: 0.75 },
     // PISO DE DIFICULDADE: o chefe não pode ser uma formalidade quando você vai sozinho.
     // O time ainda cresce com a energia de cada lutador, mas a faixa ficou bem mais estreita:
     // 1 lutador = 80%, 2 = 100%, 3 = 120% da vida base (antes era 40% / 70% / 100%).
