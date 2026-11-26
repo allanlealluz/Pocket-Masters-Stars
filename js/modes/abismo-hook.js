@@ -1,7 +1,7 @@
 // js/abismo-hook.js — fim de onda do Abismo: acumula moedas, oferece o tesouro do 10 e troca de
 // adversário SEM recarregar a página (o time do jogador continua na mesma Battle).
 import { isAbismo, getNow, recordAbismoWin, chooseAbismoTreasure, settleAbismoRun } from './abismo-run.js';
-import { difficulty } from './abismo.js';
+import { difficulty, aliveTeamSize } from './abismo.js';
 import { getAbismoTeam, advanceAbismoWave } from '../game/game.js';
 
 if (isAbismo()) import('../data/cloud.js').then(m => m.requireLogin()).catch(e => console.warn('[cloud]', e));
@@ -23,9 +23,12 @@ function actions(btn) {
         const title = overlay.querySelector('h1');
         overlay.innerHTML = '';
         if (title) overlay.appendChild(title);
+        const stats = r.applied ? r.before.map((b, i) => `${esc(b.name)} ${b.value} → ${r.after[i]?.value ?? b.value}`).join(' · ') : '';
         overlay.insertAdjacentHTML('beforeend', `
             <p style="margin:0;color:#55efc4;font-size:1.05rem">${esc(r.icon)} ${esc(r.name)} escolhido!</p>
             <p style="margin:0;color:#c9c9d3;font-size:.9rem">${esc(r.desc || '')}</p>
+            ${stats ? `<p style="margin:0;color:#f1c40f;font-size:.95rem">${esc(r.label)}: ${stats}</p>` : ''}
+            <p style="margin:0;color:#a29bfe;font-size:.85rem">${r.kind === 'passive' ? 'Reforço já aplicado ao time e mantido na próxima onda.' : 'Efeito aplicado ao time agora.'}</p>
             <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
                 <button onclick="abismoNext()" style="${btn}">Continuar — onda ${esc(getNow()?.result?.nextLevel || '?')} · inimigos nível ${difficulty(getNow()?.result?.nextLevel || 1).baseLevel}</button>
                 <button onclick="abismoExit('pages/seletor.html?modo=abismo')" style="${btn}">Sacar e trocar time</button>
@@ -72,7 +75,8 @@ function handle(overlay) {
     if (!now || now.level == null) return;             // ainda não há onda registrada
     const win = /VENCEU/i.test(overlay.textContent);
     const btn = overlay.querySelector('button')?.getAttribute('style') || '';
-    const r = win ? recordAbismoWin({ level: now.level, kind: now.kind, teamSize: now.team?.length || 1, team: getAbismoTeam() })
+    const team = getAbismoTeam();
+    const r = win ? recordAbismoWin({ level: now.level, kind: now.kind, teamSize: aliveTeamSize(team), team })
                   : settleAbismoRun('derrota');
     if (!r) return;
     overlay.dataset.abismo = '1';

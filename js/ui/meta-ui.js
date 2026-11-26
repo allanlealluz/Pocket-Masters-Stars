@@ -25,6 +25,7 @@ export function topbar(active) {
         <span class="coins stardust" id="stardust" title="Poeira estelar: ganha 1 por personagem repetido">✨ ${getProfile().stardust || 0}</span>
         <span class="coins" id="crystals" title="${DIMENSIONAL_CRYSTAL.name}: moeda exclusiva dos eventos">${DIMENSIONAL_CRYSTAL.icon} ${getProfile().dimensionalCrystals || 0}</span>
         ${name ? `<span style="color:var(--dim);font-size:.85rem" title="Conta logada">👤 ${esc(name)}</span>
+        <a class="tab${active === 'loja' ? ' on' : ''}" href="pages/loja.html" title="Loja (🎁)" aria-label="Loja" style="font-size:1.1rem;padding:5px 8px;line-height:1">🎁</a>
         <a class="tab" id="topbar-controls" href="pages/controles.html?back=${encodeURIComponent(location.href)}" title="Controles do teclado  (⚙️)" aria-label="Controles do teclado" style="font-size:1.1rem;padding:5px 8px;line-height:1">⚙️</a>` : ''}
         <a class="tab" href="#" data-logout title="Sair da conta">🚪 Sair</a>`;
 }

@@ -215,7 +215,7 @@ export async function startAIMatch() {
         if (story) story = storySetup(a.list, c.list);   // o chefe do Cap. 2 vem do catálogo do banco
         await preloadSkins();                                                   // skins ativas na luta (modos História/Raid/etc. remontam o time pelo catálogo cru)
         const seed = Date.now();
-        let teamA, auxA, teamB, auxB, structA = null, structB = null, lvl, arena = null, bg = null, boss = null;
+        let teamA, auxA, teamB, auxB, structA = null, structB = null, lvl, arena = null, bg = null, boss = null, abismoEnergyBonus = 0;
 
         if (isColiseu() && !story) {
             // MODO COLISEU: rival de nível/raridade parecidos + dinâmica de arena (ou campeão a cada 5 lutas)
@@ -326,6 +326,7 @@ export async function startAIMatch() {
             auxA = ownAux(myLocalAux, a.list);                               // só artefatos COM VOCÊ
             auxB = null;
             lvl = m.aiLevel;
+            abismoEnergyBonus = m.energyBonus || 0;                          // Surto também vale na 1ª luta da sessão
             document.title = m.title;
         } else if (story) {
             // MODO HISTÓRIA
@@ -392,6 +393,7 @@ export async function startAIMatch() {
         teamB = attachForms(teamB, all);
         statics = { a: { team: teamA }, b: { team: teamB }, boss };
         battle = new Battle(teamA, teamB, { seed, auxA, auxB, structA, structB, arena, bg }); sessionStorage.setItem('pocketBattle', '1');
+        if (abismoEnergyBonus) battle.player('a').gain(abismoEnergyBonus);
         attachBattleAudio(battle, { bg, boss, mode: sessionStorage.getItem('pocketMode') });
         // Aleph continua sendo o chefe técnico (usa dispel/invocação com inteligência), mas sem a
         // reação relâmpago que fazia o combate virar uma sequência ininterrupta de golpes.

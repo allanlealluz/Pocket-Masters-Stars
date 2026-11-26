@@ -82,14 +82,16 @@ defineEffect('revert', { target: 'self', apply({ b, src, aux }) {
 // buff (concede buff à equipe enquanto vive) e shared (tem HP e comparte dano nos dois sentidos).
 // Cada invocação ganha uma chave própria: vários bonecos convivem ao mesmo tempo.
 let summonSeq = 0;
+const DEFAULT_SUMMON_HP = 30;   // todo invocado tem barra: o HP da ficha (ex.: escudo 14) pode sobrescrever
 defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
     const mode = ['assist', 'retaliate', 'volley', 'buff', 'shared'].includes(ef.mode) ? ef.mode
         : (ef.mode === 'retaliate' ? 'retaliate' : 'assist');
+    const hp = Math.max(0, Math.floor(Number(ef.hp) || 0)) || DEFAULT_SUMMON_HP;
     const d = {
         name: ef.name || 'Boneco', icon: ef.icon || '🪆', mode,
         atkPercent: ef.atkPercent ?? (ef.value === undefined ? 50 : 0), value: ef.value ?? 0,
         attacksLeft: Number(ef.attacks) > 0 ? Number(ef.attacks) : null,
-        hp: Math.max(0, Math.floor(Number(ef.hp) || 0)), maxHp: Math.max(0, Math.floor(Number(ef.hp) || 0)),
+        hp, maxHp: hp,
         redirect: frac(ef.redirect ?? 0.2, 0.2), share: frac(ef.share ?? 0.5, 0.5),
         // Corrompido: o tipo original foi trocado por Trevas (rupturas do Mefyst).
         types: Array.isArray(ef.corruptedTypes) ? [...ef.corruptedTypes] : null,
@@ -143,24 +145,26 @@ defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
                 if (d.attacksLeft !== null && --d.attacksLeft <= 0) { breakPuppet(owner, battle); break; }
             }
         },
-        // HP compartilhado: o boneco absorve uma parte do golpe e o dano volta para quem ele protege.
-        onTeamIncoming(hit, mod, owner, battle) {
-            if (mode !== 'shared' || hit.amount <= 0 || d.hp <= 0) return;
-            // DANO EM ÁREA: o invocado leva o golpe INTEIRO, e quem o invocou continua levando o dele.
-            // Fora de área, vale o redirect normal (padrão 0,2; escudos podem receber 0,5).
-            if (hit.aoe || hit.skill?.aoe) {
-                d.hp -= hit.amount;
-                battle.emit('summonHit', { side: owner.side, name: d.name, amount: hit.amount, area: true });
-                if (d.hp <= 0) breakPuppet(owner, battle);
-                return;
-            }
-            const absorbed = Math.min(d.hp, Math.floor(hit.amount * d.redirect));
+        // TODO invocado leva dano: o HP é combatido no funil comum (damageFighter), então veneno,
+        // arena, mecânicas, recuo e golpes redirecionados também atingem o boneco.
+        onTeamDamage(hit, mod, owner, battle) {
+            if (d.hp <= 0 || hit.amount <= 0) return;
+            const area = !!hit.aoe;
+            // Escudo compartilhado em área leva o golpe inteiro SEM tirar o dano do invocador (regra legada).
+            // Os demais — e qualquer golpe isolado — absorvem a fatia de redirect normal (padrão 0,2).
+            const full = mode === 'shared' && area;
+            const absorbed = full ? hit.amount : Math.min(d.hp, Math.floor(hit.amount * d.redirect));
             if (absorbed <= 0) return;
-            hit.amount -= absorbed;
+            if (!full) hit.amount -= absorbed;
             d.hp -= absorbed;
-            const echo = Math.floor(absorbed * d.share);
-            if (echo > 0 && hit.target?.alive) {
-                battle.damageFighter(hit.defender, hit.target, echo, { source: `${d.icon} ${d.name} compartilha o dano` });
+            battle.emit('summonHit', { side: owner.side, name: d.name, icon: d.icon, amount: absorbed, area });
+            if (mode === 'shared' && !full) {
+                const echo = Math.floor(absorbed * d.share);
+                if (echo > 0 && hit.target?.alive) {
+                    battle.damageFighter(hit.defender, hit.target, echo, {
+                        source: `${d.icon} ${d.name} compartilha o dano`, applyTeamDamage: false
+                    });
+                }
             }
             if (d.hp <= 0) breakPuppet(owner, battle);
         },

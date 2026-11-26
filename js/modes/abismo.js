@@ -86,6 +86,10 @@ export function rampFighter(c, mult) {
 
 export const avgLevel = (team) => Math.max(1, Math.round(team.reduce((a, c) => a + (c.level || 1), 0) / Math.max(1, team.length)));
 
+// Número de lutadores que ainda podem lutar. Quem caiu não conta como "time cheio" no saque:
+// a recompensa por onda é por adversário enfrentado, não pelo tamanho original da equipe.
+export const aliveTeamSize = (team = []) => Math.max(1, (team || []).filter(aliveOf).length);
+
 // Um adversário por lutador seu QUE AINDA ESTÁ VIVO — mas com nível/raridade do Abismo, não do time.
 // O aliado caído fica fora da próxima onda e também não "chama" um inimigo extra: o desgaste já é
 // castigo suficiente. Elite leva +1 adversário.
@@ -222,6 +226,36 @@ export function applyPassiveBoosts(team = [], boosts = []) {
         f._abismoApplied = applied;
     }
     return team;
+}
+
+// Aplica o tesouro ESCOLHIDO no mesmo instante da escolha, para o jogador ver o número mudar.
+// Os passivos já marcam `_abismoApplied`, então a próxima onda não reaplica (sem duplo stack).
+const PASSIVE_STAT = {
+    vitalidade: { key: 'maxHp', label: 'Vida máxima' },
+    furia: { key: 'atk', label: 'Ataque' },
+    precisao: { key: 'crit', label: 'Crítico' },
+    agilidade: { key: 'eva', label: 'Esquiva' },
+    recarga: { key: 'cooldown', label: 'Recarga da 1ª skill' }
+};
+
+// `boosts` são os stacks JÁ escolhidos (antes deste). Passar a lista completa é essencial:
+// applyPassiveBoosts.zera o contador de quem não aparece nela, então usar só [id] faria a
+// próxima onda reaplicar todos os tesouros antigos.
+export function applyTreasureBoost(team = [], id, boosts = []) {
+    const boost = BOOSTS[id];
+    if (!boost) return null;
+    if (boost.kind !== 'passive') return applyImmediateBoost(team, id);
+
+    // Energia e Cofre não alteram atributo do lutador: entram na montagem/saque da próxima onda.
+    const spec = PASSIVE_STAT[id];
+    const read = (f) => spec?.key === 'cooldown'
+        ? Math.round((f.skills?.[0]?.cooldown ?? 0) * 10) / 10
+        : Math.round(f[spec?.key] ?? 0);
+    const before = team.filter(Boolean).map(f => ({ name: f.name || 'Lutador', value: read(f) }));
+    applyPassiveBoosts(team, [...boosts, id]);
+    const after = team.filter(Boolean).map(f => ({ name: f.name || 'Lutador', value: read(f) }));
+    if (!spec) return { id, kind: 'passive', applied: false, before, after };
+    return { id, kind: 'passive', applied: true, stat: spec.key, label: spec.label, before, after };
 }
 
 export function applyImmediateBoost(team = [], id) {

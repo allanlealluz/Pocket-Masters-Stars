@@ -354,13 +354,34 @@ export class Battle {
             energy, duration: extra / 1000, buffs, heal: healed, buff });
     }
 
+    // Todo dano que chega ao HP passa por aqui: golpes, veneno, arena, mecânicas, recuo e
+    // redirecionamentos. É o funil dos INVOCÁVEIS — não depende de deliver(), então todos os
+    // bonecos com HP reagem a qualquer fonte de dano.
+    teamDamage(P, hit) {
+        if (!(hit.amount > 0) || hit.selfDamage || hit.applyTeamDamage === false) return hit.amount;
+        for (const m of [...P.mods].sort((x, y) => x.order - y.order)) {
+            m.onTeamDamage?.(hit, m, P, this);
+            if (hit.amount <= 0) break;
+        }
+        return hit.amount;
+    }
+
     damageFighter(P, f, amount, info = {}) {
         // INTANGÍVEL: última linha de defesa do HP. Cobre tudo que não passa por deliver()
         // (veneno, chamas, choque, arena, mecânicas de chefe, dano compartilhado...).
         // Custos/dano em si mesmo seguem valendo (info.selfDamage); só o Dispel remove o buff.
         if (!info.selfDamage && (P.isIntangible?.(f) || P.isInLimbo?.(f))) return 0;
+        let left = amount;
+        if (left > 0 && !info.selfDamage && info.applyTeamDamage !== false) {
+            left = this.teamDamage(P, {
+                amount: left, defender: P, target: f, attacker: info.attacker || null,
+                skill: info.skill || null, aoe: !!info.aoe || !!info.skill?.aoe,
+                redirected: !!info.redirected, source: info.source || null
+            });
+        }
+        if (left <= 0) return 0;
         const was = f.hp > 0;
-        let newHp = f.hp - amount;
+        let newHp = f.hp - left;
         let immortalSave = false;
         if (was && newHp <= 0) {
             const idx = P.team.indexOf(f);
@@ -371,15 +392,15 @@ export class Battle {
             newHp = Math.max(0, newHp);
         }
         f.hp = newHp;
-        this.emit('damage', { side: P.side, name: f.name, amount, crit: !!info.crit, source: info.source || null, eff: info.typeMult });
+        this.emit('damage', { side: P.side, name: f.name, amount: left, crit: !!info.crit, source: info.source || null, eff: info.typeMult });
         if (immortalSave) this.emit('immortal', { side: P.side, name: f.name, hp: f.hp });
         if (was && f.hp <= 0) {
             f.toxic = null;
             this.emit('down', { side: P.side, name: f.name });
             this.reap(info.attacker, f, info.skill);
         }
-        if (info.crit) this.notifyCrit(P, f, amount, info);
-        return amount;
+        if (info.crit) this.notifyCrit(P, f, left, info);
+        return left;
     }
 
     heal(P, f, v, source = null) {

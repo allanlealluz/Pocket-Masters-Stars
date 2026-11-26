@@ -578,7 +578,7 @@ export class AI {
                     const regen = Number(ef.buff?.mult?.regen) || 1;
                     return (atk * 2 + (regen - 1) * 4 + 4) * alive * (1 + smarts * 0.4);
                 }
-                if (ef.mode === 'shared') return (Number(ef.hp) || 10) * (ef.redirect ?? 0.5) * alive * (1 + predict * 0.5 * threatSoon + smarts * 0.3);
+                if (ef.mode === 'shared') return (Number(ef.hp) || 30) * (ef.redirect ?? 0.2) * alive * (1 + predict * 0.5 * threatSoon + smarts * 0.3);
                 const strikes = ef.mode === 'retaliate' ? this.foeAttacksIn(d, S) : (S.myRate * d) / Math.max(10, S.avgCost);
                 return per * Math.min(cap, Math.max(0.5, strikes)) * alive * (1 + smarts * 0.2);
             }

@@ -11,7 +11,7 @@ import { storyBossCard } from '../data/story-bosses.js';
 import { WORLDS } from '../data/story-data.js';
 import {
     CYCLE_LEN, difficulty, buildOpponents, rampFighter, pickBoss,
-    coinsForWave, treasureOptions, applyPassiveBoosts, applyImmediateBoost, startingEnergy
+    coinsForWave, treasureOptions, applyPassiveBoosts, applyTreasureBoost, startingEnergy
 } from './abismo.js';
 
 const RUN_KEY = 'pocketAbismoRun';      // sessionStorage: progresso da run atual
@@ -189,7 +189,7 @@ export function chooseAbismoTreasure(id, team = []) {
     if (!now || !run || !run.pendingTreasure || !now.result?.options) return null;
     const option = now.result.options.find(o => o.id === id);
     if (!option) return null;
-    const effect = applyImmediateBoost(team, id);
+    const effect = applyTreasureBoost(team, id, run.boosts);
     run.boosts.push(id);
     run.pendingTreasure = false;
     writeRun(run);

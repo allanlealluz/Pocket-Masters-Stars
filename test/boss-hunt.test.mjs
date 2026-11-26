@@ -918,6 +918,39 @@ test('invocados: redirect padrão é 0,2 e dano em área acerta o boneco inteiro
     assert.equal(A2.fighter.hp, 95, 'o invocador continua levando os 5 dele');
 });
 
+test('invocados: todos os modos nascem com HP e levam dano de golpe, contínuo, arena e redirecionamento', () => {
+    const invoke = (mode) => S('Invocar', 10, 'buff', 0, 0, [
+        { type: 'summon', target: 'self', mode, name: `Boneco ${mode}`, icon: '🪆', duration: 20 }
+    ]);
+    for (const mode of ['assist', 'retaliate', 'volley', 'buff', 'shared']) {
+        const b = new Battle(
+            [F('Herói', 100, 1, [invoke(mode)])],
+            [F('Chefe', 100, 5, [S('Golpe', 10, 'dmg', 1, 1)])]
+        );
+        const A = b.player('a');
+        A.energy = 100;
+        assert.equal(b.useSkill('a', 0), true, mode);
+        const puppet = A.mods.find(m => m.tag === 'summon');
+        assert.equal(puppet.data.mode, mode);
+        assert.equal(puppet.data.hp, 30, `${mode}: HP padrão do invocado`);
+
+        fill(b, 'b');
+        b.useSkill('b', 0);                                   // golpe: padrão 20% no boneco
+        assert.equal(puppet.data.hp, 29, `${mode}: absorveu 1 do golpe`);
+        assert.equal(A.fighter.hp, 96, `${mode}: dono levou 4`);
+
+        b.damageFighter(A, A.fighter, 10, { source: '🦠 TOXIC' });
+        assert.equal(puppet.data.hp, 27, `${mode}: dano contínuo também chega ao boneco`);
+        b.damageFighter(A, A.fighter, 5, { source: '🔥 Chão em brasa' });
+        assert.equal(puppet.data.hp, 26, `${mode}: dano da arena também chega ao boneco`);
+        b.damageFighter(A, A.fighter, 10, { redirected: true, source: '🛡️ redirecionado' });
+        assert.equal(puppet.data.hp, 24, `${mode}: dano redirecionado também chega ao boneco`);
+
+        assert.ok(b.logs.some(l => /Boneco/.test(l.m) && /levou/.test(l.m)), `${mode}: absorção aparece no log`);
+        assert.ok(b.cues.some(c => String(c.text).includes(`Boneco ${mode}`)), `${mode}: absorção vira aviso`);
+    }
+});
+
 test('nerf global: os 6 chefes do Boss Hunt causam menos dano e não escalam agressividade sem limite', () => {
     assert.ok(BOSS.ascension.atkPerWin <= 0.01, 'ascensão não pode inflar o ataque');
     assert.ok(BOSS.atkPerLevel <= 0.03, 'nível médio não pode inflar o ataque');

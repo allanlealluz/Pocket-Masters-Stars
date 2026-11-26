@@ -24,7 +24,7 @@ globalThis.fetch = async (url) => String(url).includes('npcs.json')
 
 const {
     waveKind, difficulty, rampFighter, coinsForWave, treasureOptions, boostCounts,
-    applyPassiveBoosts, applyImmediateBoost, buildOpponents, CYCLE_LEN
+    applyPassiveBoosts, applyTreasureBoost, applyImmediateBoost, buildOpponents, aliveTeamSize, CYCLE_LEN
 } = await import('../js/modes/abismo.js');
 const {
     startRun, writeRun, getRun, getNow, markAbismoWave, recordAbismoWin, chooseAbismoTreasure,
@@ -121,6 +121,42 @@ t('reforços passivos entram uma vez por stack (não reaproveitam o mesmo lutado
     assert.ok(f._abismoApplied.furia === 3);
 });
 
+t('tesouro de status: Fúria/Vitalidade/Precisão/Agilidade/Recarga aplicam na escolha', () => {
+    const f = fighter('a', 100, { atk: 10, crit: 0, eva: 0, skills: [{ name: 'x', cooldown: 10 }] });
+    const team = [f];
+
+    const atk = applyTreasureBoost(team, 'furia');
+    assert.equal(atk.applied, true);
+    assert.equal(atk.before[0].value, 10);
+    assert.equal(atk.after[0].value, 11);
+    assert.equal(f.atk, 11);
+    applyPassiveBoosts(team, ['furia']);
+    assert.equal(f.atk, 11, 'a próxima onda não reaplica o stack');
+
+    const hp = applyTreasureBoost(team, 'vitalidade', ['furia']);
+    assert.equal(hp.label, 'Vida máxima');
+    assert.equal(f.maxHp, 115);
+    assert.equal(f.hp, 115, 'Vitalidade também cura da mesma quantia');
+
+    const crit = applyTreasureBoost(team, 'precisao', ['furia', 'vitalidade']);
+    assert.equal(crit.stat, 'crit');
+    assert.equal(f.crit, 8);
+    const eva = applyTreasureBoost(team, 'agilidade', ['furia', 'vitalidade', 'precisao']);
+    assert.equal(f.eva, 8);
+    const cd = applyTreasureBoost(team, 'recarga', ['furia', 'vitalidade', 'precisao', 'agilidade']);
+    assert.equal(cd.stat, 'cooldown');
+    assert.equal(f.skills[0].cooldown, 9);
+
+    applyPassiveBoosts(team, ['furia', 'vitalidade', 'precisao', 'agilidade', 'recarga']);
+    assert.deepEqual([f.atk, f.maxHp, f.crit, f.eva, f.skills[0].cooldown], [11, 115, 8, 8, 9]);
+});
+
+t('saque: lutadores caídos não contam como time cheio', () => {
+    assert.equal(aliveTeamSize([fighter('a'), fighter('b', 0), fighter('c')]), 2);
+    assert.equal(aliveTeamSize([fighter('a', 0)]), 1, 'time todo caído ainda paga o mínimo');
+    assert.equal(aliveTeamSize([]), 1);
+});
+
 t('tesouro imediato: Remédio cura vivos e Renascimento levanta caído', () => {
     const alive = fighter('a', 40, { maxHp: 100 });
     const dead = fighter('b', 0, { maxHp: 100 });
@@ -204,6 +240,30 @@ await ta('tesouro do 10: 3 opções, escolha validada e saque guardado para o fi
     assert.equal(getRun().pendingTreasure, false);
     assert.ok(getRun().boosts.includes(id));
     assert.equal(getNow().result.treasure.id, id);
+});
+
+await ta('tesouro do 10: o status escolhido sobe na hora e não dobra na onda seguinte', async () => {
+    localStorage.setItem('pocketProfile', JSON.stringify({ ...getProfile(), coins: 0 }));
+    const team = [fighter('a', 100, { atk: 10 }), fighter('b', 0, { atk: 10 })];
+    applyPassiveBoosts(team, ['furia']);                       // stack de uma run que já vinha com Fúria
+    const before = team[0].atk;
+    const run = writeRun({ ...startRun(), level: 10, boosts: ['furia'] });
+    markAbismoWave({ run, seed: 9, kind: 'boss', team });
+    recordAbismoWin({ level: 10, kind: 'boss', teamSize: 1, team });
+    const now = getNow();
+    now.result.options = [{ id: 'furia', icon: '⚔️', name: 'Fúria', desc: '+12% de ataque', kind: 'passive' }];
+    sessionStorage.setItem('pocketAbismoNow', JSON.stringify(now));
+
+    const picked = chooseAbismoTreasure('furia', team);
+    assert.equal(picked.before[0].value, before);
+    assert.equal(team[0].atk, Math.round(before * 1.12), 'o 2º stack entra no instante da escolha');
+    assert.equal(picked.after[0].value, team[0].atk);
+    assert.deepEqual(getRun().boosts, ['furia', 'furia']);
+
+    applyPassiveBoosts(team, getRun().boosts);                  // montagem da onda 11
+    assert.equal(team[0].atk, Math.round(before * 1.12), 'sem duplo stack na próxima onda');
+    assert.equal(team[0]._abismoApplied.furia, 2);
+    assert.equal(team[1]._abismoApplied.furia, 2, 'até o caído guarda os stacks certos');
 });
 
 await ta('saque: moedas pagas uma vez, recorde mantido, derrota/saída zeram a run', async () => {
