@@ -517,15 +517,11 @@ test('Ganesha ataca em vez de ficar só se curando', () => {
     assert.ok(ai.skillValue(golpe, ctx) > ai.skillValue(prece, ctx), 'o dano pontua mais que a prece');
 });
 
-test('Ganesha: a Tromba é um dispel raro, não um ataque em área spamável', () => {
+test('Ganesha tem exatamente três habilidades: Solar, Prece e Investida', () => {
     const g = BOSSES.find(b => b.id === 'boss_ganesha');
-    const tromba = g.skills.find(s => s.name === 'Tromba Purificadora');
-    assert.ok(tromba.cost >= 15, 'a Tromba tem custo real');
-    assert.ok(tromba.cooldown >= 10, 'a Tromba tem recarga longa');
-    assert.notEqual(tromba.aoe, true, 'a Tromba não ataca a equipe inteira');
+    assert.deepEqual(g.skills.map(s => s.name), ['Golpe Solar', 'Prece de Ganesha', 'Investida da Luz']);
     const investida = g.skills.find(s => s.name === 'Investida da Luz');
-    const julgamento = g.skills.find(s => s.name === 'Julgamento da Luz');
-    assert.ok(investida.cooldown >= 10 && julgamento.cooldown >= 18, 'as áreas não vêm em sequência');
+    assert.ok(investida.cooldown >= 10, 'a área tem recarga longa');
 
     const b = new Battle(
         [F('Herói', 100000, 1, [])],
@@ -533,19 +529,15 @@ test('Ganesha: a Tromba é um dispel raro, não um ataque em área spamável', (
         { seed: 7 }
     );
     const ai = new AI(b, 'b', { seed: 7, level: bossAiLevel(3) });
-    let trombas = 0, areas = 0;
+    let areas = 0;
     b.on(e => {
         if (e.type !== 'skill' || e.name !== 'Ganesha') return;
-        if (e.skill === 'Tromba Purificadora') trombas++;
         if (e.aoe) areas++;
     });
     for (let t = 0; t < 60000 && !b.winner; t += 100) {
         b.tick(100);
         ai.update(100);
     }
-    // Com Solar 30E / Prece 40E / Investida 50E, a Tromba é o enchimento barato:
-    // 3 usos em 60s ainda respeitam a recarga de 12s (teto teórico: 5).
-    assert.ok(trombas <= 3, `a Tromba não pode virar spam (${trombas} em 60s)`);
     assert.ok(areas <= 2, `os ataques em área não podem virar spam (${areas} em 60s)`);
 });
 

@@ -357,48 +357,6 @@
             "aoe": true
           }
         ]
-      },
-      {
-        "name": "Julgamento da Luz",
-        "cost": 40,
-        "cooldown": 18,
-        "type": "dmg",
-        "mult": 1,
-        "hits": 1,
-        "critBonus": 8,
-        "critMult": 1,
-        "channel": true,
-        "channelMult": 3,
-        "aoe": true,
-        "effects": [
-          {
-            "type": "stun",
-            "target": "enemy",
-            "duration": 1.2
-          },
-          {
-            "type": "weak",
-            "target": "enemy",
-            "value": 3,
-            "duration": 6
-          }
-        ]
-      },
-      {
-        "name": "Tromba Purificadora",
-        "cost": 18,
-        "cooldown": 12,
-        "type": "dmg",
-        "mult": 0.25,
-        "hits": 1,
-        "critBonus": 0,
-        "critMult": 1,
-        "effects": [
-          {
-            "type": "dispel",
-            "target": "enemy"
-          }
-        ]
       }
     ]
   },
