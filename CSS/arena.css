@@ -247,8 +247,6 @@ body { min-height: 100dvh; overflow-x: hidden; }
 .summon-hp { display:block; height:4px; margin-top:3px; border-radius:3px; background:#14121f; overflow:hidden; }
 .summon-hp i { display:block; height:100%; background:linear-gradient(90deg,#6c5ce7,#a29bfe); }
 
-#log-area { flex: none; height: 72px; padding: 4px 8px; overflow-y: auto; background: rgba(5,5,8,.95); border-top: 1px solid #222; font: .72rem monospace; }
-
 @media (prefers-reduced-motion: reduce) {
     #stage::before, .f-sprite img, .skill.ready, .has-ready .e-fill, .drop, .f-match { animation: none; }
 }

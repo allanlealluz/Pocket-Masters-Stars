@@ -54,14 +54,16 @@ hasNot(lutaCss, /height:\s*100vh/, 'luta.css não pode travar height:100vh');
 hasNot(lutaCss, /min-height:\s*100dvh;\s*overflow:\s*hidden/, 'luta.css não pode travar overflow vertical');
 check(/min-height:\s*100dvh/.test(lutaCss), 'luta.css precisa acompanhar o min-height:100dvh');
 
-// 6) HUD/log: reserva variável e alturas com clamp em vez de valores fixos com !important
+// 6) HUD sem log: a altura do rodapé foi liberada para o palco (cenário + personagens)
 const ux = read('CSS/battle-ux.css');
 check(/--top-cluster-reserve:\s*clamp\(/.test(ux), 'reserva do topo precisa ser variável e fluida');
 check(/\.hud\.foe\s*\{\s*padding:\s*var\(--top-cluster-reserve\)/.test(ux), 'HUD adversário precisa usar a reserva variável');
 hasNot(ux, /padding:\s*40px 10px 8px\s*!/, 'HUD adversário não pode reservar 40px fixos');
-hasNot(ux, /#log-area\s*\{\s*height:\s*74px\s*!/, 'log não pode ter altura fixa de 74px');
+hasNot(luta, /id="log-area"/, 'a arena não pode ter caixa de log no rodapé');
+hasNot(arena, /#log-area/, 'arena.css não pode estilizar log');
+hasNot(ux, /#log-area/, 'battle-ux.css não pode estilizar log');
+hasNot(read('js/ui/ui.js'), /getElementById\('log-area'\)/, 'o render não pode depender da caixa de log');
 hasNot(ux, /#stage\s*\{\s*min-height:\s*148px\s*!/, 'palco não pode ter mínimo fixo de 148px');
-check(/#log-area\s*\{\s*height:\s*clamp\(/.test(ux), 'log precisa usar clamp() de altura');
 check(/#stage\s*\{\s*min-height:\s*clamp\(/.test(ux), 'palco precisa usar clamp() de altura');
 
 // 7) Modal de info: time em grid responsiva, sem exigir 4x250px dentro de ~908px

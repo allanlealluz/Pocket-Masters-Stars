@@ -115,20 +115,8 @@ body::after {
 .aux { border-radius: 12px !important; }
 .s-num { opacity: .75 !important; }
 
-/* ============ LOG ARREDONDADO ============ */
-#log-area {
-    height: 84px;
-    border-radius: 12px;
-    border: 1px solid rgba(255, 255, 255, .07);
-    background: rgba(8, 9, 13, .92);
-    box-shadow: inset 0 1px 6px rgba(0, 0, 0, .7);
-    padding: 8px 12px !important;
-}
-#log-area::-webkit-scrollbar { width: 8px; }
-#log-area::-webkit-scrollbar-track { background: transparent; }
-#log-area::-webkit-scrollbar-thumb { background: rgba(0, 210, 211, .35); border-radius: 4px; }
-
 /* ============ COMPACTAÇÃO (tudo precisa caber em 100dvh) ============ */
+/* o log foi removido da arena: a altura antes dele agora vai para o #stage */
 /* topo reservado para os botões fixos (✨/⌨️/áudio), que antes cobriam os stats do oponente */
 .hud.foe { padding: var(--top-cluster-reserve) 10px 8px !important; }
 .hud.foe .hud-top { gap: 6px; }
@@ -147,7 +135,6 @@ body::after {
 .aux-bar { height: 6px !important; }
 .hud.foe .aux { display: flex; }
 .hud.me .skills { margin-top: 5px !important; gap: 5px !important; }
-#log-area { height: clamp(56px, 9vh, 74px) !important; }
 #stage { min-height: clamp(120px, 20vh, 148px) !important; }
 
 /* ============ PLACA DO CHEFE COMPACTA ============ */
@@ -174,7 +161,6 @@ body::after {
 @media (max-height: 640px) {
     :root { --top-cluster-reserve: 28px; }
     #stage { min-height: clamp(96px, 16vh, 120px) !important; }
-    #log-area { height: clamp(48px, 8vh, 58px) !important; font-size: .65rem !important; }
     .skill { min-height: 52px !important; padding: 4px 2px !important; }
     .e-track { height: 20px !important; }
     .team-icon { width: 40px !important; height: 40px !important; }

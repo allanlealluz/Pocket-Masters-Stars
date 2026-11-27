@@ -41,7 +41,7 @@ const txt = (id) => document.getElementById(id).textContent.replace(/\s+/g, ' ')
 console.log('arena visível:', document.getElementById('screen-arena').style.display);
 console.log('HUD inimigo :', txt('hud-foe'));
 console.log('HUD meu     :', txt('hud-me'));
-console.log('log         :', txt('log-area').slice(0, 110));
+console.log('log         : removido da arena (altura liberada para o #stage)');
 console.log('skills na tela:', document.querySelectorAll('#hud-me .skill').length, '| fim de jogo:', !!document.getElementById('gameover'));
 if (errors.length) { console.error('ERROS:', errors); process.exit(1); }
 if (document.querySelectorAll('#hud-me .skill').length !== 3) { console.error('HUD não desenhou as skills'); process.exit(1); }
