@@ -231,7 +231,7 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
     console.log('ok - startAwaken valida a natureza quando recebe a skill');
 }
 
-// --- 15) Imortalidade Sombria: trevas, 4..8s pelo custo da habilidade ---
+// --- 15) Imortalidade Sombria: trevas, 3..6s pelo custo da habilidade ---
 {
     const dark = (cost, type = 'buff') => F('Sombrio', 'Magico', ['Trevas'], 100, 10, 0, 0, [S('Ritual', cost, type, 0, 0, [])]);
 
@@ -246,11 +246,11 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
         const f = applyAwake({ awake: { '0': 'trevas_imortal' } }, dark(cost));
         return f.skills[0].effects.find(e => e.type === 'immortal');
     };
-    assert.deepEqual(effectFor(10), { type: 'immortal', target: 'self', duration: 4 }, 'custo mínimo: 4s');
-    assert.equal(effectFor(35).duration, 7);
-    assert.equal(effectFor(60).duration, 8, 'teto de 8s');
-    assert.equal(effectFor(110).duration, 8, 'teto de 8s');
-    assert.equal(effectFor(200).duration, 8, 'custo altíssimo não passa de 8s');
+    assert.deepEqual(effectFor(10), { type: 'immortal', target: 'self', duration: 3 }, 'custo mínimo: 3s');
+    assert.equal(effectFor(35).duration, 6, '35E já atinge o teto de 6s');
+    assert.equal(effectFor(60).duration, 6, 'teto de 6s');
+    assert.equal(effectFor(110).duration, 6, 'teto de 6s');
+    assert.equal(effectFor(200).duration, 6, 'custo altíssimo não passa de 6s');
 
     const f = applyAwake({ awake: { '0': 'trevas_imortal' } }, dark(60));
     const b = new Battle([f], [F('Alvo', 'Magico', 'Fogo', 50, 5, 0, 0, [S('Golpe', 10, 'dmg', 0.5, 1)])]);
@@ -258,28 +258,104 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
     assert.equal(b.useSkill('a', 0), true);
     const mod = b.player('a').mods.find(m => m.key === 'immortal');
     assert.ok(mod, 'buff de imortalidade aplicado na luta');
-    assert.equal(mod.total, 8000, '8s viraram 8000ms no modificador');
-    console.log('ok - imortalidade sombria (4..8s pelo custo)');
+    assert.equal(mod.total, 6000, '6s viraram 6000ms no modificador');
+    console.log('ok - imortalidade sombria (3..6s pelo custo)');
 }
 
-// --- 15b) duração dos despertares: base 5s +3s/25E; atordoamento base 2s +2s/30E ---
+// --- 15b) duração dos despertares: base 8s +4s/25E; atordoamento base 3s +2s/30E, teto 8s ---
 {
     const mk = (id, cost, type = 'dmg') => {
         const f = F('Teste', 'Lutador', ['Terra'], 100, 10, 0, 0, [S('Golpe', cost, type, 1, 1, [])]);
         return applyAwake({ awake: { '0': id } }, f).skills[0].effects;
     };
     const normal = (cost) => mk('solidez', cost, 'buff').find(e => e.type === 'stat').duration;
-    assert.equal(normal(10), 5, 'base 5s');
-    assert.equal(normal(35), 8, '35E = 5 + 3');
-    assert.equal(normal(60), 11, '60E = 5 + 6');
-    assert.equal(normal(9), 5, 'custo baixo não dá bônus');
+    assert.equal(normal(10), 8, 'base 8s');
+    assert.equal(normal(35), 12, '35E = 8 + 4');
+    assert.equal(normal(60), 16, '60E = 8 + 8');
+    assert.equal(normal(9), 8, 'custo baixo não dá bônus');
 
     const stun = (cost) => mk('golpe_atonal', cost).find(e => e.type === 'stun').duration;
-    assert.equal(stun(10), 2, 'atordoamento: base 2s');
-    assert.equal(stun(39), 2, 'atordoamento: precisa de 30E acima da base');
-    assert.equal(stun(40), 4, 'atordoamento: 40E = 2 + 2');
-    assert.equal(stun(70), 6, 'atordoamento: 70E = 2 + 4');
-    console.log('ok - tempo de efeito dos despertares (5+3/25, stun 2+2/30)');
+    assert.equal(stun(10), 3, 'atordoamento: base 3s');
+    assert.equal(stun(39), 3, 'atordoamento: precisa de 30E acima da base');
+    assert.equal(stun(40), 5, 'atordoamento: 40E = 3 + 2');
+    assert.equal(stun(70), 7, 'atordoamento: 70E = 3 + 4');
+    assert.equal(stun(100), 8, 'atordoamento: teto de 8s');
+    assert.equal(stun(200), 8, 'atordoamento: custo altíssimo também limita a 8s');
+    console.log('ok - tempo de efeito dos despertares (8+4/25, stun 3+2/30 teto 8)');
+}
+
+// --- 15c) rebalanceamento: travas baratas, dreno 50, Golpe Pesado e regeneração 1s ---
+{
+    const skill = (id, cost, role, element, type = 'dmg', mult = 1, extra = []) => {
+        const c = F('Teste', role, [element], 100, 10, 0, 0, [S('Skill', cost, type, mult, 1, extra)]);
+        return applyAwake({ awake: { '0': id } }, c).skills[0];
+    };
+
+    // travas de custo: o que era 40/50 agora cabe em 20E, sem mexer no preço
+    assert.equal(AWAKENING('golpe_recuo').minCost, 20);
+    assert.equal(AWAKENING('fogo_catastrofe').minCost, 20);
+    assert.equal(AWAKENING('maldicao_exilio').minCost, 30);
+    assert.equal(AWAKENING('luz_final').minCost, 40);
+    const cheap = F('Teste', 'Lutador', ['Fogo'], 100, 10, 0, 0, [S('Golpe', 20, 'dmg', 1, 1)]);
+    const cheapPool = awakePool(cheap.skills[0], cheap).map(a => a.id);
+    assert.ok(cheapPool.includes('golpe_recuo'), 'Golpe Aprisionante cabe em 20E');
+    assert.ok(cheapPool.includes('fogo_catastrofe'), 'Erupção cabe em 20E');
+    cheap.skills[0].cost = 10;
+    const cheaper = awakePool(cheap.skills[0], cheap).map(a => a.id);
+    assert.ok(!cheaper.includes('golpe_recuo'), 'não entra abaixo de 20E');
+    assert.ok(!cheaper.includes('fogo_catastrofe'), 'Erupção também exige 20E');
+
+    // dreno de 50 de energia virou efeito explícito, não custo da própria skill
+    for (const [id, role, element, type, cost] of [
+        ['maldicao_hibernacao', 'Magico', 'Trevas', 'debuff', 20],
+        ['eletrico_colapso', 'Magico', 'Eletrico', 'dmg', 20],
+        ['debuff_controle', 'Magico', 'Neutro', 'debuff', 20]
+    ]) {
+        const s = skill(id, cost, role, element, type);
+        const ef = s.effects.find(e => e.type === 'freeze_half');
+        assert.ok(ef, `${id}: freeze_half presente`);
+        assert.equal(ef.value, 50, `${id}: consome 50 de energia`);
+        assert.ok(!s.effects.some(e => e.type === 'damage' && e.target === 'self'), `${id}: não morde a própria barra`);
+    }
+
+    // Golpe Pesado é dano moderado, não o multiplicador que domina o auto
+    assert.ok(Math.abs(skill('golpe_pesado', 10, 'Lutador', 'Terra').mult - 1.14) < 1e-9, '+0,14 de multiplicador');
+    assert.equal(bestAwake([AWAKENING('golpe_pesado'), { id: 'controle', fit: 80 }]).id, 'controle',
+        'Golpe Pesado não domina mais o encaixe automático');
+
+    // regeneração conta HP por segundo de verdade
+    const regen = skill('regen_primavera', 20, 'Fofo', 'Planta', 'heal', 0, [{ type: 'regen', value: 2, every: 2, duration: 4 }]);
+    assert.ok(regen.effects.some(e => e.type === 'regen' && e.value === 3 && e.every === 1), 'regen a cada 1s');
+
+    // cada habilidade de percentual tem uma identidade diferente
+    const asteroide = skill('magico_asteroide', 20, 'Magico', 'Terra');
+    assert.ok(asteroide.effects.some(e => e.type === 'damage' && e.atkPercent === 30 && e.aoe === true));
+    assert.ok(asteroide.effects.some(e => e.type === 'wound' && e.percent === 12));
+    const colhe = skill('fofo_colhe', 20, 'Fofo', 'Planta');
+    assert.ok(colhe.effects.some(e => e.type === 'damage' && e.atkPercent === 22));
+    assert.ok(colhe.effects.some(e => e.type === 'stun'));
+    const virus = skill('mecanico_virus', 20, 'Mecanico', 'Terra');
+    assert.ok(virus.effects.some(e => e.type === 'toxic' && e.value === 4));
+    assert.ok(virus.effects.some(e => e.type === 'energylock'));
+    assert.ok(virus.effects.some(e => e.type === 'damage' && e.atkPercent === 15));
+    const redemoinho = skill('agua_redemoinho', 20, 'Magico', 'Agua');
+    assert.ok(redemoinho.effects.some(e => e.type === 'stat' && e.stat === 'eva' && e.value === -15));
+    const meteoro = skill('fogo_meteoro', 20, 'Magico', 'Fogo');
+    assert.ok(meteoro.effects.some(e => e.type === 'damage' && e.atkPercent === 35 && e.aoe === true));
+    assert.ok(meteoro.effects.some(e => e.type === 'flames'));
+    const catastrofe = skill('fogo_catastrofe', 20, 'Magico', 'Fogo');
+    assert.ok(catastrofe.effects.some(e => e.type === 'vulnerable'));
+    const lamina = skill('vento_lamina', 20, 'Magico', 'Vento');
+    assert.ok(lamina.effects.some(e => e.type === 'stat' && e.stat === 'eva' && e.value === 15));
+    const julgamento = skill('luz_julgamento', 20, 'Magico', 'Luz');
+    assert.ok(julgamento.effects.some(e => e.type === 'damage' && e.atkPercent === 24 && e.pierce === true));
+    assert.ok(julgamento.effects.some(e => e.type === 'focus'));
+    const crit = skill('lutador_crit', 20, 'Lutador', 'Terra');
+    assert.ok(crit.effects.some(e => e.type === 'damage' && e.atkPercent === 30 && e.pierce === true));
+    const raio = skill('magico_raio', 20, 'Magico', 'Terra');
+    assert.ok(raio.effects.some(e => e.type === 'damage' && e.atkPercent === 25));
+    assert.ok(raio.effects.some(e => e.type === 'energy' && e.value === 14));
+    console.log('ok - travas de 20E, dreno 50, Golpe Pesado 0,14, regen 1s e riders de dano percentual');
 }
 
 // --- 16) bônus da ficha + despertar SOMAM (vingança, juízo, bruto, crítico e cura) ---

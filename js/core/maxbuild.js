@@ -15,83 +15,85 @@ import { AWAKENINGS, awakePool } from './awaken.js';
 // Como cada despertar "encaixa" no kit do personagem. Quanto maior, melhor encaixa.
 // Ordem de peso usada pela montagem automática (a IA e o seu time no Personalizar).
 const AWAKEN_FIT = {
-    // UNIVERSAL
-    universal_eficiencia: 22, universal_foco: 18, universal_eficiencia_team: 16, universal_ceifador: 24,
+    // UNIVERSAL — Foco e Eficiência são buffs de utilidade; não competem com dano bruto.
+    universal_eficiencia: 16, universal_foco: 28, universal_eficiencia_team: 22, universal_ceifador: 20,
 
     // TRANSFORMAÇÃO
-    desperta_vigor: 80, desperta_veia: 76, desperta_cascalho: 66, desperta_sangue: 62,
-    desperta_evasivo: 58, desperta_aura: 60, desperta_raiva: 52,
+    desperta_vigor: 74, desperta_veia: 70, desperta_cascalho: 64, desperta_sangue: 60,
+    desperta_evasivo: 62, desperta_aura: 78, desperta_raiva: 50,
 
     // ROUBO (steal)
     roubo_estendido: 84, predador: 74, copia_tentadora: 60, steal_razao: 56, casamento_mental: 54,
     steal_abssurdo: 46, steal_desperto: 50,
 
-    // ATAQUE (dmg)
-    golpe_pesado: 96, sangria: 88, marca_predador: 76, golpe_toxico: 66, golpe_presas: 64,
-    golpe_atonal: 60, golpe_relâmpago: 62, golpe_maindrico: 54, golpe_fiador: 58, golpe_ruptura: 28,
-    golpe_execucao: 70, golpe_recuo: 56,
+    // ATAQUE (dmg) — Golpe Pesado e dreno de energia caem; dano percentual com rider fica no meio.
+    golpe_pesado: 48, sangria: 72, marca_predador: 72, golpe_toxico: 70, golpe_presas: 70,
+    golpe_atonal: 74, golpe_relâmpago: 64, golpe_maindrico: 72, golpe_fiador: 56, golpe_ruptura: 62,
+    golpe_execucao: 66, golpe_recuo: 80,
 
-    // CURA (heal)
-    mao_abençoada: 94, guarda_sagrada: 84, protetor: 82, cura_perseveranca: 72, espirito_suporte: 66,
-    cura_sombra: 56, cura_zelo: 52, cura_guerreiro: 48, cura_dispersao: 34,
-    cura_renascimento: 82, cura_dron: 74,
+    // CURA (heal) — Renascimento perde prioridade; cura e proteção sobem.
+    mao_abençoada: 94, guarda_sagrada: 86, protetor: 88, cura_perseveranca: 78, espirito_suporte: 72,
+    cura_sombra: 62, cura_zelo: 60, cura_guerreiro: 62, cura_dispersao: 44,
+    cura_renascimento: 56, cura_dron: 80,
 
-    // BUFF
-    aura_estendida: 90, aura_sabia: 84, purificacao: 72, ruptura: 64, solidez: 68,
-    aura_vital: 64, aura_antidote: 60, muralha_viva: 60, aura_reflete: 56, aura_velo: 52,
-    aura_reflexo: 52, aura_guardiao: 50, alento: 46, aura_persa: 44, barreira: 42,
-    buff_caixa: 46, buff_drone: 62,
+    // BUFF — duração maior e utilidade de equipe valem mais que um golpe extra.
+    aura_estendida: 92, aura_sabia: 90, purificacao: 80, ruptura: 76, solidez: 78,
+    aura_vital: 52, aura_antidote: 74, muralha_viva: 74, aura_reflete: 68, aura_velo: 72,
+    aura_reflexo: 70, aura_guardiao: 66, alento: 66, aura_persa: 60, barreira: 62,
+    buff_caixa: 56, buff_drone: 76,
 
-    // DEBUFF
-    maldicao_ruptura: 82, maldicao_profunda: 78, selo_ferro: 64, maldicao_aturdente: 68,
-    debilidade: 60, maldicao_anatema: 58, maldicao_ignorancia: 50, maldicao_bloqueio: 46,
-    maldicao_hibernacao: 40, maldicao_exilio: 72,
-    debuff_controle: 60, debuff_caixa_armadilha: 42,
+    // DEBUFF — controle e atordoamento lideram.
+    maldicao_ruptura: 84, maldicao_profunda: 80, selo_ferro: 84, maldicao_aturdente: 88,
+    debilidade: 76, maldicao_anatema: 68, maldicao_ignorancia: 62, maldicao_bloqueio: 82,
+    maldicao_hibernacao: 72, maldicao_exilio: 68,
+    debuff_controle: 86, debuff_caixa_armadilha: 60,
 
     // PAPEL — HERÓI (tank)
-    heroi_muralha: 82, heroi_protetor: 70, heroi_vingador: 78, heroi_nova: 72, heroi_fantasma: 58, heroi_evasivo: 68,
+    heroi_muralha: 86, heroi_protetor: 80, heroi_vingador: 70, heroi_nova: 76, heroi_fantasma: 72, heroi_evasivo: 74,
 
     // PAPEL — MÁGICO (debuff/controle)
-    magico_mente: 74, magico_alquimia: 76, magico_pressa: 68, magico_congelar: 62, magico_pular: 70, magico_impecapa: 66,
+    magico_mente: 84, magico_alquimia: 78, magico_pressa: 82, magico_congelar: 80, magico_pular: 72, magico_impecapa: 76,
 
     // PAPEL — SELVAGEM (DPS/assassino)
-    selvagem_ferocidade: 76, selvagem_mordida: 78, selvagem_fome: 64, selvagem_astuto: 60, selvagem_vigor: 72, selvagem_vivo: 70,
+    selvagem_ferocidade: 72, selvagem_mordida: 70, selvagem_fome: 74, selvagem_astuto: 72, selvagem_vigor: 80, selvagem_vivo: 74,
 
     // PAPEL — FOFO (healer/DPS)
-    fofo_coracao: 74, fofo_carinho: 72, fofo_regeneracao: 76, fofo_fumaça: 66, fofo_refletia: 58, fofo_peqeno: 70,
+    fofo_coracao: 84, fofo_carinho: 78, fofo_regeneracao: 86, fofo_fumaça: 70, fofo_refletia: 68, fofo_peqeno: 78,
 
     // PAPEL — LUTADOR (bruiser/tank)
-    lutador_punho: 76, lutador_crit: 72, lutador_pressa: 66, lutador_vingador: 70, lutador_muralha: 74, lutador_desarme: 62,
+    lutador_punho: 72, lutador_crit: 64, lutador_pressa: 82, lutador_vingador: 66, lutador_muralha: 84, lutador_desarme: 86,
 
     // PAPEL — MECÂNICO (versátil)
-    mecanico_nanopots: 72, mecanico_overclock: 66, mecanico_escudo: 74, mecanico_pulso: 70, mecanico_relê: 64, mecanico_clareza: 68,
+    mecanico_nanopots: 80, mecanico_overclock: 60, mecanico_escudo: 80, mecanico_pulso: 74, mecanico_relê: 80, mecanico_clareza: 62,
 
     // ELEMENTO — ÁGUA (limpeza: remove debuffs e buffs)
-    agua_nevoa: 78, agua_corredeira: 74, agua_tufao: 68, agua_bruto: 64, agua_sublime: 72,
+    agua_nevoa: 82, agua_corredeira: 82, agua_tufao: 78, agua_bruto: 78, agua_sublime: 80,
 
     // ELEMENTO — FOGO (chamas)
-    fogo_chamas: 80, fogo_furia: 62, fogo_catastrofe: 74, fogo_depois: 58, fogo_turbulento: 66,
+    fogo_chamas: 82, fogo_furia: 60, fogo_catastrofe: 68, fogo_depois: 44, fogo_turbulento: 74,
+    fogo_fervura: 86,
 
     // ELEMENTO — ELÉTRICO (choque)
-    eletrico_choque: 78, eletrico_carga: 60, eletrico_colapso: 72, eletrico_limpador: 66, eletrico_fade: 70,
+    eletrico_choque: 86, eletrico_carga: 48, eletrico_colapso: 84, eletrico_limpador: 76, eletrico_fade: 72,
 
     // ELEMENTO — PLANTA (veneno)
-    planta_semente: 74, planta_esporas: 66, planta_folhas: 70, planta_ocorrendo: 62, planta_absorto: 72,
+    planta_semente: 78, planta_esporas: 80, planta_folhas: 80, planta_ocorrendo: 84, planta_absorto: 68,
 
     // ELEMENTO — VENTO (empurrão/repel)
-    vento_rajada: 76, vento_velo: 70, vento_typhoon: 68, vento_alcance: 60, vento_sobrecarga: 64,
+    vento_rajada: 80, vento_velo: 72, vento_typhoon: 76, vento_alcance: 74, vento_sobrecarga: 56,
 
     // ELEMENTO — TERRA (atordoamento)
-    terra_pedra: 72, terra_fraqueza: 64, terra_impacto: 78, terra_pedregosa: 70, terra_convergente: 68,
+    terra_pedra: 80, terra_fraqueza: 74, terra_impacto: 90, terra_pedregosa: 80, terra_convergente: 86,
 
     // ELEMENTO — TREVAS (maldição)
-    trevas_maldicao: 74, trevas_nevoa: 70, trevas_fractal: 66, trevas_silencioso: 72, trevas_abyssal: 68,
+    trevas_maldicao: 78, trevas_nevoa: 68, trevas_fractal: 86, trevas_silencioso: 88, trevas_abyssal: 70,
+    trevas_imortal: 66,
 
     // ELEMENTO — LUZ (purificação)
-    luz_atena: 84, luz_imagem: 72, luz_final: 78, luz_fidelidade: 76, luz_absoluta: 74,
+    luz_atena: 88, luz_imagem: 80, luz_final: 52, luz_fidelidade: 84, luz_absoluta: 72, luz_sagrado: 76,
 
     // ELEMENTO — NEUTRO (adaptação/cópia)
-    neutro_absorto: 70, neutro_rastro: 66, neutro_fluxo: 76, neutro_pressao: 68, neutro_muralha: 72
+    neutro_absorto: 78, neutro_rastro: 72, neutro_fluxo: 56, neutro_pressao: 80, neutro_muralha: 76
 }
 
 // Despertar automático que melhor encaixa no kit (o kit já passou pelo pool: tipo + papel + elemento)
