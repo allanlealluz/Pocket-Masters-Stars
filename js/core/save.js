@@ -21,8 +21,11 @@ export const DIMENSIONAL_CRYSTAL = { key: 'dimensionalCrystals', name: 'Cristal 
 
 // ----- gancho de sincronização (registrado pelo cloud.js) -----
 let changeHook = null;
+// Alterações de progresso (nível, treino, despertar) não podem esperar o debounce da nuvem:
+// se a aba fechar logo depois do clique, o envio precisa começar na hora.
+export const URGENT_SYNC = { urgent: true };
 export const setChangeHook = (fn) => { changeHook = fn; };
-export const notifyChange = () => { try { changeHook?.(); } catch (e) { console.warn('[save] gancho falhou', e); } try { baseSyncHook?.(); } catch (e) { console.warn('[save] gancho da base falhou', e); } };
+export const notifyChange = (opts) => { try { changeHook?.(opts); } catch (e) { console.warn('[save] gancho falhou', e); } try { baseSyncHook?.(); } catch (e) { console.warn('[save] gancho da base falhou', e); } };
 
 // gancho separado para a Fortaleza pública (publicado em js/data/base-public.js)
 let baseSyncHook = null;
@@ -208,14 +211,14 @@ export function getProfile() {
 function persistRaw(p) {
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); } catch {}
 }
-function save(p) {
+function save(p, opts) {
     try { localStorage.setItem(PROFILE_KEY, JSON.stringify(p)); }
     catch (e) { console.warn('[save] não consegui salvar o perfil', e); }
-    notifyChange();
+    notifyChange(opts);
     return p;
 }
 // Salva um perfil já montado (quem mexeu em várias partes de uma vez). Não relê o localStorage.
-export const saveProfile = (p) => save(p);
+export const saveProfile = (p, opts) => save(p, opts);
 
 
 export const owns = (id) => !!getProfile().chars[id];
@@ -531,7 +534,7 @@ export function addXp(ids, amount) {
         if (e.lv >= max) e.xp = 0;
         if (e.lv > from) ups.push({ id, from, to: e.lv });
     });
-    save(p);
+    save(p, URGENT_SYNC);
     return ups;
 }
 
@@ -544,14 +547,14 @@ export function spendPoint(id, stat, char) {
     if (!e || freePoints(e) <= 0) return false;
     if (atCap(char, e, stat)) return false;
     e.spent[stat] = (e.spent[stat] || 0) + 1;
-    save(p);
+    save(p, URGENT_SYNC);
     return true;
 }
 export function resetPoints(id) {
     const p = getProfile(), e = p.chars[id];
     if (!e) return false;
     e.spent = emptySpent();
-    save(p);
+    save(p, URGENT_SYNC);
     return true;
 }
 
@@ -574,7 +577,7 @@ export function startTraining(id, levels) {
     if (p.coins < cost) return { ok: false, reason: 'coins' };
     p.coins -= cost;
     p.training.push({ id, from: e.lv, levels: n, winsLeft: trainingWins(n), cost });
-    save(p);
+    save(p, URGENT_SYNC);
     return { ok: true, cost };
 }
 
@@ -603,7 +606,7 @@ export function startAwaken(id, slot, awakeningId, skillCost, skill = null, char
     p.coins -= price;
     e.awake[String(n)] = awakeningId;
     e.awakePrice[String(n)] = price;                            // para o reset saber quanto devolver
-    save(p);
+    save(p, URGENT_SYNC);
     return { ok: true, price };
 }
 
@@ -622,7 +625,7 @@ export function resetAwaken(id, slot) {
     delete e.awake[String(n)];
     delete e.awakePrice[String(n)];
     p.coins += refund;
-    save(p);
+    save(p, URGENT_SYNC);
     return { ok: true, refund };
 }
 
@@ -639,7 +642,7 @@ export function tickTraining() {
     if (!p.training.length) return [];
     const done = [];
     p.training.forEach(t => { if (t.winsLeft > 0 && --t.winsLeft === 0) done.push(t.id); });
-    save(p);
+    save(p, URGENT_SYNC);
     return done;
 }
 
@@ -655,7 +658,7 @@ export function collectTraining(id) {
         e.lv = Math.min(max, e.lv + t.levels);
         if (e.lv >= max) e.xp = 0;                 // o XP guardado continua, a não ser que chegue ao teto
     }
-    save(p);
+    save(p, URGENT_SYNC);
     return { id, from: t.from, to: e ? e.lv : t.from };
 }
 

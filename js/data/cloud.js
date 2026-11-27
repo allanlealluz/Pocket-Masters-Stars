@@ -16,11 +16,9 @@ import {
 import { doc, getDoc, setDoc, serverTimestamp }
     from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { PROFILE_KEY, STORY_KEY, setChangeHook } from '../core/save.js';
+import { SYNC_KEYS, remoteTime, readSync, markDirty, markSynced, clearSync, resolveIncoming } from './cloud-sync.js';
 
-const K_OWNER = 'pocketOwner';        // uid dono do cache que está no localStorage
-const K_DIRTY = 'pocketDirty';        // '1' = tem alteração local que ainda não chegou na nuvem
-const K_NAME = 'pocketUsername';      // nome de usuário (para mostrar na barra)
-const K_SESSION = 'pocketCloudUid';   // sessionStorage: já puxei a nuvem nesta aba
+const { owner: K_OWNER, dirty: K_DIRTY, name: K_NAME, session: K_SESSION } = SYNC_KEYS;
 
 // ---------- cache local ----------
 const readJson = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -229,7 +227,8 @@ async function doPush() {
     const v = version;
     try {
         await setDoc(doc(db, 'jogadores', user.uid), payload());
-        if (v === version) localStorage.setItem(K_DIRTY, '0');   // se mudou durante o envio, continua pendente
+        // se mudou durante o envio, continua pendente; senão o cache passa a valer como sincronizado
+        if (v === version) markSynced(localStorage, { remoteAt: Date.now() });
         return true;
     } catch (e) {
         console.warn('[cloud] não consegui salvar na nuvem:', e);
@@ -243,12 +242,14 @@ export function pushNow() {
     return chain;
 }
 
-// save.js e story.js avisam aqui a cada gravação; juntamos várias num envio só
-setChangeHook(() => {
+// save.js e story.js avisam aqui a cada gravação; juntamos várias num envio só.
+// Nível, treino e despertar chegam com `urgent`: não podem ficar presos no debounce se a aba fechar.
+setChangeHook((opts) => {
     version++;
-    try { localStorage.setItem(K_DIRTY, '1'); } catch {}
+    markDirty(localStorage);
     clearTimeout(timer);
-    timer = setTimeout(pushNow, 400);
+    if (opts?.urgent) pushNow();
+    else timer = setTimeout(pushNow, 400);
 });
 const flush = () => { if (localStorage.getItem(K_DIRTY) === '1') pushNow(); };
 addEventListener('pagehide', flush);
@@ -257,8 +258,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 // ---------- trazer da nuvem ----------
 async function loadFor(user) {
-    const owner = localStorage.getItem(K_OWNER);
-    const dirty = localStorage.getItem(K_DIRTY) === '1';
+    const sync = readSync(localStorage, user.uid);
+    const owner = sync.owner;
     if (sessionStorage.getItem(K_SESSION) === user.uid && owner === user.uid) return;   // já sincronizado nesta aba
 
     const ref = doc(db, 'jogadores', user.uid);
@@ -283,15 +284,17 @@ async function loadFor(user) {
         localStorage.setItem(K_NAME, name);
         version++;
         await setDoc(ref, payload(name));
-        localStorage.setItem(K_DIRTY, '0');
+        markSynced(localStorage, { remoteAt: Date.now() });
     } else {
         const d = snap.data();
         let name = d.username;
         if (!name) { name = pendingName || await askUsername(suggest()); await setDoc(ref, { username: name }, { merge: true }); }
         localStorage.setItem(K_NAME, name);
         localStorage.setItem(K_OWNER, user.uid);
-        if (owner === user.uid && dirty) await doPush();         // o aparelho tem coisa mais nova que não chegou: envia
-        else { writeLocal({ profile: d.profile, story: d.story }); localStorage.setItem(K_DIRTY, '0'); }
+        const incomingAt = remoteTime(d.updatedAt);
+        const decision = resolveIncoming(sync, incomingAt);      // compara a alteração local com a nuvem
+        if (decision === 'push') await doPush();                 // mudança local mais nova: reenvia
+        else { writeLocal({ profile: d.profile, story: d.story }); markSynced(localStorage, { remoteAt: incomingAt }); }
     }
     pendingName = null;
     sessionStorage.setItem(K_SESSION, user.uid);
@@ -324,7 +327,7 @@ export async function logout() {
         && !confirm('Seu último progresso ainda não foi salvo na nuvem. Sair mesmo assim?')) return;
     await signOut(auth);
     writeLocal({});
-    [K_OWNER, K_DIRTY, K_NAME].forEach(k => localStorage.removeItem(k));
+    clearSync(localStorage);
     sessionStorage.removeItem(K_SESSION);
     location.href = 'index.html';
 }
