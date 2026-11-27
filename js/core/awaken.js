@@ -68,6 +68,8 @@ const scaleDuration = (skill, factor, min = 1) => {
 const costOf = (skill) => Number(skill?.cost) || 10;
 const dur = (skill, min = 8) => min + Math.max(0, Math.floor((costOf(skill) - 10) / 25)) * 4;
 const durStun = (skill) => Math.min(8, 3 + Math.max(0, Math.floor((costOf(skill) - 10) / 30)) * 2);
+// Iceberg mantém o atordoamento, mas o dreno acompanha o custo: 20E tira 20, 40E tira 30, teto 50.
+const icebergDrain = (skill) => Math.min(50, 20 + Math.max(0, Math.floor((costOf(skill) - 10) / 30)) * 10);
 // Duração escalada pelo custo, mas com teto (ex.: imortalidade de 3 a 6s).
 const durCap = (skill, min, max) => Math.min(max, dur(skill, min));
 
@@ -361,8 +363,8 @@ AW('agua_redemoinho', 'element', 'Redemoinho', '🌊', 'Golpe de 26% do ATK que 
     s => { s.effects = [...(s.effects || []), { type: 'damage', target: 'enemy', atkPercent: 26, source: '🌊 redemoinho' }, { type: 'stat', stat: 'eva', value: -15, target: 'enemy', duration: dur(s) }]; }, { natures: ['dmg'], element: 'agua' }),
 AW('agua_presenca', 'element', 'Presença Serena', '💧', 'Cura 12% da vida máxima do time e regenera 2 HP/s.', 86,
     s => { s.effects = [...(s.effects || []), { type: 'heal_target_max', target: 'self', value: 12, team: true }, { type: 'regen', target: 'self', value: 2, every: 1, duration: dur(s) }]; }, { natures: ['heal', 'buff'], element: 'agua' }),
-AW('agua_iceberg', 'element', 'Iceberg', '🧊', 'Reduz a energia pela metade e atordoa o alvo.', 84,
-    s => { s.effects = [...(s.effects || []), { type: 'freeze_half', target: 'enemy', value: 50 }, { type: 'stun', target: 'enemy', duration: durStun(s) }]; }, { natures: ['debuff', 'dmg'], element: 'agua' }),
+AW('agua_iceberg', 'element', 'Iceberg', '🧊', 'Drena de 20 a 50 de energia conforme o custo e atordoa o alvo.', 84,
+    s => { s.effects = [...(s.effects || []), { type: 'freeze_half', target: 'enemy', value: icebergDrain(s) }, { type: 'stun', target: 'enemy', duration: durStun(s) }]; }, { natures: ['debuff', 'dmg'], element: 'agua' }),
 AW('agua_correnteza', 'element', 'Correnteza', '🌬️', 'Dá Pressa à equipe e devolve 14 de energia.', 70,
     s => { s.effects = [...(s.effects || []), { type: 'haste', target: 'self', duration: dur(s) }, { type: 'energy', target: 'self', value: 14 }]; }, { natures: ['buff'], element: 'agua' }),
 

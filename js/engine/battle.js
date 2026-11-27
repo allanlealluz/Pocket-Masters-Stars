@@ -19,6 +19,18 @@ import { runEffects } from './effects.js';
 
 const clock = (ms) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
+// A escolha da transformação é validada ANTES de debitar energia: um id velho da UI não pode cobrar
+// a skill e não transformar ninguém (o efeito já descartava a escolha em silêncio).
+const validTransformChoice = (b, pick) => {
+    if (!pick || pick.into == null) return false;
+    const fmt = (v) => String(v ?? '');
+    const sides = pick.intoSide ? [pick.intoSide] : ['a', 'b'];
+    return sides.some(s => {
+        const P = b.player(s);
+        return !!P && P.team.some(f => f.alive && fmt(f.id) === fmt(pick.into));
+    });
+};
+
 // Buffs de time que o Ceifador pode conceder ao derrubar um alvo (campo configurável no Criador).
 const REAP_BUFFS = {
     haste: { duration: 4 },
@@ -125,6 +137,9 @@ export class Battle {
             idx = P.team.findIndex(f => f === freed && f.alive);
             if (idx === -1) return false;
         }
+        // Limbo troca a frente sem passar por switchTo(): desfaz a forma aqui também, senão o
+        // lutador sai de campo transformado e o relógio da forma continua preso ao índice antigo.
+        if (P.fighter.form) leaveForm(this, P, P.fighter, { silent: true, sync: false });
         if (P.cast) this.interrupt(P, 'lutador em limbo');
         P.active = idx;
         syncMechanics(this, P);
@@ -153,7 +168,7 @@ export class Battle {
         this.pendingInto = opts.into != null ? opts : null;   // escolha da transformação total com opção de escolher participante
         // Transformação com "escolha": sem o participante escolhido, não gasta energia nem inicia a skill.
         const needsChoice = (own.effects || []).some(e => e && e.type === 'transform' && e.intoMode === 'choice');
-        if (needsChoice && !(opts && opts.into)) { this.pendingInto = null; return false; }
+        if (needsChoice && !validTransformChoice(this, opts)) { this.pendingInto = null; return false; }
         // Skill de ROUBO: paga o custo e coloca a skill escolhida no lugar dela por alguns segundos (engine/steal.js).
         // Sem escolha (ou nada para roubar) = não gasta energia.
         if (own.steal) {

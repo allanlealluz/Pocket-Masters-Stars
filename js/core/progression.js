@@ -72,6 +72,13 @@ export function applyProgress(char, entry) {
         crit: sp.crit ? Math.min(crit, Math.max(CRIT_CAP, c.crit)) : c.crit,
         eva: sp.esq ? Math.min(eva, Math.max(EVA_CAP, c.eva)) : c.eva
     };
+    // Guarda os atributos CRUS e os pontos já aplicados. A transformação total (front/escolha) copia
+    // lutadores que já vieram progressados do catálogo; sem isto ela somava os pontos outra vez.
+    fighter._progressBase = {
+        lv: entry?.lv || 1,
+        spent: { ...sp },
+        base: { maxHp: c.maxHp ?? c.hp, atk: c.atk, crit: c.crit, eva: c.eva }
+    };
     if (entry?.awake) applyAwake(entry, fighter);
     return fighter;
 }

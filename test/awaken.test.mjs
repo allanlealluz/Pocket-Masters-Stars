@@ -284,6 +284,25 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
     console.log('ok - tempo de efeito dos despertares (8+4/25, stun 3+2/30 teto 8)');
 }
 
+// --- 15b2) Iceberg: o atordoamento fica, o dreno acompanha o custo (20/30/40/50) ---
+{
+    const iceberg = (cost) => {
+        const f = F('Teste', 'Magico', ['Agua'], 100, 10, 0, 0, [S('Golpe', cost, 'dmg', 1, 1, [])]);
+        const s = applyAwake({ awake: { '0': 'agua_iceberg' } }, f).skills[0];
+        return {
+            drain: s.effects.find(e => e.type === 'freeze_half').value,
+            stun: s.effects.find(e => e.type === 'stun').duration
+        };
+    };
+    assert.equal(iceberg(20).drain, 20, '20E drena 20, não 50');
+    assert.equal(iceberg(40).drain, 30, '40E drena 30');
+    assert.equal(iceberg(70).drain, 40, '70E drena 40');
+    assert.equal(iceberg(100).drain, 50, '100E mantém o teto de 50');
+    assert.equal(iceberg(200).drain, 50, 'custo altíssimo também limita a 50');
+    assert.equal(iceberg(20).stun, 3, 'Iceberg continua atordoando por 3s em 20E');
+    console.log('ok - Iceberg: dreno 20..50 pelo custo, sem perder o atordoamento');
+}
+
 // --- 15c) rebalanceamento: travas baratas, dreno 50, Golpe Pesado e regeneração 1s ---
 {
     const skill = (id, cost, role, element, type = 'dmg', mult = 1, extra = []) => {

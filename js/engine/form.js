@@ -18,7 +18,7 @@ import { getProfile } from '../core/save.js';
 import { applyWoundToMaxHp } from './wound.js';
 
 // campos do Fighter que a forma pode sobrescrever (e que são guardados para voltar ao normal)
-const KEYS = ['name', 'image', 'rarity', 'role', 'types', 'atk', 'crit', 'eva', 'maxHp', 'skills', 'mechanics'];
+const KEYS = ['name', 'image', 'rarity', 'role', 'types', 'atk', 'crit', 'eva', 'maxHp', 'skills', 'mechanics', '_progressBase'];
 
 // todos os efeitos de um personagem (skills + pulsos de mecânica de chefe)
 function* effectsOf(c) {
@@ -85,7 +85,11 @@ export function enterForm(b, P, f, ef) {
         const lvl = Math.max(1, f.level || 1);
         const entry = getProfile().chars[alt.id];
         const spent = entry?.spent || enemySpent(Math.max(0, lvl - 1));
-        const prog = applyProgress(alt, { lv: lvl, spent });
+        // front/escolha copiam um lutador que pode já ter pontos aplicados (inimigo ou reserva).
+        // Voltamos aos atributos crus antes de aplicar a build da forma: sem isto os pontos somam duas vezes.
+        const pb = alt._progressBase;
+        const raw = pb ? { ...alt, ...pb.base, hp: pb.base.maxHp, maxHp: pb.base.maxHp } : alt;
+        const prog = applyProgress(raw, { lv: lvl, spent });
         // CHEFE: virar um chefe inteiro venceria o Boss Hunt sozinho — a cópia entra com 30% da vida
         // máxima (barra cheia), 50% do ataque e PERDE todas as mecânicas dele (pulsos, fases, ward, engulf…).
         const isBoss = alt?.boss === true || alt?.tier === 'boss';
@@ -112,7 +116,7 @@ export function enterForm(b, P, f, ef) {
     let tickAcc = 0;
 
     // o Modifier é o relógio; stats/mult/flags da forma moram nele (some junto, inclusive se o lutador cair)
-    P.addMod(new Modifier({
+    const formMod = P.addMod(new Modifier({
         key: 'form', tag: 'form', replace: true, durationMs: (Number(ef.duration) || 10) * 1000,
         stats: def.stats || {}, mult: def.mult || {}, flags: def.flags || [], data: { name: f.name },
         onTick: tickEveryMs > 0 && runTick
@@ -126,6 +130,7 @@ export function enterForm(b, P, f, ef) {
             : null,
         onExpire: (m, owner, battle) => { if (f.form === state) leaveForm(battle, owner, f); }
     }));
+    state.mod = formMod || null;   // referência exata: sair de uma forma não pode apagar a de outro lutador
 
     b.emit('transform', { side: P.side, name: f.name, from, total: !!alt, duration: ef.duration });
     if (alt && P.fighter === f) b.resyncMechanics(P);                    // chefe-forma: as mecânicas novas entram
@@ -138,7 +143,13 @@ export function leaveForm(b, P, f, { silent = false, sync = true, dead = false }
     if (!st) return false;
     restoreAllSteals(b, P, { silent: true });                             // roubos feitos durante a forma somem com ela
     f.form = null;
-    P.removeMods(m => m.key === 'form');
+    if (st.mod) {
+        P.removeMods(m => m === st.mod);
+    } else {
+        // compat: forma criada antes da referência (ou no banco) ainda é localizada pelo dono
+        const owner = P.team.indexOf(f);
+        P.removeMods(m => m.key === 'form' && (m.owner === owner || (owner < 0 && m.owner == null)));
+    }
     if (!dead) b.interrupt(P, 'fim da transformação');
     const ratio = f.hp > 0 ? f.hp / f.maxHp : 0, formName = f.name;     // o dano tomado na forma vale proporcionalmente
     Object.assign(f, st.base);

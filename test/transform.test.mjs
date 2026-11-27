@@ -10,7 +10,7 @@ globalThis.sessionStorage = { getItem: () => null, setItem: () => {}, removeItem
 const { Battle } = await import('../js/engine/battle.js');
 const { applyProgress } = await import('../js/core/progression.js');
 const { PER_PT } = await import('../js/core/balance.js');
-const { attachForms } = await import('../js/engine/form.js');
+const { attachForms, enterForm, leaveForm } = await import('../js/engine/form.js');
 
 const S = (name, cost, type, mult, hits, effects = [], extra = {}) => ({ name, cost, type, mult, hits, critBonus: 0, critMult: 1, effects, ...extra });
 const F = (id, name, role, type, hp, atk, crit, eva, skills) => ({ id, name, rarity: 'normal', role, types: [type], image: '', hp, maxHp: hp, atk, crit, eva, skills });
@@ -164,6 +164,68 @@ const t = (name, fn) => { fn(); console.log('ok -', name); };
     for (let i = 0; i < 4; i++) { turn('a'); turn('b'); }
     assert.deepEqual(snap(), first, 'os status subiram a cada troca de forma');
     console.log('ok - transformação de frente não acumula status entre transformadores');
+}
+
+// --- 9) alvo de front/escolha já progressado: não somar os pontos outra vez ---
+{
+    const me = applyProgress(F('meP', 'Amado', 'Lutador', 'Neutro', 30, 10, 0, 0, FRONT), { lv: 9, spent: {} });
+    const foe = applyProgress(F('cP', 'Fantasma', 'Mágico', 'Neutro', 40, 20, 0, 0, []), { lv: 20, spent: { atq: 5 } });
+    const b = new Battle([me], [foe]);
+    fill(b, 'a');
+    b.useSkill('a', 0);
+    const f = b.player('a').fighter;
+    // o alvo já tinha 5 pontos de ATK; a forma aplica só os 8 pontos do nível 9 de quem transforma
+    assert.equal(f.atk, 20 + 3 * PER_PT.atq, 'os pontos antigos não entram na conta duas vezes');
+    console.log('ok - transformação não duplica a progressão do alvo');
+}
+
+// --- 10) escolha inválida não cobra energia ---
+{
+    const me = applyProgress(F('meI', 'Amado', 'Lutador', 'Neutro', 30, 10, 0, 0, SPLIT), { lv: 5, spent: {} });
+    const b = new Battle([me], [B]);
+    fill(b, 'a');
+    assert.equal(b.useSkill('a', 0, { into: 'id_que_nao_existe' }), false);
+    assert.equal(b.player('a').energy, 100, 'escolha inválida não gasta a barra');
+    assert.equal(b.player('a').fighter.name, 'Amado', 'não transforma ninguém');
+    console.log('ok - escolha inválida de transformação não debita energia');
+}
+
+// --- 11) limbo desfaz a forma ao trocar de frente ---
+{
+    const me = applyProgress(F('meL', 'Amado', 'Lutador', 'Neutro', 30, 10, 0, 0, FRONT), { lv: 9, spent: {} });
+    const bench = F('benchL', 'Reserva', 'Lutador', 'Neutro', 35, 12, 0, 0, []);
+    const b = new Battle([me, bench], [B]);
+    fill(b, 'a');
+    b.useSkill('a', 0);
+    const P = b.player('a');
+    assert.equal(P.fighter.name, 'Fantasma');
+    P.mods.push({ key: 'limbo', left: Infinity, total: Infinity, owner: P.active, data: {} });
+    assert.equal(b.ensureAvailable(P), true);
+    assert.equal(P.fighter.name, 'Reserva', 'a reserva assumiu');
+    assert.equal(P.team[0].form, null, 'a forma do lutador que saiu foi desfeita');
+    assert.equal(P.team[0].name, 'Amado', 'o nome original voltou');
+    assert.equal(P.mods.some(m => m.key === 'form'), false, 'o relógio da forma não ficou órfão');
+    console.log('ok - limbo desfaz a forma antes de trocar o lutador da frente');
+}
+
+// --- 12) sair de uma forma não apaga o relógio de outra no mesmo time ---
+{
+    const b = new Battle([
+        F('d1', 'Primeiro', 'Lutador', 'Neutro', 30, 10, 0, 0, []),
+        F('d2', 'Segundo', 'Lutador', 'Neutro', 32, 11, 0, 0, [])
+    ], [B]);
+    const P = b.player('a');
+    const alt1 = F('alt1', 'Forma Um', 'Lutador', 'Neutro', 40, 14, 0, 0, []);
+    const alt2 = F('alt2', 'Forma Dois', 'Lutador', 'Neutro', 42, 15, 0, 0, []);
+    enterForm(b, P, P.team[0], { into: 'alt1', intoData: alt1, duration: 10 });
+    P.active = 1;
+    enterForm(b, P, P.team[1], { into: 'alt2', intoData: alt2, duration: 10 });
+    assert.equal(P.mods.filter(m => m.key === 'form').length, 2);
+    leaveForm(b, P, P.team[1]);
+    assert.equal(P.team[1].form, null);
+    assert.ok(P.team[0].form, 'a forma do primeiro lutador continuou ativa');
+    assert.equal(P.mods.filter(m => m.key === 'form').length, 1, 'só a forma que saiu foi removida');
+    console.log('ok - fim de forma remove apenas o modificador do seu lutador');
 }
 
 console.log('\nTransformação total: tudo ok');

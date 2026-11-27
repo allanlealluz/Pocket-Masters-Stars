@@ -111,4 +111,11 @@ for (const file of ['CSS/index.css', 'CSS/arena.css', 'CSS/luta.css', 'CSS/battl
     hasNot(txt, /(^|\n)\s*body\s*\{[^}]*transform:\s*scale\(/, `${file} não pode aplicar scale no body`);
 }
 
+// 12) HUD de batalha: enquadramento de ~80% por compactação, não por zoom/scale global
+const battleUx = read('CSS/battle-ux.css');
+check(/#screen-arena\s*\{[^}]*height:\s*100dvh/.test(battleUx), 'arena precisa ocupar exatamente a altura do viewport');
+check(/\.aux\.struct\s*\{[^}]*min-height:\s*24px/.test(battleUx), 'defesas de fortaleza precisam de linha compacta própria');
+check(/\.skill\s*\{[^}]*min-height:\s*54px/.test(battleUx), 'skills precisam manter alvo de clique legível');
+hasNot(battleUx, /zoom\s*:/, 'o HUD não pode emular 80% com zoom');
+
 console.log(`layout-frame: ${checks} verificações de enquadramento OK`);
