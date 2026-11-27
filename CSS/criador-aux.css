@@ -47,3 +47,10 @@ summary{cursor:pointer;font-weight:bold}
 .fx-empty{margin:8px 2px 0;font-size:.85em;color:#8b8b99}
 .ref li{margin:6px 0;font-size:.85em;line-height:1.4}
 .ref ul{padding-left:18px;margin:6px 0}
+
+/* telas de ~946px: o painel acompanha a largura e os botões deixam de exigir 140px cada */
+@media (max-width: 800px) {
+    body{padding:12px}
+    .container{padding:16px}
+    .bar button{min-width:0}
+}

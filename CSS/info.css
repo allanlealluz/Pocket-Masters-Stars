@@ -51,8 +51,8 @@
 #info-modal.inf-wide .inf-body { overflow-x: auto; }
 #info-modal.inf-wide .inf-top h2 { font-size: 1.05rem; }
 #info-modal.inf-wide .inf-top img { width: 64px; height: 64px; }
-.inf-team { display: flex; gap: 12px; align-items: flex-start; }
-.inf-member { flex: 1 1 0; min-width: 250px; padding: 0 8px; }
+.inf-team { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: start; }
+.inf-member { min-width: 0; padding: 0 8px; }
 .inf-member + .inf-member { border-left: 1px dashed #3a3a52; }
 .inf-member-label { margin: 0 0 6px; font-size: .72rem; font-weight: 800; letter-spacing: .4px; color: #f1c40f; }
 

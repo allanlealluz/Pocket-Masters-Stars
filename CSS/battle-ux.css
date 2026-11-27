@@ -29,6 +29,9 @@ body::after {
     z-index: -1;
     pointer-events: none;
 }
+/* reserva dinâmica para o cluster fixo de botões no topo (✨/⌨️/áudio) */
+:root { --top-cluster-reserve: clamp(28px, 4vh, 40px); }
+
 #kb-link {
     border-radius: 999px !important;
     border: 1px solid rgba(255, 255, 255, .16) !important;
@@ -127,7 +130,7 @@ body::after {
 
 /* ============ COMPACTAÇÃO (tudo precisa caber em 100dvh) ============ */
 /* topo reservado para os botões fixos (✨/⌨️/áudio), que antes cobriam os stats do oponente */
-.hud.foe { padding: 40px 10px 8px !important; }
+.hud.foe { padding: var(--top-cluster-reserve) 10px 8px !important; }
 .hud.foe .hud-top { gap: 6px; }
 .hud.foe .team-roster { gap: 6px; }
 .hud.foe .team-icon { width: 30px; height: 30px; }
@@ -144,8 +147,8 @@ body::after {
 .aux-bar { height: 6px !important; }
 .hud.foe .aux { display: flex; }
 .hud.me .skills { margin-top: 5px !important; gap: 5px !important; }
-#log-area { height: 74px !important; }
-#stage { min-height: 148px !important; }
+#log-area { height: clamp(56px, 9vh, 74px) !important; }
+#stage { min-height: clamp(120px, 20vh, 148px) !important; }
 
 /* ============ PLACA DO CHEFE COMPACTA ============ */
 /* Antes o texto integral da descrição ocupava boa parte da arena. Agora vai no máximo 2 linhas;
@@ -167,10 +170,11 @@ body::after {
 .hud.foe .summons { max-height:52px; }
 .skills { margin-top: 5px !important; }
 
-/* telas baixas (celulares deitados/notebooks curtos): aperta mais ainda */
+/* telas baixas (celulares deitados/notebooks curtos): aperta mais ainda sem travar a altura */
 @media (max-height: 640px) {
-    #stage { min-height: 120px !important; }
-    #log-area { height: 58px !important; font-size: .65rem !important; }
+    :root { --top-cluster-reserve: 28px; }
+    #stage { min-height: clamp(96px, 16vh, 120px) !important; }
+    #log-area { height: clamp(48px, 8vh, 58px) !important; font-size: .65rem !important; }
     .skill { min-height: 52px !important; padding: 4px 2px !important; }
     .e-track { height: 20px !important; }
     .team-icon { width: 40px !important; height: 40px !important; }

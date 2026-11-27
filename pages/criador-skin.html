@@ -8,7 +8,7 @@
     <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
     <link rel="stylesheet" href="CSS/meta.css">
     <style>
-        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; align-items: start; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
         .card { padding: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
         .card h2 { font-size: 1rem; margin: 0 0 12px; color: var(--gold); }
         label { display: block; font-size: .85rem; color: var(--dim); font-weight: 700; margin: 10px 0 4px; }
@@ -28,7 +28,7 @@
         #status.ok { color: var(--ok); } #status.bad { color: #ff7675; }
         #problems { font-size: .82rem; line-height: 1.5; margin-bottom: 10px; }
         #problems .e { color: #ff7675; } #problems .w { color: #f1c40f; } #problems .o { color: var(--ok); }
-        #out { max-height: 240px; overflow: auto; font-family: Consolas, monospace; font-size: .75rem; white-space: pre;
+        #out { max-height: 240px; overflow: auto; font-family: Consolas, monospace; font-size: .75rem; white-space: pre-wrap; overflow-wrap: anywhere;
             background: #12121b; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
         #lista { max-height: 320px; overflow: auto; font-size: .8rem; line-height: 1.7; }
         #lista b { color: var(--cyan); }

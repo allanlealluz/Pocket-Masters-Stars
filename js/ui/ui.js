@@ -50,8 +50,8 @@ export function showGameOver(winnerKey) {
     overlay.id = 'gameover';
     overlay.style.cssText = 'position:absolute; inset:0; background:rgba(0,0,0,0.85); z-index:10000; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:24px;';
     overlay.innerHTML = `
-        <h1 style="color:${color}; font-size:3rem; text-shadow:2px 2px 10px black;">${isWinner ? '🏆 VOCÊ VENCEU!' : '💀 VOCÊ PERDEU!'}</h1>
-        <div style="display:flex; gap:12px;">
+        <h1 style="color:${color}; font-size:clamp(1.8rem, 6vw, 3rem); text-shadow:2px 2px 10px black;">${isWinner ? '🏆 VOCÊ VENCEU!' : '💀 VOCÊ PERDEU!'}</h1>
+        <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
             <button onclick="location.reload()" style="${btn}">Jogar de novo</button>
             <button onclick="location.replace('index.html')" style="${btn}">Menu</button>
         </div>`;

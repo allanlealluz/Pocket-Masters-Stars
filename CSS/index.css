@@ -16,10 +16,9 @@
         /* Fundo Dinâmico (Marca d'água gigante) */
         body::before {
             content: "";
-            position: absolute;
-            top: 50%; left: 50%;
-            transform: translate(-50%, -50%);
-            width: 120vw; height: 120vh;
+            position: fixed;
+            inset: 0;
+            width: 100%; height: 100%;
             background-image: url('../img/logo_pocket_masters_sem_fundo.png');
             background-repeat: no-repeat;
             background-position: center;

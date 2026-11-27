@@ -34,7 +34,7 @@
 
         .arc { margin: 20px 0 8px; font-size: .95rem; color: var(--c); }
         .arc small { color: var(--dim); font-weight: 400; }
-        .stages { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+        .stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
         .stage { background: var(--surface); color: var(--text); border: 2px solid var(--border); border-radius: 10px; min-height: 66px;
             padding: 10px 2px 6px; cursor: pointer; text-align: center; font-size: 1.1rem; font-weight: 800; }
         .stage small { display: block; margin-top: 3px; font-size: .62rem; font-weight: 400; color: var(--dim); line-height: 1.15; }

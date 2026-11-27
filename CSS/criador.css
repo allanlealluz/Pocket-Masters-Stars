@@ -83,3 +83,11 @@ button:hover{filter:brightness(1.1)}button:disabled{opacity:.5;cursor:wait}
 .fx-form-banner{box-sizing:border-box;flex:1 1 100%;padding:8px 10px;margin-top:6px;border-radius:6px;background:rgba(0,122,204,.14);border:1px solid rgba(0,122,204,.35);font-size:.82em;line-height:1.35}
 .fx-desc{margin-top:8px;font-size:.82em;color:#9fd3ff}
 .fx-empty{margin:8px 2px 0;font-size:.85em;color:#8b8b99}
+
+/* telas de ~946px: menos padding e campos que quebram linha em vez de estourar */
+@media (max-width: 800px) {
+    body{padding:12px}
+    .container{padding:16px}
+    .col{flex:1 1 160px;min-width:0}
+    .mode-toggle{white-space:normal}
+}

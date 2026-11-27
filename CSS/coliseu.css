@@ -6,7 +6,7 @@
 #arena-chip small { font-size: .58rem; line-height: 1.2; color: #c9c9d3; }
 #arena-chip b + small + b { margin-top: 3px; padding-top: 3px; border-top: 1px solid #333; }
 
-.run { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+.run { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 16px; }
 .run div { padding: 10px 4px; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
 .run b { display: block; font-size: 1.3rem; color: var(--cyan); }
 .run small { color: var(--dim); font-size: .7rem; }

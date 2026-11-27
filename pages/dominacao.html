@@ -103,7 +103,7 @@
         }
         .map-wrap[data-world="silversword"] .map-label,
         .map-wrap[data-world="condor"] .map-label { border-radius:8px; }
-        .node { position:absolute; transform:translate(-50%,-50%); width:110px; min-width:110px; max-width:110px; padding:5px 6px; border-radius:10px; border:2px solid var(--node-border,#6b7280); background:var(--node-bg,rgba(20,24,34,.92)); color:var(--node-text,#fff); cursor:pointer; text-align:center; font-size:.68rem; line-height:1.15; box-shadow:0 6px 18px rgba(0,0,0,.45); z-index:2; backdrop-filter: blur(2px); }
+        .node { position:absolute; transform:translate(-50%,-50%); width:clamp(84px,12vw,110px); min-width:0; max-width:110px; padding:5px 6px; border-radius:10px; border:2px solid var(--node-border,#6b7280); background:var(--node-bg,rgba(20,24,34,.92)); color:var(--node-text,#fff); cursor:pointer; text-align:center; font-size:.68rem; line-height:1.15; box-shadow:0 6px 18px rgba(0,0,0,.45); z-index:2; backdrop-filter: blur(2px); }
         .node:hover { filter:brightness(1.08); transform:translate(-50%,-50%) scale(1.03); }
         .node b { display:block; font-size:.72rem; margin-bottom:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
         .node small { display:block; color:color-mix(in srgb, var(--node-text,#fff) 72%, transparent); font-weight:600; font-size:.64rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -155,10 +155,10 @@
         #ambush-box { border-color:rgba(255,118,117,.4); background:rgba(255,118,117,.07); }
         /* Local/área ficam no painel lateral e no título do nó; no mapa só o essencial cabe. */
         .node .place { display:none; }
-        @media (max-width: 960px) {
-            /* No celular o mapa ainda precisa de arrasto lateral; no desktop ele cabe inteiro na página. */
+        @media (max-width: 700px) {
+            /* Só em telas bem estreitas o mapa pode ser arrastado; em 946px ele cabe inteiro na página. */
             .map-scroll { overflow-x:auto; }
-            .map-wrap { min-width:1000px; aspect-ratio: 4 / 3; }
+            .map-wrap { width:min(100%,1000px); min-width:0; }
             .node { font-size:.64rem; padding:4px 5px; }
             .node b { font-size:.68rem; }
         }
