@@ -170,6 +170,7 @@ const emptyProfile = () => ({ v: 1, coins: START_COINS, baseDone: false, chars: 
     activeSkins: {},                    // { "<charId>": "<skinId>" } — skin ativa por personagem
     missions: null,                     // missões diárias: { date, list: [...] }
     domination: emptyDomination(),      // dominação ativa (1 por vez): { worldId, startedAt, territories: {...} }
+    dominationEndedAt: 0,               // quando a run foi abandonada/trocada (túmulo para o sync não reviver)
     abismo: emptyAbismo(),              // recorde/saques do modo infinito (run atual vive na sessão)
     raidFatigue: {}                     // { [charId]: 'YYYY-MM-DD' } — cansado para raids/Coliseu até o dia seguinte
 });
@@ -190,6 +191,7 @@ function prepareProfile(p) {
     normalizeSkins(p);
     if (p.missions === undefined) p.missions = null;
     p.domination = normalizeDomination(p.domination);
+    p.dominationEndedAt = Math.max(0, Number(p.dominationEndedAt) || 0);
     p.abismo = normalizeAbismo(p.abismo);
     p.raidFatigue = (p.raidFatigue && typeof p.raidFatigue === 'object' && !Array.isArray(p.raidFatigue)) ? { ...p.raidFatigue } : {};
     if (!p.base.auxSeeded) seedAuxPlacement(p);

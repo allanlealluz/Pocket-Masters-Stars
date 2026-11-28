@@ -1,6 +1,6 @@
 // node test/cloud-sync.test.mjs — decisão de sincronização do perfil entre aparelhos.
 import assert from 'node:assert/strict';
-import { SYNC_KEYS, remoteTime, readSync, markDirty, markSynced, clearSync, resolveIncoming }
+import { SYNC_KEYS, remoteTime, readSync, markDirty, markSynced, clearSync, resolveIncoming, mergeProfileCounters }
     from '../js/data/cloud-sync.js';
 
 const store = new Map();
@@ -56,5 +56,33 @@ assert.equal(resolveIncoming(state(), 4500), 'push');
 // nuvem atualizada aos 6000 (faculdade), depois da alteração antiga de casa aos 5000: nuvem vence.
 assert.equal(resolveIncoming(state(), 6000), 'pull');
 console.log('ok - conflito resolvido pela marca de tempo, não pela flag pocketDirty');
+
+// --- merge protege vitórias/recordes e a run ativa contra cache antigo ---
+const hunt = (wins, seen = wins, best = 40000) => ({ wins, losses: 2, seen: { boss_ganesha: seen }, best: { boss_ganesha: best } });
+let m = mergeProfileCounters({ bossHunt: hunt(40, 40, 65000) }, { bossHunt: hunt(65) });
+assert.equal(m.changed, false, 'nuvem já tem o maior progresso: nada a recuperar');
+assert.equal(m.profile.bossHunt.wins, 65);
+assert.equal(m.profile.bossHunt.seen.boss_ganesha, 65);
+assert.equal(m.profile.bossHunt.best.boss_ganesha, 40000);
+
+m = mergeProfileCounters({ bossHunt: hunt(70, 70, 30000) }, { bossHunt: hunt(65) });
+assert.equal(m.changed, true);
+assert.equal(m.profile.bossHunt.wins, 70);
+assert.equal(m.profile.bossHunt.seen.boss_ganesha, 70);
+assert.equal(m.profile.bossHunt.best.boss_ganesha, 30000, 'melhor tempo é o menor');
+
+m = mergeProfileCounters({ bossHunt: { best: { boss_ganesha: 0 } } }, { bossHunt: hunt(65) });
+assert.equal(m.profile.bossHunt.best.boss_ganesha, 40000, 'tempo zerado não é recorde');
+console.log('ok - vitórias e recordes nunca voltam');
+
+const run = (startedAt, worldId = 'azaroth') => ({ worldId, startedAt, territories: {} });
+m = mergeProfileCounters({ domination: null, dominationEndedAt: 100 }, { domination: run(200) });
+assert.equal(m.profile.domination.worldId, 'azaroth', 'run nova da nuvem vence cache antigo');
+m = mergeProfileCounters({ domination: null, dominationEndedAt: 300 }, { domination: run(200) });
+assert.equal(m.profile.domination, null, 'abandonar explícito não é revivido');
+assert.equal(m.profile.dominationEndedAt, 300);
+m = mergeProfileCounters({ domination: run(300, 'midgard') }, { domination: run(200, 'azaroth') });
+assert.equal(m.profile.domination.worldId, 'midgard');
+console.log('ok - dominação respeita a run mais nova e o túmulo do abandonar');
 
 console.log('\ncloud-sync: tudo ok');

@@ -7,6 +7,8 @@ globalThis.sessionStorage = { getItem: () => null, setItem: () => {}, removeItem
 
 const { setChangeHook, startAwaken, resetAwaken, collectTraining, addXp, getProfile, saveProfile }
     = await import('../js/core/save.js');
+const { startDomination, abandonDomination, switchDominationWorld }
+    = await import('../js/core/domination.js');
 
 let seen = [];
 setChangeHook((opts) => seen.push(opts));
@@ -49,5 +51,19 @@ saveProfile(getProfile());
 assert.equal(seen.length, 1);
 assert.equal(seen[0], undefined, 'gravação comum não é urgente');
 console.log('ok - gravações comuns continuam agrupadas');
+
+// --- dominação: abandonar/trocar grava túmulo para o sync não reviver a run antiga ---
+store.set('pocketStory', JSON.stringify({ azaroth: 20, midgard: 20 }));
+store.set('pocketProfile', JSON.stringify(profile()));
+assert.equal(startDomination('azaroth').ok, true);
+assert.equal(getProfile().dominationEndedAt, 0);
+assert.equal(abandonDomination(), true);
+assert.ok(getProfile().dominationEndedAt > 0, 'abandonar precisa marcar quando a run terminou');
+assert.equal(getProfile().domination, null);
+assert.equal(startDomination('azaroth').ok, true);
+assert.equal(switchDominationWorld('midgard').ok, true);
+assert.equal(getProfile().domination.worldId, 'midgard');
+assert.equal(getProfile().dominationEndedAt, 0, 'nova run cancela o túmulo');
+console.log('ok - abandonar/trocar dominação grava túmulo de sync');
 
 console.log('\nsave-sync: tudo ok');

@@ -37,6 +37,7 @@ export function startDomination(worldId) {
     const p = getProfile();
     const now = Date.now();
     p.domination = { worldId, startedAt: now, territories: {} };
+    p.dominationEndedAt = 0;                 // nova run: cancela o túmulo de um abandonar anterior
     saveProfile(p);
     return { ok: true };
 }
@@ -46,6 +47,7 @@ export function abandonDomination() {
     const p = getProfile();
     if (!p.domination) return false;
     p.domination = null;
+    p.dominationEndedAt = Date.now();        // túmulo: sync não pode reviver esta run
     saveProfile(p);
     return true;
 }
@@ -61,6 +63,7 @@ export function switchDominationWorld(worldId) {
     if (!storyWorldCleared(worldId)) return { ok: false, reason: 'story', started: false, abandonedWorldId: null };
     if (abandonedWorldId) {
         p.domination = null;            // territórios, renda pendente e protetores deste mundo some aqui
+        p.dominationEndedAt = Date.now();
         saveProfile(p);
     }
     const chk = canStartDomination(worldId);   // lê o perfil já salvo sem dominação

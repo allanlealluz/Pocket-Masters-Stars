@@ -6,6 +6,8 @@
 //   - requireLogin() pede login (Google ou e-mail/senha) e, na primeira vez, o nome de usuário.
 //     Depois traz o progresso da nuvem para o cache.
 //   - Toda vez que o save.js / story.js grava algo, este arquivo envia para o documento jogadores/{uid}.
+//   - Vitórias/recordes e a run ativa de Dominação são reconciliados antes de gravar: cache antigo
+//     não apaga progresso já sincronizado, e as marcas de tempo usam o updatedAt do servidor.
 //
 // Documento: jogadores/{uid} = { v, username, profile, story, updatedAt }
 import { auth, db } from './firebase.js';
@@ -16,7 +18,7 @@ import {
 import { doc, getDoc, setDoc, serverTimestamp }
     from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { PROFILE_KEY, STORY_KEY, setChangeHook } from '../core/save.js';
-import { SYNC_KEYS, remoteTime, readSync, markDirty, markSynced, clearSync, resolveIncoming } from './cloud-sync.js';
+import { SYNC_KEYS, remoteTime, readSync, markDirty, markSynced, clearSync, resolveIncoming, mergeProfileCounters } from './cloud-sync.js';
 
 const { owner: K_OWNER, dirty: K_DIRTY, name: K_NAME, session: K_SESSION } = SYNC_KEYS;
 
@@ -221,14 +223,28 @@ const payload = (name) => {
     return { v: 1, username: name || username(), profile: profile ?? null, story: story ?? {}, updatedAt: serverTimestamp() };
 };
 
+// O updatedAt do Firestore é do servidor; Date.now() é do aparelho. Usar o relógio local
+// aqui desalinha resolveIncoming() e deixa cache antigo ganhar conflito depois.
+async function serverStamp(ref, fallback = 0) {
+    try {
+        const fresh = await getDoc(ref, { source: 'server' });
+        return remoteTime(fresh.data()?.updatedAt) || fallback;
+    } catch (e) {
+        console.warn('[cloud] não consegui confirmar o updatedAt do servidor:', e);
+        return fallback;
+    }
+}
+
 async function doPush() {
     const user = auth.currentUser;
     if (!user || localStorage.getItem(K_OWNER) !== user.uid) return false;
     const v = version;
     try {
-        await setDoc(doc(db, 'jogadores', user.uid), payload());
+        const ref = doc(db, 'jogadores', user.uid);
+        await setDoc(ref, payload());
+        const stamp = await serverStamp(ref, readSync(localStorage, user.uid).remoteAt);
         // se mudou durante o envio, continua pendente; senão o cache passa a valer como sincronizado
-        if (v === version) markSynced(localStorage, { remoteAt: Date.now() });
+        if (v === version) markSynced(localStorage, { remoteAt: stamp });
         return true;
     } catch (e) {
         console.warn('[cloud] não consegui salvar na nuvem:', e);
@@ -284,7 +300,7 @@ async function loadFor(user) {
         localStorage.setItem(K_NAME, name);
         version++;
         await setDoc(ref, payload(name));
-        markSynced(localStorage, { remoteAt: Date.now() });
+        markSynced(localStorage, { remoteAt: await serverStamp(ref) });
     } else {
         const d = snap.data();
         let name = d.username;
@@ -293,8 +309,22 @@ async function loadFor(user) {
         localStorage.setItem(K_OWNER, user.uid);
         const incomingAt = remoteTime(d.updatedAt);
         const decision = resolveIncoming(sync, incomingAt);      // compara a alteração local com a nuvem
-        if (decision === 'push') await doPush();                 // mudança local mais nova: reenvia
-        else { writeLocal({ profile: d.profile, story: d.story }); markSynced(localStorage, { remoteAt: incomingAt }); }
+        const merged = mergeProfileCounters(readLocal().profile, d.profile);
+        if (decision === 'push') {
+            // Vitórias/recordes da nuvem entram mesmo quando outra alteração local vence o conflito.
+            if (merged.changed) putJson(PROFILE_KEY, merged.profile);
+            await doPush();                                      // mudança local mais nova: reenvia
+        } else {
+            writeLocal({ profile: merged.profile, story: d.story });
+            if (merged.changed) {
+                // O cache tinha conquistas que a nuvem ainda não tem: manda o merge de volta.
+                version++;
+                markDirty(localStorage);
+                await doPush();
+            } else {
+                markSynced(localStorage, { remoteAt: incomingAt });
+            }
+        }
     }
     pendingName = null;
     sessionStorage.setItem(K_SESSION, user.uid);

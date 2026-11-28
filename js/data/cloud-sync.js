@@ -74,3 +74,85 @@ export function resolveIncoming(state, incomingAt) {
     const localAt = remoteAt + Math.max(0, dirtyAt - syncedAt);
     return incoming > localAt ? 'pull' : 'push';
 }
+
+// ---------- proteção dos contadores contra cache antigo ----------
+// O perfil inteiro ainda é decidido por resolveIncoming(), mas vitórias/recordes nunca
+// podem voltar: um aparelho com cache velho não deve apagar o que outro já conquistou.
+const positive = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+};
+
+function mergeHunt(localHunt, remoteHunt) {
+    const l = localHunt && typeof localHunt === 'object' ? localHunt : {};
+    const r = remoteHunt && typeof remoteHunt === 'object' ? remoteHunt : {};
+    const rw = positive(r.wins), lw = positive(l.wins);
+    const rl = positive(r.losses), ll = positive(l.losses);
+    const wins = Math.max(rw, lw), losses = Math.max(rl, ll);
+    let changed = wins !== rw || losses !== rl;
+
+    const rSeen = r.seen && typeof r.seen === 'object' ? r.seen : {};
+    const lSeen = l.seen && typeof l.seen === 'object' ? l.seen : {};
+    const seen = { ...rSeen };
+    for (const [id, n] of Object.entries(lSeen)) {
+        const v = positive(n);
+        if (v > positive(seen[id])) { seen[id] = v; changed = true; }
+    }
+
+    const rBest = r.best && typeof r.best === 'object' ? r.best : {};
+    const lBest = l.best && typeof l.best === 'object' ? l.best : {};
+    const best = { ...rBest };
+    for (const [id, n] of Object.entries(lBest)) {
+        const v = positive(n);
+        const cur = positive(best[id]);
+        if (v > 0 && (!cur || v < cur)) { best[id] = v; changed = true; }
+    }
+
+    return { value: { ...r, wins, losses, seen, best }, changed };
+}
+
+function mergeDomination(local, remote) {
+    const l = local?.domination ?? null;
+    const r = remote?.domination ?? null;
+    const le = positive(local?.dominationEndedAt);
+    const re = positive(remote?.dominationEndedAt);
+    const ls = positive(l?.startedAt), rs = positive(r?.startedAt);
+    let domination = r, endedAt = Math.max(le, re);
+
+    if (l && r) {
+        // Duas runs ativas: a mais nova vence. startedAt é mudado só ao iniciar/trocar.
+        domination = ls > rs ? l : r;
+        endedAt = 0;
+    } else if (l && !r) {
+        // A nuvem abandonou depois que a run local começou: respeita o abandonar.
+        if (re > ls) domination = null;
+        else { domination = l; endedAt = 0; }
+    } else if (!l && r) {
+        // O cache local abandonou depois que a run da nuvem começou: respeita o abandonar.
+        if (le > rs) domination = null;
+        else { domination = r; endedAt = 0; }
+    }
+
+    return { domination, endedAt, changed: domination !== r || endedAt !== re };
+}
+
+// Devolve um perfil novo (não altera as entradas) e diz se houve recuperação de progresso.
+export function mergeProfileCounters(local, remote) {
+    if (!remote || typeof remote !== 'object') return { profile: remote, changed: false };
+    const src = local && typeof local === 'object' ? local : {};
+    const profile = { ...remote };
+    let changed = false;
+
+    if (src.bossHunt || profile.bossHunt) {
+        const hunt = mergeHunt(src.bossHunt, profile.bossHunt);
+        profile.bossHunt = hunt.value;
+        changed = changed || hunt.changed;
+    }
+
+    const dom = mergeDomination(src, profile);
+    profile.domination = dom.domination;
+    profile.dominationEndedAt = dom.endedAt;
+    changed = changed || dom.changed;
+
+    return { profile, changed };
+}
