@@ -156,3 +156,58 @@ export function mergeProfileCounters(local, remote) {
 
     return { profile, changed };
 }
+
+// Mesma proteção, mas com o CACHE LOCAL como base: usada antes de um push. O remote entra só
+// para recuperar contadores/dominação; moedas, personagens e o resto do perfil local ficam intactos.
+export function mergeProfileForPush(local, remote) {
+    if (!local || typeof local !== 'object') return { profile: local, changed: false };
+    const profile = { ...local };
+    let changed = false;
+
+    if (remote?.bossHunt || profile.bossHunt) {
+        // Invertendo os argumentos, mergeHunt usa o perfil local como base.
+        const hunt = mergeHunt(remote?.bossHunt, profile.bossHunt);
+        profile.bossHunt = hunt.value;
+        changed = changed || hunt.changed;
+    }
+
+    const dom = mergeDomination(remote, profile);
+    profile.domination = dom.domination;
+    profile.dominationEndedAt = dom.endedAt;
+    changed = changed || dom.changed;
+
+    return { profile, changed };
+}
+
+// pocketStory é só progresso monotonamente crescente (fases, ch2, bossos, eventos).
+// `base` manda nos campos comuns; o outro lado só acrescenta/recupera o que é maior.
+const isPlain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+export function mergeStory(base, other) {
+    if (!isPlain(other)) return base;
+    if (!isPlain(base)) return { ...other };
+    const out = { ...base };
+    for (const [k, v] of Object.entries(other)) {
+        const cur = out[k];
+        if (typeof v === 'number' && Number.isFinite(v)) out[k] = Math.max(Number(cur) || 0, v);
+        else if (isPlain(v)) out[k] = mergeStory(isPlain(cur) ? cur : {}, v);
+        else if (cur === undefined) out[k] = v;
+    }
+    return out;
+}
+
+// Reconciliação usada pelo doPush(): se outro aparelho gravou depois da última equalização,
+// o lado mais novo decide os campos comuns; contadores e progresso nunca voltam.
+export function mergeForPush(local, remote, sync) {
+    const remoteAt = remoteTime(remote?.updatedAt);
+    if (!remoteAt || remoteAt <= stamp(sync?.remoteAt)) {
+        return { profile: local?.profile, story: local?.story, external: false, decision: null };
+    }
+    const decision = resolveIncoming(sync, remoteAt);
+    const profile = decision === 'pull'
+        ? mergeProfileCounters(local?.profile, remote?.profile).profile
+        : mergeProfileForPush(local?.profile, remote?.profile).profile;
+    const story = decision === 'pull'
+        ? mergeStory(remote?.story, local?.story)
+        : mergeStory(local?.story, remote?.story);
+    return { profile, story, external: true, decision };
+}

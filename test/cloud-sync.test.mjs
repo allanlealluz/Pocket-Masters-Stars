@@ -1,6 +1,7 @@
 // node test/cloud-sync.test.mjs — decisão de sincronização do perfil entre aparelhos.
 import assert from 'node:assert/strict';
-import { SYNC_KEYS, remoteTime, readSync, markDirty, markSynced, clearSync, resolveIncoming, mergeProfileCounters }
+import { SYNC_KEYS, remoteTime, readSync, markDirty, markSynced, clearSync, resolveIncoming,
+    mergeProfileCounters, mergeProfileForPush, mergeStory, mergeForPush }
     from '../js/data/cloud-sync.js';
 
 const store = new Map();
@@ -84,5 +85,59 @@ assert.equal(m.profile.dominationEndedAt, 300);
 m = mergeProfileCounters({ domination: run(300, 'midgard') }, { domination: run(200, 'azaroth') });
 assert.equal(m.profile.domination.worldId, 'midgard');
 console.log('ok - dominação respeita a run mais nova e o túmulo do abandonar');
+
+// --- push: o cache local é a base, a nuvem só recupera contadores ---
+m = mergeProfileForPush({ coins: 999, bossHunt: hunt(40, 40, 65000) }, { coins: 1, bossHunt: hunt(65) });
+assert.equal(m.changed, true);
+assert.equal(m.profile.coins, 999, 'push não pode apagar moedas/personagens locais');
+assert.equal(m.profile.bossHunt.wins, 65);
+assert.equal(m.profile.bossHunt.seen.boss_ganesha, 65);
+assert.equal(m.profile.bossHunt.best.boss_ganesha, 40000);
+
+m = mergeProfileForPush({ bossHunt: hunt(70, 70, 30000) }, { bossHunt: hunt(65) });
+assert.equal(m.changed, false);
+assert.equal(m.profile.bossHunt.wins, 70);
+assert.equal(m.profile.bossHunt.best.boss_ganesha, 30000);
+
+m = mergeProfileForPush({ domination: run(100) }, { domination: null, dominationEndedAt: 200 });
+assert.equal(m.profile.domination, null, 'túmulo remoto mais novo limpa run antiga no push');
+assert.equal(m.changed, true);
+console.log('ok - push preserva o cache local e recupera só o progresso protegido');
+
+// --- pocketStory: progresso é monótono, o lado mais novo manda nos campos comuns ---
+const storyLocal = { azaroth: 12, ch2Bosses: { 'azaroth-20': true } };
+const storyRemote = { azaroth: 15, midgard: 3, ch2Bosses: { 'midgard-20': true } };
+assert.deepEqual(mergeStory(storyLocal, storyRemote), {
+    azaroth: 15, midgard: 3, ch2Bosses: { 'azaroth-20': true, 'midgard-20': true }
+});
+console.log('ok - fases e eventos do História sobem, nunca voltam');
+
+// --- reconciliação antes do push quando outro aparelho gravou ---
+const syncState = state();
+let p = mergeForPush(
+    { profile: { coins: 9, bossHunt: hunt(40, 40) }, story: { azaroth: 3 } },
+    { profile: { coins: 1, bossHunt: hunt(65) }, story: { azaroth: 5 }, updatedAt: 4500 },
+    syncState
+);
+assert.equal(p.external, true);
+assert.equal(p.decision, 'push', 'alteração local (5000) é mais nova que a nuvem (4500)');
+assert.equal(p.profile.coins, 9);
+assert.equal(p.profile.bossHunt.wins, 65);
+assert.equal(p.story.azaroth, 5);
+
+p = mergeForPush(
+    { profile: { coins: 9, bossHunt: hunt(70, 70) }, story: { azaroth: 3 } },
+    { profile: { coins: 1, bossHunt: hunt(65) }, story: { azaroth: 5 }, updatedAt: 6000 },
+    syncState
+);
+assert.equal(p.decision, 'pull', 'nuvem (6000) é mais nova que a alteração local (5000)');
+assert.equal(p.profile.coins, 1, 'lado mais novo decide campos comuns');
+assert.equal(p.profile.bossHunt.wins, 70, 'recorde nunca volta');
+assert.equal(p.story.azaroth, 5);
+
+p = mergeForPush({ profile: { coins: 9 } }, { profile: { coins: 1 }, updatedAt: 4000 }, syncState);
+assert.equal(p.external, false, 'nuvem igual à última equalização: nada a reconciliar');
+assert.equal(p.profile.coins, 9);
+console.log('ok - push reconcilia com a nuvem antes de gravar');
 
 console.log('\ncloud-sync: tudo ok');

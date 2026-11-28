@@ -15,10 +15,11 @@ import {
     onAuthStateChanged, signInWithPopup, GoogleAuthProvider, createUserWithEmailAndPassword,
     signInWithEmailAndPassword, sendPasswordResetEmail, signOut
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { doc, getDoc, setDoc, serverTimestamp }
+import { doc, getDoc, getDocFromServer, setDoc, serverTimestamp }
     from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { PROFILE_KEY, STORY_KEY, setChangeHook } from '../core/save.js';
-import { SYNC_KEYS, remoteTime, readSync, markDirty, markSynced, clearSync, resolveIncoming, mergeProfileCounters } from './cloud-sync.js';
+import { SYNC_KEYS, remoteTime, readSync, markDirty, markSynced, clearSync, resolveIncoming,
+    mergeProfileCounters, mergeProfileForPush, mergeForPush } from './cloud-sync.js';
 
 const { owner: K_OWNER, dirty: K_DIRTY, name: K_NAME, session: K_SESSION } = SYNC_KEYS;
 
@@ -223,16 +224,22 @@ const payload = (name) => {
     return { v: 1, username: name || username(), profile: profile ?? null, story: story ?? {}, updatedAt: serverTimestamp() };
 };
 
-// O updatedAt do Firestore é do servidor; Date.now() é do aparelho. Usar o relógio local
-// aqui desalinha resolveIncoming() e deixa cache antigo ganhar conflito depois.
-async function serverStamp(ref, fallback = 0) {
+// undefined = falha de leitura (offline/permissão); null = documento ainda não existe.
+async function readRemote(ref) {
     try {
-        const fresh = await getDoc(ref, { source: 'server' });
-        return remoteTime(fresh.data()?.updatedAt) || fallback;
+        const snap = await getDocFromServer(ref);
+        return snap.exists() ? snap.data() : null;
     } catch (e) {
-        console.warn('[cloud] não consegui confirmar o updatedAt do servidor:', e);
-        return fallback;
+        console.warn('[cloud] não consegui ler a versão atual da nuvem:', e);
+        return undefined;
     }
+}
+
+// O updatedAt do Firestore é do servidor; Date.now() é do aparelho. Usar o relógio local
+// desalinha resolveIncoming() e deixa cache antigo ganhar conflito depois.
+async function serverStamp(ref) {
+    const data = await readRemote(ref);
+    return data == null ? 0 : remoteTime(data.updatedAt);
 }
 
 async function doPush() {
@@ -241,10 +248,17 @@ async function doPush() {
     const v = version;
     try {
         const ref = doc(db, 'jogadores', user.uid);
+        const sync = readSync(localStorage, user.uid);
+        const remote = await readRemote(ref);
+        // Outra aba/aparelho pode ter gravado depois da última equalização: reconcilia antes de enviar.
+        if (remote) {
+            const merged = mergeForPush(readLocal(), remote, sync);
+            if (merged.external) writeLocal({ profile: merged.profile, story: merged.story });
+        }
         await setDoc(ref, payload());
-        const stamp = await serverStamp(ref, readSync(localStorage, user.uid).remoteAt);
-        // se mudou durante o envio, continua pendente; senão o cache passa a valer como sincronizado
-        if (v === version) markSynced(localStorage, { remoteAt: stamp });
+        const stamp = await serverStamp(ref);
+        // Sem confirmação do servidor, mantém pocketDirty para reconciliar na próxima carga.
+        if (v === version && stamp) markSynced(localStorage, { remoteAt: stamp });
         return true;
     } catch (e) {
         console.warn('[cloud] não consegui salvar na nuvem:', e);
@@ -311,8 +325,9 @@ async function loadFor(user) {
         const decision = resolveIncoming(sync, incomingAt);      // compara a alteração local com a nuvem
         const merged = mergeProfileCounters(readLocal().profile, d.profile);
         if (decision === 'push') {
-            // Vitórias/recordes da nuvem entram mesmo quando outra alteração local vence o conflito.
-            if (merged.changed) putJson(PROFILE_KEY, merged.profile);
+            // A base é o cache local: a nuvem só recupera contadores/runs, sem apagar campos novos.
+            const pushMerge = mergeProfileForPush(readLocal().profile, d.profile);
+            if (pushMerge.changed) putJson(PROFILE_KEY, pushMerge.profile);
             await doPush();                                      // mudança local mais nova: reenvia
         } else {
             writeLocal({ profile: merged.profile, story: d.story });
