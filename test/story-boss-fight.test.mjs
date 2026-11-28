@@ -369,7 +369,8 @@ t('Silversword: Asmodeus é um debuffer de Trevas — maldição, fraqueza e cha
     assert.deepEqual(card.types, ['Trevas']);
     assert.match(card.lore, /sete maridos/);
     assert.match(card.desc, /monstro/);
-    assert.deepEqual(card.mechanics.map(m => m.type), ['dampen', 'weakness', 'pulse', 'pulse', 'pulse', 'pulse']);
+    assert.deepEqual(card.mechanics.map(m => m.type),
+        ['dampen', 'weakness', 'pulse', 'pulse', 'pulse', 'pulse', 'mirrorPact']);
     const debuffs = card.mechanics.filter(m => m.type === 'pulse').flatMap(m => m.effects.map(e => e.type));
     for (const ef of ['curse', 'weak', 'flames']) assert.ok(debuffs.includes(ef), `Asmodeus: ${ef}`);
     assert.equal(card.mechanics[0].role.toLowerCase(), 'mecânico');

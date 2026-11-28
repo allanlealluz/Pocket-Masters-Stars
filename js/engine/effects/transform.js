@@ -68,6 +68,20 @@ defineEffect('transform', {
     enterForm(b, src, src.fighter, ef);
 } });
 
+// Pacto da Máscara (Asmodeus): transformação total sorteada do catálogo. Pode recair sobre o
+// próprio chefe ou sobre o lutador da frente — nunca os dois ao mesmo tempo (o mecanismo usa trava).
+// `hpBonusPercent` e `inheritAwake` são exclusivos desta forma: as demais transformações seguem iguais.
+defineEffect('mirrorForm', { target: 'self', apply({ b, src, ef }) {
+    if (!ef.intoData) return;
+    const victim = ef.onFoe ? b.foe(src.side) : src;
+    if (!victim?.fighter?.alive) return;
+    enterForm(b, victim, victim.fighter, {
+        type: 'transform', target: 'self', duration: ef.duration,
+        intoData: JSON.parse(JSON.stringify(ef.intoData)),
+        hpBonusPercent: ef.hpBonusPercent, inheritAwake: ef.inheritAwake !== false
+    });
+} });
+
 defineEffect('revert', { target: 'self', apply({ b, src, aux }) {
     // Reverter de HABILIDADE encerra qualquer forma (como antes). De ARTEFATO, só a forma
     // criada por aquele mesmo artefato — senão um auxiliar aleatório rasgaria a forma de outrem.

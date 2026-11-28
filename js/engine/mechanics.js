@@ -81,6 +81,36 @@ defineMechanic('pulse', { build(d, i, f) {
     return { self };
 } });
 
+// ---------- PACTO DA MÁSCARA: Asmodeus troca de lugar com um personagem sorteado ----------
+// Sorteia um alvo do catálogo injetado em `intoPool` e escolhe entre virar essa versão reforçada
+// ou transformar o lutador da frente. A trava `mirrorPactLock` vale para os dois: nunca simultâneos.
+defineMechanic('mirrorPact', { build(d, i, f) {
+    const every = sec(d.every, 30);
+    const duration = Math.max(1, Number(d.duration) || 10);
+    let acc = d.first > 0 ? every - Number(d.first) * 1000 : 0;
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data: { mech: 'mirrorPact' },
+        onTick(dt, m, owner, b) {
+            if (b.winner || !f.alive || owner.fighter !== f || owner.has('mirrorPactLock')) return;
+            acc += dt;
+            if (acc < every) return;
+            acc -= every;
+            const pool = Array.isArray(d.intoPool) ? d.intoPool : [];
+            if (!pool.length) return;
+            const alt = b.rng.pick(pool);
+            const onFoe = b.rng.chance(0.5);
+            if (!onFoe && !f.alive) return;
+            if (onFoe && !b.foe(owner.side)?.fighter?.alive) return;
+            runEffects(b, owner, b.foe(owner.side), [{
+                type: 'mirrorForm', target: 'self', duration, intoData: alt,
+                hpBonusPercent: Number(d.hpBonusPercent) || 0, inheritAwake: true, onFoe
+            }]);
+            owner.addMod(new Modifier({ key: 'mirrorPactLock', tag: 'mech', team: true, replace: true,
+                durationMs: duration * 1000 + 500, data: { mech: 'mirrorPact' } }));
+            announce(b, owner, d, '🪞 PACTO DA MÁSCARA');
+        } });
+    return { self };
+} });
+
 // ---------- RUPTURA: fome passiva + invocação de corrompidos de outros mundos ----------
 // O dreno passivo usa damageFighter (respeita intangível) e tira energia da barra do time inimigo.
 // A ruptura escolhe um nome do `roster` com o RNG da partida e invoca um boneco volley com
@@ -612,6 +642,8 @@ export function describeMechanic(d) {
             const less = Math.round((1 - (Number(d.mult) || 0.3)) * 100);
             return `${d.banner || '🧸 Freio'}: causa ${less}% menos dano a personagens ${typeLabel(d.role)}.`;
         }
+        case 'mirrorPact':
+            return `${d.banner || '🪞 Pacto da Máscara'}: a cada ${d.every || 30}s sortea um personagem do catálogo e, por ${d.duration || 10}s, troca de lugar com ele (+${d.hpBonusPercent ?? 15}% de vida e os despertares dele). Nunca os dois ao mesmo tempo.`;
         case 'rift': {
             const hp = Number(d.drainHp) || 0, pct = Number(d.drainPct) || 0, energy = Number(d.drainEnergy) || 0;
             const drain = hp || pct || energy

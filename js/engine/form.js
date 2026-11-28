@@ -89,7 +89,9 @@ export function enterForm(b, P, f, ef) {
         // Voltamos aos atributos crus antes de aplicar a build da forma: sem isto os pontos somam duas vezes.
         const pb = alt._progressBase;
         const raw = pb ? { ...alt, ...pb.base, hp: pb.base.maxHp, maxHp: pb.base.maxHp } : alt;
-        const prog = applyProgress(raw, { lv: lvl, spent });
+        const prog = applyProgress(raw, { lv: lvl, spent,
+            // Só o Pacto da Máscara herda os despertares do personagem copiado.
+            ...(ef.inheritAwake && entry?.awake ? { awake: entry.awake } : {}) });
         // CHEFE: virar um chefe inteiro venceria o Boss Hunt sozinho — a cópia entra com 30% da vida
         // máxima (barra cheia), 50% do ataque e PERDE todas as mecânicas dele (pulsos, fases, ward, engulf…).
         const isBoss = alt?.boss === true || alt?.tier === 'boss';
@@ -101,6 +103,8 @@ export function enterForm(b, P, f, ef) {
             skills: (prog.skills || []).map(s => materializeSkill(s))
         });
         f.maxHp = prog.maxHp ?? prog.hp;
+        const bonus = Number(ef.hpBonusPercent) || 0;
+        if (bonus > 0) f.maxHp = Math.max(1, Math.round(f.maxHp * (1 + bonus / 100)));
         if (isBoss) f.maxHp = Math.max(1, Math.ceil(f.maxHp * 0.3));
         applyWoundToMaxHp(f);                                                   // ferida persiste na batalha: reaplica sobre o máximo da forma
         f.hp = isBoss ? f.maxHp : Math.max(1, Math.round(f.maxHp * hpRatio));   // chefe: 30% da vida máxima; senão proporcional à anterior

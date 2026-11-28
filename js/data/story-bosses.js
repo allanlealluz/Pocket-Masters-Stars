@@ -29,6 +29,7 @@ const acid = (extra) => ({ type: 'acidSpit', ...extra });
 const dampen = (role, mult) => ({ type: 'dampen', role, mult });
 const charge = (extra) => ({ type: 'charge', ...extra });
 const rift = (extra) => ({ type: 'rift', ...extra });
+const mirrorPact = (extra) => ({ type: 'mirrorPact', ...extra });
 
 // Personagens de outros mundos que as rupturas de Mefyst podem trazer. Todos viram Trevas ao cruzar.
 const RIFT_ROSTER = [
@@ -372,6 +373,17 @@ export const ARCO_BOSS_FIGHTS = {
 // ---------- CAPÍTULO 2: a criatura verdadeira (só fase 20, nunca em Tellus) ----------
 // Fichas completas, no mesmo formato de json/bosses.json. IA Mestre, mais fases e
 // combinações de mecânicas mais cruéis que as do Cap. 1.
+// Personagens jogáveis que podem aparecer no Pacto da Máscara do Asmodeus.
+// NPC, chefe e ficha "somente forma" ficam de fora: são destinos de transformação, não lutadores comuns.
+export const mirrorPool = (catalog = []) => (Array.isArray(catalog) ? catalog : [])
+    .filter(c => c && c.id && c.name && !c.npc && !c.boss && c.tier !== 'boss' && !c.formOnly
+        && Array.isArray(c.skills) && c.skills.length > 0)
+    .map(c => ({
+        id: c.id, name: c.name, image: c.image, icon: c.icon, rarity: c.rarity,
+        role: c.role, types: c.types, hp: c.maxHp ?? c.hp, maxHp: c.maxHp ?? c.hp,
+        atk: c.atk, crit: c.crit, eva: c.eva, skills: c.skills, mechanics: c.mechanics
+    }));
+
 export const TRUE_FORMS = {
     azaroth: {
         id: 'true_behemoth', name: 'Behemoth', icon: '🜏', npc: true, boss: true, tier: 'boss',
@@ -427,7 +439,10 @@ export const TRUE_FORMS = {
             { ...pulse(26, '🩸 LUXÚRIA ETERNA', [curse(6), weak(6, 5), flames(4, 8)], { first: 18,
                 desc: 'A cada 26s junta maldição, fraqueza e chamas num só ataque.' }) },
             { ...pulse(24, '👻 FORMA IMATERIAL', [intangible(8)], { first: 8,
-                desc: 'Passa 8 em cada 24 segundos INTANGÍVEL: golpes e efeitos passam direto. Use DISPEL nele para arrancar o buff e abrir a janela de dano.' }) }
+                desc: 'Passa 8 em cada 24 segundos INTANGÍVEL: golpes e efeitos passam direto. Use DISPEL nele para arrancar o buff e abrir a janela de dano.' }) },
+            { ...mirrorPact({ every: 30, first: 15, duration: 10, hpBonusPercent: 15,
+                banner: '🪞 PACTO DA MÁSCARA',
+                desc: 'A cada 30s sortea um personagem do catálogo e, por 10s, ou Asmodeus vira uma versão dele com +15% de vida e os despertares dele, ou você vira essa versão. Nunca os dois ao mesmo tempo.' }) }
         ],
         skills: [
             skill('Maldição do Viúvo', 35, 'debuff', 0, 0, [curse(6), weak(6, 6)]),
@@ -547,7 +562,11 @@ export function storyBossCard({ worldId, n, chapter, catalog = [] }) {
     const info = storyBossFightInfo(worldId, n, chapter);
     if (!info) return null;
     // Cópia profunda: escalar/alterar a carta da luta não pode modificar o catálogo em código.
-    if (info.kind === 'trueForm') return { ...info.card, mechanics: JSON.parse(JSON.stringify(info.card.mechanics)) };
+    if (info.kind === 'trueForm') {
+        const mechanics = JSON.parse(JSON.stringify(info.card.mechanics));
+        for (const m of mechanics) if (m.type === 'mirrorPact') m.intoPool = mirrorPool(catalog);
+        return { ...info.card, mechanics };
+    }
     const npc = catalog.find(c => c.id === info.npcId) || {};
     const hp = Math.round((npc.maxHp ?? npc.hp ?? 80) * (info.hpScale ?? 2));
     const atk = Math.max(1, Math.round((npc.atk ?? 10) * (info.atkScale ?? 1.1)));
