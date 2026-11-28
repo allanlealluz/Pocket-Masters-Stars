@@ -457,6 +457,48 @@ t('Silversword: Asmodeus é imaterial — fica intangível e só DISPEL abre a j
     assert.ok(b.player('b').fighter.hp < card.maxHp, 'depois do Dispel o dano entra');
 });
 
+t('Condor: Belzebu começa com pouca vida, mas drena, fere, queima, sangra, amaldiçoa e envenena', () => {
+    const card = TRUE_FORMS.condor;
+    assert.equal(card.id, 'true_belzebu');
+    assert.equal(card.maxHp, 200, 'a menor vida das formas verdadeiras');
+
+    const effects = card.mechanics.flatMap(m => m.effects || []).map(e => e.type);
+    for (const type of ['drain', 'wound', 'flames', 'bleed', 'curse', 'toxic'])
+        assert.ok(effects.includes(type), `Belzebu deve aplicar ${type}`);
+
+    const drainPulse = card.mechanics.find(m => m.banner?.includes('CORRUPÇÃO QUE SANGRA'));
+    assert.equal(drainPulse.every, 20);
+    assert.equal(drainPulse.first, 9);
+    assert.equal(drainPulse.effects[0].atkPercent, 30, 'respeita o teto de dano das formas verdadeiras');
+    assert.equal(drainPulse.effects[0].value, 1, 'o +1 fixo compensa o teto de 30%');
+    assert.equal(drainPulse.effects[0].percent, 70, 'cura 70% do dreno');
+    assert.equal(drainPulse.effects[1].percent, 4, 'ferida de 4%');
+    assert.equal(drainPulse.effects[1].aoe, true, 'ferida vale para o time todo');
+
+    const dotPulse = card.mechanics.find(m => m.banner?.includes('PROCESSO INFLAMATÓRIO'));
+    assert.equal(dotPulse.every, 18);
+    assert.equal(dotPulse.first, 7);
+    assert.deepEqual(dotPulse.effects.map(e => e.type), ['flames', 'bleed', 'curse']);
+    assert.equal(dotPulse.effects[0].duration, 5);
+    assert.equal(dotPulse.effects[1].duration, 5);
+    assert.equal(dotPulse.effects[1].selfPct, 15);
+    assert.equal(dotPulse.effects[2].duration, 6);
+
+    const venom = card.mechanics.find(m => m.banner?.includes('VÍRUS DO RELATÓRIO'));
+    assert.equal(venom.every, 12, 'veneno na frente é o pulso mais frequente');
+    assert.equal(venom.first, 5);
+    assert.equal(venom.effects[0].value, 3);
+    assert.equal(venom.effects[0].duration, 6);
+
+    const acid = card.mechanics.find(m => m.type === 'acidSpit');
+    assert.ok(acid, 'veneno também chega na retaguarda');
+    assert.equal(acid.every, 16);
+    assert.equal(acid.first, 8);
+    assert.equal(acid.damage, 30);
+    assert.equal(acid.toxicDmg, 3);
+    assert.equal(acid.toxicDuration, 6);
+});
+
 // ---------- Midgard, do jeito que o usuário descreveu ----------
 t('Midgard: Mefyst drena passivamente e abre rupturas com personagens corrompidos para Trevas', () => {
     const card = TRUE_FORMS.midgard;

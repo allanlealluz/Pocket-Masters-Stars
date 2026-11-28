@@ -47,6 +47,10 @@ const curse = (duration) => ({ type: 'curse', target: 'enemy', duration });
 const weak = (duration, value = 8) => ({ type: 'weak', target: 'enemy', duration, value });
 const intangible = (duration) => ({ type: 'intangible', target: 'self', duration });
 const flames = (duration, atkPercent = 10) => ({ type: 'flames', target: 'enemy', duration, atkPercent });
+const bleed = (duration, atkPercent, selfPct = 15) => ({ type: 'bleed', target: 'enemy', duration, every: 1, atkPercent, selfPct });
+const poison = (value, duration) => ({ type: 'toxic', target: 'enemy', value, duration });
+const wound = (percent) => ({ type: 'wound', target: 'enemy', percent, aoe: true });
+const drainFoe = (atkPercent, percent, value = 1) => ({ type: 'drain', target: 'enemy', atkPercent, percent, value });
 const vuln = (duration) => ({ type: 'vulnerable', target: 'enemy', duration });
 const stat = (name, value, duration) => ({ type: 'stat', stat: name, value, target: 'enemy', duration });
 const stun = (duration) => ({ type: 'stun', target: 'enemy', duration });
@@ -426,7 +430,7 @@ export const TRUE_FORMS = {
                 desc: 'Passa 8 em cada 24 segundos INTANGÍVEL: golpes e efeitos passam direto. Use DISPEL nele para arrancar o buff e abrir a janela de dano.' }) }
         ],
         skills: [
-            skill('Maldição do Viúvo', 25, 'debuff', 0, 0, [curse(6), weak(6, 6)]),
+            skill('Maldição do Viúvo', 35, 'debuff', 0, 0, [curse(6), weak(6, 6)]),
             skill('Chamas do Pacto', 45, 'dmg', 0.7, 1, [flames(4, 9)]),
             skill('Luxúria Eterna', 65, 'dmg', 0.95, 1, [curse(6), weak(6, 6), flames(4, 10)], { channel: true, channelMult: 3, aoe: true })
         ]
@@ -489,14 +493,24 @@ export const TRUE_FORMS = {
         image: 'img/bosses/true_belzebu.png',
         desc: 'O Senhor da Corrupção. O Condor era só o nome impresso no relatório.',
         lore: 'Belzebu não esconde o esquema: ele escreve o final antes do inquérito começar.',
-        phases: [0.75, 0.5, 0.25], hp: 330, maxHp: 330, atk: 15, crit: 6, eva: 10,
+        phases: [0.75, 0.5, 0.25], hp: 200, maxHp: 200, atk: 15, crit: 6, eva: 10,
         mechanics: [
             { ...aura('📡 CORRUPÇÃO TOTAL', { foeFlags: ['noBuffs'], foeMult: { regen: 0.7 } }), desc: 'Você não recebe buffs e regenera 30% mais devagar.' },
             { ...phase(0.75, '🪶 PISTA REESCRITA', { atkBonus: 2, evaBonus: 5 }), desc: 'Abaixo de 75%: +2 ATK e +5 esquiva.' },
             { ...phase(0.5, '📁 DOSSIÊ FANTASMA', { atkBonus: 3, critBonus: 4, immune: ['stunned'] }), desc: 'Abaixo de 50%: +3 ATK, +4 crítico, imune a atordoamento.' },
             { ...phase(0.25, '🔥 PROTOCOLO FINAL', { atkBonus: 4, mult: { dealt: 1.05 } }), desc: 'Abaixo de 25%: +4 ATK e +5% de dano.' },
             { ...critReact('💢 DELAÇÃO IMEDIATA', { reflect: 0.15, cooldown: 8, max: 4 }), desc: 'Reflete 15% do crítico recebido (até 4 vezes).' },
-            { ...pulse(34, '📄 RELATÓRIO FORJADO', [steal(10), vuln(4)], { desc: 'A cada 34s rouba 10 energia e expõe você por 4s.' }) }
+            { ...pulse(34, '📄 RELATÓRIO FORJADO', [steal(10), vuln(4)], { desc: 'A cada 34s rouba 10 energia e expõe você por 4s.' }) },
+            // Belzebu começa com a menor vida das formas verdadeiras e compensa com desgaste:
+            // dreno, ferida, chamas, sangramento, maldição e muito veneno (frente + retaguarda).
+            { ...pulse(20, '🩸 CORRUPÇÃO QUE SANGRA', [drainFoe(30, 70), wound(4)], { first: 9,
+                desc: 'A cada 20s drena 30% do ATK + 1 (cura 70% do dano) e abre ferida de 4% da vida máxima no time todo.' }) },
+            { ...pulse(18, '🔥 PROCESSO INFLAMATÓRIO', [flames(5, 10), bleed(5, 8), curse(6)], { first: 7,
+                desc: 'A cada 18s acende chamas por 5s, causa sangramento por 5s e amaldiçoa sua regeneração por 6s.' }) },
+            { ...pulse(12, '☠️ VÍRUS DO RELATÓRIO', [poison(3, 6)], { first: 5,
+                desc: 'A cada 12s aplica 3 de veneno por 6s na sua frente — a marca do Belzebu.' }) },
+            { ...acid({ every: 16, first: 8, damage: 30, toxicDmg: 3, toxicDuration: 6,
+                banner: '🧪 VENENO NOS DOCUMENTOS' }), desc: 'A cada 16s envenena quem está atrás (3 por 6s) e causa 30% do ATK.' }
         ],
         skills: [
             skill('Delação', 25, 'debuff', 0, 0, [curse(6), stat('atk', -8, 6)]),
