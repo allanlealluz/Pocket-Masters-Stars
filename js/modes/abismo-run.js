@@ -104,8 +104,11 @@ export async function loadAbismoBosses(catalog = []) {
     let hunt = [];
     try { hunt = await loadBosses(); }
     catch (e) { console.warn('[abismo] chefes do Boss Hunt indisponíveis', e); }
+    // Os arautos do Cap. 1 são NPCs, não personagens. Sem o catálogo de NPCs o storyBossCard
+    // devolve uma ficha sem role/types, e o HUD quebra no toUpperCase() ao entrar na onda 20.
+    const npcCatalog = await withNpcs(catalog);
     const history = WORLDS
-        .map(w => storyBossCard({ worldId: w.id, n: 20, chapter: 1, catalog }))
+        .map(w => storyBossCard({ worldId: w.id, n: 20, chapter: 1, catalog: npcCatalog }))
         .filter(Boolean);
     return (bossCache = [
         ...hunt.map(b => ({ ...b, source: 'bosshunt' })),

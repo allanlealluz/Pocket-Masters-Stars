@@ -6,6 +6,7 @@ import { ph, tagSpan } from './ui-util.js';
 import { imgSrc } from './img.js';
 import { woundPct } from './ui-wound.js';
 import { secs } from './ui-util.js';
+import { hudTags } from './hud-tags.js';
 
 function rosterHtml(p, key, mine) {
     return p.team.map((c, i) => {
@@ -105,7 +106,7 @@ export function renderHud(elId, key, mine) {
     const c = p?.team?.[p.activeIdx];
     if (!el || !c) return;
 
-    const tags = [c.role, ...(c.types || [])].map(t => `<span class="tag">${t.toUpperCase()}</span>`).join('');
+    const tags = hudTags(c);
     const wound = woundPct(c.name);
     // O preenchimento usa o máximo ORIGINAL como referência: o trecho cortado fica hachurado no fim.
     const hpPct = Math.max(0, (c.hp / c.maxHp) * 100) * (1 - wound);

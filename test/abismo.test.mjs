@@ -28,7 +28,7 @@ const {
 } = await import('../js/modes/abismo.js');
 const {
     startRun, writeRun, getRun, getNow, markAbismoWave, recordAbismoWin, chooseAbismoTreasure,
-    settleAbismoRun, buildAbismoWave, closeAbismoRun
+    settleAbismoRun, buildAbismoWave, closeAbismoRun, loadAbismoBosses
 } = await import('../js/modes/abismo-run.js');
 const { getProfile } = await import('../js/core/save.js');
 const { makeRng } = await import('../js/engine/rng.js');
@@ -207,6 +207,28 @@ await ta('chefe: escala pelo nível base do Abismo, não pelo nível da coleçã
     assert.equal(high.teamB[0].maxHp, low.teamB[0].maxHp);
     assert.equal(high.teamB[0].atk, low.teamB[0].atk);
     assert.match(high.title, /inimigos nível 5/);
+});
+
+await ta('chefe da História: arauto traz papel/elemento do catálogo de NPCs (HUD não quebra)', async () => {
+    // O catálogo passado pelo seletor tem só personagens; os arautos do Cap. 1 são NPCs.
+    const chars = JSON.parse(fs.readFileSync(new URL('../json/personagens.json', import.meta.url), 'utf8'));
+    const bossPool = await loadAbismoBosses(chars);
+    const history = bossPool.filter(b => b.source === 'historia');
+    assert.ok(history.length > 0, 'pool da História não pode ficar vazio');
+    for (const b of history) {
+        assert.equal(typeof b.role, 'string', `${b.name} sem papel no HUD`);
+        assert.ok(Array.isArray(b.types) && b.types.length && b.types.every(t => typeof t === 'string'),
+            `${b.name} sem elementos no HUD`);
+    }
+    const wave = await buildAbismoWave({
+        run: { ...startRun(), level: 20 }, team: [fighter('a')], catalog: chars, bossPool, seed: 3
+    });
+    assert.equal(wave.kind, 'boss');
+    const foe = wave.teamB[0];
+    assert.equal(typeof foe.role, 'string');
+    assert.ok(Array.isArray(foe.types) && foe.types.every(t => typeof t === 'string'));
+    assert.doesNotThrow(() => [foe.role, ...foe.types].map(t => t.toUpperCase()),
+        'o HUD deve conseguir desenhar as tags do chefe da onda 20');
 });
 
 await ta('run: vitória acumula moedas, avança de nível e só pontua a onda registrada', async () => {
