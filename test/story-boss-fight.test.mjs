@@ -419,18 +419,28 @@ t('Silversword: menos dano a Mecânicos e mais dano recebido de Fofos', () => {
 
 t('Silversword: Asmodeus é imaterial — fica intangível e só DISPEL abre a janela', () => {
     const card = TRUE_FORMS.silversword;
+    // Ajuste pedido: menos vida (não é tanque) e intangível mais espaçado, porém mais longo.
+    assert.equal(card.maxHp, 240, 'Asmodeus não é tanque');
+    const lv14 = ['char_11', 'char_12', 'char_22']
+        .map(id => ({ ...CHAR_LIST.find(c => c.id === id), level: 14 }));
+    assert.equal(bossMatch({ boss: card, team: lv14, aiLevel: STORY_BOSS_AI.trueForm }).teamB[0].maxHp, 475);
+
     const form = card.mechanics.find(m => m.banner?.includes('FORMA IMATERIAL'));
     assert.ok(form, 'Asmodeus tem a forma imaterial');
     assert.deepEqual(form.effects.map(e => e.type), ['intangible']);
-    assert.ok(form.effects[0].duration >= 6, 'boa parte da luta');
+    assert.equal(form.every, 24, 'intangível bem menos frequente');
+    assert.equal(form.first, 8, 'abre janela no começo da luta');
+    assert.equal(form.effects[0].duration, 8, 'cada janela dura um pouco mais');
+    assert.ok(form.effects[0].duration / form.every < 0.5, 'fica intangível menos da metade do tempo');
+    assert.match(form.desc, /8 em cada 24 segundos/, 'descrição acompanha os números');
     assert.equal(ARCO_BOSS_FIGHTS.silversword[20].mechanics.some(m => m.banner?.includes('MÁSCARA IMATERIAL')), true,
         'o Conselho replica a imaterialidade');
 
     const atkSkill = { name: 'Golpe', cost: 1, type: 'dmg', mult: 1, hits: 1, critBonus: 0, critMult: 1, effects: [] };
     const b = new Battle([fighter('hero', 'Herói', { skills: [atkSkill] })],
         [{ ...card, skills: [] }], { seed: 5 });
-    advance(b, 4500);
-    assert.equal(b.player('b').has('intangible'), true, 'ele ficou intangível');
+    advance(b, 8500);
+    assert.equal(b.player('b').has('intangible'), true, 'ele ficou intangível (1º pulso agora aos 8s)');
 
     b.player('a').energy = 100;
     b.useSkill('a', 0);

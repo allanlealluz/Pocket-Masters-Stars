@@ -412,7 +412,7 @@ export const TRUE_FORMS = {
         image: 'img/bosses/true_asmotheus.png',
         desc: 'Um rei que virou monstro por amor: não é material, e matou os sete maridos que a esposa teve depois dele.',
         lore: 'Para amá-la por toda a eternidade ele fez um pacto e perdeu a forma humana — e a material. Matou os sete maridos que ela teve depois da morte dele.',
-        phases: [], hp: 300, maxHp: 300, atk: 14, crit: 7, eva: 10,
+        phases: [], hp: 240, maxHp: 240, atk: 14, crit: 7, eva: 10,
         mechanics: [
             { ...dampen('Mecânico', 0.4), desc: 'Máquinas não são tão atingidas pela luxúria: causa 60% menos dano a Mecânicos.' },
             { ...roleWeakness(['Fofo'], 1.6), desc: 'Fofos lembram a esposa perdida: leva 60% mais dano deles.' },
@@ -422,8 +422,8 @@ export const TRUE_FORMS = {
                 desc: 'A cada 20s acende chamas por 5s: quebram escudos e bloqueiam cura.' }) },
             { ...pulse(26, '🩸 LUXÚRIA ETERNA', [curse(6), weak(6, 5), flames(4, 8)], { first: 18,
                 desc: 'A cada 26s junta maldição, fraqueza e chamas num só ataque.' }) },
-            { ...pulse(12, '👻 FORMA IMATERIAL', [intangible(6)], { first: 4,
-                desc: 'Passa 6 em cada 12 segundos INTANGÍVEL: golpes e efeitos passam direto. Use DISPEL nele para arrancar o buff e abrir a janela de dano.' }) }
+            { ...pulse(24, '👻 FORMA IMATERIAL', [intangible(8)], { first: 8,
+                desc: 'Passa 8 em cada 24 segundos INTANGÍVEL: golpes e efeitos passam direto. Use DISPEL nele para arrancar o buff e abrir a janela de dano.' }) }
         ],
         skills: [
             skill('Maldição do Viúvo', 25, 'debuff', 0, 0, [curse(6), weak(6, 6)]),
