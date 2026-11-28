@@ -22,6 +22,9 @@ const dbArt = {
     npc_tl2_cap_capivara: 'img/cap_pixelart.png',
     npc_tl_lalatina_dustford: 'img/lalatina_pixelart.png',
 };
+// O Rei Demônio usa sempre a sprite do Boss Hunt, em qualquer aparição do NPC.
+const REI_DEMONIO_ART = 'img/bosses/boss_rei_demonio.png';
+const REI_DEMONIO_ID = 'npc_az_rei_demonio';
 
 // Midgard aparece como "mitgard" no banco/JSON; o prefixo do id é a chave estável.
 const expected = [
@@ -38,13 +41,15 @@ for (const [prefix, world, count] of expected) {
     assert.equal(group.length, count, `deve haver ${count} NPCs com id ${prefix}*`);
     for (const n of group) {
         if (DB_ART_IDS.has(n.id)) continue;                // validado separadamente abaixo
+        const bossArt = n.id === REI_DEMONIO_ID;
+        const size = bossArt ? 256 : 1024;
         assert.equal(n.world, world, `mundo errado para ${n.id}`);
-        assert.equal(n.image, `img/npcs/${n.id}.png`, `caminho errado para ${n.id}`);
+        assert.equal(n.image, bossArt ? REI_DEMONIO_ART : `img/npcs/${n.id}.png`, `caminho errado para ${n.id}`);
         const file = new URL(`../${n.image}`, import.meta.url);
         assert.ok(fs.existsSync(file), `sprite faltando: ${n.image}`);
         const png = fs.readFileSync(file);
-        assert.equal(png.readUInt32BE(16), 1024, `largura errada: ${n.image}`);
-        assert.equal(png.readUInt32BE(20), 1024, `altura errada: ${n.image}`);
+        assert.equal(png.readUInt32BE(16), size, `largura errada: ${n.image}`);
+        assert.equal(png.readUInt32BE(20), size, `altura errada: ${n.image}`);
         assert.equal(png[25], 6, `PNG precisa ter canal alpha: ${n.image}`);
         total++;
     }
@@ -72,6 +77,15 @@ for (const id of cap1Ids) {
 }
 assert.equal(total, 116, 'devem existir 116 sprites locais');
 
+// A sprite antiga continua no projeto, disponível para outro inimigo.
+assert.ok(fs.existsSync(new URL('../img/npcs/npc_az_rei_demonio.png', import.meta.url)),
+    'sprite antiga do Rei Demônio preservada');
+
+// O arauto da Crônica e o chefe do Abismo montam a carta a partir deste catálogo.
+const { storyBossCard } = await import('../js/data/story-bosses.js');
+const herald = storyBossCard({ worldId: 'azaroth', n: 20, chapter: 1, catalog: list });
+assert.equal(herald.image, REI_DEMONIO_ART, 'chefe da História/Abismo deve usar a sprite do Boss Hunt');
+
 for (const [id, image] of Object.entries(dbArt)) {
     const n = list.find(x => x.id === id);
     assert.ok(n, `NPC do banco faltando: ${id}`);
@@ -85,4 +99,4 @@ const raw = json.find(n => n.id === outsiderId);
 assert.equal(outsider.image, raw.image, 'outros mundos não devem ser alterados');
 assert.match(outsider.image, /\.svg$/, 'o caminho original deve ser preservado');
 
-console.log('ok - 116 sprites resolvidas localmente, sem escrita no banco');
+console.log('ok - 116 sprites resolvidas (Rei Demônio usa a do Boss Hunt), sem escrita no banco');

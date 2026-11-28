@@ -68,8 +68,15 @@ const DB_ART_FOR_NPC = {
     npc_tl2_cap_capivara: 'img/cap_pixelart.png',
     npc_tl_lalatina_dustford: 'img/lalatina_pixelart.png',
 };
+// O Rei Demônio tem sprite definitiva no Boss Hunt (img/bosses/). Todo NPC com este id passa a
+// usar essa arte — inclusive o arauto da Crônica e o chefe do Abismo. A sprite antiga do NPC
+// continua no projeto (img/npcs/) para ser reaproveitada por outro inimigo; nada é apagado.
+const BOSS_ART_FOR_NPC = {
+    npc_az_rei_demonio: 'img/bosses/boss_rei_demonio.png',
+};
 const localNpcArt = (list) => list.map(n => {
     const id = typeof n?.id === 'string' ? n.id : '';
+    if (BOSS_ART_FOR_NPC[id]) return { ...n, image: BOSS_ART_FOR_NPC[id] };
     if (DB_ART_FOR_NPC[id]) return { ...n, image: DB_ART_FOR_NPC[id] };
     return (LOCAL_ART_IDS.has(id) || LOCAL_ART_PREFIX.some(p => id.startsWith(p)))
         ? { ...n, image: `img/npcs/${id}.png` }
