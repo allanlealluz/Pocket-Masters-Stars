@@ -65,11 +65,13 @@ const skill = (name, cost, type, mult, hits, effects = [], extra = {}) =>
 // ---------- CAPÍTULO 1: o arauto na máscara visível do arco ----------
 // Cada mundo tem 4 boss fights (fases 5, 10, 15, 20). `npcId` é o chefe fixo do Cap. 1.
 // hpScale/atkScale transformam a ficha comum do NPC em chefe de boss fight.
+// Cap. 1 calibrado para o início da História: hpScale ≈ 80% do valor antigo (arredondado para
+// baixo) e atkScale ≈ 95%, com piso de 1,05 para o chefe continuar acima do NPC comum.
 export const ARCO_BOSS_FIGHTS = {
     azaroth: {
         5: {
             npcId: 'npc_az_zarg', herald: 'Behemoth', title: 'Zarg, o Primeiro ECHO',
-            phases: [0.66, 0.33], hpScale: 2.0, atkScale: 1.05, aiLevel: 2,
+            phases: [0.66, 0.33], hpScale: 1.6, atkScale: 1.05, aiLevel: 2,
             line: 'Behemoth usa a coroa de Zarg para repetir o mesmo reinado antes dele existir.',
             mechanics: [
                 { ...phase(0.66, '👑 ECO DA COROA', { atkBonus: 2, mult: { dealt: 1.08 } }), desc: 'Abaixo de 66%: +2 ATK e dano reforçado.' },
@@ -79,7 +81,7 @@ export const ARCO_BOSS_FIGHTS = {
         },
         10: {
             npcId: 'char_08', herald: 'Behemoth', title: 'Gladus, General Sem Lado',
-            phases: [0.7, 0.35], hpScale: 2.2, atkScale: 1.1, aiLevel: 2,
+            phases: [0.7, 0.35], hpScale: 1.7, atkScale: 1.05, aiLevel: 2,
             line: 'Metade anjo, metade demônio: Gladus muda de natureza no meio da luta.',
             mechanics: [
                 { ...warmup(0.82, '⚔️ O GENERAL SE LEVANTA', { dealt: 0.5, atk: 3 }), desc: 'Começa contido e acorda ao perder vida.' },
@@ -89,7 +91,7 @@ export const ARCO_BOSS_FIGHTS = {
         },
         15: {
             npcId: 'npc_az_cavaleiro_valmont', herald: 'Behemoth', title: 'O Último Cavaleiro',
-            phases: [0.66, 0.3], hpScale: 2.3, atkScale: 1.12, aiLevel: 3,
+            phases: [0.66, 0.3], hpScale: 1.8, atkScale: 1.06, aiLevel: 3,
             line: 'O cavaleiro protege uma coroa que já não existe.',
             mechanics: [
                 { ...ward({ every: 22, first: 10, count: 2, hp: 18, window: 8, atkPerBar: 3, breakMult: 1.5,
@@ -100,7 +102,7 @@ export const ARCO_BOSS_FIGHTS = {
         },
         20: {
             npcId: 'npc_az_rei_demonio', herald: 'Behemoth', title: 'Rei Demônio, a Máscara',
-            phases: [], hpScale: 2.6, atkScale: 1.15, aiLevel: 3,
+            phases: [], hpScale: 2.0, atkScale: 1.09, aiLevel: 3,
             line: 'Por trás do trono, Behemoth decidiu que nenhuma coroa terá começo nem fim.',
             mechanics: [
                 { ...pulse(14, '💜 AURA RÓXEA', [counterAura(5, 18, 0.9)], {
@@ -123,7 +125,7 @@ export const ARCO_BOSS_FIGHTS = {
     silversword: {
         5: {
             npcId: 'npc_sv_cacador_rebeldes', herald: 'Asmotheus', title: 'O Caçador, primeiro marido',
-            phases: [], hpScale: 2.0, atkScale: 1.05, aiLevel: 2,
+            phases: [], hpScale: 1.6, atkScale: 1.05, aiLevel: 2,
             line: 'O rei morreu, o monstro ficou. Ele ainda cobra o primeiro dos sete casamentos.',
             mechanics: [
                 { ...pulse(18, '💀 MALDIÇÃO DO VIÚVO', [curse(5), weak(5, 5)], { first: 6,
@@ -134,7 +136,7 @@ export const ARCO_BOSS_FIGHTS = {
         },
         10: {
             npcId: 'npc_sv_capitao_guarda', herald: 'Asmotheus', title: 'Capitão da Guarda, escravo do pacto',
-            phases: [], hpScale: 2.2, atkScale: 1.1, aiLevel: 2,
+            phases: [], hpScale: 1.7, atkScale: 1.05, aiLevel: 2,
             line: 'A guarda obedece ao rei que nunca deveria ter voltado.',
             mechanics: [
                 { ...dampen('Mecânico', 0.6), desc: 'Máquinas não sentem a luxúria: causa 40% menos dano a Mecânicos.' },
@@ -146,7 +148,7 @@ export const ARCO_BOSS_FIGHTS = {
         },
         15: {
             npcId: 'npc_sv_executor_coroa', herald: 'Asmotheus', title: 'Executor da Coroa, braço do monstro',
-            phases: [], hpScale: 2.3, atkScale: 1.12, aiLevel: 3,
+            phases: [], hpScale: 1.8, atkScale: 1.06, aiLevel: 3,
             line: 'Sete maridos, uma coroa e um juramento que não aceita fim.',
             mechanics: [
                 { ...dampen('Mecânico', 0.5), desc: 'Causa 50% menos dano a Mecânicos.' },
@@ -161,7 +163,7 @@ export const ARCO_BOSS_FIGHTS = {
         },
         20: {
             npcId: 'npc_sv_conselho', herald: 'Asmotheus', title: 'Conselho Oligarca, a Máscara',
-            phases: [], hpScale: 2.7, atkScale: 1.15, aiLevel: 3,
+            phases: [], hpScale: 2.1, atkScale: 1.09, aiLevel: 3,
             line: 'O Conselho ganhou poder com Asmodeus e virou escravo dele — agora repete o veneno.',
             mechanics: [
                 { ...dampen('Mecânico', 0.45), desc: 'Causa 55% menos dano a Mecânicos: máquinas não caem na luxúria.' },
@@ -179,7 +181,7 @@ export const ARCO_BOSS_FIGHTS = {
     midgard: {
         5: {
             npcId: 'npc_mg_batedor_nivargar', herald: 'Mefyst', title: 'Batedor dos Adoradores',
-            phases: [], hpScale: 2.0, atkScale: 1.05, aiLevel: 2,
+            phases: [], hpScale: 1.6, atkScale: 1.05, aiLevel: 2,
             line: 'Os adoradores de Mefyst medem o gelo que ainda não existe.',
             mechanics: [
                 { ...rift({ every: 34, first: 16, drainEvery: 3, drainHp: 1, drainEnergy: 2,
@@ -192,7 +194,7 @@ export const ARCO_BOSS_FIGHTS = {
         },
         10: {
             npcId: 'npc_mg_jarl', herald: 'Mefyst', title: 'Jarl, Adorador do Inverno',
-            phases: [], hpScale: 2.2, atkScale: 1.1, aiLevel: 2,
+            phases: [], hpScale: 1.7, atkScale: 1.05, aiLevel: 2,
             line: 'O Jarl se curvou ao símbolo da energia sombria para que o inverno nunca acabasse.',
             mechanics: [
                 { ...rift({ every: 30, first: 13, drainEvery: 3, drainHp: 2, drainEnergy: 3,
@@ -205,7 +207,7 @@ export const ARCO_BOSS_FIGHTS = {
         },
         15: {
             npcId: 'npc_mg_samurai_corrompido', herald: 'Mefyst', title: 'Samurai Devorado',
-            phases: [], hpScale: 2.3, atkScale: 1.12, aiLevel: 3,
+            phases: [], hpScale: 1.8, atkScale: 1.06, aiLevel: 3,
             line: 'Ele já trocou sua natureza por Trevas — e ainda serve o deus que o corrompeu.',
             mechanics: [
                 { ...rift({ every: 26, first: 11, drainEvery: 2, drainHp: 2, drainEnergy: 4,
@@ -218,7 +220,7 @@ export const ARCO_BOSS_FIGHTS = {
         },
         20: {
             npcId: 'npc_mg_senhor_sombra', herald: 'Mefyst', title: 'Senhor da Energia Sombria, o Adorador',
-            phases: [], hpScale: 2.8, atkScale: 1.15, aiLevel: 3,
+            phases: [], hpScale: 2.2, atkScale: 1.09, aiLevel: 3,
             line: 'O sumo adorador abre as rupturas por onde a fome de Mefyst entra em Midgard.',
             mechanics: [
                 { ...rift({ every: 24, first: 10, drainEvery: 2, drainHp: 3, drainEnergy: 5,
@@ -235,7 +237,7 @@ export const ARCO_BOSS_FIGHTS = {
     sabath: {
         5: {
             npcId: 'npc_sb_guardiao_redoma', herald: 'Nidere', title: 'Guardião da Fresta',
-            phases: [0.66, 0.3], hpScale: 2.0, atkScale: 1.05, aiLevel: 2,
+            phases: [0.66, 0.3], hpScale: 1.6, atkScale: 1.05, aiLevel: 2,
             line: 'Nidere não habita as trevas: habita a fresta entre elas e o mundo.',
             mechanics: [
                 { ...aura('🌑 ENTRE-LUGAR', { foeFlags: ['noSwitch'] }), desc: 'Enquanto ele está em campo, você não consegue trocar de lutador.' },
@@ -244,7 +246,7 @@ export const ARCO_BOSS_FIGHTS = {
         },
         10: {
             npcId: 'npc_sb_grande_inquisidor', herald: 'Cthullu', title: 'Inquisidor do Segundo Perdido',
-            phases: [0.68, 0.32], hpScale: 2.2, atkScale: 1.1, aiLevel: 2,
+            phases: [0.68, 0.32], hpScale: 1.7, atkScale: 1.05, aiLevel: 2,
             line: 'O inquisidor condena pecados que ainda não foram cometidos.',
             mechanics: [
                 { ...phase(0.68, '🔥 HEREGE DO FUTURO', { atkBonus: 3, critBonus: 5 }), desc: 'Abaixo de 68%: +3 ATK e +5 crítico.' },
@@ -254,7 +256,7 @@ export const ARCO_BOSS_FIGHTS = {
         },
         15: {
             npcId: 'npc_sb_lider_oposicao', herald: 'Cthullu', title: 'Líder da Oposição Fora do Tempo',
-            phases: [0.66, 0.3], hpScale: 2.3, atkScale: 1.12, aiLevel: 3,
+            phases: [0.66, 0.3], hpScale: 1.8, atkScale: 1.06, aiLevel: 3,
             line: 'A oposição já ganhou a discussão que ainda não começou.',
             mechanics: [
                 { ...phase(0.66, '⚖️ EQUILÍBRIO PARTIDO', { atkBonus: 4, mult: { dealt: 1.1 } }), desc: 'Abaixo de 66%: +4 ATK e +10% de dano.' },
@@ -264,7 +266,7 @@ export const ARCO_BOSS_FIGHTS = {
         },
         20: {
             npcId: 'npc_sb_mestre_umbra', herald: 'Cthullu', title: 'Mestre de Umbra, a Máscara',
-            phases: [0.7, 0.4, 0.15], hpScale: 2.8, atkScale: 1.15, aiLevel: 3,
+            phases: [0.7, 0.4, 0.15], hpScale: 2.2, atkScale: 1.09, aiLevel: 3,
             line: 'Cthullu dorme entre as dobras do tempo e acorda devendo-lhe todos os segundos.',
             mechanics: [
                 { ...starve(0.55), desc: 'Sua regeneração de energia é bem mais lenta.' },
@@ -278,7 +280,7 @@ export const ARCO_BOSS_FIGHTS = {
     tellus: {
         5: {
             npcId: 'char_07', title: 'Koudra, a Fúria da Vila',
-            phases: [0.66, 0.3], hpScale: 2.0, atkScale: 1.05, aiLevel: 2,
+            phases: [0.66, 0.3], hpScale: 1.6, atkScale: 1.05, aiLevel: 2,
             line: 'Tellus nunca teve um arauto — apenas gente comum que não sabia a própria força.',
             mechanics: [
                 { ...phase(0.66, '💢 FÚRIA COMUM', { atkBonus: 2, critBonus: 4 }), desc: 'Abaixo de 66%: +2 ATK e +4 crítico.' },
@@ -287,7 +289,7 @@ export const ARCO_BOSS_FIGHTS = {
         },
         10: {
             npcId: 'npc_tl_urso_rei', title: 'Urso Rei do Deserto',
-            phases: [0.68, 0.32], hpScale: 2.2, atkScale: 1.1, aiLevel: 2,
+            phases: [0.68, 0.32], hpScale: 1.7, atkScale: 1.05, aiLevel: 2,
             line: 'O deserto tem dono, e ele não aceita revisão.',
             mechanics: [
                 { ...armor(20), desc: 'A pele espessa reduz 20% do dano recebido.' },
@@ -297,7 +299,7 @@ export const ARCO_BOSS_FIGHTS = {
         },
         15: {
             npcId: 'npc_tl_mestre_saqueador', title: 'Mestre dos Saqueadores',
-            phases: [0.66, 0.3], hpScale: 2.3, atkScale: 1.12, aiLevel: 3,
+            phases: [0.66, 0.3], hpScale: 1.8, atkScale: 1.06, aiLevel: 3,
             line: 'Ele rouba o que sobrou da cerimônia — inclusive o tempo.',
             mechanics: [
                 { ...pulse(20, '🎒 SAQUE RELÂMPAGO', [steal(12), vuln(3)], { desc: 'A cada 20s rouba 12 energia e abre uma brecha.' }) },
@@ -307,7 +309,7 @@ export const ARCO_BOSS_FIGHTS = {
         },
         20: {
             npcId: 'npc_tl_lalatina_dustford', title: 'Lalatina Dustford, a Cavaleira Mágica',
-            phases: [0.7, 0.4, 0.15], hpScale: 2.5, atkScale: 1.12, aiLevel: 3,
+            phases: [0.7, 0.4, 0.15], hpScale: 2.0, atkScale: 1.06, aiLevel: 3,
             line: 'Tellus fecha seu capítulo sem arauto: talvez isso seja a vitória.',
             mechanics: [
                 { ...ward({ every: 24, first: 12, count: 2, hp: 20, window: 8, atkPerBar: 3,
@@ -321,7 +323,7 @@ export const ARCO_BOSS_FIGHTS = {
     condor: {
         5: {
             npcId: 'npc_cd_lider_quadrilha', herald: 'Belzebu', title: 'Líder da Quadrilha, Pista nº 1',
-            phases: [0.66, 0.3], hpScale: 2.0, atkScale: 1.05, aiLevel: 2,
+            phases: [0.66, 0.3], hpScale: 1.6, atkScale: 1.05, aiLevel: 2,
             line: 'Belzebu escreve o final do inquérito antes da primeira pista.',
             mechanics: [
                 { ...phase(0.66, '🪶 PISTA FALSA', { atkBonus: 2, evaBonus: 5 }), desc: 'Abaixo de 66%: +2 ATK e +5 esquiva.' },
@@ -330,7 +332,7 @@ export const ARCO_BOSS_FIGHTS = {
         },
         10: {
             npcId: 'npc_cd_matador_aluguel', herald: 'Belzebu', title: 'Matador de Aluguel do Amanhã',
-            phases: [0.68, 0.32], hpScale: 2.2, atkScale: 1.1, aiLevel: 2,
+            phases: [0.68, 0.32], hpScale: 1.7, atkScale: 1.05, aiLevel: 2,
             line: 'O crime já está no relatório; falta só acontecer.',
             mechanics: [
                 { ...warmup(0.85, '🔫 O CONTRATO chega', { dealt: 0.45, atk: 4 }), desc: 'Começa contido e desperta ao perder vida.' },
@@ -341,7 +343,7 @@ export const ARCO_BOSS_FIGHTS = {
         },
         15: {
             npcId: 'npc_cd_delegado', herald: 'Belzebu', title: 'Delegado Corrupto, Modo Overdrive',
-            phases: [0.66, 0.28], hpScale: 2.4, atkScale: 1.14, aiLevel: 3,
+            phases: [0.66, 0.28], hpScale: 1.9, atkScale: 1.08, aiLevel: 3,
             line: 'A rede inteira trabalha em silêncio para que o relatório nunca mude.',
             mechanics: [
                 { ...aura('📡 VIGILÂNCIA TOTAL', { foeFlags: ['noBuffs'] }), desc: 'Enquanto ele está em campo, você não recebe buffs.' },
@@ -351,7 +353,7 @@ export const ARCO_BOSS_FIGHTS = {
         },
         20: {
             npcId: 'npc_cd_condor', herald: 'Belzebu', title: 'O Condor, a Máscara',
-            phases: [0.7, 0.4, 0.15], hpScale: 2.7, atkScale: 1.16, aiLevel: 3,
+            phases: [0.7, 0.4, 0.15], hpScale: 2.1, atkScale: 1.10, aiLevel: 3,
             line: 'Belzebu não esconde o esquema: escreve o final antes do inquérito começar.',
             mechanics: [
                 { ...phase(0.7, '🪶 SOMBRA TOTAL', { atkBonus: 3, evaBonus: 6 }), desc: 'Abaixo de 70%: +3 ATK e +6 esquiva.' },

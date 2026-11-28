@@ -132,6 +132,31 @@ t('storyBossCard: fichas no formato do Boss Hunt, com HP/ATK escalados e mecâni
     assert.equal(storyBossCard({ worldId: 'tellus', n: 20, chapter: 2, catalog }), null);
 });
 
+t('Cap. 1 rebalanceado: scales menores, Gladus ~190 e Rei Demônio ~220 no nível de entrada', () => {
+    // Regressão do relato: time de 3 personagens nível 3-6 não pode enfrentar 250/300 de HP.
+    const team3 = (lv) => ['char_11', 'char_12', 'char_22']
+        .map(id => ({ ...CHAR_LIST.find(c => c.id === id), level: lv }));
+    const gladus = storyBossCard({ worldId: 'azaroth', n: 10, chapter: 1, catalog: CATALOG });
+    const rei = storyBossCard({ worldId: 'azaroth', n: 20, chapter: 1, catalog: CATALOG });
+    assert.equal(gladus.maxHp, 145);
+    assert.equal(rei.maxHp, 148);
+    assert.equal(bossMatch({ boss: gladus, team: team3(3), aiLevel: 2 }).teamB[0].maxHp, 191);
+    assert.equal(bossMatch({ boss: rei, team: team3(6), aiLevel: 3 }).teamB[0].maxHp, 222);
+    assert.equal(bossMatch({ boss: rei, team: team3(7), aiLevel: 3 }).teamB[0].maxHp, 231);
+
+    // Regra uniforme para os 24 chefes do Capítulo 1 (sem mexer no Cap. 2 nem no Boss Hunt).
+    for (const [worldId, fights] of Object.entries(ARCO_BOSS_FIGHTS)) {
+        for (const [n, info] of Object.entries(fights)) {
+            assert.ok(info.hpScale <= 2.2 && info.hpScale >= 1.6, `${info.npcId}: hpScale fora da faixa`);
+            assert.ok(info.atkScale >= 1.05 && info.atkScale <= 1.1, `${info.npcId}: atkScale fora da faixa`);
+            const base = CATALOG.find(c => c.id === info.npcId) || {};
+            const card = storyBossCard({ worldId, n: Number(n), chapter: 1, catalog: CATALOG });
+            assert.equal(card.id, info.npcId);
+            assert.ok(card.maxHp > (base.maxHp ?? base.hp ?? 80), `${info.npcId}: chefe deve ser maior que o NPC`);
+        }
+    }
+});
+
 t('bossMatch aceita as fichas da Crônica: um chefe só, fases e sem mocar ascensão', () => {
     const team = NPCS.slice(0, 3).map(c => ({ ...c, level: 5 }));
     for (const [worldId, n, chapter] of [['azaroth', 5, 1], ['azaroth', 20, 1],
