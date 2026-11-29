@@ -16,7 +16,7 @@ import { buildTerritoryDefense } from '../modes/domination-run.js';
 import { FORTRESS_DEFENSES, fortressDefenseById } from '../data/fortress-defenses.js';
 import { neutralTerritoryDefense } from '../modes/domination-run.js';
 import { baseDefenseEntries } from '../modes/raid-run.js';
-import { threatLevel, isTooWeak, TOO_WEAK_MSG } from '../core/threat.js';
+import { threatLevel, isTooWeak, isRaidTooWeak, TOO_WEAK_MSG } from '../core/threat.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -88,7 +88,7 @@ function rivalHolders(territoryId) {
 // Inicia um raid (Fortaleza ou território) e deixa a tentativa registrada na base da vítima.
 async function startRaidAgainst(target, label) {
     try {
-        if (isTooWeak(defenseThreatFor(target).total, myThreat().total)) { toast(TOO_WEAK_MSG); return; }
+        if (isRaidTooWeak(target, defenseThreatFor(target).total, myThreat().total)) { toast(TOO_WEAK_MSG); return; }
         const raid = await import('../modes/raid-run.js');
         raid.setRaidTarget(target);
         raid.startRaidRun(target);
@@ -175,7 +175,7 @@ function render() {
         • <b>Guarnição exclusiva:</b> personagens alocados em um território não podem ser usados em mais nada enquanto estiverem lá.<br>
         • <b>Fadiga de invasão:</b> personagens usados para conquistar/invadir ficam cansados e não podem participar de <b>raids/Coliseu até o dia seguinte</b> (Modo História continua normal).<br>
         • <b>Renda:</b> territórios conquistados geram moedas por dia (acumula até 3 dias). Colete aqui.<br>
-        • <b>Rivais:</b> todas as bases dominadas aparecem no mapa, suas e dos outros. Clique numa vila/castelo marcado para ver os protetores e atacar — os protetores defendem e, se você vencer, o dono perde o território. Você também pode atacar a fortaleza do rival.<br>
+        • <b>Rivais:</b> todas as bases dominadas aparecem no mapa, suas e dos outros. Clique numa vila/castelo marcado para ver os protetores e atacar — os protetores defendem e, se você vencer, o dono perde o território. Bases podem ser atacadas mesmo que a defesa seja menor que a sua; só a fortaleza do rival respeita o limite de alvo muito fraco.<br>
         • <b>Castelo final:</b> ${esc(world.mapLabels?.castle || `o último castelo de ${world.name}`)} — conquista muito difícil com batalha de chefe.`;
     }
     if ($('label-north')) $('label-north').textContent = world.mapLabels?.north || `${world.name} — norte`;
@@ -549,7 +549,7 @@ function renderRivals(world, canViewMap = false) {
         if (hint) hint.textContent = `Nenhum outro jogador com dominação visível em ${worldName} agora (ou sem conexão). A fortaleza/base assentada no mundo fica visível e pode ser atacada quando houver rivais.`;
         return;
     }
-    if (hint) hint.textContent = `Todas as bases dominadas em ${worldName} aparecem no mapa. Clique numa vila/castelo marcado para ver os protetores e atacar — ou ataque a fortaleza do rival.`;
+    if (hint) hint.textContent = `Todas as bases dominadas em ${worldName} aparecem no mapa. Clique numa vila/castelo marcado para ver os protetores e atacar — bases são atacáveis mesmo sendo mais fracas; o limite de alvo muito fraco vale só para a fortaleza do rival.`;
     list.innerHTML = rivals.map(r => {
         const conquered = r.domination?.conquered || [];
         const selected = selectedRivalUid === r.uid;
@@ -824,6 +824,7 @@ function renderPanel(world) {
                 <small>${protectors.length ? `🛡️ Protetores: ${esc(names)}` : 'Sem protetores — soldados/autómatos locais defendem.'}</small>
                 ${camp ? `<small>🎓 Academia da região: nível ${camp.level}/3 — NPCs reforçados defendem esta área.</small>` : `<small>⛺ Sem academia ativa nesta região — defesa sem reforço.</small>`}
                 <small>${esc(defTxt)}</small>
+                <small>Base atacável mesmo com defesa menor que a sua.</small>
                 <button class="btn danger" type="button" data-attack-territory="${esc(rival.uid)}">⚔️ Atacar ${t.bossFight ? 'castelo' : 'vila'}</button>
             </div>`;
         }).join('');

@@ -87,6 +87,12 @@ export function isTooWeak(defenderThreat, attackerThreat) {
 
 export const TOO_WEAK_MSG = 'Muito fraca para você: a ameaça dela é menor que a metade da sua.';
 
+// Na Dominação essa proteção vale só para a Fortaleza. Bases/territórios de um rival podem ser
+// atacados mesmo com defesa menor que a metade da sua; `kind: 'territory'` identifica a base.
+export function isRaidTooWeak(target, defenderThreat, attackerThreat) {
+    return target?.kind !== 'territory' && isTooWeak(defenderThreat, attackerThreat);
+}
+
 // Formata a ameaça para exibição compacta (ex.: "⚡ 45.0 — Alta")
 export function formatThreat(threat) {
     if (!threat) return '';
