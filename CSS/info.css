@@ -69,7 +69,9 @@
 .data-badge.database { display: none; }
 
 /* ================= AVISOS DE COMBATE ================= */
-.f-badges { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; max-height: 3.4em; overflow: hidden; }
+.f-badges { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 3px; margin-top: 4px; max-height: 2.2em;
+    overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; pointer-events: auto;
+    scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.35) transparent; }
 .f-badges:empty { display: none; }
 .f-badges span { font-size: .56rem; font-weight: 800; padding: 1px 5px; border-radius: 4px; background: #222; white-space: nowrap; }
 .f-badges .good { color: #55efc4; border: 1px solid #1d8f74; } .f-badges .bad { color: #ff9d9d; border: 1px solid #8f2d2d; }
@@ -81,6 +83,9 @@
 .f-badges .weak  { color: #fab1a0; border: 1px solid #fab1a0; background: rgba(250,177,160,.12); }
 /* contagem de segundos dos efeitos (imortal, pressa, guarda, protetor...) */
 .f-badges .cd { color: #fff; background: rgba(0,0,0,.42); border-radius: 3px; padding: 0 3px; margin-left: 2px; font-variant-numeric: tabular-nums; }
+/* barra fina só dentro das listas roláveis: não rouba altura do sprite nem dos botões */
+.f-badges::-webkit-scrollbar, .status-tags::-webkit-scrollbar { width: 4px; }
+.f-badges::-webkit-scrollbar-thumb, .status-tags::-webkit-scrollbar-thumb { background: rgba(255,255,255,.3); border-radius: 4px; }
 
 .f-cues { position: absolute; top: 52px; left: 0; right: 0; z-index: 9; display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: none; }
 .f-cue { padding: 3px 9px; font-size: .78rem; font-weight: 900; letter-spacing: .3px; border-radius: 6px; white-space: nowrap;

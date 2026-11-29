@@ -66,6 +66,17 @@ hasNot(read('js/ui/ui.js'), /getElementById\('log-area'\)/, 'o render não pode 
 hasNot(ux, /#stage\s*\{\s*min-height:\s*148px\s*!/, 'palco não pode ter mínimo fixo de 148px');
 check(/#stage\s*\{\s*min-height:\s*clamp\(/.test(ux), 'palco precisa usar clamp() de altura');
 
+// 6.1) Efeitos ativos: a plaquinha rola em vez de cortar durações e o sprite não encolhe a zero.
+const infoCss = read('CSS/info.css');
+const badgesCss = infoCss.match(/\.f-badges\s*\{([\s\S]*?)\}/)?.[1] || '';
+check(/overflow-y:\s*auto/.test(badgesCss), 'selos da plaquinha precisam rolar em vez de cortar');
+check(/pointer-events:\s*auto/.test(badgesCss), 'os selos precisam aceitar rolagem sem liberar o lutador inteiro');
+const tagsCss = arena.match(/\.status-tags\s*\{([\s\S]*?)\}/)?.[1] || '';
+check(/overflow-y:\s*auto/.test(tagsCss), 'tags do HUD precisam rolar em vez de cortar');
+const spriteCss = arena.match(/\.f-sprite\s*\{([\s\S]*?)\}/)?.[1] || '';
+check(/min-height:\s*\d+px/.test(spriteCss), 'sprite precisa ter piso para não sumir com muitos efeitos');
+hasNot(arena, /\.fighter\s*\{[^}]*pointer-events:\s*auto/, 'não pode liberar ponteiro no lutador inteiro');
+
 // 7) Modal de info: time em grid responsiva, sem exigir 4x250px dentro de ~908px
 const info = read('CSS/info.css');
 check(/\.inf-team\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(220px,\s*1fr\)\)/.test(info), '.inf-team precisa ser grid auto-fit');

@@ -43,7 +43,7 @@ body { min-height: 100dvh; overflow-x: hidden; }
 /* ================= LUTADORES ================= */
 .fighter { position: absolute; width: 42%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; pointer-events: none; }
 .fighter.me  { --flip: 1;  left: 3%;  bottom: 4%;  height: 80%; z-index: 3; }
-.fighter.foe { --flip: -1; right: 3%; bottom: 16%; height: 68%; z-index: 2; } /* mais ao fundo = perspectiva */
+.fighter.foe { --flip: -1; right: 3%; bottom: 10%; height: 68%; z-index: 2; } /* mais ao fundo = perspectiva */
 /* Se os seus sprites olham para a ESQUERDA, troque os valores de --flip acima (1 <-> -1). */
 
 .f-plate { position: relative; width: 100%; max-width: 170px; padding: 4px 7px 5px; margin-bottom: 6px; z-index: 5;
@@ -71,7 +71,7 @@ body { min-height: 100dvh; overflow-x: hidden; }
 .f-match.bad  { display: grid; background: #e74c3c; animation: matchPop .35s ease-out; }
 @keyframes matchPop { from { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.2); } to { transform: none; opacity: 1; } }
 
-.f-sprite { flex: 1; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: flex-end; position: relative; z-index: 2; }
+.f-sprite { flex: 1; min-height: 20px; width: 100%; display: flex; justify-content: center; align-items: flex-end; position: relative; z-index: 2; }
 .f-sprite img { max-height: 100%; max-width: 100%; object-fit: contain; image-rendering: pixelated;
     scale: var(--flip) 1; transform-origin: 50% 100%;
     filter: drop-shadow(0 6px 6px rgba(0,0,0,.6)); animation: idle 2.2s ease-in-out infinite; }
@@ -148,7 +148,9 @@ body { min-height: 100dvh; overflow-x: hidden; }
 .buff-tag { font-size: .7rem; font-weight: bold; margin-left: 2px; }
 .buff-tag .cd { color: #fff; background: rgba(0,0,0,.42); border-radius: 3px; padding: 0 3px; margin-left: 1px; font-size: .9em; font-variant-numeric: tabular-nums; }
 /* selos de status: quebram linha, mas não empurram as skills para fora do painel */
-.status-tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px; max-height: 3.2em; overflow: hidden; }
+.status-tags { display: inline-flex; flex-wrap: wrap; align-content: flex-start; align-items: center; gap: 3px; max-height: 2.5em;
+    overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.35) transparent; }
 
 .hp-track { position: relative; height: 14px; background: #111; border: 1px solid #333; border-radius: 5px; overflow: hidden; }
 .hp-fill { height: 100%; background: linear-gradient(90deg, #c0392b, #e74c3c); transition: width .2s; }
