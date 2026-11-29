@@ -475,6 +475,29 @@ export function buyChest(chest, catalog, dupRefund = 0.4, rand = Math.random, or
     return { ok: true, char, isNew, refund, stardust, currency };
 }
 
+// Abre vários baús de uma vez repetindo a compra unitária (mesmo preço, pool e regras de duplicata).
+// Se faltar moeda no meio, devolve só o que foi aberto — nunca cobra um baú que não entregou.
+export function buyChests(chest, catalog, count, dupRefund = 0.4, rand = Math.random) {
+    const n = Math.max(0, Math.floor(Number(count) || 0));
+    const results = [];
+    let reason = null;
+    for (let i = 0; i < n; i++) {
+        const r = buyChest(chest, catalog, dupRefund, rand);
+        if (!r.ok) { reason = r.reason; break; }
+        results.push(r);
+    }
+    const totals = results.reduce((acc, r) => {
+        if (r.isNew) acc.newCount++; else acc.dupCount++;
+        acc.refund += r.refund || 0;
+        acc.stardust += r.stardust || 0;
+        return acc;
+    }, { newCount: 0, dupCount: 0, refund: 0, stardust: 0 });
+    return {
+        ok: results.length === n && n > 0, reason, results,
+        spent: results.length * (Number(chest?.price) || 0), ...totals
+    };
+}
+
 // ---------- skins (poeira estelar) ----------
 // Poeira estelar: ganha 1 por personagem repetido (em baús/prêmios). Gaste na página Skins.
 export const getStardust = () => getProfile().stardust;

@@ -17,6 +17,8 @@
         .odds li { display: flex; justify-content: space-between; padding: 2px 6px; }
         .odds b { color: var(--rc); }
         .chest .primary { width: 100%; padding: 11px; }
+        .chest .bulk { width: 100%; margin-top: 8px; padding: 9px; background: transparent; border: 1px solid var(--gold); border-radius: 8px; color: var(--gold); cursor: pointer; font-size: .82rem; }
+        .chest .bulk:disabled { opacity: .5; cursor: not-allowed; border-color: var(--border); color: var(--dim); }
         .pool-btn { width: 100%; margin-top: 8px; padding: 8px; background: transparent; border: 1px solid var(--border); border-radius: 8px; color: var(--dim); cursor: pointer; font-size: .82rem; }
         .pool-btn:hover { color: var(--gold); border-color: var(--gold); }
         .panel.pool-panel { max-width: 560px; }
@@ -33,6 +35,15 @@
         .pool-item.owned { opacity: .6; }
         .new { color: var(--ok); font-weight: 800; letter-spacing: 1px; }
         .dup { color: var(--dim); }
+        .panel.results-panel { max-width: 620px; max-height: 78vh; overflow-y: auto; }
+        .results-panel .summary { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+        .results-panel .summary span { padding: 4px 8px; border: 1px solid var(--border); border-radius: 999px; font-size: .8rem; }
+        .result-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin-top: 10px; }
+        .result-card { padding: 8px 6px; text-align: center; background: #1c1c24; border: 1px solid var(--border); border-radius: 8px; }
+        .result-card img, .result-card .ph { width: 56px; height: 56px; margin: 0 auto; border-radius: 6px; background: #333; object-fit: cover; image-rendering: pixelated; }
+        .result-card .ph { display: grid; place-items: center; font-size: 1.6rem; }
+        .result-card b { display: block; margin-top: 4px; font-size: .76rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .result-card small { display: block; font-size: .7rem; }
         @keyframes pop { from { transform: scale(.6) rotate(-4deg); opacity: 0; } to { transform: none; opacity: 1; } }
         .panel.reveal { animation: pop .35s ease-out; }
     </style>
@@ -49,7 +60,7 @@
 
 <script type="module">
     import { getCharacters } from './js/data/catalog.js';
-    import { getProfile, buyChest, owns } from './js/core/save.js';
+    import { getProfile, buyChest, buyChests, owns } from './js/core/save.js';
     import { availableOdds, chestPool } from './js/core/chests.js';
     import { RARITY_LABEL, rarityKey } from './js/core/progression.js';
     import { topbar, refreshCoins, esc } from './js/ui/meta-ui.js';
@@ -72,10 +83,12 @@
                 <div class="price">🪙 ${c.price}</div>
                 <ul class="odds">${odds.map(o => `<li class="r-${o.rarity}"><b>${RARITY_LABEL[o.rarity]}</b><span>${o.pct.toFixed(o.pct % 1 ? 1 : 0)}%</span></li>`).join('')}</ul>
                 <button class="primary" data-id="${esc(c.id)}" ${coins >= c.price ? '' : 'disabled'}>${coins >= c.price ? 'Abrir baú' : 'Faltam ' + (c.price - coins) + ' 🪙'}</button>
+                <button class="bulk" data-bulk-id="${esc(c.id)}" ${coins >= c.price * 10 ? '' : 'disabled'}>${coins >= c.price * 10 ? `Abrir 10 baús · 🪙 ${c.price * 10}` : 'Faltam ' + (c.price * 10 - coins) + ' 🪙 para 10'}</button>
                 <button class="pool-btn" data-pool="${esc(c.id)}">👀 Ver personagens possíveis</button>
             </div>`;
         }).join('') + `</div>`;
         $('view').querySelectorAll('button[data-id]').forEach(b => b.onclick = () => open(b.dataset.id));
+        $('view').querySelectorAll('button[data-bulk-id]').forEach(b => b.onclick = () => openMany(b.dataset.bulkId));
         $('view').querySelectorAll('button[data-pool]').forEach(b => b.onclick = () => showPool(b.dataset.pool));
     }
 
@@ -129,6 +142,39 @@
         $('modal').hidden = false;
         $('again').focus();
         $('again').onclick = () => { $('modal').hidden = true; refreshCoins(); render(); };
+    }
+
+    // Compra de 10 baús: uma tela única com todos os resultados e o resumo do que entrou.
+    function openMany(id) {
+        const chest = cfg.chests.find(c => c.id === id);
+        if (!chest) return;
+        const r = buyChests(chest, catalog, 10, cfg.dupRefund);
+        if (!r.results.length) { render(); return; }
+        refreshCoins();   // moedas e poeira estelar na barra de cima na hora
+        const p = $('panel');
+        p.className = 'panel reveal results-panel';
+        p.innerHTML = `
+            <h2>🎁 ${r.results.length} baú(s) aberto(s)</h2>
+            <div class="summary">
+                <span>✨ ${r.newCount} novo(s)</span>
+                <span>♻️ ${r.dupCount} repetido(s)</span>
+                <span>🪙 ${r.refund} devolvidos</span>
+                <span>✨ ${r.stardust} poeira estelar</span>
+            </div>
+            <p style="color:var(--dim);font-size:.82rem;margin:0">Gasto: 🪙 ${r.spent}${r.ok ? ' · os 10 baús foram abertos.' : ` · parou por falta de moeda (${esc(r.reason || 'saldo')}).`}</p>
+            <div class="result-grid">${r.results.map(x => {
+                const c = x.char, rk = rarityKey(c.rarity);
+                return `<div class="result-card r-${rk}">
+                    ${c.image ? `<img src="${esc(c.image)}" alt="" onerror="this.style.visibility='hidden'">` : '<div class="ph">🎴</div>'}
+                    <b>${esc(c.name)}</b>
+                    <small class="${x.isNew ? 'new' : 'dup'}">${x.isNew ? '✨ NOVO' : '♻️ repetido'}</small>
+                    ${x.isNew ? '' : `<small>${x.refund ? `+${x.refund} 🪙` : ''}${x.stardust ? ` · +${x.stardust} ✨` : ''}</small>`}
+                </div>`;
+            }).join('')}</div>
+            <div class="actions"><button class="primary" id="close-results">Fechar</button></div>`;
+        $('modal').hidden = false;
+        $('close-results').focus();
+        $('close-results').onclick = () => { $('modal').hidden = true; refreshCoins(); render(); };
     }
 
     try {
