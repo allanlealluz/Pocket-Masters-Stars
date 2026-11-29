@@ -22,8 +22,10 @@ const { DOMINATION_WORLDS, DOMINATION_WORLD_ORDER, MIN_TERRITORIES_PER_WORLD, ge
     await import('../js/data/domination-data.js');
 const { DOMINATION_ARTIFACTS, findDominationArtifact } = await import('../js/data/domination-artifacts.js');
 const { getProfile, ownsAux } = await import('../js/core/save.js');
-const { startDomination, conquerTerritory, getPendingAmbush, startAmbush, resolveAmbush, fleeAmbush } =
-    await import('../js/core/domination.js');
+const {
+    startDomination, conquerTerritory, getPendingAmbush, startAmbush, resolveAmbush, fleeAmbush,
+    requirementsMet, canConquer, rivalHeldTerritories
+} = await import('../js/core/domination.js');
 
 const t = (name, fn) => { fn(); console.log('ok -', name); };
 
@@ -159,6 +161,47 @@ t('emboscada pendente pode ser vencida, perdida ou recusada', () => {
     assert.equal(fleeAmbush().ok, true);
     assert.equal(getPendingAmbush(), null);
     assert.equal(getProfile().coins, beforeFlee);
+});
+
+t('mapa permanece intacto: 48 bases por mundo e raízes sem alteração', () => {
+    for (const id of DOMINATION_WORLD_ORDER) {
+        assert.equal(DOMINATION_WORLDS[id].territories.length, 48, `${id}: total de bases`);
+        const roots = DOMINATION_WORLDS[id].territories.filter(b => !(b.requires || []).length);
+        assert.equal(roots.length, id === 'azaroth' ? 4 : 1, `${id}: bases iniciais`);
+    }
+});
+
+t('rival não bloqueia requisito: a próxima vila neutra abre sem atacá-lo', () => {
+    localStorage.clear();
+    localStorage.setItem('pocketStory', JSON.stringify(Object.fromEntries(
+        DOMINATION_WORLD_ORDER.map(id => [id, 20])
+    )));
+    assert.equal(startDomination('silversword').ok, true);
+    // Silversword tem só uma base inicial: se um rival a ocupa, era obrigatório atacá-lo.
+    const root = DOMINATION_WORLDS.silversword.territories.find(b => !(b.requires || []).length);
+    const next = DOMINATION_WORLDS.silversword.territories.find(b => (b.requires || []).includes(root.id));
+    assert.ok(root && next, 'a raiz precisa ter uma vila seguinte');
+
+    assert.equal(requirementsMet('silversword', next.id), false);
+    assert.equal(canConquer(next.id).reason, 'requires');
+
+    const rivals = [
+        { domination: { holds: [{ id: root.id }, { id: root.id }] } },
+        { domination: { conquered: ['base_antiga', root.id] } }
+    ];
+    const held = rivalHeldTerritories(rivals);
+    assert.equal(held.filter(id => id === root.id).length, 1, 'id do rival sem duplicata');
+    assert.ok(held.includes('base_antiga'), 'formato legado conquered[] também é lido');
+    assert.equal(requirementsMet('silversword', next.id, { rivalTerritories: held }), true);
+    assert.equal(canConquer(next.id, { rivalTerritories: held }).ok, true);
+
+    // O território na mão do rival continua sendo ataque, nunca conquista neutra.
+    assert.equal(canConquer(root.id, { heldBy: ['rival-uid'], rivalTerritories: held }).reason, 'rival');
+
+    // A vitória na vila liberada é registrada normalmente na resolução da conquista.
+    const r = conquerTerritory(next.id, Date.now(), () => 0.99, { rivalTerritories: held });
+    assert.equal(r.ok, true);
+    assert.equal(getProfile().domination.territories[next.id].conquered, true);
 });
 
 console.log('\nDominação: bases, regiões, artefatos e emboscadas ok');

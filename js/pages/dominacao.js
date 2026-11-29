@@ -9,7 +9,7 @@ import {
     activeDomination, startDomination, abandonDomination, switchDominationWorld, isConquered,
     requirementsMet, pendingIncome, collectAll, collectTerritory, getPendingAmbush, fleeAmbush,
     addToGarrison, removeFromGarrison, storyWorldCleared, agiotaOffer, buyAgiotaProtection,
-    academyInfo, upgradeAcademy, effectiveAmbushChance, canConquer,
+    academyInfo, upgradeAcademy, effectiveAmbushChance, canConquer, rivalHeldTerritories,
     activeAcademyInRegion, holdsAsStates
 } from '../core/domination.js';
 import { buildTerritoryDefense } from '../modes/domination-run.js';
@@ -84,6 +84,9 @@ function rivalHolders(territoryId) {
         .map(rival => ({ rival, hold: holdOf(rival, territoryId) }))
         .filter(x => x.hold);
 }
+
+// Territórios rival não travam o desbloqueio: viram requisito satisfeito nas vilas seguintes.
+const rivalIds = () => rivalHeldTerritories(rivals);
 
 // Inicia um raid (Fortaleza ou território) e deixa a tentativa registrada na base da vítima.
 async function startRaidAgainst(target, label) {
@@ -175,7 +178,7 @@ function render() {
         • <b>Guarnição exclusiva:</b> personagens alocados em um território não podem ser usados em mais nada enquanto estiverem lá.<br>
         • <b>Fadiga de invasão:</b> personagens usados para conquistar/invadir ficam cansados e não podem participar de <b>raids/Coliseu até o dia seguinte</b> (Modo História continua normal).<br>
         • <b>Renda:</b> territórios conquistados geram moedas por dia (acumula até 3 dias). Colete aqui.<br>
-        • <b>Rivais:</b> todas as bases dominadas aparecem no mapa, suas e dos outros. Clique numa vila/castelo marcado para ver os protetores e atacar — os protetores defendem e, se você vencer, o dono perde o território. Bases podem ser atacadas mesmo que a defesa seja menor que a sua; só a fortaleza do rival respeita o limite de alvo muito fraco.<br>
+        • <b>Rivais:</b> todas as bases dominadas aparecem no mapa, suas e dos outros. Clique numa vila/castelo marcado para ver os protetores e atacar — os protetores defendem e, se você vencer, o dono perde o território. Bases podem ser atacadas mesmo que a defesa seja menor que a sua; só a fortaleza do rival respeita o limite de alvo muito fraco. Você não é obrigado a atacar rival: uma base rival ocupada não trava as vilas seguintes, então sempre há rota neutra para continuar.<br>
         • <b>Castelo final:</b> ${esc(world.mapLabels?.castle || `o último castelo de ${world.name}`)} — conquista muito difícil com batalha de chefe.`;
     }
     if ($('label-north')) $('label-north').textContent = world.mapLabels?.north || `${world.name} — norte`;
@@ -348,9 +351,9 @@ function renderStartState(world) {
     }
 }
 
-function nodeClass(t, worldId) {
+function nodeClass(t, worldId, held = []) {
     const conquered = isConquered(t.id);
-    const ok = requirementsMet(worldId, t.id);
+    const ok = requirementsMet(worldId, t.id, { rivalTerritories: held });
     if (conquered) return 'node conquered' + (selectedId === t.id ? ' selected' : '');
     if (ok) return 'node available' + (selectedId === t.id ? ' selected' : '');
     return 'node locked' + (selectedId === t.id ? ' selected' : '');
@@ -494,10 +497,11 @@ function renderMap(world) {
     const shown = selectedRegion === 'all'
         ? world.territories
         : world.territories.filter(t => t.regionId === selectedRegion);
+    const held = rivalIds();
     for (const t of shown) {
         const btn = document.createElement('button');
         btn.type = 'button';
-        let cls = nodeClass(t, world.id);
+        let cls = nodeClass(t, world.id, held);
         const holders = rivalHolders(t.id);
         const mine = isConquered(t.id);
         if (holders.length) cls += ' rival-owned';
@@ -506,7 +510,7 @@ function renderMap(world) {
         btn.style.left = `${t.x}%`;
         btn.style.top = `${t.y}%`;
         const income = territoryIncome(t);
-        const status = mine ? '✅' : (requirementsMet(world.id, t.id) ? '⚔️' : '🔒');
+        const status = mine ? '✅' : (requirementsMet(world.id, t.id, { rivalTerritories: held }) ? '⚔️' : '🔒');
         const owners = [];
         if (mine) owners.push('<span class="owner mine">⚑ Sua base</span>');
         for (const { rival, hold } of holders) {
@@ -618,8 +622,9 @@ function renderPanel(world) {
     const conquered = isConquered(t.id);
     const holders = rivalHolders(t.id);
     const heldBy = holders.map(x => x.rival.uid);
-    const canTake = canConquer(t.id, { heldBy }).ok;
-    const open = requirementsMet(world.id, t.id);
+    const heldTerritories = rivalIds();
+    const canTake = canConquer(t.id, { heldBy, rivalTerritories: heldTerritories }).ok;
+    const open = requirementsMet(world.id, t.id, { rivalTerritories: heldTerritories });
     const myCamp = activeAcademyInRegion(world.id, t.regionId, activeDomination()?.territories || {});
     const income = territoryIncome(t);
     const pend = conquered ? pendingIncome(t.id) : 0;

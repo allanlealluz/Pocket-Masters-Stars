@@ -82,11 +82,28 @@ export function isConquered(territoryId) {
     return !!territoryState(territoryId)?.conquered;
 }
 
-export function requirementsMet(worldId, territoryId) {
+// IDs publicados por rivais (holds[] atual ou conquered[] legado). Um rival não é passo obrigatório:
+// a base que ele ocupa deixa de travar as próximas, que podem ser conquistadas por rotas neutras.
+export function rivalHeldTerritories(rivals) {
+    const ids = new Set();
+    for (const r of Array.isArray(rivals) ? rivals : []) {
+        const holds = r?.domination?.holds;
+        if (Array.isArray(holds)) {
+            for (const h of holds) if (h?.id) ids.add(h.id);
+        } else {
+            for (const id of r?.domination?.conquered || []) if (id) ids.add(id);
+        }
+    }
+    return [...ids];
+}
+
+export function requirementsMet(worldId, territoryId, opts = {}) {
     const t = getTerritory(worldId, territoryId);
     if (!t) return false;
-    const reqs = t.requires || [];
-    return reqs.every(id => isConquered(id));
+    const rivalIds = opts.rivalTerritories instanceof Set
+        ? opts.rivalTerritories
+        : new Set(Array.isArray(opts.rivalTerritories) ? opts.rivalTerritories : []);
+    return (t.requires || []).every(id => isConquered(id) || rivalIds.has(id));
 }
 
 export function canConquer(territoryId, opts = {}) {
@@ -98,7 +115,7 @@ export function canConquer(territoryId, opts = {}) {
     // Posse pública: um território ocupado por rival se ataca (defesa do dono), nunca se conquista.
     const heldBy = Array.isArray(opts.heldBy) ? opts.heldBy.filter(Boolean) : [];
     if (heldBy.length) return { ok: false, reason: 'rival', heldBy };
-    if (!requirementsMet(d.worldId, territoryId)) return { ok: false, reason: 'requires' };
+    if (!requirementsMet(d.worldId, territoryId, { rivalTerritories: opts.rivalTerritories })) return { ok: false, reason: 'requires' };
     return { ok: true, territory: t };
 }
 

@@ -99,7 +99,7 @@ async function boot() {
     if (mode.kind === 'dominacao') {
         const mod = await import('../../modes/domination-run.js');
         const { getDominationWorld, getTerritory } = await import('../../data/domination-data.js');
-        const { canConquer, activeDomination } = await import('../../core/domination.js');
+        const { canConquer, activeDomination, rivalHeldTerritories } = await import('../../core/domination.js');
         const worldId = mode.world || activeDomination()?.worldId || 'azaroth';
         const territoryId = mode.territory || mod.getDominationTarget()?.territoryId;
         const t = territoryId ? getTerritory(worldId, territoryId) : null;
@@ -116,8 +116,10 @@ async function boot() {
             const heldBy = rivals
                 .filter(r => holdOfRival(r, territoryId))
                 .map(r => r.uid);
-            mod.setDominationTarget({ worldId, territoryId, name: t.name, kind: 'conquest', bossFight: !!t.bossFight, heldBy, at: Date.now(), result: null });
-            const chk = canConquer(territoryId, { heldBy });
+            // Base rival não é passo obrigatório: ela não trava as vilas seguintes.
+            const rivalTerritories = rivalHeldTerritories(rivals);
+            mod.setDominationTarget({ worldId, territoryId, name: t.name, kind: 'conquest', bossFight: !!t.bossFight, heldBy, rivalTerritories, at: Date.now(), result: null });
+            const chk = canConquer(territoryId, { heldBy, rivalTerritories });
             if (!chk.ok) return location.replace('pages/dominacao.html');
             state.dominationTarget = { worldId, territoryId, territory: t };
         }

@@ -108,7 +108,10 @@ export async function buildDominationMatch({ team, catalog, worldId, territoryId
     if (kind === 'ambush' && !ambush) throw new Error('Esta emboscada não está mais disponível.');
 
     if (kind === 'conquest') {
-        const chk = canConquer(territoryId, { heldBy: sessionTarget?.heldBy || [] });
+        const chk = canConquer(territoryId, {
+            heldBy: sessionTarget?.heldBy || [],
+            rivalTerritories: sessionTarget?.rivalTerritories || []
+        });
         if (!chk.ok) {
             const msg = { no_domination: 'Você não tem uma dominação ativa.', conquered: 'Esse território já foi conquistado.', rival: 'Este território pertence a um rival: ataque a base dele, não conquiste.', requires: 'Conquiste os territórios anteriores primeiro.' };
             throw new Error(msg[chk.reason] || 'Não é possível conquistar este território agora.');
@@ -148,7 +151,8 @@ export async function buildDominationMatch({ team, catalog, worldId, territoryId
         worldId, territoryId, name: ambush ? ambush.name : t.name,
         kind, bossFight: !!t.bossFight && !ambush,
         ambush: ambush ? { rewardCoins: ambush.rewardCoins, penaltyCoins: ambush.penaltyCoins } : null,
-        at: Date.now(), result: null, structBs, structB: structBs[0] || null
+        at: Date.now(), result: null, structBs, structB: structBs[0] || null,
+        rivalTerritories: sessionTarget?.rivalTerritories || []
     });
     return { teamA, teamB, aiLevel, bg, title, boss, territory: t, structBs, structB: structBs[0] || null };
 }
@@ -171,7 +175,10 @@ export function settleDomination(win) {
             out.ambush = r;
         }
     } else if (win) {
-        const r = conquerTerritory(now.territoryId, Date.now(), Math.random, { heldBy: now.heldBy || [] });
+        const r = conquerTerritory(now.territoryId, Date.now(), Math.random, {
+            heldBy: now.heldBy || [],
+            rivalTerritories: now.rivalTerritories || []
+        });
         out.conquered = !!r.ok;
         out.coins = r.ok ? (r.coins || 0) : 0;
         out.artifact = r.artifact || null;
