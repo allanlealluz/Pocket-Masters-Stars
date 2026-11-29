@@ -8631,29 +8631,14 @@
         "effects": []
       },
       {
-        "name": "Pó nos Olhos",
+        "name": "Faca Dupla",
         "cost": 35,
-        "type": "debuff",
-        "mult": 0,
-        "hits": 0,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
         "critBonus": 0,
         "critMult": 1,
-        "effects": [
-          {
-            "type": "stat",
-            "stat": "eva",
-            "value": -10,
-            "target": "enemy",
-            "duration": 5
-          },
-          {
-            "type": "stat",
-            "stat": "eva",
-            "value": 10,
-            "target": "self",
-            "duration": 5
-          }
-        ]
+        "effects": []
       },
       {
         "name": "Golpe Certeiro",
@@ -8663,13 +8648,7 @@
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
-        "effects": [
-          {
-            "type": "vulnerable",
-            "target": "enemy",
-            "duration": 4
-          }
-        ]
+        "effects": []
       }
     ]
   },
@@ -8704,7 +8683,7 @@
         "effects": []
       },
       {
-        "name": "Manto de Fumaça",
+        "name": "Manto de Muralha",
         "cost": 40,
         "type": "buff",
         "mult": 0,
@@ -8713,16 +8692,13 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "intangible",
+            "type": "bulwark",
             "target": "self",
-            "duration": 3
-          },
-          {
-            "type": "stat",
-            "stat": "eva",
-            "value": 15,
-            "target": "self",
-            "duration": 5
+            "duration": 8,
+            "reducePerHit": 8,
+            "maxStacks": 5,
+            "healPerHit": 3,
+            "energyPerHit": 10
           }
         ]
       },
@@ -8734,13 +8710,7 @@
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
-        "effects": [
-          {
-            "type": "stun",
-            "target": "enemy",
-            "duration": 1
-          }
-        ]
+        "effects": []
       }
     ]
   },
@@ -8765,63 +8735,39 @@
     "eva": 3,
     "skills": [
       {
-        "name": "Raio de Azar",
+        "name": "Raio Claro",
         "cost": 20,
         "type": "dmg",
         "mult": 0.5,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
-        "effects": [
-          {
-            "type": "curse",
-            "target": "enemy",
-            "duration": 5
-          }
-        ]
+        "effects": []
       },
       {
-        "name": "Maldição Incômoda",
+        "name": "Clareza Mágica",
         "cost": 40,
-        "type": "debuff",
+        "type": "buff",
         "mult": 0,
         "hits": 0,
         "critBonus": 0,
         "critMult": 1,
         "effects": [
           {
-            "type": "weak",
-            "target": "enemy",
-            "value": 3,
-            "duration": 6
-          },
-          {
-            "type": "noswitch",
-            "target": "enemy",
-            "duration": 3
+            "type": "cleanse",
+            "target": "self"
           }
         ]
       },
       {
-        "name": "Sombra Pegajosa",
+        "name": "Sombra Leve",
         "cost": 55,
         "type": "dmg",
         "mult": 0.7,
         "hits": 1,
         "critBonus": 0,
         "critMult": 1,
-        "effects": [
-          {
-            "type": "curse",
-            "target": "enemy",
-            "duration": 6
-          },
-          {
-            "type": "energy",
-            "target": "enemy",
-            "value": -10
-          }
-        ]
+        "effects": []
       }
     ]
   },
@@ -8836,7 +8782,7 @@
     "level": 1,
     "role": "Lutador",
     "types": [
-      "Trevas"
+      "Luz"
     ],
     "image": "img/npcs/npc_tl_mestre_saqueador.png",
     "hp": 72,
@@ -8846,7 +8792,7 @@
     "eva": 3,
     "skills": [
       {
-        "name": "Golpe Maldito",
+        "name": "Golpe de Luz",
         "cost": 20,
         "type": "dmg",
         "mult": 0.7,
@@ -8855,14 +8801,13 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "curse",
-            "target": "enemy",
-            "duration": 6
+            "type": "dispel",
+            "target": "enemy"
           }
         ]
       },
       {
-        "name": "Capuz da Emboscada",
+        "name": "Capuz Luminoso",
         "cost": 45,
         "type": "buff",
         "mult": 0,
@@ -8881,11 +8826,15 @@
             "value": 20,
             "target": "self",
             "duration": 6
+          },
+          {
+            "type": "cleanse",
+            "target": "self"
           }
         ]
       },
       {
-        "name": "Roubo Brutal",
+        "name": "Investida Purificadora",
         "cost": 70,
         "type": "dmg",
         "mult": 1.1,
@@ -8894,19 +8843,13 @@
         "critMult": 1,
         "effects": [
           {
-            "type": "curse",
-            "target": "enemy",
-            "duration": 8
+            "type": "cleanse",
+            "target": "self"
           },
           {
             "type": "vulnerable",
             "target": "enemy",
             "duration": 5
-          },
-          {
-            "type": "steal_energy",
-            "target": "enemy",
-            "value": 15
           }
         ]
       }

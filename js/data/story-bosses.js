@@ -59,6 +59,7 @@ const healSelf = (value) => ({ type: 'heal', target: 'self', value });
 const shieldSelf = (duration) => ({ type: 'shield', target: 'self', duration });
 const hasteSelf = (duration) => ({ type: 'haste', target: 'self', duration });
 const dispelFoe = () => ({ type: 'dispel', target: 'enemy' });
+const cleanseSelf = () => ({ type: 'cleanse', target: 'self' });
 const counterAura = (duration, value, reflectAtk) => ({ type: 'counter', target: 'self', duration, value, reflectAtk });
 const impVolley = () => ({ type: 'summon', target: 'self', mode: 'volley', name: 'Imp Infernal', icon: '👹', atkPercent: 38, every: 3, duration: 13 });
 const burst = (atkPercent) => ({ type: 'damage', target: 'enemy', atkPercent, aoe: true });
@@ -305,9 +306,9 @@ export const ARCO_BOSS_FIGHTS = {
         15: {
             npcId: 'npc_tl_mestre_saqueador', title: 'Mestre dos Saqueadores',
             phases: [0.66, 0.3], hpScale: 1.8, atkScale: 1.06, aiLevel: 3,
-            line: 'Ele rouba o que sobrou da cerimônia — inclusive o tempo.',
+            line: 'Ele purifica o que sobrou da cerimônia — inclusive o tempo.',
             mechanics: [
-                { ...pulse(20, '🎒 SAQUE RELÂMPAGO', [steal(12), vuln(3)], { desc: 'A cada 20s rouba 12 energia e abre uma brecha.' }) },
+                { ...pulse(20, '✨ PURIFICAÇÃO RELÂMPAGO', [dispelFoe(), cleanseSelf()], { desc: 'A cada 20s dissipa os buffs do inimigo e limpa seus próprios debuffs.' }) },
                 { ...phase(0.66, '🗡️ BANDO REUNIDO', { atkBonus: 4, evaBonus: 6 }), desc: 'Abaixo de 66%: +4 ATK e +6 esquiva.' },
                 { ...critReact('💢 RETALHO', { reflect: 0.15, cooldown: 5 }), desc: 'Reflete 15% do crítico recebido.' }
             ]
