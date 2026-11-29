@@ -111,6 +111,44 @@ function mergeHunt(localHunt, remoteHunt) {
     return { value: { ...r, wins, losses, seen, best }, changed };
 }
 
+// Duas runs com o MESMO startedAt são a mesma expedição em aparelhos diferentes: nela, uma base
+// conquistada num lado não pode voltar a ficar neutra só porque o outro lado ainda não a tem.
+// O túmulo lostTerritories impede que uma perda legítima (rival/NPC) ressuscite no merge.
+const territoryTime = (st) => Math.max(positive(st?.conqueredAt), positive(st?.lastCollect));
+const territoryWeight = (st) => (st?.campDestroyed ? 1 : 0)
+    + Math.max(0, Math.min(3, positive(st?.trainingLevel)))
+    + (Array.isArray(st?.fortressDefenses) ? st.fortressDefenses.length : 0);
+
+function mergeRunTerritories(local, remote) {
+    const asMap = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+    const lost = { ...asMap(local?.lostTerritories) };
+    let changed = false;
+    for (const [id, at] of Object.entries(asMap(remote?.lostTerritories))) {
+        const t = positive(at);
+        if (t > positive(lost[id])) { lost[id] = t; changed = true; }
+    }
+    const territories = { ...asMap(remote?.territories) };
+    const keepNewest = (id, st) => {
+        if (!st || typeof st !== 'object') return;
+        const lostAt = positive(lost[id]);
+        if (lostAt && territoryTime(st) <= lostAt) return;
+        const cur = territories[id];
+        if (!cur) { territories[id] = st; changed = true; return; }
+        const curAt = territoryTime(cur), newAt = territoryTime(st);
+        if (newAt > curAt || (newAt === curAt && territoryWeight(st) > territoryWeight(cur))) {
+            territories[id] = st;
+            changed = true;
+        }
+    };
+    for (const [id, st] of Object.entries(asMap(local?.territories))) keepNewest(id, st);
+    for (const [id, st] of Object.entries(asMap(remote?.territories))) keepNewest(id, st);
+    for (const [id, st] of Object.entries(territories)) {
+        const lostAt = positive(lost[id]);
+        if (st && lostAt && territoryTime(st) <= lostAt) { delete territories[id]; changed = true; }
+    }
+    return { territories, lost, changed };
+}
+
 function mergeDomination(local, remote) {
     const l = local?.domination ?? null;
     const r = remote?.domination ?? null;
@@ -118,6 +156,18 @@ function mergeDomination(local, remote) {
     const re = positive(remote?.dominationEndedAt);
     const ls = positive(l?.startedAt), rs = positive(r?.startedAt);
     let domination = r, endedAt = Math.max(le, re);
+
+    if (l && r && ls === rs && l.worldId === r.worldId) {
+        // Mesma run nos dois lados: união monotônica das bases, sem ressuscitar perdas.
+        const merged = mergeRunTerritories(l, r);
+        if (merged.changed) {
+            return {
+                domination: { ...r, territories: merged.territories, lostTerritories: merged.lost },
+                endedAt: 0,
+                changed: true
+            };
+        }
+    }
 
     if (l && r) {
         // Duas runs ativas: a mais nova vence. startedAt é mudado só ao iniciar/trocar.

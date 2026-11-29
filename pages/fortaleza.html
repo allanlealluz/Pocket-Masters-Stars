@@ -12,8 +12,15 @@
     <style>
         body { overflow:auto; justify-content:flex-start; padding:20px 12px 32px; }
         .main-menu { width:min(1020px,100%); padding:20px; gap:0; border-radius:18px; align-items:stretch; }
-        .back-link { color:#8b8b99; font-size:.95rem; margin:14px 6px 0; text-decoration:none; }
-        .back-link:hover { color:#fff; }
+        /* Navbar compartilhada, com escopo próprio (sem reset global). */
+        .main-menu .topbar { --dim:#9aa0ad; display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:0 0 14px; }
+        .main-menu .tab { padding:7px 11px; border-radius:8px; border:1px solid #323238; background:#1c1e26; color:#9aa0ad; text-decoration:none; font-size:.88rem; }
+        .main-menu .tab:hover { color:#fff; border-color:#8b8b99; }
+        .main-menu .tab.on { color:#001214; background:#00d2d3; border-color:#00d2d3; font-weight:800; }
+        .main-menu .coins { margin-left:0; font-weight:800; color:#f1c40f; font-size:1rem; white-space:nowrap; }
+        /* Só a primeira moeda abre o bloco da direita: o resto acompanha, sem espalhar pelo meio. */
+        .main-menu .topbar #coins { margin-left:auto; }
+        .main-menu .coins.stardust { color:#dcd6f7; }
         .fort-title { display:flex; align-items:center; gap:14px; margin:0 0 6px; width:100%; }
         .fort-title img { width:64px; height:auto; filter:drop-shadow(0 4px 10px rgba(0,0,0,.6)); }
         .fort-title h1 { font-size:1.6rem; color:#f1c40f; margin:0; text-shadow:2px 2px 4px black; }
@@ -83,7 +90,7 @@
 </head>
 <body>
     <div class="main-menu">
-        <a href="index.html" class="back-link" style="margin:0 0 12px">← Voltar ao menu</a>
+        <nav class="topbar" id="top"></nav>
 
         <div class="fort-title">
             <img src="img/logo_pocket_masters_sem_fundo.png" alt="Pocket Masters">

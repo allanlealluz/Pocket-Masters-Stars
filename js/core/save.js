@@ -96,6 +96,11 @@ const emptyDomination = () => null;
 const normalizeDomination = (d) => {
     if (!d || typeof d !== 'object' || !d.worldId) return null;
     const territories = (d.territories && typeof d.territories === 'object') ? d.territories : {};
+    const lostTerritories = {};
+    for (const [id, at] of Object.entries((d.lostTerritories && typeof d.lostTerritories === 'object') ? d.lostTerritories : {})) {
+        const when = Math.max(0, Math.floor(Number(at) || 0));
+        if (when) lostTerritories[String(id)] = when;
+    }
     const normT = {};
     for (const [id, t] of Object.entries(territories)) {
         if (!t || typeof t !== 'object') continue;
@@ -136,6 +141,7 @@ const normalizeDomination = (d) => {
         worldId: String(d.worldId),
         startedAt: Math.max(0, Number(d.startedAt) || Date.now()),
         territories: normT,
+        lostTerritories,
         protectionUntil: Math.max(0, Number(d.protectionUntil) || 0),
         protectedWorldId: typeof d.protectedWorldId === 'string' ? d.protectedWorldId : String(d.worldId),
         pendingAmbush,

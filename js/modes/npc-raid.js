@@ -157,6 +157,8 @@ export function applyNpcRaidResult(profile, raid, defenderWon, { simulated = fal
                 entry.win = true;
             } else {
                 delete p.domination.territories[raid.territoryId];
+                p.domination.lostTerritories ??= {};
+                p.domination.lostTerritories[raid.territoryId] = Date.now();
                 entry.outcome = 'npc_territory_lost';
                 entry.win = true;
             }

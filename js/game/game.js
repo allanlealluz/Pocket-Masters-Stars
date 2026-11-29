@@ -405,7 +405,15 @@ export async function startAIMatch() {
     } catch (e) {
         console.error(e);
         alert('Não foi possível iniciar a partida' + (story ? ' da fase' : isBossHunt() ? ' do Boss Hunt' : isDomination() ? ' da Dominação' : isAbismo() ? ' do Abismo' : ' contra a IA') + ': ' + e.message);
-        location.href = isRaid() ? 'pages/fortaleza.html' : isColiseu() ? 'pages/coliseu.html' : isBossHunt() ? 'pages/boss-hunt.html' : isDomination() ? 'pages/dominacao.html' : isAbismo() ? 'pages/abismo.html' : story ? 'pages/historia.html' : 'index.html';
+        const raidTarget = isRaid() ? getRaidTarget() : null;
+        const raidFromDomination = !!raidTarget && (raidTarget.kind === 'territory' || !!raidTarget.capture);
+        location.href = raidFromDomination ? 'pages/dominacao.html'
+            : isRaid() ? 'pages/fortaleza.html'
+            : isColiseu() ? 'pages/coliseu.html'
+            : isBossHunt() ? 'pages/boss-hunt.html'
+            : isDomination() ? 'pages/dominacao.html'
+            : isAbismo() ? 'pages/abismo.html'
+            : story ? 'pages/historia.html' : 'index.html';
     }
 }
 

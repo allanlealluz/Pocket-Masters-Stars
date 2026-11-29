@@ -86,6 +86,29 @@ m = mergeProfileCounters({ domination: run(300, 'midgard') }, { domination: run(
 assert.equal(m.profile.domination.worldId, 'midgard');
 console.log('ok - dominação respeita a run mais nova e o túmulo do abandonar');
 
+// --- mesma run nos dois aparelhos: o progresso de bases nunca volta ---
+const sameRun = (territories, lostTerritories = {}) => ({ worldId: 'azaroth', startedAt: 700, territories, lostTerritories });
+const held = (at) => ({ conquered: true, conqueredAt: at, garrison: [], lastCollect: at });
+m = mergeProfileCounters(
+    { domination: sameRun({ vila: held(900) }) },
+    { domination: sameRun({}) }
+);
+assert.ok(m.profile.domination.territories.vila, 'base conquistada localmente não é apagada por cache remoto da mesma run');
+assert.equal(m.changed, true, 'recuperação precisa ser reenviada');
+
+m = mergeProfileCounters(
+    { domination: sameRun({ vila: held(700) }, { vila: 1000 }) },
+    { domination: sameRun({ vila: held(900) }) }
+);
+assert.equal(m.profile.domination.territories.vila, undefined, 'perda legítima não ressuscita');
+
+m = mergeProfileCounters(
+    { domination: sameRun({ vila: held(900) }, { vila: 800 }) },
+    { domination: sameRun({ vila: held(1000) }) }
+);
+assert.equal(m.profile.domination.territories.vila.conqueredAt, 1000, 'reconquista legítima é mais nova que o túmulo');
+console.log('ok - bases da mesma run não voltam, mas perdas e reconquistas respeitam o tempo');
+
 // --- coleção: união por id, sem apagar personagens de nenhum dos lados ---
 const entry = (lv, xp = 0, spent = 0, awake = 0) => ({
     r: 'normal', lv, xp, spent: { vida: spent, atq: 0, esq: 0, crit: 0 },

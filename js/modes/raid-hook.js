@@ -61,10 +61,17 @@ function screen(win, btn) {
            <p style="margin:0;color:#ffeaa7;font-size:.9rem">A vítima só vai perceber quando abrir a Fortaleza dela.</p>`
         : `<p style="margin:0;color:#ff9d9d">A defesa daquela Fortaleza resistiu. Nenhum loot desta vez.</p>
            <p style="margin:0;color:#9a9ab0;font-size:.85rem">A dona da base vê a sua tentativa no histórico dela — ela sabe que você esteve lá.</p>`;
+    // Ataque a vila/castelo rival sai da Dominação: o retorno principal volta ao mapa.
+    const target = getRaidTarget();
+    const fromDomination = target?.kind === 'territory' || !!target?.capture;
+    const back = fromDomination
+        ? `<button onclick="location.replace('pages/dominacao.html')" style="${btn}">🗺️ Voltar à Dominação</button>
+           <button onclick="location.replace('pages/fortaleza.html')" style="${btn}">🏰 Fortaleza</button>`
+        : `<button onclick="location.replace('pages/fortaleza.html')" style="${btn}">🏰 Voltar à Fortaleza</button>
+           <button onclick="location.replace('pages/coliseu.html')" style="${btn}">🏟️ Coliseu</button>`;
     return `${head}${body}
         <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
-            <button onclick="location.replace('pages/fortaleza.html')" style="${btn}">🏰 Voltar à Fortaleza</button>
-            <button onclick="location.replace('pages/coliseu.html')" style="${btn}">🏟️ Coliseu</button>
+            ${back}
         </div>`;
 }
 

@@ -7,6 +7,7 @@ import { getProfile, saveProfile, ownedAuxIds, isTraining, STORY_KEY, GUARD_MAX,
 import { getCharacters, getAux, getNpcs } from '../data/catalog.js';
 import { applyProgress, RARITY_LABEL, rarityKey } from '../core/progression.js';
 import { imgSrc } from '../ui/img.js';
+import { topbar, refreshCoins } from '../ui/meta-ui.js';
 // Missions moved to conta.html
 import { showCharInfo, showTeamInfo } from '../ui/ui-info.js';
 import { buildRaidEnemy, baseDefenseEntries, lootCoins } from '../modes/raid-run.js';
@@ -37,6 +38,7 @@ function renderCoins() {
     const p = getProfile();
     $('vault-balance').textContent = `${fmt(p.base.vault)} 🪙`;
     $('pocket-balance').textContent = `${fmt(p.coins)} 🪙`;
+    refreshCoins();
 }
 
 function wireVault() {
@@ -587,9 +589,11 @@ async function handleNpcRaid() {
 async function boot() {
     try {
         await (await import('../data/cloud.js')).requireLogin();   // corta tudo antes de ler o perfil: a base pertence à conta
+        document.getElementById('top').innerHTML = topbar('fortaleza');
 
         // Rendimento do cofre (20%/dia, calculado ao abrir a base) — só depois do login sincronizar o perfil
         const tick = vaultTick();
+        refreshCoins();
         if (tick.gained > 0) toast(`🏛️ Seu cofre rendeu +${fmt(tick.gained)} moedas!`);
 
         const bp = await tryBasePublic();

@@ -14,6 +14,7 @@
 import { collection, getDocs, getDoc, setDoc, doc, arrayUnion, serverTimestamp, query, where, orderBy, limit, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { db, auth } from './firebase.js';
 import { getProfile, setBaseSyncHook, notifyChange, getAuxLocations, loseAuxFromProfile, saveProfile } from '../core/save.js';
+import { dedupeRivalHolds } from '../core/domination.js';
 import { getTerritory } from './domination-data.js';
 import { FORTRESS_DEFENSE_DAMAGE } from './fortress-defenses.js';
 
@@ -38,6 +39,7 @@ export function buildMine() {
         const territory = getTerritory(dom?.worldId, id);
         holds.push({
             id,
+            conqueredAt: Number(st.conqueredAt) || 0,   // desempate quando dois rivais publicam a mesma base
             garrison: (st.garrison || []).map(cid => publicFighter(cid, p.chars[cid])).filter(Boolean),
             // Academia aprimorada gera soldados automáticos mais fortes (visível para rivais).
             facility: territory?.facility || null,
@@ -115,11 +117,13 @@ export async function listDominationRivals(worldId, n = 20) {
     try {
         const snap = await getDocs(query(collection(db, COL), orderBy('updatedAt', 'desc'), limit(50)));
         const me = auth.currentUser?.uid;
-        return snap.docs
+        const rivals = snap.docs
             .map(d => d.data())
-            .filter(d => d && d.uid && d.uid !== me
-                && d.domination?.worldId === worldId
-                && (Array.isArray(d.domination?.conquered) ? d.domination.conquered.length > 0 : !!d.domination?.hasFortress))
+            .filter(d => d && d.uid && d.uid !== me && d.domination?.worldId === worldId);
+        // Uma vila tem um dono público só: descarta posse duplicada (doc velho ou conquista simultânea)
+        // antes de limitar a lista, para o dono mais recente nunca ficar de fora.
+        return dedupeRivalHolds(rivals)
+            .filter(d => (d.domination?.conquered || []).length > 0 || d.domination?.hasFortress)
             .slice(0, n);
     } catch (e) { console.warn('[bases] lista de rivais da dominação falhou', e); return []; }
 }
@@ -219,6 +223,9 @@ export async function settleMyBase() {
                     campDestroyedNow = true;
                 } else {
                     delete p.domination.territories[territoryId];
+                    // Túmulo: um documento/publicação antigo não pode devolver esta base no sync.
+                    p.domination.lostTerritories ??= {};
+                    p.domination.lostTerritories[territoryId] = Date.now();
                     lostTerritories.push(territory?.name || territoryId);
                 }
             } else if (kind === 'base') {

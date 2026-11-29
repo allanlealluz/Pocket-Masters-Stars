@@ -82,6 +82,50 @@ export function isConquered(territoryId) {
     return !!territoryState(territoryId)?.conquered;
 }
 
+// Um território tem um dono público só. Documentos desatualizados ou conquistas simultâneas
+// podem publicar a mesma base em dois rivais; vence a posse mais recente. Empate usa o uid para
+// que todos os clientes escolham o mesmo dono.
+const stampOf = (value) => {
+    if (value && typeof value.toMillis === 'function') return Number(value.toMillis()) || 0;
+    if (value instanceof Date) return Number(value.getTime()) || 0;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : 0;
+};
+
+const publicHolds = (rival) => {
+    const dom = rival?.domination;
+    if (!dom) return [];
+    if (Array.isArray(dom.holds)) return dom.holds.filter(h => h && h.id);
+    return (Array.isArray(dom.conquered) ? dom.conquered : []).filter(Boolean).map(id => ({ id, garrison: [] }));
+};
+
+export function dedupeRivalHolds(rivals) {
+    const list = (Array.isArray(rivals) ? rivals : []).filter(Boolean);
+    const winner = new Map();   // territoryId -> { index, stamp, uid }
+    list.forEach((rival, index) => {
+        const docStamp = stampOf(rival.updatedAt);
+        const uid = String(rival.uid || '');
+        for (const hold of publicHolds(rival)) {
+            const stamp = stampOf(hold.conqueredAt) || docStamp;
+            const cur = winner.get(hold.id);
+            if (!cur || stamp > cur.stamp || (stamp === cur.stamp && uid > cur.uid)) {
+                winner.set(hold.id, { index, stamp, uid });
+            }
+        }
+    });
+    return list.map((rival, index) => {
+        const dom = rival?.domination;
+        const holds = publicHolds(rival);
+        if (!dom || !holds.length) return rival;
+        const mine = holds.filter(h => winner.get(h.id)?.index === index);
+        if (mine.length === holds.length) return rival;
+        return {
+            ...rival,
+            domination: { ...dom, holds: mine, conquered: mine.map(h => h.id), hasFortress: mine.length > 0 }
+        };
+    });
+}
+
 // IDs publicados por rivais (holds[] atual ou conquered[] legado). Um rival não é passo obrigatório:
 // a base que ele ocupa deixa de travar as próximas, que podem ser conquistadas por rotas neutras.
 export function rivalHeldTerritories(rivals) {
@@ -180,6 +224,7 @@ export function conquerTerritory(territoryId, now = Date.now(), rng = Math.rando
         trainingLevel: 0,
         lastCollect: now,
     };
+    if (d.lostTerritories) delete d.lostTerritories[territoryId];   // reconquista legítima limpa o túmulo
     // recompensas imediatas simples (moedas do castelo, se houver)
     const coins = Math.max(0, Number(chk.territory.rewards?.coins) || 0);
     if (coins) p.coins = (p.coins || 0) + coins;

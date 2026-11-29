@@ -10,8 +10,9 @@ import {
     requirementsMet, pendingIncome, collectAll, collectTerritory, getPendingAmbush, fleeAmbush,
     addToGarrison, removeFromGarrison, storyWorldCleared, agiotaOffer, buyAgiotaProtection,
     academyInfo, upgradeAcademy, effectiveAmbushChance, canConquer, rivalHeldTerritories,
-    activeAcademyInRegion, holdsAsStates
+    activeAcademyInRegion, holdsAsStates, dedupeRivalHolds
 } from '../core/domination.js';
+import { topbar, refreshCoins } from '../ui/meta-ui.js';
 import { buildTerritoryDefense } from '../modes/domination-run.js';
 import { FORTRESS_DEFENSES, fortressDefenseById } from '../data/fortress-defenses.js';
 import { neutralTerritoryDefense } from '../modes/domination-run.js';
@@ -80,6 +81,8 @@ function holdOf(rival, territoryId) {
 }
 
 function rivalHolders(territoryId) {
+    // Base já dominada por você: nunca mostra rival/ataque aqui, só protetores e mecânicas da base.
+    if (isConquered(territoryId)) return [];
     return rivals
         .map(rival => ({ rival, hold: holdOf(rival, territoryId) }))
         .filter(x => x.hold);
@@ -149,6 +152,7 @@ async function attackRivalTerritory(rival, t, world) {
 }
 
 function render() {
+    refreshCoins();
     const dom = activeDomination();
     const inPicker = screen === 'worlds';
     $('worlds-box').style.display = inPicker ? '' : 'none';
@@ -535,7 +539,8 @@ async function loadRivals(worldId) {
     try {
         const mod = await import('../data/base-public.js');
         if (!mod?.listDominationRivals) { rivals = []; return; }
-        rivals = await mod.listDominationRivals(worldId, 20) || [];
+        // Mesmo vindo de outro caminho, uma vila tem no máximo um dono público.
+        rivals = dedupeRivalHolds(await mod.listDominationRivals(worldId, 20) || []);
     } catch (e) {
         console.warn('[dominação] rivais indisponíveis', e);
         rivals = [];
@@ -649,7 +654,9 @@ function renderPanel(world) {
     if (art) statusTags += `<span class="tag ${ownsAux(art.id) ? 'ok' : 'warn'}" title="${esc(art.desc || '')}">🧩 ${esc(art.icon || '')} ${esc(art.name)}${ownsAux(art.id) ? ' (obtido)' : ' (exclusivo)'}</span>`;
 
     let actions = '';
-    if (canTake) {
+    if (conquered) {
+        actions += `<p class="hint">Esta base já é sua: use os protetores, a academia e as defesas abaixo. Não há nova conquista.</p>`;
+    } else if (canTake) {
         actions += `<div class="row" style="margin:10px 0"><button class="btn primary" id="act-conquer">⚔️ Conquistar</button></div>`;
     } else if (!conquered && heldBy.length) {
         actions += `<p class="hint">Território ocupado por rival. Use <b>Atacar</b> na base dele: a defesa da academia/região entra na luta.</p>`;
@@ -959,6 +966,7 @@ function renderPanel(world) {
 
 async function boot() {
     await requireLogin();
+    $('top').innerHTML = topbar('dominacao');
     if (!getProfile().baseDone) return location.replace('pages/historia.html');
 
     document.querySelectorAll('[data-worlds]').forEach(btn => btn.addEventListener('click', () => {
