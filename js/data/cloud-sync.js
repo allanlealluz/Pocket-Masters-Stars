@@ -136,6 +136,41 @@ function mergeDomination(local, remote) {
     return { domination, endedAt, changed: domination !== r || endedAt !== re };
 }
 
+// Coleção nunca volta: os dois lados podem ter personagens diferentes. A união é por id e,
+// quando o id existe nos dois, escolhe o REGISTRO INTEIRO com mais progresso (nível, despertars,
+// xp, pontos gastos). Não somamos `spent` de lados diferentes: isso estouraria os pontos do nível.
+const counter = (v) => {
+    const n = Math.floor(Number(v));
+    return Number.isFinite(n) && n > 0 ? n : 0;
+};
+const progressKey = (e) => ({
+    lv: counter(e?.lv ?? e?.level),
+    awake: Object.values(isPlain(e?.awake) ? e.awake : {}).filter(Boolean).length,
+    xp: counter(e?.xp),
+    spent: ['vida', 'atq', 'esq', 'crit'].reduce((a, k) => a + counter(e?.spent?.[k]), 0)
+});
+const moreProgress = (a, b) => {
+    const ka = progressKey(a), kb = progressKey(b);
+    for (const k of ['lv', 'awake', 'xp', 'spent']) if (ka[k] !== kb[k]) return ka[k] > kb[k];
+    return false;                                   // empate: quem já está na base fica
+};
+
+function mergeChars(base, other) {
+    const b = isPlain(base) ? base : {}, o = isPlain(other) ? other : {};
+    const chars = { ...b };
+    let changed = false;
+    for (const [id, entry] of Object.entries(o)) {
+        if (!Object.prototype.hasOwnProperty.call(chars, id)) {
+            chars[id] = entry;
+            changed = true;
+        } else if (isPlain(entry) && (!isPlain(chars[id]) || moreProgress(entry, chars[id]))) {
+            chars[id] = entry;
+            changed = true;
+        }
+    }
+    return { chars, changed };
+}
+
 // Devolve um perfil novo (não altera as entradas) e diz se houve recuperação de progresso.
 export function mergeProfileCounters(local, remote) {
     if (!remote || typeof remote !== 'object') return { profile: remote, changed: false };
@@ -154,11 +189,15 @@ export function mergeProfileCounters(local, remote) {
     profile.dominationEndedAt = dom.endedAt;
     changed = changed || dom.changed;
 
+    // A nuvem decide os campos comuns, mas não pode apagar personagens que só o cache tinha.
+    const chars = mergeChars(profile.chars, src.chars);
+    if (chars.changed) { profile.chars = chars.chars; changed = true; }
+
     return { profile, changed };
 }
 
 // Mesma proteção, mas com o CACHE LOCAL como base: usada antes de um push. O remote entra só
-// para recuperar contadores/dominação; moedas, personagens e o resto do perfil local ficam intactos.
+// para recuperar contadores/dominação/personagens que faltam; moedas e o resto do perfil local ficam intactos.
 export function mergeProfileForPush(local, remote) {
     if (!local || typeof local !== 'object') return { profile: local, changed: false };
     const profile = { ...local };
@@ -175,6 +214,10 @@ export function mergeProfileForPush(local, remote) {
     profile.domination = dom.domination;
     profile.dominationEndedAt = dom.endedAt;
     changed = changed || dom.changed;
+
+    // No push o cache manda, mas um personagem que só a nuvem tinha também não pode se perder.
+    const chars = mergeChars(profile.chars, remote?.chars);
+    if (chars.changed) { profile.chars = chars.chars; changed = true; }
 
     return { profile, changed };
 }
