@@ -41,7 +41,7 @@ export function badgeHtml(st = {}, c = {}) {
             return chip(tone, `🧱 MURALHA ${b.stacks ?? 0}/${b.max ?? 0}${extra}${tail(k)}`, tip);
         }
         if (k === 'protector') return chip(tone, `🛡️ PROTETOR ${Math.round((st.protector?.share ?? 0) * 100)}%${tail(k)}`, tip);
-        if (k === 'protectorInverse') return chip(tone, `🔁 INVERSO${tail(k)}`, tip);
+        if (k === 'protectorInverse') return chip(tone, `🔁 REFLEXÃO${tail(k)}`, tip);
         if (k === 'controle') {
             const label = st.controle === 'pending' ? '😵 CONTROLE' : '😵 CONTROLE MENTAL';
             return chip(tone, `${label}${tail(k)}`, tip);

@@ -294,7 +294,7 @@ function cueEffects(meKey) {
             sparks(role, '#f1c40f', 12 + Math.round(roll * 9), { mag: .8, seed });
             enter(role);
         } else if (/INVERSO|REFLEXO|REFLEXÃO/.test(text)) {
-            pop(role, '🔁 INVERSO', 'j-status', { seed });
+            pop(role, '🔁 REFLEXÃO', 'j-status', { seed });
             if (roll > .35) ring(role, '#8e44ad', 520, { dashed: roll > .7 });
             sparks(role, '#b07cc6', 6 + Math.round(roll * 7), { seed });
         } else if (/CONTRA-ATACOU|DEVOLVEU/.test(text)) {

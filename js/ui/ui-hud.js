@@ -64,7 +64,7 @@ function statusTags(p, c) {
         [st.bulwark, '#e17055', `🧱MURALHA${st.bulwark ? ' ' + st.bulwark.stacks + '/' + st.bulwark.max : ''}${cd('bulwark')}`, 'Muralha: acumula cargas ao levar golpes'],
         [st.flames, '#ff6b35', `🔥CHAMAS${cd('flames')}`, 'Chamas: dano por segundo e sem cura'],
         [st.protector, '#0984e3', `🛡️PROTETOR${cd('protector')}`, 'Protetor: desvia parte do dano da equipe'],
-        [st.protectorInverse, '#8e44ad', `🔁INVERSO${cd('protectorInverse')}`, 'Inverso: devolve parte do dano recebido ao oponente'],
+        [st.protectorInverse, '#8e44ad', `🔁REFLEXÃO${cd('protectorInverse')}`, 'Reflexão: desvia parte do dano recebido ao oponente'],
         [st.intangible, '#74b9ff', `👻INTANGÍVEL${cd('intangible')}`, 'Intangível: golpes e efeitos passam direto'],
         [st.immortal, '#dff9fb', `✨IMORTAL${cd('immortal')}`, 'Imortalidade: não cai abaixo de 1 HP uma vez'],
         [c.limbo, '#a29bfe', `🌑LIMBO${cd('limbo')}`, 'Limbo: fora da luta'],

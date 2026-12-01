@@ -107,7 +107,7 @@ case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades do
             const shareFrac = frac(e.share, 1);
             const share = Math.round(shareFrac * 100);
             const dealt = Math.round(Math.max(0.1, 1 - shareFrac) * 100);
-            return `🔁 INVERSO${dur(e, 5)}: ${share}% do dano que a sua equipe receberia é desviado para o oponente, mas você causa apenas ${dealt}% do dano enquanto ativo (mínimo 10%). ${e.team ? 'O efeito vale para todo o time, inclusive a reserva.' : 'Se você sair de campo, acaba.'}`;
+            return `🔁 REFLEXÃO${dur(e, 5)}: ${share}% do dano que a sua equipe receberia é desviado para o oponente, mas você causa apenas ${dealt}% do dano enquanto ativo (mínimo 10%). ${e.team ? 'O efeito vale para todo o time, inclusive a reserva.' : 'Se você sair de campo, acaba.'}`;
         }
         case 'intangible': {
             const regen = e.regenMult ?? 0.5;

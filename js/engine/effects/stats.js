@@ -195,7 +195,7 @@ defineEffect('protector_inverse', { target: 'self', apply({ b, dst, ef }) {
             const moved = Math.min(hit.amount, Math.floor(hit.amount * share));
             if (moved <= 0) return;
             hit.amount -= moved;
-            (hit.redirects ||= []).push({ player: foe, fighter: target, amount: moved, source: '🔁 INVERSO', attacker: foe });
+            (hit.redirects ||= []).push({ player: foe, fighter: target, amount: moved, source: '🔁 REFLEXÃO', attacker: foe });
             battle.emit('protectorInverse', { side: owner.side, name: f.name, to: target.name, amount: moved });
         } });
 } });

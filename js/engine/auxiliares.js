@@ -55,7 +55,7 @@ export class Aux {
             if (ctx.dealt <= 0) return;
             if (events.length) runEffects(b, owner, ctx.attacker, events);
             if (cp > 0 && ctx.firstDealt > 0) ctx.backlash(Math.max(1, Math.floor(ctx.firstDealt * cp / 100)), '🗡️ contra-ataque');
-            if (rp > 0) ctx.backlash(Math.max(1, Math.floor(ctx.dealt * rp / 100)), '🔁 INVERSO');
+            if (rp > 0) ctx.backlash(Math.max(1, Math.floor(ctx.dealt * rp / 100)), '🔁 REFLEXÃO');
         };
         // EVENTO DE CRÍTICO: "when" decide o GATILHO e "critTarget" decide o DESTINO.
         //   when: 'any'    → qualquer crítico da luta (padrão)

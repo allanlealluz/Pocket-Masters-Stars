@@ -5,7 +5,7 @@ const STATUS_TXT = {
     stun: '⛔ foi ATORDOADO', curse: '☠️ foi AMALDIÇOADO', vulnerable: '💔 ficou VULNERÁVEL', weak: '📉 ficou com WEAK',
     nobuffs: '🚫 não pode receber buffs', noswitch: '⛓️ não pode trocar de lutador',
     intangible: '👻 ficou INTANGÍVEL', limbo: '🌑 foi para o LIMBO (fora da luta)', bulwark: '🧱 assumiu a POSTURA DE MURALHA',
-    protector: '🛡️ virou o PROTETOR da equipe', protector_inverse: '🔁 ativou INVERSO',
+    protector: '🛡️ virou o PROTETOR da equipe', protector_inverse: '🔁 ativou REFLEXÃO',
     energylock: '⏳ teve a BARRA DE ENERGIA travada', flames: '🔥 está PEGANDO FOGO', bleed: '🩸 está SANGRANDO (atacar piora)', controle: '😵 está com CONTROLE MENTAL!',
     focus: '🎯 está com FOCO (acertos garantidos)', efficiency: '⚡ está com EFICIÊNCIA (custos reduzidos)',
     healBlocked: '🚫 NÃO conseguiu se curar (chamas)'
@@ -13,7 +13,7 @@ const STATUS_TXT = {
 const TAG_TXT = {
     counter: '⚔️ POSE DE CONTRA-ATAQUE', shield: '🔰 ESCUDO', guard: '🛡️ GUARDA', crit_resist: '🛡️ RESIST. CRÍTICO', haste: '⚡ PRESSA', stun: '⛔ ATORDOADO', curse: '☠️ MALDIÇÃO',
     vulnerable: '💔 VULNERÁVEL', weak: '📉 WEAK', nobuffs: '🚫 SEM BUFFS', noswitch: '⛓️ SEM TROCA', intangible: '👻 INTANGÍVEL', limbo: '🌑 LIMBO',
-    bulwark: '🧱 MURALHA', protector: '🛡️ PROTETOR', protector_inverse: '🔁 INVERSO', energylock: '⏳ BARRA TRAVADA', flames: '🔥 CHAMAS', bleed: '🩸 SANGRAMENTO', healBlocked: '🚫 SEM CURA', controle: '😵 CONTROLE MENTAL',
+    bulwark: '🧱 MURALHA', protector: '🛡️ PROTETOR', protector_inverse: '🔁 REFLEXÃO', energylock: '⏳ BARRA TRAVADA', flames: '🔥 CHAMAS', bleed: '🩸 SANGRAMENTO', healBlocked: '🚫 SEM CURA', controle: '😵 CONTROLE MENTAL',
     focus: '🎯 FOCO', efficiency: '⚡ EFICIÊNCIA'};
 const team = (s) => (s === 'a' ? 'AZUL' : 'VERMELHA');
 
@@ -73,7 +73,7 @@ const T = {
     limboAvoid:  (e) => [`🌑 ${e.name} está no LIMBO — o golpe não encosta!`, C.dim],
     bulwark:     (e) => [`🧱 ${e.name}: MURALHA ${e.stacks}/${e.max}${e.reduce ? ` (-${Math.round(e.reduce)}% de dano recebido)` : ''}${e.dmg ? ` (+${Math.round(e.dmg)}% de dano causado)` : ''}${e.decayed ? ' — um acúmulo se desfez' : ''}`, C.buff],
     protector:   (e) => [`🛡️ ${e.name} absorveu ${e.amount} de dano de ${e.from}!`, C.buff],
-    protectorInverse: (e) => [`🔁 INVERSO: ${e.name} desviou ${e.amount} de dano para ${e.to}!`, C.buff],
+    protectorInverse: (e) => [`🔁 REFLEXÃO: ${e.name} desviou ${e.amount} de dano para ${e.to}!`, C.buff],
     skillSwap:   (e) => [`🔁 ${e.name} trocou de habilidades: ${e.count} novos golpes entram em campo!`, C.buff],
     wound:       (e) => e.cut > 0
         ? [`🩸 ${e.name} sofreu FERIDA: -${e.cut} de vida máxima (total ${e.totalPct}%)!`, C.dmg]
