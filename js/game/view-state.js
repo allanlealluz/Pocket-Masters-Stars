@@ -124,6 +124,7 @@ export function toLegacyState(snap, statics) {
         cues: (snap.cues || []).map(c => ({ ...c, key: KEY[c.side] })),
         winner: snap.winner ? KEY[snap.winner] : undefined,
         boss: statics.boss || null,               // Boss Hunt: nome, ícone, descrição e fases do chefe
+        level: snap.level ?? null,
         logs: snap.logs,
         boxes: snap.drops.map(d => ({ id: d.id, owner: KEY[d.owner], kind: d.kind, x: d.x, y: d.y, timer: d.left })),
         p1: side(snap.a, statics.a),

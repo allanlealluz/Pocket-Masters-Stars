@@ -151,6 +151,22 @@ t('tesouro de status: Fúria/Vitalidade/Precisão/Agilidade/Recarga aplicam na e
     assert.deepEqual([f.atk, f.maxHp, f.crit, f.eva, f.skills[0].cooldown], [11, 115, 8, 8, 9]);
 });
 
+t('tesouros do Abismo: aplicam também em wrappers Player->Fighter', () => {
+    const f = fighter('a', 80, { maxHp: 100, atk: 10, crit: 0, eva: 0, skills: [{ name: 'x', cooldown: 10 }] });
+    const team = [{ fighter: f }];
+    const cd = applyTreasureBoost(team, 'recarga');
+    assert.equal(cd.applied, true);
+    assert.equal(cd.before[0].value, 10);
+    assert.equal(cd.after[0].value, 9);
+    assert.equal(f.skills[0].cooldown, 9);
+    const heal = applyImmediateBoost([{ fighter: fighter('b', 40, { maxHp: 100 }) }], 'remediar');
+    assert.equal(heal.healed, 35);
+    const dead = fighter('c', 0, { maxHp: 100 });
+    const rev = applyImmediateBoost([{ fighter: dead }], 'ressurreicao');
+    assert.equal(rev.revived, dead);
+    assert.equal(dead.hp, 50);
+});
+
 t('saque: lutadores caídos não contam como time cheio', () => {
     assert.equal(aliveTeamSize([fighter('a'), fighter('b', 0), fighter('c')]), 2);
     assert.equal(aliveTeamSize([fighter('a', 0)]), 1, 'time todo caído ainda paga o mínimo');

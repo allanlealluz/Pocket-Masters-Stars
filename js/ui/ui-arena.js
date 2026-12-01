@@ -36,14 +36,16 @@ export function renderArena() {
     // Engolida (chefes): a arena fica vermelha enquanto a mecânica está ativa
     stage.classList.toggle('fx-engulf', !!state.arenaFx?.engulf);
     const a = state.arena, boss = state.boss;
+    const level = Number(state?.level) || 0;
     let el = document.getElementById('arena-chip');
-    if (!a?.rule && !a?.champion && !boss) { el?.remove(); return; }
-    const key = `${a?.rule || ''}|${a?.champion?.id || ''}|${boss?.id || ''}`;
+    if (!a?.rule && !a?.champion && !boss && level <= 0) { el?.remove(); return; }
+    const key = `${level}|${a?.rule || ''}|${a?.champion?.id || ''}|${boss?.id || ''}`;
     if (!el) { el = document.createElement('div'); el.id = 'arena-chip'; stage.appendChild(el); }
     if (el.dataset.k === key) return;                         // só mexe no DOM quando muda
     el.dataset.k = key;
     el.className = boss ? 'boss compact' : a?.champion ? 'champ compact' : 'compact';
 
+    const levelHtml = level > 0 ? `<b>🕳️ Andar ${level}</b>` : '';
     const phases = (boss?.phases || []).map(p => `<i>${Math.round(p * 100)}%</i>`).join('');
     const bossHtml = boss ? `
         <div class="chip-head">
@@ -51,12 +53,17 @@ export function renderArena() {
             <button type="button" class="chip-info" title="Ver detalhes e mecânicas do chefe" aria-label="Detalhes do chefe">ⓘ</button>
         </div>
         <div class="chip-lines">
+            ${level > 0 ? `<span class="chip-phases">🕳️ Andar ${level}</span>` : ''}
             ${phases ? `<span class="chip-phases">Fases ${phases}</span>` : ''}
             ${boss.desc ? `<small class="chip-sub">${esc(short(boss.desc))}</small>` : ''}
         </div>` : '';
-    el.innerHTML = bossHtml
-        + (a?.champion ? `<b>👑 ${esc(a.champion.name)}</b><small>${esc(short(a.champion.desc))}</small>` : '')
-        + (a?.rule ? `<b>${esc(a.icon)} ${esc(a.name)}</b><small>${esc(short(a.desc))}</small>` : '');
+    el.innerHTML = boss
+        ? bossHtml
+            + (a?.champion ? `<b>👑 ${esc(a.champion.name)}</b><small>${esc(short(a.champion.desc))}</small>` : '')
+            + (a?.rule ? `<b>${esc(a.icon)} ${esc(a.name)}</b><small>${esc(short(a.desc))}</small>` : '')
+        : levelHtml
+            + (a?.champion ? `<b>👑 ${esc(a.champion.name)}</b><small>${esc(short(a.champion.desc))}</small>` : '')
+            + (a?.rule ? `<b>${esc(a.icon)} ${esc(a.name)}</b><small>${esc(short(a.desc))}</small>` : '');
 
     el.querySelector('.chip-info')?.addEventListener('click', (ev) => {
         ev.stopPropagation();

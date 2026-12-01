@@ -284,23 +284,23 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
     console.log('ok - tempo de efeito dos despertares (8+4/25, stun 3+2/30 teto 8)');
 }
 
-// --- 15b2) Iceberg: o atordoamento fica, o dreno acompanha o custo (20/30/40/50) ---
+// --- 15b2) Iceberg: dreno escala pelo custo; regra do Despertar remove stun e reduz custo pela metade quando dreno + custo base < 50 ---
 {
     const iceberg = (cost) => {
         const f = F('Teste', 'Magico', ['Agua'], 100, 10, 0, 0, [S('Golpe', cost, 'dmg', 1, 1, [])]);
         const s = applyAwake({ awake: { '0': 'agua_iceberg' } }, f).skills[0];
         return {
+            cost: s.cost,
             drain: s.effects.find(e => e.type === 'freeze_half').value,
-            stun: s.effects.find(e => e.type === 'stun').duration
+            stun: s.effects.find(e => e.type === 'stun')?.duration ?? null
         };
     };
-    assert.equal(iceberg(20).drain, 20, '20E drena 20, não 50');
-    assert.equal(iceberg(40).drain, 30, '40E drena 30');
-    assert.equal(iceberg(70).drain, 40, '70E drena 40');
-    assert.equal(iceberg(100).drain, 50, '100E mantém o teto de 50');
+    assert.deepEqual(iceberg(20), { cost: 10, drain: 20, stun: null }, '20E: drena 20, custa metade e perde stun');
+    assert.deepEqual(iceberg(40), { cost: 20, drain: 30, stun: null }, '40E: drena 30, custa metade e perde stun');
+    assert.deepEqual(iceberg(70), { cost: 70, drain: 40, stun: 7 }, '70E: drena 40 e mantém stun (custo base >= 50)');
+    assert.deepEqual(iceberg(100), { cost: 100, drain: 50, stun: 8 }, '100E: teto de dreno e stun preservado');
     assert.equal(iceberg(200).drain, 50, 'custo altíssimo também limita a 50');
-    assert.equal(iceberg(20).stun, 3, 'Iceberg continua atordoando por 3s em 20E');
-    console.log('ok - Iceberg: dreno 20..50 pelo custo, sem perder o atordoamento');
+    console.log('ok - Iceberg: dreno 20..50 pelo custo; dreno+custo<50 => metade do custo e sem stun');
 }
 
 // --- 15c) rebalanceamento: travas baratas, dreno 50, Golpe Pesado e regeneração 1s ---

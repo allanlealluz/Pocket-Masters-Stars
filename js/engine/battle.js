@@ -595,7 +595,8 @@ export class Battle {
             bg: this.bg,
             fx: { engulf: ['a', 'b'].some(s => this.players[s].mods.some(m => m.data?.mech === 'engulf' && m.data.active)) },
             drops: this.drops.map(d => ({ id: d.id, owner: d.owner, kind: d.kind, x: d.x, y: d.y, left: d.left })),
-            logs: this.logs, cues: this.cues, arena: this.arena ? this.arena.snapshot() : null
+            logs: this.logs, cues: this.cues, arena: this.arena ? this.arena.snapshot() : null,
+            level: this.level ?? null
         };
     }
 }

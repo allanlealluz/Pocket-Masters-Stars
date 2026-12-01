@@ -106,7 +106,7 @@ defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
         atkPercent: ef.atkPercent ?? (ef.value === undefined ? 50 : 0), value: ef.value ?? 0,
         attacksLeft: Number(ef.attacks) > 0 ? Number(ef.attacks) : null,
         hp, maxHp: hp,
-        redirect: frac(ef.redirect ?? 0.2, 0.2), share: frac(ef.share ?? 0.5, 0.5),
+        redirect: frac(ef.redirect ?? (mode === 'shared' ? 0.2 : 0), mode === 'shared' ? 0.2 : 0), share: frac(ef.share ?? 0.5, 0.5),
         // Corrompido: o tipo original foi trocado por Trevas (rupturas do Mefyst).
         types: Array.isArray(ef.corruptedTypes) ? [...ef.corruptedTypes] : null,
         world: ef.world || null,
@@ -167,6 +167,7 @@ defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
             // Escudo compartilhado em área leva o golpe inteiro SEM tirar o dano do invocador (regra legada).
             // Os demais — e qualquer golpe isolado — absorvem a fatia de redirect normal (padrão 0,2).
             const full = mode === 'shared' && area;
+            if (!full && d.redirect <= 0) return;
             const absorbed = full ? hit.amount : Math.min(d.hp, Math.floor(hit.amount * d.redirect));
             if (absorbed <= 0) return;
             if (!full) hit.amount -= absorbed;

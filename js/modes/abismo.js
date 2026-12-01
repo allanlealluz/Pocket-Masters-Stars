@@ -201,29 +201,30 @@ export function treasureOptions(boosts = [], team = [], rng = null) {
 export function applyPassiveBoosts(team = [], boosts = []) {
     const counts = boostCounts(boosts);
     for (const f of team) {
-        if (!f || typeof f !== 'object') continue;
-        const applied = (f._abismoApplied ||= {});
+        const g = f?.fighter || f;
+        if (!g || typeof g !== 'object') continue;
+        const applied = (g._abismoApplied ||= {});
         const delta = (id) => Math.max(0, (counts[id] || 0) - (applied[id] || 0));
 
         const hp = delta('vitalidade');
         if (hp) {
-            const maxHp = Math.max(1, f.maxHp ?? f.hp ?? 1);
+            const maxHp = Math.max(1, g.maxHp ?? g.hp ?? 1);
             const inc = Math.max(1, Math.round(maxHp * 0.15 * hp));
-            f.maxHp = maxHp + inc;
-            if (f.hp > 0) f.hp = Math.min(f.maxHp, f.hp + inc);
+            g.maxHp = maxHp + inc;
+            if (g.hp > 0) g.hp = Math.min(g.maxHp, g.hp + inc);
         }
         const atk = delta('furia');
-        if (atk) f.atk = Math.max(1, Math.round((f.atk ?? 10) * Math.pow(1.12, atk)));
+        if (atk) g.atk = Math.max(1, Math.round((g.atk ?? 10) * Math.pow(1.12, atk)));
         const crit = delta('precisao');
-        if (crit) f.crit = (f.crit || 0) + 8 * crit;
+        if (crit) g.crit = (g.crit || 0) + 8 * crit;
         const eva = delta('agilidade');
-        if (eva) f.eva = (f.eva || 0) + 8 * eva;
+        if (eva) g.eva = (g.eva || 0) + 8 * eva;
         const cd = delta('recarga');
-        if (cd && Array.isArray(f.skills)) {
-            for (const s of f.skills) s.cooldown = Math.max(0, Math.round((Number(s.cooldown) || 0) * Math.pow(0.9, cd) * 10) / 10);
+        if (cd && Array.isArray(g.skills)) {
+            for (const s of g.skills) s.cooldown = Math.max(0, Math.round((Number(s.cooldown) || 0) * Math.pow(0.9, cd) * 10) / 10);
         }
         for (const id of ['vitalidade', 'furia', 'precisao', 'agilidade', 'recarga']) applied[id] = counts[id] || 0;
-        f._abismoApplied = applied;
+        g._abismoApplied = applied;
     }
     return team;
 }
@@ -235,7 +236,7 @@ const PASSIVE_STAT = {
     furia: { key: 'atk', label: 'Ataque' },
     precisao: { key: 'crit', label: 'Crítico' },
     agilidade: { key: 'eva', label: 'Esquiva' },
-    recarga: { key: 'cooldown', label: 'Recarga da 1ª skill' }
+    recarga: { key: 'cooldown', label: 'Recarga das habilidades' }
 };
 
 // `boosts` são os stacks JÁ escolhidos (antes deste). Passar a lista completa é essencial:
@@ -248,12 +249,16 @@ export function applyTreasureBoost(team = [], id, boosts = []) {
 
     // Energia e Cofre não alteram atributo do lutador: entram na montagem/saque da próxima onda.
     const spec = PASSIVE_STAT[id];
-    const read = (f) => spec?.key === 'cooldown'
-        ? Math.round((f.skills?.[0]?.cooldown ?? 0) * 10) / 10
-        : Math.round(f[spec?.key] ?? 0);
-    const before = team.filter(Boolean).map(f => ({ name: f.name || 'Lutador', value: read(f) }));
+    const read = (f) => {
+        const g = f?.fighter || f;
+        return spec?.key === 'cooldown'
+            ? Math.round((g?.skills?.[0]?.cooldown ?? 0) * 10) / 10
+            : Math.round(g?.[spec?.key] ?? 0);
+    };
+    const nameOf = (f) => (f?.fighter || f)?.name || 'Lutador';
+    const before = team.filter(Boolean).map(f => ({ name: nameOf(f), value: read(f) }));
     applyPassiveBoosts(team, [...boosts, id]);
-    const after = team.filter(Boolean).map(f => ({ name: f.name || 'Lutador', value: read(f) }));
+    const after = team.filter(Boolean).map(f => ({ name: nameOf(f), value: read(f) }));
     if (!spec) return { id, kind: 'passive', applied: false, before, after };
     return { id, kind: 'passive', applied: true, stat: spec.key, label: spec.label, before, after };
 }
@@ -262,15 +267,16 @@ export function applyImmediateBoost(team = [], id) {
     if (id === 'remediar') {
         let healed = 0;
         for (const f of team) {
-            if (!f || typeof f !== 'object' || (f.hp ?? 1) <= 0) continue;
-            const before = f.hp;
-            f.hp = Math.min(f.maxHp ?? f.hp, f.hp + Math.max(1, Math.round((f.maxHp ?? f.hp) * 0.35)));
-            healed += f.hp - before;
+            const g = f?.fighter || f;
+            if (!g || typeof g !== 'object' || (g.hp ?? 1) <= 0) continue;
+            const before = g.hp;
+            g.hp = Math.min(g.maxHp ?? g.hp, g.hp + Math.max(1, Math.round((g.maxHp ?? g.hp) * 0.35)));
+            healed += g.hp - before;
         }
         return { id, healed };
     }
     if (id === 'ressurreicao') {
-        const fallen = team.find(f => f && typeof f === 'object' && (f.hp ?? 1) <= 0);
+        const fallen = team.map(f => f?.fighter || f).find(f => f && typeof f === 'object' && (f.hp ?? 1) <= 0);
         if (!fallen) return { id, revived: null };
         fallen.maxHp = fallen.maxHp ?? fallen.hp ?? 1;
         fallen.hp = Math.max(1, Math.round(fallen.maxHp * 0.5));

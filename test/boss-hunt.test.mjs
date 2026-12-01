@@ -918,7 +918,7 @@ test('invocados: redirect padrão é 0,2 e dano em área acerta o boneco inteiro
     assert.equal(A2.fighter.hp, 95, 'o invocador continua levando os 5 dele');
 });
 
-test('invocados: todos os modos nascem com HP e levam dano de golpe, contínuo, arena e redirecionamento', () => {
+test('invocados: HP padrão em todos os modos; só shared (ou redirect explícito) absorve dano', () => {
     const invoke = (mode) => S('Invocar', 10, 'buff', 0, 0, [
         { type: 'summon', target: 'self', mode, name: `Boneco ${mode}`, icon: '🪆', duration: 20 }
     ]);
@@ -935,19 +935,30 @@ test('invocados: todos os modos nascem com HP e levam dano de golpe, contínuo, 
         assert.equal(puppet.data.hp, 30, `${mode}: HP padrão do invocado`);
 
         fill(b, 'b');
-        b.useSkill('b', 0);                                   // golpe: padrão 20% no boneco
-        assert.equal(puppet.data.hp, 29, `${mode}: absorveu 1 do golpe`);
-        assert.equal(A.fighter.hp, 96, `${mode}: dono levou 4`);
-
-        b.damageFighter(A, A.fighter, 10, { source: '🦠 TOXIC' });
-        assert.equal(puppet.data.hp, 27, `${mode}: dano contínuo também chega ao boneco`);
-        b.damageFighter(A, A.fighter, 5, { source: '🔥 Chão em brasa' });
-        assert.equal(puppet.data.hp, 26, `${mode}: dano da arena também chega ao boneco`);
-        b.damageFighter(A, A.fighter, 10, { redirected: true, source: '🛡️ redirecionado' });
-        assert.equal(puppet.data.hp, 24, `${mode}: dano redirecionado também chega ao boneco`);
-
-        assert.ok(b.logs.some(l => /Boneco/.test(l.m) && /levou/.test(l.m)), `${mode}: absorção aparece no log`);
-        assert.ok(b.cues.some(c => String(c.text).includes(`Boneco ${mode}`)), `${mode}: absorção vira aviso`);
+        b.useSkill('b', 0);
+        if (mode === 'shared') {
+            assert.equal(puppet.data.redirect, 0.2, 'shared: redirect padrão 0,2');
+            assert.equal(puppet.data.hp, 29, 'shared: absorveu 1 do golpe');
+            assert.equal(A.fighter.hp, 96, 'shared: dono levou 4');
+            b.damageFighter(A, A.fighter, 10, { source: '🦠 TOXIC' });
+            assert.equal(puppet.data.hp, 27, 'shared: dano contínuo também chega ao boneco');
+            b.damageFighter(A, A.fighter, 5, { source: '🔥 Chão em brasa' });
+            assert.equal(puppet.data.hp, 26, 'shared: dano da arena também chega ao boneco');
+            b.damageFighter(A, A.fighter, 10, { redirected: true, source: '🛡️ redirecionado' });
+            assert.equal(puppet.data.hp, 24, 'shared: dano redirecionado também chega ao boneco');
+            assert.ok(b.logs.some(l => /Boneco/.test(l.m) && /levou/.test(l.m)), 'shared: absorção aparece no log');
+            assert.ok(b.cues.some(c => String(c.text).includes(`Boneco ${mode}`)), 'shared: absorção vira aviso');
+        } else {
+            assert.equal(puppet.data.redirect, 0, `${mode}: ofensivo não absorve por padrão`);
+            assert.equal(puppet.data.hp, 30, `${mode}: golpe não atinge boneco ofensivo`);
+            assert.equal(A.fighter.hp, 95, `${mode}: dono leva o dano cheio`);
+            b.damageFighter(A, A.fighter, 10, { source: '🦠 TOXIC' });
+            assert.equal(puppet.data.hp, 30, `${mode}: dano contínuo não atinge boneco ofensivo`);
+            b.damageFighter(A, A.fighter, 5, { source: '🔥 Chão em brasa' });
+            assert.equal(puppet.data.hp, 30, `${mode}: dano da arena não atinge boneco ofensivo`);
+            b.damageFighter(A, A.fighter, 10, { redirected: true, source: '🛡️ redirecionado' });
+            assert.equal(puppet.data.hp, 30, `${mode}: dano redirecionado não atinge boneco ofensivo`);
+        }
     }
 });
 

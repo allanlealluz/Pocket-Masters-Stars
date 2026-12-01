@@ -393,6 +393,7 @@ export async function startAIMatch() {
         teamB = attachForms(teamB, all);
         statics = { a: { team: teamA }, b: { team: teamB }, boss };
         battle = new Battle(teamA, teamB, { seed, auxA, auxB, structA, structB, arena, bg }); sessionStorage.setItem('pocketBattle', '1');
+        if (isAbismo() && abismoCtx?.run) battle.level = abismoCtx.run.level;
         if (abismoEnergyBonus) battle.player('a').gain(abismoEnergyBonus);
         attachBattleAudio(battle, { bg, boss, mode: sessionStorage.getItem('pocketMode') });
         // Aleph continua sendo o chefe técnico (usa dispel/invocação com inteligência), mas sem a
