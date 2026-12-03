@@ -23,6 +23,22 @@
         .capnote { margin-top: 8px; font-size: .75rem; color: var(--dim); text-align: left; }
         .skills { margin-top: 14px; text-align: left; font-size: .78rem; color: var(--dim); line-height: 1.5; }
         .skills b { color: var(--text); }
+        .art-section { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--border); }
+        .art-section h2 { margin: 0 0 6px; font-size: 1.3rem; }
+        .art-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+        .art-card { background: rgba(255,255,255,.04); border: 1px solid var(--border); border-radius: 14px; padding: 14px; text-align: left; cursor: pointer; color: var(--text); }
+        .art-card:hover { border-color: rgba(0,210,211,.45); }
+        .art-card.locked { opacity: .55; filter: grayscale(.35); }
+        .art-top { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+        .art-icon { width:42px; height:42px; border-radius:12px; display:grid; place-items:center; font-size:1.4rem; background:rgba(0,210,211,.12); flex:0 0 auto; }
+        .art-name { font-weight:800; font-size:.95rem; line-height:1.2; }
+        .art-desc { font-size:.78rem; color: var(--dim); line-height:1.45; }
+        .art-status { display:inline-block; margin-top:10px; padding:3px 9px; border-radius:999px; font-size:.72rem; font-weight:700; }
+        .art-status.own { background:rgba(85,239,196,.14); color:#55efc4; }
+        .art-status.carry { background:rgba(0,210,211,.14); color:#00d2d3; }
+        .art-status.vault { background:rgba(241,196,15,.14); color:#f1c40f; }
+        .art-status.exp { background:rgba(255,118,117,.14); color:#ff7675; }
+        .art-status.lock { background:rgba(255,255,255,.08); color:var(--dim); }
     </style>
 </head>
 <body>
@@ -32,21 +48,29 @@
     <p class="sub">Toque em um personagem para distribuir pontos, ou em ℹ️ para ver o que ele faz. Cada nível dá 1 ponto. Você pode resetar e redistribuir quando quiser. Esquiva e Crítico têm limite máximo de 75.</p>
     <div class="count" id="count"></div>
     <div id="view"><p class="msg">Carregando…</p></div>
+
+    <section class="art-section" id="artefatos" aria-label="Artefatos">
+        <h2>🎒 Artefatos</h2>
+        <p class="sub" style="margin-bottom:12px">Todos os artefatos do jogo. Os que você tem podem ser levados para a luta pela Fortaleza.</p>
+        <div class="count" id="art-count"></div>
+        <div id="art-view"><p class="msg">Carregando…</p></div>
+    </section>
 </main>
 
 <div class="modal" id="modal" hidden><div class="panel" id="panel"></div></div>
 
 <script type="module">
-    import { getCharacters } from './js/data/catalog.js';
-    import { getProfile, spendPoint, resetPoints, isTraining } from './js/core/save.js';
+    import { getCharacters, getAux } from './js/data/catalog.js';
+    import { getProfile, spendPoint, resetPoints, isTraining, getAuxLocations } from './js/core/save.js';
     import { jogaveis } from './js/core/acquisition.js';
     import { applyProgress, freePoints, xpToNext, maxLevel, spentTotal, STATS, STAT_INFO, STAT_CAP, atCap, rarityKey, RARITY_LABEL } from './js/core/progression.js';
     import { topbar, cardHtml, esc } from './js/ui/meta-ui.js';
-    import { showCharInfo } from './js/ui/ui-info.js';
+    import { showCharInfo, showAuxInfo } from './js/ui/ui-info.js';
     import { wildCap } from './js/engine/wild.js';
     import { COPY_COST_MULT } from './js/engine/steal.js';
     import { requireLogin } from './js/data/cloud.js';
     import { preloadSkins, effectiveList } from './js/ui/skin.js';
+    import { auxSource } from './js/data/story-data.js';
 
     const $ = (id) => document.getElementById(id);
     await requireLogin();   // login + progresso da conta antes de ler o perfil
@@ -128,9 +152,62 @@
     $('modal').onclick = (ev) => { if (ev.target === $('modal')) closePanel(); };
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !document.getElementById('info-modal')) closePanel(); });
 
+    function renderArtifacts(allAux) {
+        const locations = getAuxLocations();
+        const owned = new Set(locations.owned);
+        const carried = new Set(locations.carry);
+        const vault = new Set(locations.vaultAux);
+        const exposed = new Set(locations.exposedAux);
+        const modeHint = (s) => {
+            if (!s) return 'Ainda não disponível';
+            if (s.mode === 'domination') return `Conquiste ${s.regionName} na Dominação`;
+            if (s.mode === 'coliseu') return `Conclua o ${s.cycle}º ciclo do Coliseu`;
+            if (s.mode === 'bosshunt') return `Derrote ${s.name} no Boss Hunt`;
+            return s.random ? `Pode ser obtido ao vencer chefes em ${s.world.name}` : `Derrote ${s.boss} (${s.world.name}, fase ${s.stage})`;
+        };
+
+        const ownedCount = allAux.filter(a => owned.has(a.id)).length;
+        $('art-count').textContent = `${ownedCount} de ${allAux.length} artefatos`;
+
+        $('art-view').innerHTML = `<div class="art-grid">${allAux.map(aux => {
+            const isOwned = owned.has(aux.id);
+            const status = !isOwned ? { cls: 'lock', text: 'Bloqueado' }
+                : carried.has(aux.id) ? { cls: 'carry', text: 'Com você' }
+                : vault.has(aux.id) ? { cls: 'vault', text: 'No cofre' }
+                : exposed.has(aux.id) ? { cls: 'exp', text: 'Desprotegido' }
+                : { cls: 'own', text: 'Obtido' };
+            const src = !isOwned ? auxSource(aux, allAux) : null;
+            return `<button type="button" class="art-card ${isOwned ? '' : 'locked'}" data-aux="${esc(aux.id)}">
+                <div class="art-top">
+                    <div class="art-icon">${esc(aux.icon || '🎒')}</div>
+                    <div>
+                        <div class="art-name">${esc(aux.name || aux.id)}</div>
+                        <div class="art-status ${status.cls}">${status.text}</div>
+                    </div>
+                </div>
+                <div class="art-desc">${esc(aux.desc || '')}</div>
+                ${!isOwned ? `<div class="art-desc" style="margin-top:8px;color:#f1c40f">🔒 ${esc(modeHint(src))}</div>` : ''}
+            </button>`;
+        }).join('')}</div>`;
+
+        $('art-view').querySelectorAll('[data-aux]').forEach(btn => {
+            btn.onclick = () => {
+                const aux = allAux.find(a => a.id === btn.dataset.aux);
+                if (aux) showAuxInfo(aux);
+            };
+        });
+    }
+
     try {
         catalog = effectiveList(jogaveis((await getCharacters()).list));   // a skin ativa troca imagem e nome exibidos
         renderGrid();
+        try {
+            const auxList = (await getAux()).list || [];
+            renderArtifacts(auxList);
+        } catch (err) {
+            console.error(err);
+            $('art-view').innerHTML = '<p class="msg err">Não consegui carregar os artefatos.</p>';
+        }
     } catch (err) {
         console.error(err);
         $('view').innerHTML = '<p class="msg err">Não consegui carregar os personagens. Rode por um servidor (http://) e recarregue.</p>';

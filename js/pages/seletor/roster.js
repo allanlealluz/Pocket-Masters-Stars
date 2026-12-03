@@ -10,7 +10,7 @@ import { jogaveis } from '../../core/acquisition.js';
 import { garrisonBlocks } from '../../core/availability.js';
 import { applyProgress, freePoints } from '../../core/progression.js';
 import { showCharInfo, showAuxInfo } from '../../ui/ui-info.js';
-import { auxSource } from '../../data/story-data.js';
+
 import { imgSrc } from '../../ui/img.js';
 import { applyFilterSort } from './filters.js';
 import { renderTeamBar, toggleSelect, toggleAux, clearAux } from './team.js';
@@ -139,41 +139,28 @@ export function renderAux() {
     const locations = state.flags.owned ? getAuxLocations() : null;
     const carried = locations ? new Set(locations.carry) : null;
     const note = document.getElementById('aux-note');
+    const visibleAux = locations ? state.allAux.filter(a => carried.has(a.id)) : state.allAux;
     if (note) {
         if (locations) {
             note.style.display = 'block';
-            note.innerHTML = `🎒 Você só pode levar os artefatos <b>com você</b> (${locations.carry.length}/4). Cofre e desprotegidos ficam na <a href="pages/fortaleza.html" style="color:#00d2d3">Fortaleza</a> — troque lá para usar.`;
+            note.innerHTML = `🎒 Mostrando artefatos <b>com você</b> (${locations.carry.length}/4). Para ver todos, abra a <a href="pages/colecao.html#artefatos" style="color:#00d2d3">Coleção</a>. Para trocar, use a <a href="pages/fortaleza.html" style="color:#00d2d3">Fortaleza</a>.`;
         } else {
             note.style.display = 'none';
         }
     }
 
-    for (const aux of state.allAux) {
-        const owned = !locations || locations.owned.includes(aux.id);
-        const inVault = !!locations && locations.vaultAux.includes(aux.id);
-        const blocked = state.flags.owned && !carried.has(aux.id);
-        const source = !owned ? auxSource(aux, state.allAux) : null;
-        const modeHint = (s) => {
-            if (s.mode === 'domination') return `Conquiste ${s.regionName} na Dominação`;
-            if (s.mode === 'coliseu') return `Conclua o ${s.cycle}º ciclo do Coliseu`;
-            if (s.mode === 'bosshunt') return `Derrote ${s.name} no Boss Hunt`;
-            return s.random ? `Pode ser obtido ao vencer chefes em ${s.world.name}` : `Derrote ${s.boss} (${s.world.name}, fase ${s.stage})`;
-        };
-        const hint = !owned
-            ? (source ? modeHint(source) : 'Ainda não disponível')
-            : inVault
-                ? 'Está no cofre da Fortaleza: seguro, mas não pode ser usado em lutas. Abra a Fortaleza para trazer com você.'
-                : 'Está desprotegido na Fortaleza (pode ser roubado e pode defender a base). Abra a Fortaleza para trazer com você.';
+    if (locations && !visibleAux.length) {
+        roster.innerHTML = '<p style="color:#f1c40f;text-align:center">Nenhum artefato com você. Leve um na <a href="pages/fortaleza.html" style="color:#00d2d3;text-decoration:underline">Fortaleza</a> para usar na luta.</p>';
+        if (state.aux) clearAux();
+        renderTeamBar();
+        return;
+    }
 
+    for (const aux of visibleAux) {
         const card = document.createElement('div');
         card.className = 'aux-card';
         card.id = `aux-${aux.id}`;
-        if (blocked) card.style.cssText = 'opacity:.45; filter:grayscale(1);';
-        card.onclick = () => blocked ? alert(`🔒 ${aux.name}\n${hint}`) : toggleAux(aux.id);
-
-        const warning = !owned
-            ? `🔒 ${esc(hint)}`
-            : inVault ? '🔐 No cofre — abra a Fortaleza para levar' : '⚠️ Desprotegido — abra a Fortaleza para levar';
+        card.onclick = () => toggleAux(aux.id);
 
         card.innerHTML = `
             <div class="check-mark">✓</div>
@@ -181,7 +168,6 @@ export function renderAux() {
             <div class="aux-icon">${esc(aux.icon)}</div>
             <h3>${esc(aux.name)}</h3>
             <p>${esc(aux.desc)}</p>
-            ${blocked ? `<p style="color:#f1c40f; margin-top:6px">${warning}</p>` : ''}
         `;
         card.querySelector('.card-info').onclick = (event) => {
             event.stopPropagation();
@@ -190,7 +176,7 @@ export function renderAux() {
         roster.appendChild(card);
     }
 
-    // Se o artefato escolhido não existe mais no catálogo, limpa a seleção.
-    if (state.aux && !state.allAux.some(a => a.id === state.aux.id)) clearAux();
+    // Se o artefato escolhido não pode ser levado nesta partida, limpa a seleção.
+    if (state.aux && !visibleAux.some(a => a.id === state.aux.id)) clearAux();
     renderTeamBar();
 }
