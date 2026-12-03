@@ -70,7 +70,7 @@ const dur = (skill, min = 8) => min + Math.max(0, Math.floor((costOf(skill) - 10
 const durStun = (skill) => Math.min(8, 3 + Math.max(0, Math.floor((costOf(skill) - 10) / 30)) * 2);
 // Iceberg mantém o atordoamento, mas o dreno acompanha o custo: 20E tira 20, 40E tira 30, teto 50.
 const icebergDrain = (skill) => Math.min(50, 20 + Math.max(0, Math.floor((costOf(skill) - 10) / 30)) * 10);
-// Regra do Despertar: habilidade com dreno de barra inimiga e custo base < 50 vale metade do custo e não pode ter stun.
+// Regra do Despertar: habilidade com dreno de barra inimiga e custo base < 50 drena metade do custo da hab e não pode ter stun.
 const DRAIN_TYPES = new Set(['freeze_half', 'freeze_total', 'steal_energy', 'swap_energy']);
 const hasDrain = (skill) => (skill?.effects || []).some(e => e && DRAIN_TYPES.has(e.type));
 // Duração escalada pelo custo, mas com teto (ex.: imortalidade de 3 a 6s).
@@ -703,10 +703,13 @@ export function applyAwake(entry, fighter) {
         const baseCost = Math.max(0, Number(skill.cost) || 10);
         def.apply(skill);
         skill.awake = id;
-        // Regra permanente: dreno de barra inimiga com custo base < 50 => metade do custo e sem stun.
+        // Regra permanente: dreno de barra inimiga com custo base < 50 => drena metade do custo da hab e sem stun.
         if (baseCost < 50 && hasDrain(skill)) {
-            skill.cost = Math.max(1, Math.floor(baseCost * 0.5));
-            skill.effects = (skill.effects || []).filter(e => e?.type !== 'stun');
+            const drainAmount = Math.max(1, Math.floor(baseCost * 0.5));
+            skill.effects = (skill.effects || []).map(e => {
+                if (e?.type === 'freeze_half' || e?.type === 'steal_energy') return { ...e, value: drainAmount };
+                return e;
+            }).filter(e => e?.type !== 'stun');
         }
     }
     return fighter;

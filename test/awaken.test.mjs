@@ -284,7 +284,7 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
     console.log('ok - tempo de efeito dos despertares (8+4/25, stun 3+2/30 teto 8)');
 }
 
-// --- 15b2) Iceberg: dreno escala pelo custo; regra do Despertar remove stun e reduz custo pela metade quando dreno + custo base < 50 ---
+// --- 15b2) Iceberg: dreno escala pelo custo; regra do Despertar limita dreno a metade do custo da hab e remove stun quando dreno + custo base < 50 ---
 {
     const iceberg = (cost) => {
         const f = F('Teste', 'Magico', ['Agua'], 100, 10, 0, 0, [S('Golpe', cost, 'dmg', 1, 1, [])]);
@@ -295,12 +295,12 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
             stun: s.effects.find(e => e.type === 'stun')?.duration ?? null
         };
     };
-    assert.deepEqual(iceberg(20), { cost: 10, drain: 20, stun: null }, '20E: drena 20, custa metade e perde stun');
-    assert.deepEqual(iceberg(40), { cost: 20, drain: 30, stun: null }, '40E: drena 30, custa metade e perde stun');
+    assert.deepEqual(iceberg(20), { cost: 20, drain: 10, stun: null }, '20E: drena metade do custo da hab e perde stun');
+    assert.deepEqual(iceberg(40), { cost: 40, drain: 20, stun: null }, '40E: drena metade do custo da hab e perde stun');
     assert.deepEqual(iceberg(70), { cost: 70, drain: 40, stun: 7 }, '70E: drena 40 e mantém stun (custo base >= 50)');
     assert.deepEqual(iceberg(100), { cost: 100, drain: 50, stun: 8 }, '100E: teto de dreno e stun preservado');
     assert.equal(iceberg(200).drain, 50, 'custo altíssimo também limita a 50');
-    console.log('ok - Iceberg: dreno 20..50 pelo custo; dreno+custo<50 => metade do custo e sem stun');
+    console.log('ok - Iceberg: dreno 20..50 pelo custo; dreno+custo<50 => drena metade do custo e sem stun');
 }
 
 // --- 15c) rebalanceamento: travas baratas, dreno 50, Golpe Pesado e regeneração 1s ---
@@ -324,7 +324,7 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
     assert.ok(!cheaper.includes('golpe_recuo'), 'não entra abaixo de 20E');
     assert.ok(!cheaper.includes('fogo_catastrofe'), 'Erupção também exige 20E');
 
-    // dreno de 50 de energia virou efeito explícito, não custo da própria skill
+    // dreno de barra inimiga: efeito explícito, sem custo na própria barra; regra do Despertar limita a metade do custo da hab quando custo base < 50
     for (const [id, role, element, type, cost] of [
         ['maldicao_hibernacao', 'Magico', 'Trevas', 'debuff', 20],
         ['eletrico_colapso', 'Magico', 'Eletrico', 'dmg', 20],
@@ -333,8 +333,17 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
         const s = skill(id, cost, role, element, type);
         const ef = s.effects.find(e => e.type === 'freeze_half');
         assert.ok(ef, `${id}: freeze_half presente`);
-        assert.equal(ef.value, 50, `${id}: consome 50 de energia`);
+        assert.equal(ef.value, 10, `${id}: com custo base < 50, drena metade do custo da hab`);
         assert.ok(!s.effects.some(e => e.type === 'damage' && e.target === 'self'), `${id}: não morde a própria barra`);
+    }
+    for (const [id, role, element, type, cost] of [
+        ['maldicao_hibernacao', 'Magico', 'Trevas', 'debuff', 50],
+        ['eletrico_colapso', 'Magico', 'Eletrico', 'dmg', 50],
+        ['debuff_controle', 'Magico', 'Neutro', 'debuff', 50]
+    ]) {
+        const s = skill(id, cost, role, element, type);
+        const ef = s.effects.find(e => e.type === 'freeze_half');
+        assert.equal(ef.value, 50, `${id}: com custo base >= 50, mantém dreno configurado`);
     }
 
     // Golpe Pesado é dano moderado, não o multiplicador que domina o auto
