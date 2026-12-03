@@ -306,6 +306,7 @@ export function eventOver({ win, world, stage, ids, btn = DEF_BTN }) {
                 const reward = `<p style="margin:0;color:#f1c40f">+${coins} 🪙 · +${xp} XP</p>`;
                 if (Math.random() < chance) {
                     const isNew = grantChar({ id: p.charId, rarity: p.rarity });
+                    if (!isNew) addCoins(CFG.miniDupCoins);
                     body = `<p style="margin:0;color:#55efc4;font-size:1.1rem">🛡️ Você repeliu ${esc(p.charName)} e ganhou a batalha!</p>
                         <p style="margin:0;color:#ffeaa7;font-size:1rem">🌟 ${esc(p.charName)} se juntou a você!</p>
                         ${reward}
