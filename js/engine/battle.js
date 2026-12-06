@@ -421,7 +421,7 @@ export class Battle {
     heal(P, f, v, source = null) {
         if (P.isInLimbo?.(f)) return 0;                                                                       // em limbo está fora da luta
         if (P.has('noHeal')) { this.emit('healBlocked', { side: P.side, name: f.name, source }); return 0; }   // quem está queimando não se cura
-        const add = Math.max(0, Math.min(f.maxHp - f.hp, Math.floor(v * (this.arena?.healMult ?? 1))));
+        const add = Math.max(0, Math.min(f.maxHp - f.hp, Math.floor(v * (this.arena?.healMult ?? 1) * (P.mult('heal') || 1))));
         f.hp += add;
         this.emit('heal', { side: P.side, name: f.name, amount: add, source });
         return add;

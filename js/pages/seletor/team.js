@@ -3,6 +3,7 @@
 import { state } from './state.js';
 import { esc } from './util.js';
 import { imgSrc } from '../../ui/img.js';
+import { refreshSynergyUI } from './synergy-ui.js';
 
 let onSend = () => {};
 
@@ -69,6 +70,7 @@ export function renderTeamBar() {
     if (btn) btn.style.display = canStart() ? 'block' : 'none';
 
     markSelectedCards();
+    try { refreshSynergyUI(); } catch (e) { console.warn('[synergy-ui]', e); }
 }
 
 export function toggleSelect(charId) {

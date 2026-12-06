@@ -21,6 +21,7 @@ import { bossMatch } from '../modes/boss-hunt.js';
 import { isRaid, buildRaidEnemy, startRaidRun, getRaidTarget, getRaidRun } from '../modes/raid-run.js';
 import { isDomination, buildDominationMatch, getDominationTarget } from '../modes/domination-run.js';
 import { isAbismo, beginAbismoRun, buildAbismoWave, markAbismoWave, getRun as getAbismoRun } from '../modes/abismo-run.js';
+import { resolveSynergy, applySynergyToBattle } from '../modes/synergy.js';
 import { resolveFortressDefenseAux, resolveFortressDefenseAuxes } from '../data/fortress-defenses.js';
 import { updateMissionProgress } from '../core/missions.js';
 import { attachBattleAudio, onBattleEnd } from '../audio/audio.js';
@@ -179,6 +180,7 @@ async function startPvp(d) {
     statics = { a: { team: teamA }, b: { team: teamB } };
     try { battle = new Battle(teamA, teamB, { seed: Date.now(), auxA: auxA2, auxB: auxB2, bg: 'pvp' }); sessionStorage.setItem('pocketBattle', '1'); }
     catch (e) { console.error(e); return alert('Ficha inválida: ' + e.message); }
+    try { const syn = resolveSynergy(teamA, sessionStorage.getItem('pocketSynergy') || ''); if (syn) applySynergyToBattle(battle, 'a', syn); } catch (e) { console.warn('[synergy]', e); }
     attachBattleAudio(battle, { bg: 'pvp', mode: sessionStorage.getItem('pocketMode') });
     ctx.conn.send({ type: 'START', statics });
     startHost();
@@ -395,6 +397,9 @@ export async function startAIMatch() {
         battle = new Battle(teamA, teamB, { seed, auxA, auxB, structA, structB, arena, bg }); sessionStorage.setItem('pocketBattle', '1');
         if (isAbismo() && abismoCtx?.run) battle.level = abismoCtx.run.level;
         if (abismoEnergyBonus) battle.player('a').gain(abismoEnergyBonus);
+        const synergyId = sessionStorage.getItem('pocketSynergy') || '';
+        const syn = resolveSynergy(teamA, synergyId);
+        if (syn) applySynergyToBattle(battle, 'a', syn);
         attachBattleAudio(battle, { bg, boss, mode: sessionStorage.getItem('pocketMode') });
         // Aleph continua sendo o chefe técnico (usa dispel/invocação com inteligência), mas sem a
         // reação relâmpago que fazia o combate virar uma sequência ininterrupta de golpes.
