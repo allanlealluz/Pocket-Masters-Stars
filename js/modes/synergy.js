@@ -135,6 +135,11 @@ function installSynergyListeners(battle, side, synergy) {
       if (battle.winner) return;
       if (e.type !== 'skill' || e.side !== side) return;
       if (e.stype !== 'buff') return;
+      const now = Date.now();
+      battle._synergyCd = battle._synergyCd || {};
+      const cdMs = Math.max(8000, Number(bonus.onBuffSkill.cooldownMs) || 8000);
+      if ((battle._synergyCd[side] || 0) > now) return;
+      battle._synergyCd[side] = now + cdMs;
       const s = bonus.onBuffSkill.summon;
       if (s) runEffects(battle, P(), FOE(), [{ type: 'summon', target: 'self', name: 'Drone de Reforço', icon: '⚙️', mode: 'volley', atkPercent: s.atkPercent, duration: s.duration, every: 3, attacks: 4 }], {});
     });
