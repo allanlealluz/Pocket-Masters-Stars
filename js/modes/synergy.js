@@ -19,7 +19,7 @@ export const SYNERGIES = [
   S('el:vento', 'element', 'vento', 'Vento', '💨', { label: '+10% crítico', crit: 10 }, { label: '+20% crítico', crit: 20 }),
   S('el:neutro', 'element', 'neutro', 'Neutro', '⚪', { label: 'Crítico: +15% crítico por 5s', onCrit: { crit: 15, duration: 5 } }, { label: 'Crítico: +30% crítico por 5s', onCrit: { crit: 30, duration: 5 } }),
   S('el:luz', 'element', 'luz', 'Luz', '✨', { label: 'Buff/cura: limpa debuffs e cura 5% do HP', onSupport: { cleanse: true, healPct: 0.05 } }, { label: 'Buff/cura: limpa debuffs e cura 10% do HP', onSupport: { cleanse: true, healPct: 0.10 } }),
-  S('el:trevas', 'element', 'trevas', 'Trevas', '🌑', { label: 'Ao matar: +5 ATK (6s) e +15 energia', onKill: { atk: 5, duration: 6, energy: 15 } }, { label: 'Ao matar: +5 ATK (12s) e +30 energia', onKill: { atk: 5, duration: 12, energy: 30 } }),
+  S('el:trevas', 'element', 'trevas', 'Trevas', '🌑', { label: 'Ao matar: +15% ATK (6s) e +15 energia', onKill: { atkPct: 0.15, duration: 6, energy: 15 } }, { label: 'Ao matar: +30% ATK (12s) e +30 energia', onKill: { atkPct: 0.30, duration: 12, energy: 30 } }),
   S('ro:mecanico', 'role', 'mecanico', 'Mecânico', '⚙️', { label: 'Hab de buff: boneco 25% ATK por 8s', onBuffSkill: { summon: { atkPercent: 25, duration: 8 } } }, { label: 'Hab de buff: boneco 40% ATK por 12s', onBuffSkill: { summon: { atkPercent: 40, duration: 12 } } }),
   S('ro:fofo', 'role', 'fofo', 'Fofo', '🎀', { label: '+5% ataque', atkPct: 0.05 }, { label: '+10% ataque', atkPct: 0.10 }),
   S('ro:selvagem', 'role', 'selvagem', 'Selvagem', '🐾', { label: '+10% esquiva e crítico', eva: 10, crit: 10 }, { label: '+15% esquiva e crítico', eva: 15, crit: 15 }),
@@ -69,7 +69,79 @@ export function resolveSynergy(team, chosenId) {
   return qualified.sort((a, b) => b.tier - a.tier || a.id.localeCompare(b.id))[0] || null;
 }
 
-export function applySynergyToBattle(battle, side, synergy) {
+function installSynergyListeners(battle, side, synergy) {
+  if (!battle || !synergy?.bonus) return;
+  battle._synergyListeners = battle._synergyListeners || {};
+  if (battle._synergyListeners[side]) return; // já instalado (evita duplicar em ondas)
+  battle._synergyListeners[side] = synergy.id;
+  const bonus = synergy.bonus;
+  const tag = `synergy:${synergy.id}`;
+  const P = () => battle.player(side);
+  const FOE = () => battle.foe(side);
+
+  if (bonus.onAttack) {
+    battle.on(e => {
+      if (battle.winner) return;
+      if (e.type !== 'skill' || e.side !== side) return;
+      if (e.stype !== 'dmg') return;
+      const foe = FOE();
+      const v = Math.max(0, Number(bonus.onAttack.drainEnergy) || 0);
+      if (v > 0) { foe.energy = Math.max(0, foe.energy - v); battle.emit('freeze', { side: foe.side, name: foe.fighter?.name || 'Inimigo', amount: v }); }
+    });
+  }
+
+  if (bonus.onCrit) {
+    battle.on(e => {
+      if (battle.winner) return;
+      if (e.type !== 'crit' || e.side !== side) return;
+      runEffects(battle, P(), FOE(), [{ type: 'stat', stat: 'crit', value: bonus.onCrit.crit, target: 'self', duration: bonus.onCrit.duration }], {});
+    });
+  }
+
+  if (bonus.onSupport) {
+    battle.on(e => {
+      if (battle.winner) return;
+      if (e.type !== 'skill' || e.side !== side) return;
+      if (!['buff', 'heal'].includes(e.stype)) return;
+      const p = P(), foe = FOE();
+      if (bonus.onSupport.cleanse) runEffects(battle, p, foe, [{ type: 'cleanse', target: 'self', team: true }], {});
+      if (bonus.onSupport.healPct) {
+        for (const f of p.team) {
+          if (f?.alive) battle.heal(p, f, Math.max(1, Math.floor((f.maxHp || 1) * bonus.onSupport.healPct)), '✨ Reforço');
+        }
+      }
+    });
+  }
+
+  if (bonus.onKill) {
+    battle.on(e => {
+      if (battle.winner) return;
+      if (e.type !== 'ko' || e.side === side) return;
+      const p = P();
+      if (bonus.onKill.atkPct) {
+        for (const f of p.team) {
+          const base = Math.max(1, Math.round((f.atk ?? 10) * bonus.onKill.atkPct));
+          p.addMod(new Modifier({ key: `${tag}:kill:${f.id || f.name}`, owner: null, tag: 'buff', replace: true, durationMs: bonus.onKill.duration * 1000, stats: { atk: base }, data: { synergy: synergy.id } }));
+        }
+      } else if (bonus.onKill.atk) {
+        p.addMod(new Modifier({ key: `${tag}:kill`, tag: 'buff', team: true, replace: true, durationMs: bonus.onKill.duration * 1000, stats: { atk: bonus.onKill.atk }, data: { synergy: synergy.id } }));
+      }
+      if (bonus.onKill.energy) p.gain(bonus.onKill.energy);
+    });
+  }
+
+  if (bonus.onBuffSkill) {
+    battle.on(e => {
+      if (battle.winner) return;
+      if (e.type !== 'skill' || e.side !== side) return;
+      if (e.stype !== 'buff') return;
+      const s = bonus.onBuffSkill.summon;
+      if (s) runEffects(battle, P(), FOE(), [{ type: 'summon', target: 'self', name: 'Drone de Reforço', icon: '⚙️', mode: 'volley', atkPercent: s.atkPercent, duration: s.duration, every: 3, attacks: 4 }], {});
+    });
+  }
+}
+
+export function applySynergyToBattle(battle, side, synergy, { listeners = true } = {}) {
   if (!battle || !synergy?.bonus) return false;
   const P = battle.player(side);
   const foe = battle.foe(side);
@@ -93,9 +165,10 @@ export function applySynergyToBattle(battle, side, synergy) {
 
   if (bonus.damagePct || bonus.healPct || bonus.durationPct) {
     const origAddMod = P.addMod.bind(P);
-    if (bonus.durationPct) {
+    if (bonus.durationPct && !P._synergyDurationHooked) {
+      P._synergyDurationHooked = true;
       P.addMod = (m) => {
-        if (m && m.durationMs && m.durationMs !== Infinity && m.durationMs > 0 && !m._synergyScaled) {
+        if (m && m.durationMs && m.durationMs !== Infinity && m.durationMs > 0 && !m._synergyScaled && m.tag === 'buff') {
           m.durationMs = Math.round(m.durationMs * (1 + bonus.durationPct));
           m.total = Math.max(m.total || 0, m.durationMs);
           m.remaining = Math.min(m.remaining ?? m.durationMs, m.durationMs);
@@ -112,63 +185,11 @@ export function applySynergyToBattle(battle, side, synergy) {
   }
 
   if (bonus.protector) {
-    // protector usa implementação real do efeito
     runEffects(battle, P, foe, [{ type: 'protector', target: 'self', duration: bonus.protector.duration, share: bonus.protector.share, reduce: bonus.protector.reduce }], {});
   }
 
-  // triggers: só ações do personagem (skill/ataque real) - usamos eventos do battle
-  if (bonus.onAttack) {
-    battle.on(e => {
-      if (battle.winner) return;
-      if (e.type !== 'skill' || e.side !== side) return;
-      if (e.stype !== 'dmg') return;
-      const v = Math.max(0, Number(bonus.onAttack.drainEnergy) || 0);
-      if (v > 0) { foe.energy = Math.max(0, foe.energy - v); battle.emit('freeze', { side: foe.side, name: foe.fighter.name, amount: v }); }
-    });
-  }
-
-  if (bonus.onCrit) {
-    battle.on(e => {
-      if (battle.winner) return;
-      if (e.type !== 'crit' || e.side !== side) return;
-      runEffects(battle, P, foe, [{ type: 'stat', stat: 'crit', value: bonus.onCrit.crit, target: 'self', duration: bonus.onCrit.duration }], {});
-    });
-  }
-
-  if (bonus.onSupport) {
-    battle.on(e => {
-      if (battle.winner) return;
-      if (e.type !== 'skill' || e.side !== side) return;
-      if (!['buff', 'heal'].includes(e.stype)) return;
-      if (bonus.onSupport.cleanse) runEffects(battle, P, foe, [{ type: 'cleanse', target: 'self', team: true }], {});
-      if (bonus.onSupport.healPct) {
-        for (const f of P.team) {
-          if (f?.alive) battle.heal(P, f, Math.max(1, Math.floor((f.maxHp || 1) * bonus.onSupport.healPct)), '✨ Reforço');
-        }
-      }
-    });
-  }
-
-  if (bonus.onKill) {
-    battle.on(e => {
-      if (battle.winner) return;
-      if (e.type !== 'ko' || e.side === side) return; // inimigo caiu
-      if (bonus.onKill.atk) {
-        P.addMod(new Modifier({ key: `${tag}:kill`, tag: 'buff', team: true, replace: true, durationMs: bonus.onKill.duration * 1000, stats: { atk: bonus.onKill.atk }, data: { synergy: synergy.id } }));
-      }
-      if (bonus.onKill.energy) P.gain(bonus.onKill.energy);
-    });
-  }
-
-  if (bonus.onBuffSkill) {
-    battle.on(e => {
-      if (battle.winner) return;
-      if (e.type !== 'skill' || e.side !== side) return;
-      if (e.stype !== 'buff') return;
-      const s = bonus.onBuffSkill.summon;
-      if (s) runEffects(battle, P, foe, [{ type: 'summon', target: 'self', name: 'Drone de Reforço', icon: '⚙️', mode: 'volley', atkPercent: s.atkPercent, duration: s.duration, every: 3, attacks: 4 }], {});
-    });
-  }
-
+  if (listeners) installSynergyListeners(battle, side, synergy);
+  battle._synergies = battle._synergies || {};
+  battle._synergies[side] = synergy;
   return true;
 }

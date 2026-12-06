@@ -252,3 +252,11 @@ body { min-height: 100dvh; overflow-x: hidden; }
 @media (prefers-reduced-motion: reduce) {
     #stage::before, .f-sprite img, .skill.ready, .has-ready .e-fill, .drop, .f-match { animation: none; }
 }
+/* Synergy badge (reforço ativo) */
+.hud-synergy{margin:4px 0 2px;display:flex;align-items:flex-start;gap:6px;font-size:.72rem;color:#d7f7f7;background:rgba(0,210,211,.08);border:1px solid rgba(0,210,211,.2);border-radius:8px;padding:4px 8px;line-height:1.25}
+.hud-synergy-icon{font-size:.9rem;line-height:1.1}
+.hud-synergy-txt small{color:#b9dede}
+@media (max-width: 700px){
+  .hud-synergy{font-size:.66rem;padding:3px 6px}
+  .hud-synergy-txt small{display:block}
+}

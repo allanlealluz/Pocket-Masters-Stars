@@ -129,7 +129,7 @@ export function initNet(role) {
         if (role === 'host') ctx.peer.on('connection', c => { ctx.conn = c; wire(); });
         else {
             ctx.conn = ctx.peer.connect(`host-${room}`, { serialization: 'json', reliable: true });
-            ctx.conn.on('open', () => { wire(); ctx.conn.send({ type: 'TEAM', team: myLocalTeam, aux: myLocalAux }); });
+            ctx.conn.on('open', () => { wire(); ctx.conn.send({ type: 'TEAM', team: myLocalTeam, aux: myLocalAux, synergy: sessionStorage.getItem('pocketSynergy') || '' }); });
         }
     });
 }
@@ -137,7 +137,11 @@ export function initNet(role) {
 function wire() {
     ctx.conn.on('data', async d => {
         if (d.type === 'TEAM' && ctx.myRole === 'host') await startPvp(d);
-        else if (d.type === 'START') statics = d.statics;
+        else if (d.type === 'START') {
+            statics = d.statics;
+            const sy = d.statics?.synergies || {};
+            window._pocketSynergiesUI = { me: sy.b || null, foe: sy.a || null };
+        }
         else if (d.type === 'SNAP' && statics) paint(d.snap);
         else if (d.type === 'CMD' && ctx.myRole === 'host' && battle && CMD[d.cmd]) { CMD[d.cmd](battle, 'b', d.arg); publish(true); }
     });
@@ -180,8 +184,17 @@ async function startPvp(d) {
     statics = { a: { team: teamA }, b: { team: teamB } };
     try { battle = new Battle(teamA, teamB, { seed: Date.now(), auxA: auxA2, auxB: auxB2, bg: 'pvp' }); sessionStorage.setItem('pocketBattle', '1'); }
     catch (e) { console.error(e); return alert('Ficha inválida: ' + e.message); }
-    try { const syn = resolveSynergy(teamA, sessionStorage.getItem('pocketSynergy') || ''); if (syn) applySynergyToBattle(battle, 'a', syn); } catch (e) { console.warn('[synergy]', e); }
+    let synA = null, synB = null;
+    try {
+        synA = resolveSynergy(teamA, sessionStorage.getItem('pocketSynergy') || '');
+        if (synA) applySynergyToBattle(battle, 'a', synA);
+        synB = resolveSynergy(teamB, d.synergy || '');
+        if (synB) applySynergyToBattle(battle, 'b', synB);
+        window._pocketSynergies = { a: synA, b: synB };
+        window._pocketSynergiesUI = { me: synA || null, foe: synB || null };
+    } catch (e) { console.warn('[synergy]', e); }
     attachBattleAudio(battle, { bg: 'pvp', mode: sessionStorage.getItem('pocketMode') });
+    statics.synergies = { a: synA || null, b: synB || null };
     ctx.conn.send({ type: 'START', statics });
     startHost();
 }
@@ -398,8 +411,12 @@ export async function startAIMatch() {
         if (isAbismo() && abismoCtx?.run) battle.level = abismoCtx.run.level;
         if (abismoEnergyBonus) battle.player('a').gain(abismoEnergyBonus);
         const synergyId = sessionStorage.getItem('pocketSynergy') || '';
-        const syn = resolveSynergy(teamA, synergyId);
-        if (syn) applySynergyToBattle(battle, 'a', syn);
+        const synA = resolveSynergy(teamA, synergyId);
+        if (synA) applySynergyToBattle(battle, 'a', synA);
+        const synB = resolveSynergy(teamB, '');
+        if (synB) applySynergyToBattle(battle, 'b', synB);
+        window._pocketSynergies = { a: synA, b: synB };
+        window._pocketSynergiesUI = { me: synA || null, foe: synB || null };
         attachBattleAudio(battle, { bg, boss, mode: sessionStorage.getItem('pocketMode') });
         // Aleph continua sendo o chefe técnico (usa dispel/invocação com inteligência), mas sem a
         // reação relâmpago que fazia o combate virar uma sequência ininterrupta de golpes.
@@ -448,6 +465,10 @@ export async function advanceAbismoWave() {
     ai = new AI(battle, 'b', { seed: (abismoCtx.seed || Date.now()) + m.level * 131, level: m.aiLevel });
     ai.wait = 1000;
     if (m.energyBonus) battle.player('a').gain(m.energyBonus);
+    try {
+        const synB = resolveSynergy(m.teamB, '');
+        if (synB) { applySynergyToBattle(battle, 'b', synB, { listeners: false }); window._pocketSynergies = { ...(window._pocketSynergies || {}), b: synB }; window._pocketSynergiesUI = { ...(window._pocketSynergiesUI || {}), foe: synB }; }
+    } catch (e) { console.warn('[synergy wave]', e); }
     document.title = m.title;
 
     clearInterval(loop);

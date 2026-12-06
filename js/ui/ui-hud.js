@@ -107,6 +107,9 @@ export function renderHud(elId, key, mine) {
     if (!el || !c) return;
 
     const tags = hudTags(c);
+    const synUI = (typeof window !== 'undefined' && window._pocketSynergiesUI) ? window._pocketSynergiesUI : null;
+    const syn = synUI ? (mine ? synUI.me : synUI.foe) : null;
+    const synHtml = syn ? `<div class="hud-synergy" title="${esc(syn.bonus?.label || '')}"><span class="hud-synergy-icon">${syn.icon || '🔗'}</span><span class="hud-synergy-txt">Reforço: <b>${esc(syn.name)}</b> <small>${esc(syn.bonus?.label || '')}</small></span></div>` : '';
     const wound = woundPct(c.name);
     // O preenchimento usa o máximo ORIGINAL como referência: o trecho cortado fica hachurado no fim.
     const hpPct = Math.max(0, (c.hp / c.maxHp) * 100) * (1 - wound);
@@ -121,6 +124,7 @@ export function renderHud(elId, key, mine) {
                 <span>💨 <b>${Math.round((c.eva + (p.buffs.eva || 0)) * (p.mult?.eva ?? 1))}</b></span>
             </div>
         </div>
+        ${synHtml}
         <div class="hud-name"><b>${c.name}</b><button class="info-btn" onclick="showInfo('${key}', ${p.activeIdx})" title="Ver detalhes">ℹ️</button>${p.phases?.length ? '<span class="tag boss">👹 CHEFE</span>' : ''}${phaseTags(p)}${tags}${statusTags(p, c)}</div>
         <div class="hp-track${wound ? ' wounded' : ''}"${woundTitle}>
             <div class="hp-fill ${c.isToxic ? 'toxic-bar' : ''}" style="width:${hpPct}%; ${c.isToxic ? ph(2000) : ''}"></div>
