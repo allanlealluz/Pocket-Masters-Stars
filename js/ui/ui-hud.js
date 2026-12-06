@@ -7,6 +7,7 @@ import { imgSrc } from './img.js';
 import { woundPct } from './ui-wound.js';
 import { secs } from './ui-util.js';
 import { hudTags } from './hud-tags.js';
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 
 function rosterHtml(p, key, mine) {
     return p.team.map((c, i) => {
