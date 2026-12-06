@@ -140,7 +140,7 @@ export function applySynergyToBattle(battle, side, synergy) {
       if (battle.winner) return;
       if (e.type !== 'skill' || e.side !== side) return;
       if (!['buff', 'heal'].includes(e.stype)) return;
-      if (bonus.onSupport.cleanse) runEffects(battle, P, foe, [{ type: 'cleanse', target: 'self' }], {});
+      if (bonus.onSupport.cleanse) runEffects(battle, P, foe, [{ type: 'cleanse', target: 'self', team: true }], {});
       if (bonus.onSupport.healPct) {
         for (const f of P.team) {
           if (f?.alive) battle.heal(P, f, Math.max(1, Math.floor((f.maxHp || 1) * bonus.onSupport.healPct)), '✨ Reforço');
