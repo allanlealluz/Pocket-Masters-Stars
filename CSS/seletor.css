@@ -642,3 +642,47 @@ body {
 /* override: footer antigo removido */
 body { padding-bottom: 24px !important; }
 #btn-enviar { display: none; }
+
+/* =============== FIX: sidebars tamanho fixo + scroll + tudo na mesma tela =============== */
+@media (min-width: 981px) {
+  body { padding-bottom: 10px !important; overflow-x: hidden; }
+  .sel-layout {
+    height: calc(100vh - 210px);
+    min-height: 420px;
+    max-height: calc(100vh - 210px);
+    align-items: stretch;
+  }
+  .sel-col {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+  }
+  .sel-col-mid {
+    position: static;
+    display: flex;
+    flex-direction: column;
+  }
+  .sel-col-mid .synergy-section {
+    margin: 12px 0 0;
+    max-width: none;
+    width: 100%;
+    flex: 0 0 auto;
+  }
+  .sel-col-left #character-roster,
+  .sel-col-right #aux-roster {
+    align-content: flex-start;
+  }
+  /* scrollbars discretas */
+  .sel-col::-webkit-scrollbar { width: 10px; }
+  .sel-col::-webkit-scrollbar-track { background: rgba(255,255,255,.04); border-radius: 999px; }
+  .sel-col::-webkit-scrollbar-thumb { background: rgba(0,210,211,.35); border-radius: 999px; border: 2px solid rgba(0,0,0,.15); }
+  .sel-col::-webkit-scrollbar-thumb:hover { background: rgba(0,210,211,.6); }
+}
+@media (max-width: 980px) {
+  .sel-layout { height: auto; max-height: none; }
+  .sel-col { height: auto; overflow: visible; }
+  .sel-col-mid .synergy-section { margin-top: 12px; }
+}
