@@ -117,14 +117,41 @@
         </div>
     </section>
 
-    <div id="character-roster"></div>
+    <div class="sel-layout">
+        <section class="sel-col sel-col-left" aria-label="Personagens">
+            <div class="sel-col-head">
+                <h2 class="section-title">Personagens</h2>
+            </div>
+            <div id="character-roster"></div>
+        </section>
 
-    <details class="aux-section">
-        <summary>🎒 Artefato (opcional)</summary>
-        <p class="subtitle">Escolha 1 item de apoio. Ele carrega durante a partida e você ativa quando chegar a 100%.</p>
-        <p class="subtitle" id="aux-note" style="display:none; color:#f1c40f"></p>
-        <div id="aux-roster"></div>
-    </details>
+        <section class="sel-col sel-col-mid" aria-label="Sua seleção">
+            <div class="sel-col-head">
+                <h2 class="section-title">Sua equipe</h2>
+                <p class="subtitle" style="margin:0">Escolha até 3 lutadores</p>
+            </div>
+            <div class="team-panel">
+                <div id="sel-team-slots"></div>
+                <div class="team-panel-meta">
+                    <span id="sel-count">0/3</span>
+                    <button id="btn-enviar">Enviar Equipe</button>
+                </div>
+            </div>
+            <p class="team-hint">Toque em um personagem para adicionar. Toque no X para remover.</p>
+        </section>
+
+        <section class="sel-col sel-col-right" aria-label="Acessórios">
+            <div class="sel-col-head">
+                <h2 class="section-title">Acessórios</h2>
+                <p class="subtitle" style="margin:0">Opcional</p>
+            </div>
+            <div class="aux-panel">
+                <p class="subtitle aux-panel-desc">Escolha 1 item de apoio. Ele carrega durante a partida e você ativa quando chegar a 100%.</p>
+                <p class="subtitle" id="aux-note" style="display:none; color:#f1c40f"></p>
+                <div id="aux-roster"></div>
+            </div>
+        </section>
+    </div>
 
     <section class="synergy-section" id="synergy-section" aria-label="Reforços">
         <div class="synergy-head">
@@ -134,13 +161,7 @@
         <div id="synergy-list" class="synergy-list"><p class="subtitle">Escolha personagens para ver os reforços.</p></div>
     </section>
 
-    <p style="margin-top:10px;text-align:center; margin-bottom: 80px;"><a href="pages/controles.html?back=pages/seletor.html" style="color:var(--cyan);text-decoration:none;font-size:.9rem">⌨️ Trocar as teclas do teclado</a></p>
-
-    <footer id="sel-team-bar">
-        <div id="sel-team-slots"></div>
-        <span id="sel-count">0/3</span>
-        <button id="btn-enviar">Enviar Equipe</button>
-    </footer>
+    <p style="margin-top:10px;text-align:center; margin-bottom: 24px;"><a href="pages/controles.html?back=pages/seletor.html" style="color:var(--cyan);text-decoration:none;font-size:.9rem">⌨️ Trocar as teclas do teclado</a></p>
 
     <div id="awake-modal" class="tab-overlay" role="dialog" aria-modal="true" aria-label="Despertares do seu time" hidden>
         <div class="tab-box awake-box">

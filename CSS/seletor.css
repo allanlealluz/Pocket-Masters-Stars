@@ -510,3 +510,135 @@ body {
 @media (min-width: 980px){
   #character-roster{min-width:0}
 }
+
+/* =============== LAYOUT HUD SELEÇÃO (desktop: 3 colunas) =============== */
+.sel-layout {
+  width: 100%;
+  max-width: 1400px;
+  margin: 8px auto 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 0.7fr) minmax(280px, 0.8fr);
+  gap: 16px;
+  align-items: start;
+}
+.sel-col {
+  min-width: 0;
+  background: rgba(20,20,26,.45);
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 16px;
+  padding: 14px;
+  backdrop-filter: blur(4px);
+}
+.sel-col-head { margin-bottom: 10px; }
+.sel-col-head .section-title { margin: 0; text-align: left; font-size: 1.05rem; }
+.sel-col-head .subtitle { text-align: left; color: #bdbdc7; font-size: .8rem; }
+
+/* esquerda: personagens */
+.sel-col-left #character-roster {
+  max-width: none;
+  margin: 0;
+  justify-content: flex-start;
+  align-content: flex-start;
+  min-height: 120px;
+}
+
+/* meio: seleção */
+.sel-col-mid {
+  position: sticky;
+  top: 92px;
+}
+.team-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 10px;
+  border-radius: 14px;
+  background: rgba(0,0,0,.18);
+  border: 1px solid rgba(0,210,211,.12);
+}
+#sel-team-slots {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.team-slot {
+  width: 82px;
+  height: 82px;
+  border-radius: 14px;
+}
+.team-slot .slot-x {
+  width: 22px;
+  height: 22px;
+  font-size: .8rem;
+}
+.team-panel-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+#sel-count { font-size: 1rem; color: #00d2d3; font-weight: 800; }
+#btn-enviar {
+  display: none;
+  margin: 0 !important;
+  padding: 12px 22px !important;
+  font-size: 1rem !important;
+  width: 100%;
+  max-width: 260px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #00d2d3, #00a8a9);
+  color: #062a2a;
+  font-weight: 800;
+  cursor: pointer;
+}
+#btn-enviar:hover { filter: brightness(1.08); }
+.team-hint { margin: 10px 0 0; font-size: .74rem; color: #9a9aa6; text-align: center; }
+
+/* direita: acessórios */
+.aux-panel-desc { margin: 0 0 10px; text-align: left; font-size: .78rem; color: #bdbdc7; font-weight: 400; }
+.sel-col-right #aux-roster {
+  max-width: none;
+  margin: 0;
+  justify-content: flex-start;
+  align-content: flex-start;
+}
+.sel-col-right .aux-card { width: 100%; max-width: 320px; }
+
+/* sinergias abaixo */
+.synergy-section{margin:16px auto 10px;padding:14px;border:1px solid rgba(255,255,255,.08);border-radius:16px;background:rgba(255,255,255,.03);max-width:1400px;width:100%}
+.synergy-head h2{margin:0 0 4px;font-size:1.1rem}
+.synergy-list{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.synergy-card{border:1px solid rgba(255,255,255,.1);background:rgba(0,0,0,.2);color:#eee;border-radius:12px;padding:10px 12px;min-width:180px;max-width:320px;text-align:left;cursor:pointer}
+.synergy-card.active{border-color:#00d2d3;box-shadow:0 0 0 1px rgba(0,210,211,.35);background:rgba(0,210,211,.08)}
+.synergy-card.locked{opacity:.72}
+.synergy-card .synergy-title{font-weight:800;font-size:.92rem;margin-bottom:4px}
+.synergy-card .synergy-meta{font-size:.72rem;color:#9fd; margin-bottom:4px}
+.synergy-card .synergy-desc{font-size:.76rem;color:#cfcfd8;line-height:1.35}
+.synergy-empty{color:#bdbdc7;font-size:.85rem}
+
+/* mobile: topo personagens, meio seleção, baixo acessórios */
+@media (max-width: 980px) {
+  .sel-layout {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .sel-col-mid { position: static; order: 2; }
+  .sel-col-left { order: 1; }
+  .sel-col-right { order: 3; }
+  .sel-col-left #character-roster { justify-content: center; }
+  .sel-col-right #aux-roster { justify-content: center; }
+  .sel-col-right .aux-card { max-width: 100%; }
+  .team-panel { padding: 12px 8px; }
+  .team-slot { width: 76px; height: 76px; }
+}
+@media (max-width: 520px) {
+  .team-slot { width: 68px; height: 68px; }
+  .sel-col { padding: 10px; }
+}
+/* override: footer antigo removido */
+body { padding-bottom: 24px !important; }
+#btn-enviar { display: none; }
