@@ -23,7 +23,7 @@ export const SYNERGIES = [
   S('ro:mecanico', 'role', 'mecanico', 'Mecânico', '⚙️', { label: 'Hab de buff: boneco 25% ATK por 8s', onBuffSkill: { summon: { atkPercent: 25, duration: 8 } } }, { label: 'Hab de buff: boneco 40% ATK por 12s', onBuffSkill: { summon: { atkPercent: 40, duration: 12 } } }),
   S('ro:fofo', 'role', 'fofo', 'Fofo', '🎀', { label: '+15% ataque', atkPct: 0.15 }, { label: '+30% ataque', atkPct: 0.30 }),
   S('ro:selvagem', 'role', 'selvagem', 'Selvagem', '🐾', { label: '+10% esquiva e crítico', eva: 10, crit: 10 }, { label: '+15% esquiva e crítico', eva: 15, crit: 15 }),
-    S('ro:heroi', 'role', 'heroi', 'Her?i', '???', { label: 'Protetor + Pose Muralha no in?cio (8s)', protector: { duration: 8, share: 0.5, reduce: 0.3 }, bulwark: { duration: 8 } }, { label: 'Protetor + Pose Muralha no in?cio (14s)', protector: { duration: 14, share: 0.5, reduce: 0.3 }, bulwark: { duration: 14 } }),
+    S('ro:heroi', 'role', 'heroi', 'Her?i', '???', { label: 'Protetor + Muralha (8s) no in?cio', protector: { duration: 8, share: 0.5, reduce: 0.3 }, bulwark: { duration: 8 } }, { label: 'Protetor + Muralha (14s) no in?cio', protector: { duration: 14, share: 0.5, reduce: 0.3 }, bulwark: { duration: 14 } }),
   S('ro:lutador', 'role', 'lutador', 'Lutador', '🥊', { label: '+10% ataque e +10% crítico', atkPct: 0.10, crit: 10 }, { label: '+20% ataque e +15% crítico', atkPct: 0.20, crit: 15 }),
   S('ro:magico', 'role', 'magico', 'Mágico', '🔮', { label: '+15% duração de efeitos e +10% ataque', durationPct: 0.15, atkPct: 0.10 }, { label: '+30% duração de efeitos e +20% ataque', durationPct: 0.30, atkPct: 0.20 }),
 ];
