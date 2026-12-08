@@ -347,7 +347,7 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
     }
 
     // Golpe Pesado é dano moderado, não o multiplicador que domina o auto
-    assert.ok(Math.abs(skill('golpe_pesado', 10, 'Lutador', 'Terra').mult - 1.14) < 1e-9, '+0,14 de multiplicador');
+    assert.ok(Math.abs(skill('golpe_pesado', 10, 'Lutador', 'Terra').mult - 1.20) < 1e-9, '+0,20 de multiplicador');
     assert.equal(bestAwake([AWAKENING('golpe_pesado'), { id: 'controle', fit: 80 }]).id, 'controle',
         'Golpe Pesado não domina mais o encaixe automático');
 
@@ -357,33 +357,33 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
 
     // cada habilidade de percentual tem uma identidade diferente
     const asteroide = skill('magico_asteroide', 20, 'Magico', 'Terra');
-    assert.ok(asteroide.effects.some(e => e.type === 'damage' && e.atkPercent === 30 && e.aoe === true));
+    assert.ok(asteroide.effects.some(e => e.type === 'damage' && e.atkPercent === 60 && e.aoe === true));
     assert.ok(asteroide.effects.some(e => e.type === 'wound' && e.percent === 12));
     const colhe = skill('fofo_colhe', 20, 'Fofo', 'Planta');
-    assert.ok(colhe.effects.some(e => e.type === 'damage' && e.atkPercent === 22));
+    assert.ok(colhe.effects.some(e => e.type === 'damage' && e.atkPercent === 40));
     assert.ok(colhe.effects.some(e => e.type === 'stun'));
     const virus = skill('mecanico_virus', 20, 'Mecanico', 'Terra');
     assert.ok(virus.effects.some(e => e.type === 'toxic' && e.value === 4));
     assert.ok(virus.effects.some(e => e.type === 'energylock'));
-    assert.ok(virus.effects.some(e => e.type === 'damage' && e.atkPercent === 15));
+    assert.ok(virus.effects.some(e => e.type === 'damage' && e.atkPercent === 40));
     const redemoinho = skill('agua_redemoinho', 20, 'Magico', 'Agua');
     assert.ok(redemoinho.effects.some(e => e.type === 'stat' && e.stat === 'eva' && e.value === -15));
     const meteoro = skill('fogo_meteoro', 20, 'Magico', 'Fogo');
-    assert.ok(meteoro.effects.some(e => e.type === 'damage' && e.atkPercent === 35 && e.aoe === true));
+    assert.ok(meteoro.effects.some(e => e.type === 'damage' && e.atkPercent === 60 && e.aoe === true));
     assert.ok(meteoro.effects.some(e => e.type === 'flames'));
     const catastrofe = skill('fogo_catastrofe', 20, 'Magico', 'Fogo');
     assert.ok(catastrofe.effects.some(e => e.type === 'vulnerable'));
     const lamina = skill('vento_lamina', 20, 'Magico', 'Vento');
     assert.ok(lamina.effects.some(e => e.type === 'stat' && e.stat === 'eva' && e.value === 15));
     const julgamento = skill('luz_julgamento', 20, 'Magico', 'Luz');
-    assert.ok(julgamento.effects.some(e => e.type === 'damage' && e.atkPercent === 24 && e.pierce === true));
+    assert.ok(julgamento.effects.some(e => e.type === 'damage' && e.atkPercent === 40 && e.pierce === true));
     assert.ok(julgamento.effects.some(e => e.type === 'focus'));
     const crit = skill('lutador_crit', 20, 'Lutador', 'Terra');
-    assert.ok(crit.effects.some(e => e.type === 'damage' && e.atkPercent === 30 && e.pierce === true));
+    assert.ok(crit.effects.some(e => e.type === 'damage' && e.atkPercent === 40 && e.pierce === true));
     const raio = skill('magico_raio', 20, 'Magico', 'Terra');
-    assert.ok(raio.effects.some(e => e.type === 'damage' && e.atkPercent === 25));
+    assert.ok(raio.effects.some(e => e.type === 'damage' && e.atkPercent === 40));
     assert.ok(raio.effects.some(e => e.type === 'energy' && e.value === 14));
-    console.log('ok - travas de 20E, dreno 50, Golpe Pesado 0,14, regen 1s e riders de dano percentual');
+    console.log('ok - travas de 20E, dreno 50, Golpe Pesado 0,20, regen 1s e riders de dano percentual');
 }
 
 // --- 16) bônus da ficha + despertar SOMAM (vingança, juízo, bruto, crítico e cura) ---

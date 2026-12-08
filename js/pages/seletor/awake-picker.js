@@ -1,7 +1,7 @@
 // js/pages/seletor/awake-picker.js — modal "Escolher o despertar que você quer" no Personalizar.
 // Vale só para o SEU time (o inimigo continua com a montagem automática pelo kit).
 import { state } from './state.js';
-import { awakePool, AWAKEN_SECTIONS, AWAKEN_LABEL } from '../../core/awaken.js';
+import { awakePool, AWAKEN_SECTIONS, AWAKEN_LABEL, awakenDurationInfo } from '../../core/awaken.js';
 import { refreshCharacters } from './roster.js';
 import { readAwakePicks, setAwakePick, clearAllAwakePicks, picksCount } from './custom-awake.js';
 import { esc } from './util.js';
@@ -22,8 +22,9 @@ function skillRow(ch, skill, slot, current) {
         const list = pool.filter(a => a.kind === sec.kind);
         if (!list.length) return '';
         const opts = list.map(a => {
+            const dur = awakenDurationInfo(a, skill);
             const tag = a.natures ? ` [${a.natures.map(typeLabel).join('/')}]` : ` [${AWAKEN_LABEL(a.kind)}]`;
-            return `<option value="${esc(a.id)}"${a.id === current ? ' selected' : ''}>${esc(a.icon)} ${esc(a.name)}${esc(tag)}</option>`;
+            return `<option value="${esc(a.id)}"${a.id === current ? ' selected' : ''}>${esc(a.icon)} ${esc(a.name)}${dur ? ` (${esc(dur)})` : ''}${esc(tag)}</option>`;
         }).join('');
         return `<optgroup label="${esc(sec.icon + ' ' + sec.label)}">${opts}</optgroup>`;
     }).join('');

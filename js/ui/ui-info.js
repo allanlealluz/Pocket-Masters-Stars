@@ -8,7 +8,7 @@ import { imgSrc } from './img.js';
 import './wild-style.js';
 import './steal-style.js';
 import './awaken-style.js';
-import { AWAKENING } from '../core/awaken.js';
+import { AWAKENING, awakenDurationInfo } from '../core/awaken.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const RARITY = { normal: 'Comum', comum: 'Comum', rare: 'Raro', epic: 'Épico', legendary: 'Lendário' };
@@ -29,7 +29,7 @@ function charHtml(c, live) {
         return `
         <div class="inf-skill${s.wild ? ' wild' : ''}${s.steal ? (s.steal.mode === 'copy' ? ' copy' : ' steal') : ''}${skillLocked(s) ? ' locked' : ''}${awDef ? ' awake' : ''}" data-type="${esc(s.type)}">
             <div class="inf-skill-head"><span class="inf-n">${awDef ? '✦' : i + 1}</span><b>${esc(s.name)}</b><span class="inf-cost">⚡ ${esc(skillCost(s))}</span></div>
-            <div class="inf-badges">${awDef ? `<span>✦ Desperta: ${esc(awDef.name)}</span>` : ''}${skillBadges(s).map(b => `<span>${esc(b)}</span>`).join('')}${skillLocked(s) ? '<span>🔒 Bloqueada</span>' : ''}</div>
+            <div class="inf-badges">${awDef ? `<span>? Desperta: ${esc(awDef.name)}${awakenDurationInfo(awDef, s) ? ` (${esc(awakenDurationInfo(awDef, s))})` : ''}</span>` : ''}${skillBadges(s).map(b => `<span>${esc(b)}</span>`).join('')}${skillLocked(s) ? '<span>🔒 Bloqueada</span>' : ''}</div>
             ${s.desc ? `<p class="inf-desc">${esc(s.desc)}</p>` : ''}
             <ul>${uniq(describeSkill(s, c)).map(l => `<li>${esc(l)}</li>`).join('')}</ul>
         </div>`;
