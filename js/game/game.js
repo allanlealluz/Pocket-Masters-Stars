@@ -13,7 +13,7 @@ import { applyProgress } from '../core/progression.js';
 import { maxBuild } from '../core/maxbuild.js';
 import { getProfile, isTraining, isRaidFatigued, setRaidFatigued, carriedAuxIds } from '../core/save.js';
 import { assertGarrisonAvailable } from '../core/availability.js';
-import { getStageSetup } from '../modes/story.js';
+import { getStageSetup, getCurrentStage, getStoryGauntlet, setStoryGauntlet, storyGauntletTotal, buildStoryGauntletWaveTeam, clearStoryGauntlet } from '../modes/story.js';
 import { AI_LEVELS, bossAiLevel, clampLevel, getAILevel, rarityAllowed } from '../core/ai-levels.js';
 import { isColiseu, buildColiseuMatch } from '../modes/coliseu-run.js';
 import { isBossHunt, buildBossMatch } from '../modes/boss-hunt-run.js';
@@ -29,7 +29,7 @@ import { attachBattleAudio, onBattleEnd } from '../audio/audio.js';
 const STEP = 33, SYNC_EVERY = 2;                       // simula a 30/s, manda snapshot a ~15/s
 const $ = (id) => document.getElementById(id);
 
-let battle = null, ai = null, statics = null, loop = null, ticks = 0, abismoCtx = null;
+let battle = null, ai = null, statics = null, loop = null, ticks = 0, abismoCtx = null, storyCtx = null;
 
 // ---------- tela ----------
 function paint(snap) {
@@ -366,12 +366,26 @@ export async function startAIMatch() {
                 document.title = m.title + (story.bossInfo ? ` — ${story.bossInfo.title}` : '');
             } else {
                 // Inimigos: catálogo + NPCs, já com os pontos extras da fase.
-                teamB = story.enemyTeam(await withNpcs(c.list));
+                const allChars = await withNpcs(c.list);
+                teamB = story.enemyTeam(allChars);
                 auxB = story.auxId ? a.list.find(x => x.id === story.auxId) || null : null;
-                if (story.auxId && !auxB) console.warn(`[game] auxiliar da fase "${story.auxId}" não existe em auxiliares`);
+                if (story.auxId && !auxB) console.warn(`[game] auxiliar da fase "${story.auxId}" n?o existe em auxiliares`);
                 lvl = AI_LEVELS[clampLevel(story.level)];
-                bg = story.bg;                                               // fundo do mundo/área (js/arena-bg.js)
+                bg = story.bg;                                               // fundo do mundo/?rea
                 document.title = story.title;
+                // Gauntlet Cap. 2: 1-2 equipes (fases 1-10) ou 2-3 (demais), mantendo estado entre ondas.
+                const curStage = getCurrentStage();
+                if (curStage && curStage.chapter === 2 && !curStage.stage?.kind && !curStage.seasonal) {
+                    const key = `${curStage.world?.id}|${curStage.stage?.n}|2`;
+                    // Nova tentativa da fase: sorteia total de equipes do gauntlet.
+                    const g = { key, total: storyGauntletTotal(curStage.stage, 2), current: 1 };
+                    setStoryGauntlet(g);
+                    storyCtx = { allChars, auxCatalog: a.list, stageKey: key, total: g.total };
+                    if (g.total > 1) document.title = `${story.title} (1/${g.total})`;
+                } else {
+                    clearStoryGauntlet();
+                    storyCtx = null;
+                }
             }
         } else {
             // CONTRA A IA (aleatório) — no modo Tudo no Máximo, time inimigo vem maximizado e o seu já vem transformado da seleção
@@ -442,6 +456,39 @@ export async function startAIMatch() {
 
 // Próxima onda do Abismo: troca só o adversário dentro da Battle já existente. Não há reload,
 // não há new Battle() e, portanto, o time do jogador mantém HP, feridas, energia e recargas.
+export function getStoryGauntletState() { return getStoryGauntlet(); }
+
+export async function advanceStoryGauntletWave() {
+    if (!battle || !storyCtx || state.running) return null;
+    const g = getStoryGauntlet();
+    if (!g || !g.total || g.current >= g.total) return null;
+    const overlay = $('gameover');
+    if (overlay) overlay.remove();
+    state.running = true;
+    sessionStorage.setItem('pocketBattle', '1');
+
+    const next = g.current + 1;
+    const m = buildStoryGauntletWaveTeam(storyCtx.auxCatalog, storyCtx.allChars);
+    if (!m) return null;
+    m.teamB = attachForms(m.teamB, storyCtx.allChars || []);
+    battle.level = m.level;
+    battle.replaceEnemy(m.teamB, { bg: m.bg, boss: null, arena: null });
+    statics = { a: statics.a, b: { team: m.teamB }, boss: null };
+    ai = new AI(battle, 'b', { seed: Date.now() + next * 131, level: clampLevel(m.level) });
+    ai.wait = 1000;
+    try {
+        const synB = resolveSynergy(m.teamB, '');
+        if (synB) { applySynergyToBattle(battle, 'b', synB, { listeners: false }); window._pocketSynergies = { ...(window._pocketSynergies || {}), b: synB }; window._pocketSynergiesUI = { ...(window._pocketSynergiesUI || {}), foe: synB }; }
+    } catch (e) { console.warn('[synergy story wave]', e); }
+    setStoryGauntlet({ ...g, current: next });
+    document.title = m.title + ` (${next}/${g.total})`;
+
+    clearInterval(loop);
+    startHost();
+    publish(true);
+    return m;
+}
+
 export function getAbismoTeam() { return battle?.players?.a?.team || []; }
 
 export async function advanceAbismoWave() {

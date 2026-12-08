@@ -25,6 +25,18 @@ let LAST_CHAR_CATALOG = [];
 const read = () => {
     try { return JSON.parse(localStorage.getItem(STORY_KEY)) || {}; } catch { return {}; }
 };
+
+const GAUNTLET_KEY = 'pocketStoryGauntlet';
+export function storyGauntletTotal(stage, chapter) {
+    if (chapter !== 2 || !stage || stage.kind) return 1;
+    const n = Number(stage.n) || 1;
+    const min = n <= 10 ? 1 : 2;
+    const max = n <= 10 ? 2 : 3;
+    return min + Math.floor(Math.random() * (max - min + 1));
+}
+export function getStoryGauntlet() { try { return JSON.parse(sessionStorage.getItem(GAUNTLET_KEY) || 'null'); } catch { return null; } }
+export function setStoryGauntlet(v) { try { v ? sessionStorage.setItem(GAUNTLET_KEY, JSON.stringify(v)) : sessionStorage.removeItem(GAUNTLET_KEY); } catch {} }
+export function clearStoryGauntlet() { try { sessionStorage.removeItem(GAUNTLET_KEY); } catch {} }
 const write = (d) => localStorage.setItem(STORY_KEY, JSON.stringify(d));
 const progressOf = (d, chapter) => (chapter === 2 ? (d[CHAPTER2.key] || {}) : d);
 
@@ -346,6 +358,31 @@ export function previewStage(worldId, n, chapter = 1, charCatalog = [], auxCatal
     };
 }
 
+export function buildStoryGauntletWaveTeam(auxCatalog = [], charCatalog = []) {
+    const cur = getCurrentStage();
+    if (!cur) return null;
+    const { world, stage, chapter } = cur;
+    if (chapter !== 2 || !stage || stage.kind || cur.seasonal) return null;
+    const g = globalStage(world.id, stage.n, chapter);
+    const bonusPts = stage.bonusPts || 0;
+    const teamCatalog = Array.isArray(charCatalog) ? charCatalog : [];
+    let ids = [...(stage.enemies || [])];
+    if (stage.boss && !stage.fixedEnemies) {
+        const r = resolveChapter2Boss(world, stage.n, teamCatalog);
+        if (r) ids = [r.id, ...ids.slice(1)];
+    }
+    if (stage.boss && stage.bossId) ids = [stage.bossId, ...ids.slice(1).filter(id => id !== stage.bossId)];
+    ids = battleEnemies(world, { ...stage, fixedEnemies: false }, teamCatalog, ids);
+    if (stage.boss && stage.bossId && teamCatalog.some(c => c.id === stage.bossId)) ids[0] = stage.bossId;
+    const team = buildEnemyTeam(teamCatalog, withWorldChars(world, { ...stage, fixedEnemies: false }, teamCatalog, ids), g, stage.boss, stage.extra || {}, bonusPts);
+    if (stage.boss && stage.hpMult > 1 && team[0]) {
+        const boss = team[0];
+        boss.maxHp = Math.max(1, Math.round(boss.maxHp * stage.hpMult));
+        boss.hp = boss.maxHp;
+    }
+    return { team, level: stage.level, bg: stageBgId(world, stage), auxId: pickEnemyAux(world, stage, auxCatalog), title: `Cap. 2 ? ${world.name} - ${stage.name}` };
+}
+
 // ----- fim da partida (use no showGameOver) -----
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // nomes dos auxiliares/artefatos para a tela de vitória (carrega em segundo plano; se falhar, mostra o id)
@@ -415,7 +452,7 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
     if (isWinner) {
         const replay = stage.n <= clearedOf(world.id, chapter);  // antes de registrar a vitória
         const g = globalStage(world.id, stage.n, chapter);
-        const coins = coinsFor(g, stage.boss, replay);
+        const coins = coinsFor(g, stage.boss, replay) * (chapter === 2 ? 2 : 1);
         const xp = xpFor(g, stage.boss, replay);
 
         addCoins(coins);
