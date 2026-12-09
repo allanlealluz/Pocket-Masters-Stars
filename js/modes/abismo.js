@@ -93,27 +93,38 @@ export const aliveTeamSize = (team = []) => Math.max(1, (team || []).filter(aliv
 // Um adversário por lutador seu QUE AINDA ESTÁ VIVO — mas com nível/raridade do Abismo, não do time.
 // O aliado caído fica fora da próxima onda e também não "chama" um inimigo extra: o desgaste já é
 // castigo suficiente. Elite leva +1 adversário.
-export function buildOpponents({ pool, team, rng, level, D = null }) {
+export function buildOpponents({ pool, team, rng, level, D = null, avoidIds = [] }) {
     const d = D || difficulty(level);
     const alive = team.filter(aliveOf);
     const size = Math.max(1, alive.length);
-    // Elite continua chamando +1; no aquecimento o número de adversários cresce 1 → 2 → time inteiro.
+    // Elite continua chamando +1; no aquecimento o n?mero de advers?rios cresce 1 -> 2 -> time inteiro.
     const count = d.kind === 'elite' ? size + 1 : Math.max(1, Math.min(size, d.warmupCount ?? size));
     const mine = new Set(alive.map(c => c.id)), used = new Set();
+    const avoid = new Set((avoidIds || []).filter(Boolean));
 
     return Array.from({ length: count }, (_, i) => {
-        // Raridade e nível vêm da onda, nunca do time que o jogador trouxe.
+        // Raridade e n?vel v?m da onda, nunca do time que o jogador trouxe.
         const bump = d.band > 0 && rng.chance(Math.min(0.5, d.band * 0.1)) ? 1 : 0;
         const want = Math.min(ORDER.length - 1, d.rarityIndex + bump);
         const byDistance = [...ORDER].sort((x, y) => Math.abs(ORDER.indexOf(x) - want) - Math.abs(ORDER.indexOf(y) - want));
+
+        const pickFrom = (list) => {
+            if (!list.length) return null;
+            // Prefere n?o repetir a onda anterior quando h? variedade.
+            const fresh = list.filter(p => !avoid.has(p.id));
+            return rng.pick(fresh.length ? fresh : list);
+        };
+
         let cands = [];
-        for (const r of byDistance) {
-            cands = pool.filter(p => !p.champion && !used.has(p.id) && !mine.has(p.id) && rarityKey(p.rarity) === r);
+        // Tenta primeiro raridades bem pr?ximas (dist?ncia 0..1), depois amplia.
+        for (const maxDist of [0, 1, 2, 99]) {
+            const allowed = new Set(byDistance.filter(r => Math.abs(ORDER.indexOf(r) - want) <= maxDist));
+            cands = pool.filter(p => !p.champion && !used.has(p.id) && !mine.has(p.id) && allowed.has(rarityKey(p.rarity)));
             if (cands.length) break;
         }
         if (!cands.length) cands = pool.filter(p => !p.champion && !used.has(p.id) && !mine.has(p.id));
         if (!cands.length) cands = pool.filter(p => p && !used.has(p.id));
-        const pick = rng.pick(cands);
+        const pick = pickFrom(cands);
         used.add(pick?.id);
 
         let lv = clamp(d.baseLevel + rng.pick([-1, 0, 0, 1]) + (d.kind === 'elite' && i === count - 1 ? 1 : 0), 1, maxLevel(rarityKey(pick?.rarity)));

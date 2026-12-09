@@ -143,7 +143,7 @@ export async function buildAbismoWave({ run, team, catalog = [], bossPool = [], 
         aiLevel = bossAiLevel(D.aiLevel);
     } else {
         const pool = await withNpcs(catalog);
-        teamB = buildOpponents({ pool, team: descriptors, rng, level, D });
+        teamB = buildOpponents({ pool, team: descriptors, rng, level, D, avoidIds: run.lastEnemyIds || [] });
         aiLevel = AI_LEVELS[D.aiLevel];
     }
     const label = D.kind === 'boss' ? `👑 ${boss?.name || 'Chefe'}` : D.kind === 'elite' ? '💀 Elite' : '⚔️ Normal';
@@ -159,6 +159,8 @@ export async function beginAbismoRun({ team, catalog = [], seed = Date.now() }) 
     const run = getRun() || startRun();
     const bossPool = await loadAbismoBosses(catalog);
     const m = await buildAbismoWave({ run, team, catalog, bossPool, seed });
+    run.lastEnemyIds = (m.teamB || []).map(c => c?.id).filter(Boolean);
+    writeRun(run);
     markAbismoWave({ run, seed, kind: m.kind, team });
     return { ...m, run, bossPool, seed };
 }

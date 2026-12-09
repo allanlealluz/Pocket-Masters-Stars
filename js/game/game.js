@@ -20,7 +20,7 @@ import { isBossHunt, buildBossMatch } from '../modes/boss-hunt-run.js';
 import { bossMatch } from '../modes/boss-hunt.js';
 import { isRaid, buildRaidEnemy, startRaidRun, getRaidTarget, getRaidRun } from '../modes/raid-run.js';
 import { isDomination, buildDominationMatch, getDominationTarget } from '../modes/domination-run.js';
-import { isAbismo, beginAbismoRun, buildAbismoWave, markAbismoWave, getRun as getAbismoRun } from '../modes/abismo-run.js';
+import { isAbismo, beginAbismoRun, buildAbismoWave, markAbismoWave, getRun as getAbismoRun, writeRun as writeAbismoRun } from '../modes/abismo-run.js';
 import { resolveSynergy, applySynergyToBattle } from '../modes/synergy.js';
 import { resolveFortressDefenseAux, resolveFortressDefenseAuxes } from '../data/fortress-defenses.js';
 import { updateMissionProgress } from '../core/missions.js';
@@ -504,6 +504,8 @@ export async function advanceAbismoWave() {
         run, team: battle.players.a.team, catalog: abismoCtx.catalog,
         bossPool: abismoCtx.bossPool, seed: abismoCtx.seed
     });
+    run.lastEnemyIds = (m.teamB || []).map(c => c?.id).filter(Boolean);
+    writeAbismoRun(run);
     markAbismoWave({ run, seed: abismoCtx.seed, kind: m.kind, team: battle.players.a.team });
     m.teamB = attachForms(m.teamB, abismoCtx.all || []);
     battle.level = m.level;

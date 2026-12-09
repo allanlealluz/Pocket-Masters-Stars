@@ -31,7 +31,7 @@ function actions(btn) {
             <p style="margin:0;color:#a29bfe;font-size:.85rem">${r.kind === 'passive' ? 'Reforço já aplicado ao time e mantido na próxima onda.' : 'Efeito aplicado ao time agora.'}</p>
             <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
                 <button onclick="abismoNext()" style="${btn}">Continuar — onda ${esc(getNow()?.result?.nextLevel || '?')} · inimigos nível ${difficulty(getNow()?.result?.nextLevel || 1).baseLevel}</button>
-                <button onclick="abismoExit('pages/seletor.html?modo=abismo')" style="${btn}">Sacar e trocar time</button>
+
             </div>`);
     };
     window.abismoExit = (dest) => {
@@ -55,7 +55,7 @@ function winHtml(r, btn) {
     return `${head}<p style="margin:0;color:#55efc4;font-size:.95rem">Próxima: onda ${r.nextLevel} · ${esc(label(r.nextLevel))}</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
             <button onclick="abismoNext()" style="${btn};border-color:#00d2d3">Continuar</button>
-            <button onclick="abismoExit('pages/seletor.html?modo=abismo')" style="${btn}">Sacar e trocar time</button>
+
             <button onclick="abismoExit('pages/abismo.html')" style="${btn}">Sacar e sair</button>
         </div>`;
 }
@@ -64,8 +64,7 @@ function lossHtml(r, btn) {
     return `<p style="margin:0;color:#ff9d9d">Fim de run na onda ${r.level}.</p>
         <p style="margin:0;color:#f1c40f;font-size:1.15rem">${r.coins} 🪙 pagos · recorde: onda ${r.best}</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
-            <button onclick="abismoExit('pages/seletor.html?modo=abismo')" style="${btn};border-color:#00d2d3">Tentar de novo</button>
-            <button onclick="abismoExit('pages/abismo.html')" style="${btn}">Voltar ao Abismo</button>
+            <button onclick="abismoExit('pages/abismo.html')" style="${btn};border-color:#00d2d3">Sair do Abismo</button>
         </div>`;
 }
 
