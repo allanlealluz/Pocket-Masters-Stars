@@ -469,15 +469,15 @@ export async function advanceStoryGauntletWave() {
 
     const next = g.current + 1;
     const m = buildStoryGauntletWaveTeam(storyCtx.auxCatalog, storyCtx.allChars);
-    if (!m) return null;
-    m.teamB = attachForms(m.teamB, storyCtx.allChars || []);
+    if (!m || !m.team?.length) return null;
+    const teamB = attachForms(m.team, storyCtx.allChars || []);
     battle.level = m.level;
-    battle.replaceEnemy(m.teamB, { bg: m.bg, boss: null, arena: null });
-    statics = { a: statics.a, b: { team: m.teamB }, boss: null };
+    battle.replaceEnemy(teamB, { bg: m.bg, boss: null, arena: null });
+    statics = { a: statics.a, b: { team: teamB }, boss: null };
     ai = new AI(battle, 'b', { seed: Date.now() + next * 131, level: clampLevel(m.level) });
     ai.wait = 1000;
     try {
-        const synB = resolveSynergy(m.teamB, '');
+        const synB = resolveSynergy(teamB, '');
         if (synB) { applySynergyToBattle(battle, 'b', synB, { listeners: false }); window._pocketSynergies = { ...(window._pocketSynergies || {}), b: synB }; window._pocketSynergiesUI = { ...(window._pocketSynergiesUI || {}), foe: synB }; }
     } catch (e) { console.warn('[synergy story wave]', e); }
     setStoryGauntlet({ ...g, current: next });
