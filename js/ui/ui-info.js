@@ -1,6 +1,6 @@
 // js/ui-info.js — tela de informações do personagem: retrato, stats, tipos, habilidades explicadas.
 // Serve para o seletor e para a batalha (com abas para ver o time inteiro).
-import { describeSkill, skillBadges, matchups, typeLabel } from '../engine/describe.js';
+import { describeSkill, skillBadges, matchups, typeLabel, describeAux } from '../engine/describe.js';
 import { describeMechanic } from '../engine/mechanics.js';
 import { skillCost, skillLocked } from '../engine/steal.js';
 import { worldOfChar } from '../data/story-data.js';
@@ -115,13 +115,15 @@ export function showTeamInfo(list, { live = false, banner = '', action = null, l
 
 export function showAuxInfo(a) {
     const secs = (v) => (Number(v) > 0 ? `${Number(v)}s` : null);
+    const details = describeAux(a);
     open(() => `
-        <div class="inf-top"><div class="inf-icon">${esc(a.icon || '🔧')}</div><div><h2>${esc(a.name)}</h2><small>Auxiliar</small></div></div>
+        <div class="inf-top"><div class="inf-icon">${esc(a.icon || '\u2728')}</div><div><h2>${esc(a.name)}</h2><small>Artefato</small></div></div>
         <p class="inf-desc">${esc(a.desc || '')}</p>
-        <ul>
-            <li>🔋 Tempo para carregar: ${secs(a.chargeTime) || '60s'}</li>
-            <li>${secs(a.duration) ? `⏳ Dura ${secs(a.duration)} depois de ativado` : '⚡ Uso instantâneo (efeito único)'}</li>
+        <ul class="inf-list">
+            <li><b>Tempo para carregar:</b> ${secs(a.chargeTime) || '60s'}</li>
+            <li>${secs(a.duration) ? `<b>Dura\u00e7\u00e3o:</b> ${secs(a.duration)} depois de ativado` : '<b>Uso:</b> instant\u00e2neo (efeito \u00fanico)'}</li>
             <li>Carrega sozinho durante a partida. Quando chegar a 100%, toque nele para ativar.</li>
-            <li>🔋 Baterias que aparecem na arena aceleram a carga (ou estendem a duração se já estiver ativo).</li>
-        </ul>`);
+            <li>Baterias que aparecem na arena aceleram a carga (ou estendem a dura\u00e7\u00e3o se j\u00e1 estiver ativo).</li>
+        </ul>
+        ${details.length ? `<h3>O que faz</h3><ul class="inf-list">${details.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}`);
 }

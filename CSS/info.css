@@ -44,7 +44,10 @@
 .inf-badges { display: flex; flex-wrap: wrap; gap: 4px; margin: 5px 0 3px; }
 .inf-badges span { font-size: .64rem; padding: 1px 7px; border-radius: 9px; background: #2a2d38; color: #cfd3e0; }
 .inf-skill ul { margin: 4px 0 0; padding-left: 16px; font-size: .75rem; line-height: 1.45; color: #c8cbd6; }
-.inf-desc { margin: 4px 0; font-size: .78rem; color: #aab; font-style: italic; }
+.inf-desc { margin: 4px 0; font-size: .8rem; line-height: 1.5; color: #c7cad6; font-style: italic; overflow-wrap: anywhere; }
+.inf-list { margin: 6px 0 0; padding-left: 18px; font-size: .76rem; line-height: 1.5; color: #d2d5df; overflow-wrap: anywhere; }
+.inf-list li { margin: 4px 0; }
+.inf-list li::marker { color: #00d2d3; }
 
 /* vários lutadores na mesma janela (guardiões de uma base rival): lado a lado, sem abas */
 #info-modal.inf-wide .inf-card { max-width: min(1080px, 96vw); }

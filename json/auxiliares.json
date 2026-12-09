@@ -3,7 +3,7 @@
     "id": "reator_turbo",
     "name": "Reator Turbo",
     "icon": "⚡",
-    "desc": "Por 15s, sua barra de energia carrega 2x mais rápido (Carga: 45s).",
+    "desc": "Ativo por 15s: dobra a velocidade de recarga da sua barra de energia, permitindo usar habilidades com muito mais frequ?ncia. Carga: 45s.",
     "chargeTime": 45,
     "duration": 15,
     "passive": {
@@ -14,7 +14,7 @@
     "id": "pulso_sombrio",
     "name": "Pulso Sombrio",
     "icon": "🕯️",
-    "desc": "Por 20s, a cada 5s o oponente leva dano e recebe maldição de 4s (Carga: 60s).",
+    "desc": "Ativo por 20s: a cada 5s dispara um pulso no inimigo que causa dano (25% do ATK) e aplica Maldi??o por 4s. Carga: 60s.",
     "chargeTime": 60,
     "duration": 20,
     "onTick": {
@@ -39,7 +39,7 @@
     "id": "fruto_arvore_poder",
     "name": "Fruto da Árvore do Poder",
     "icon": "🍎",
-    "desc": "Por 10s, +5 de ATK e +15 de crítico. Ao usar, ganha um escudo por 5s (Carga: 65s).",
+    "desc": "Ativo por 10s: concede +5 de ATK. Ao ativar, tamb?m ganha +15 de cr?tico por 10s e um Escudo por 5s (bloqueia o pr?ximo golpe). Carga: 65s.",
     "chargeTime": 65,
     "duration": 10,
     "passive": {
@@ -65,7 +65,7 @@
     "id": "golem_gelo",
     "name": "Golem de Gelo",
     "icon": "🧊",
-    "desc": "Por 20s, a cada 3s congela 12 de energia do oponente e interrompe a skill roxa dele. Você leva 10% menos dano (Carga: 60s).",
+    "desc": "Ativo por 20s: a cada 3s drena 12 de energia do inimigo e interrompe a skill roxa dele. Enquanto ativo, voc? tamb?m recebe 10% menos dano. Carga: 60s.",
     "chargeTime": 60,
     "duration": 20,
     "passive": {
@@ -86,7 +86,7 @@
     "id": "dancarino_pedras",
     "name": "Dançarino de Pedras",
     "icon": "🗿",
-    "desc": "Por 20s, ganha 10 de energia sempre que for atacado, leva 15% menos dano e devolve 30% do dano recebido (Carga: 60s).",
+    "desc": "Ativo por 20s: reduz o dano recebido em 15%, devolve 30% do dano sofrido ao atacante e ganha 10 de energia sempre que for atacado. Carga: 60s.",
     "chargeTime": 60,
     "duration": 20,
     "passive": {
@@ -106,7 +106,7 @@
     "id": "escudo_reserva",
     "name": "Escudo Reserva",
     "icon": "🛡️",
-    "desc": "Uso instantâneo: cura 10 HP e concede um escudo por 6s (Carga: 45s).",
+    "desc": "Uso instant?neo (sem dura??o): cura 10 HP imediatamente e concede um Escudo por 6s, que bloqueia o pr?ximo golpe recebido. Carga: 45s.",
     "chargeTime": 45,
     "onUse": [
       {
@@ -126,7 +126,7 @@
     "id": "espada_renegado",
     "name": "Espada do Renegado",
     "icon": "🗡️",
-    "desc": "Por 20s, reduz o dano sofrido em 35% e contra-ataca com 60% do dano recebido (Carga: 70s).",
+    "desc": "Ativo por 20s: reduz o dano recebido em 35% e contra-ataca devolvendo 60% do dano sofrido ao inimigo. Carga: 70s.",
     "chargeTime": 70,
     "duration": 20,
     "passive": {
@@ -138,7 +138,7 @@
     "id": "diario_de_deus",
     "name": "Diário de Deus",
     "icon": "📖",
-    "desc": "Por 25s, causa +30% de dano e a cada 3s cura 4 HP e limpa status (Carga: 90s).",
+    "desc": "Ativo por 25s: aumenta em 30% o dano causado. A cada 3s, cura 4 HP e remove efeitos negativos (Maldi??o, Atordoamento, Vulner?vel, Fraqueza e Veneno). Carga: 90s.",
     "chargeTime": 90,
     "duration": 25,
     "passive": {
@@ -171,7 +171,7 @@
     "id": "sniper_de_hans",
     "name": "Sniper de Hans",
     "icon": "🎯",
-    "desc": "Por 14s, seus ataques nunca erram, o crítico fica 50% mais provável e quem te ataca leva 4 de dano (Carga: 60s).",
+    "desc": "Ativo por 14s: seus ataques n?o erram (acerto garantido), sua chance de cr?tico fica 50% maior e quem te atacar recebe 4 de dano de retorno. Carga: 60s.",
     "chargeTime": 60,
     "duration": 14,
     "passive": {
@@ -191,7 +191,7 @@
     "id": "calcinha_ork",
     "name": "Calcinha do Ork General",
     "icon": "🩲",
-    "desc": "Por 25s, a equipe leva 20% menos dano e uma Caixa Surpresa surge a cada 6s (Carga: 80s).",
+    "desc": "Ativo por 25s: a equipe recebe 20% menos dano. A cada 6s, gera uma Caixa Surpresa para ajudar na luta. Carga: 80s.",
     "chargeTime": 80,
     "duration": 25,
     "passive": {
@@ -211,7 +211,7 @@
     "id": "vestes_de_gal",
     "name": "Vestes de Gal",
     "icon": "👘",
-    "desc": "Por 25s, o oponente não consegue receber buffs e você leva 10% menos dano (Carga: 55s).",
+    "desc": "Ativo por 25s: impede o inimigo de receber buffs enquanto durar e reduz em 10% o dano que voc? recebe. Carga: 55s.",
     "chargeTime": 55,
     "duration": 25,
     "passive": {
@@ -223,7 +223,7 @@
     "id": "espingarda_maximus",
     "name": "Espingarda de Maximus",
     "icon": "🔫",
-    "desc": "Por 16s, sua equipe causa +25% de dano e a cada 4s o oponente leva um tiro (Carga: 70s).",
+    "desc": "Ativo por 16s: sua equipe causa +25% de dano. A cada 4s, dispara um tiro no inimigo causando dano (30% do ATK). Carga: 70s.",
     "chargeTime": 70,
     "duration": 16,
     "passive": {
@@ -245,7 +245,7 @@
     "id": "chifre_demonio",
     "name": "Chifre do Rei Demônio",
     "icon": "😈",
-    "desc": "Por 15s, +3 de ATK para sua equipe e -3 de ATK para o inimigo (Carga: 60s).",
+    "desc": "Ativo por 15s: fortalece sua equipe com +3 de ATK e enfraquece o inimigo com -3 de ATK ao mesmo tempo. Carga: 60s.",
     "chargeTime": 60,
     "duration": 15,
     "passive": {
@@ -257,7 +257,7 @@
     "id": "foice_orc",
     "name": "Foice do Orc Amaldiçoado",
     "icon": "☠️",
-    "desc": "Por 15s, cura 20% do dano que sua equipe causa. A cada 3s drena o inimigo; no 3º pulso, um dano em área atinge toda a equipe inimiga (Carga: 70s).",
+    "desc": "Ativo por 15s: cura sua equipe em 20% do dano que ela causar (roubo de vida). A cada 3s drena o inimigo (25% do ATK); a cada 3? pulso, tamb?m causa dano em ?rea (15% do ATK) a toda a equipe inimiga. Carga: 70s.",
     "chargeTime": 70,
     "duration": 15,
     "passive": {
@@ -281,104 +281,104 @@
       ]
     }
   },
-    {
-      "id": "gerador_emp",
-      "name": "Gerador EMP",
-      "icon": "📡",
-      "desc": "Por 16s, a cada 4s o oponente leva um choque que trava a barra de energia e interrompe a skill roxa dele (Carga: 70s).",
-      "chargeTime": 70,
-      "duration": 16,
-      "onTick": {
-        "every": 4,
-        "effects": [
-          {
-            "type": "shock",
-            "target": "enemy",
-            "duration": 2,
-            "every": 1,
-            "lock": 1,
-            "damage": 1
-          }
-        ]
-      }
-    },
-    {
-      "id": "excalibur",
-      "name": "Excalibur",
-      "icon": "⚔️",
-      "desc": "Por 9s, a cada 3s (3 golpes) causa dano em área em toda a equipe inimiga e remove os buffs do oponente (Carga: 75s).",
-      "chargeTime": 75,
-      "duration": 9,
-      "onTick": {
-        "every": 3,
-        "effects": [
-          {
-            "type": "damage",
-            "target": "enemy",
-            "aoe": true,
-            "atkPercent": 30,
-            "min": 2
-          },
-          {
-            "type": "dispel",
-            "target": "enemy"
-          }
-        ]
-      }
-    },
-    {
-      "id": "lanca_dragao",
-      "name": "Lança Perfuradora de Dragão",
-      "icon": "🐉",
-      "desc": "Por 15s, +5 de ATK e seus ataques ignoram escudos (Carga: 60s).",
-      "chargeTime": 60,
-      "duration": 15,
-      "passive": {
-        "atkBonus": 5,
-        "ignoreShield": true
-      }
-    },
-    {
-      "id": "coracao_leviata",
-      "name": "Coração do Leviatã",
-      "icon": "🫀",
-      "desc": "Por 18s, sempre que o oponente te atacar, ele leva dano e você drena a vida dele (Carga: 70s).",
-      "chargeTime": 70,
-      "duration": 18,
-      "onEvent": [
+  {
+    "id": "gerador_emp",
+    "name": "Gerador EMP",
+    "icon": "📡",
+    "desc": "Ativo por 16s: a cada 4s aplica um choque no inimigo que causa dano, trava a barra de energia e interrompe a skill roxa dele por 2s. Carga: 70s.",
+    "chargeTime": 70,
+    "duration": 16,
+    "onTick": {
+      "every": 4,
+      "effects": [
         {
-          "event": "owner_attacked",
-          "type": "drain",
+          "type": "shock",
           "target": "enemy",
-          "atkPercent": 35,
-          "percent": 100
+          "duration": 2,
+          "every": 1,
+          "lock": 1,
+          "damage": 1
         }
       ]
-    },
-    {
-      "id": "alaude_eric_german",
-      "name": "Alaúde de Eric German",
-      "icon": "🎼",
-      "desc": "Uso instantâneo: sua equipe fica com Pressa por 12s e os buffs do oponente são removidos, mas você perde 3 de ATK pelo mesmo tempo (Carga: 60s).",
-      "chargeTime": 60,
-      "onUse": [
+    }
+  },
+  {
+    "id": "excalibur",
+    "name": "Excalibur",
+    "icon": "⚔️",
+    "desc": "Ativo por 9s: a cada 3s (3 golpes no total) causa dano em ?rea a toda a equipe inimiga (30% do ATK) e remove os buffs do oponente. Carga: 75s.",
+    "chargeTime": 75,
+    "duration": 9,
+    "onTick": {
+      "every": 3,
+      "effects": [
         {
-          "type": "status",
-          "target": "self",
-          "status": "haste",
-          "duration": 12
+          "type": "damage",
+          "target": "enemy",
+          "aoe": true,
+          "atkPercent": 30,
+          "min": 2
         },
         {
           "type": "dispel",
           "target": "enemy"
-        },
-        {
-          "type": "stat_mod",
-          "stat": "atk",
-          "value": -3,
-          "target": "self",
-          "duration": 12
         }
       ]
     }
-  ]
+  },
+  {
+    "id": "lanca_dragao",
+    "name": "Lança Perfuradora de Dragão",
+    "icon": "🐉",
+    "desc": "Ativo por 15s: concede +5 de ATK e faz seus ataques ignorarem escudos do inimigo. Carga: 60s.",
+    "chargeTime": 60,
+    "duration": 15,
+    "passive": {
+      "atkBonus": 5,
+      "ignoreShield": true
+    }
+  },
+  {
+    "id": "coracao_leviata",
+    "name": "Coração do Leviatã",
+    "icon": "🫀",
+    "desc": "Ativo por 18s: sempre que o inimigo te atacar, voc? revida drenando a vida dele (35% do ATK, cura 100% do dano causado). Carga: 70s.",
+    "chargeTime": 70,
+    "duration": 18,
+    "onEvent": [
+      {
+        "event": "owner_attacked",
+        "type": "drain",
+        "target": "enemy",
+        "atkPercent": 35,
+        "percent": 100
+      }
+    ]
+  },
+  {
+    "id": "alaude_eric_german",
+    "name": "Alaúde de Eric German",
+    "icon": "🎼",
+    "desc": "Uso instant?neo: d? Pressa ? sua equipe por 12s (carrega energia mais r?pido) e remove os buffs do inimigo. Em troca, voc? perde 3 de ATK durante esses 12s. Carga: 60s.",
+    "chargeTime": 60,
+    "onUse": [
+      {
+        "type": "status",
+        "target": "self",
+        "status": "haste",
+        "duration": 12
+      },
+      {
+        "type": "dispel",
+        "target": "enemy"
+      },
+      {
+        "type": "stat_mod",
+        "stat": "atk",
+        "value": -3,
+        "target": "self",
+        "duration": 12
+      }
+    ]
+  }
+]

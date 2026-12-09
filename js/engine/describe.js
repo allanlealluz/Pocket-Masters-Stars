@@ -301,3 +301,89 @@ export function skillBadges(s) {
     if (!b.length) b.push('✨ Utilidade');
     return b;
 }
+
+const PASSIVE_DESC = {
+  energyRegenMult: (v) => v > 1 ? `Recarga de energia x${num(v)}` : v > 0 && v < 1 ? `Recarga de energia x${num(v)}` : null,
+  atkBonus: (v) => v ? `${v>0?'+':''}${v} de ATK` : null,
+  enemyAtkPenalty: (v) => v ? `Inimigo perde ${Math.abs(v)} de ATK` : null,
+  damageTakenMult: (v) => v < 1 ? `Recebe ${Math.round((1-v)*100)}% menos dano` : v > 1 ? `Recebe ${Math.round((v-1)*100)}% mais dano` : null,
+  damageDealtMult: (v) => v > 1 ? `Causa ${Math.round((v-1)*100)}% mais dano` : v < 1 ? `Causa ${Math.round((1-v)*100)}% menos dano` : null,
+  reflectPercent: (v) => v ? `Devolve ${v}% do dano recebido ao atacante` : null,
+  counterPercent: (v) => v ? `Contra-ataca com ${v}% do dano recebido` : null,
+  lifestealPercent: (v) => v ? `Roubo de vida: cura ${v}% do dano causado` : null,
+  ignoreShield: (v) => v ? 'Ataques ignoram escudos' : null,
+  ignoreEvasion: (v) => v ? 'Ataques ignoram esquiva' : null,
+  guaranteedHit: (v) => v ? 'Ataques n?o erram (acerto garantido)' : null,
+  critChanceMult: (v) => v > 1 ? `Chance de cr?tico x${num(v)}` : null,
+  critBonus: (v) => v ? `+${v} de cr?tico` : null,
+  blockEnemyBuffs: (v) => v ? 'Impede o inimigo de receber buffs' : null,
+  immuneDebuffs: (v) => v ? 'Imune a efeitos negativos (debuffs)' : null,
+  energyOnHitTaken: (v) => v ? `Ganha ${v} de energia ao ser atacado` : null,
+  retaliationFlat: (v) => v ? `Devolve ${v} de dano fixo ao ser atacado` : null,
+};
+
+function describePassive(passive) {
+  if (!passive || typeof passive !== 'object') return [];
+  const out = [];
+  for (const [k, v] of Object.entries(passive)) {
+    const fn = PASSIVE_DESC[k];
+    const txt = fn ? fn(v) : null;
+    if (txt) out.push(txt);
+    else if (typeof v === 'number' && v !== 0) out.push(`${k}: ${v}`);
+    else if (typeof v === 'boolean' && v) out.push(k);
+  }
+  return out;
+}
+
+function describeEffectList(list = []) {
+  return (list || []).map(e => describeEffect(e)).filter(Boolean);
+}
+
+export function describeAux(a) {
+  if (!a) return [];
+  const lines = [];
+  for (const l of describePassive(a.passive)) lines.push(`Passivo: ${l}.`);
+  for (const l of describePassive(a.passiveEnemy)) lines.push(`No inimigo: ${l}.`);
+  if (Array.isArray(a.onUse) && a.onUse.length) {
+    for (const l of describeEffectList(a.onUse)) lines.push(`Ao ativar: ${l}.`);
+  }
+  if (a.onTick) {
+    const ticks = Array.isArray(a.onTick) ? a.onTick : [a.onTick];
+    for (const t of ticks) {
+      const effects = Array.isArray(t.effects) ? t.effects : [];
+      if (!effects.length) continue;
+      const every = Number(t.every) || 0;
+      const prefix = every ? `A cada ${every}s` : 'Periodicamente';
+      for (const l of describeEffectList(effects)) lines.push(`${prefix}: ${l}.`);
+    }
+  }
+  if (Array.isArray(a.onEvent) && a.onEvent.length) {
+    const EVENT = { owner_attacked: 'Quando voc? ? atacado', owner_attack: 'Quando voc? ataca', enemy_attack: 'Quando o inimigo ataca', any_crit: 'Quando h? acerto cr?tico' };
+    for (const ev of a.onEvent) {
+      const label = EVENT[ev.event] || ev.event || 'Evento';
+      const l = describeEffect(ev);
+      if (l) lines.push(`${label}: ${l}.`);
+    }
+  }
+  const hook = (key, label) => {
+    const raw = a[key];
+    const arr = Array.isArray(raw) ? raw : (raw && typeof raw === 'object' && Array.isArray(raw.effects) ? [raw] : (raw ? [raw] : []));
+    for (const item of arr) {
+      if (item && Array.isArray(item.effects)) {
+        const chance = Number(item.chance);
+        const pfx = chance > 0 && chance < 1 ? `${label} (${Math.round(chance*100)}% de chance)` : label;
+        for (const l of describeEffectList(item.effects)) lines.push(`${pfx}: ${l}.`);
+      } else {
+        const l = describeEffect(item);
+        if (l) lines.push(`${label}: ${l}.`);
+      }
+    }
+  };
+  hook('onHit', 'Ao acertar um ataque');
+  hook('onHitTaken', 'Ao receber ataque');
+  hook('onHitAlly', 'Quando um aliado ? atingido');
+  if (Array.isArray(a.replaceSkills) && a.replaceSkills.length) lines.push('Enquanto ativo: substitui as habilidades do usu?rio por habilidades especiais do artefato.');
+  if (a.summon) lines.push('Invoca uma unidade aliada durante o efeito.');
+  if (a.lowHp) lines.push('Possui efeito extra quando o usu?rio est? com HP baixo.');
+  return lines;
+}

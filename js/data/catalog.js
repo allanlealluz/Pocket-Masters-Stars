@@ -2,6 +2,7 @@
 // "Falhar por completo" = erro/timeout nas duas tentativas ou coleção vazia. O resultado diz de onde veio (source).
 import { mergeDominationArtifacts } from './domination-artifacts.js';
 import { mergeModeArtifacts } from './mode-artifacts.js';
+import { applyAuxDesc } from './aux-desc.js';
 
 const withTimeout = (p, ms) => new Promise((resolve, reject) => {
     const id = setTimeout(() => reject(new Error(`timeout de ${ms}ms`)), ms);
@@ -109,7 +110,7 @@ export const getCharacters = () => (chars ||= fetchList('loadCharacters', 'json/
 // sem alterar a fonte oficial dos artefatos da História. Nenhum deles tem `world`, então nunca
 // vira drop aleatório dos chefes da História.
 export const getAux = () => (auxes ||= fetchList('loadAux', 'json/auxiliares.json')
-    .then(r => ({ ...r, list: mergeModeArtifacts(mergeDominationArtifacts(r.list)) }))
+    .then(r => ({ ...r, list: mergeModeArtifacts(mergeDominationArtifacts(r.list)).map(applyAuxDesc) }))
     .catch(e => { auxes = null; throw e; }));
 export const getSkins = () => (skins ||= fetchList('loadSkins', 'json/skins.json').catch(e => { skins = null; throw e; }));
 
