@@ -13,7 +13,7 @@ import { applyProgress } from '../core/progression.js';
 import { maxBuild } from '../core/maxbuild.js';
 import { getProfile, isTraining, isRaidFatigued, setRaidFatigued, carriedAuxIds } from '../core/save.js';
 import { assertGarrisonAvailable } from '../core/availability.js';
-import { getStageSetup, getCurrentStage, getStoryGauntlet, setStoryGauntlet, storyGauntletTotal, buildStoryGauntletWaveTeam, clearStoryGauntlet } from '../modes/story.js';
+import { getStageSetup, getCurrentStage, getStoryGauntlet, setStoryGauntlet, storyGauntletKey, storyGauntletTotal, buildStoryGauntletWaveTeam, clearStoryGauntlet } from '../modes/story.js';
 import { AI_LEVELS, bossAiLevel, clampLevel, getAILevel, rarityAllowed } from '../core/ai-levels.js';
 import { isColiseu, buildColiseuMatch } from '../modes/coliseu-run.js';
 import { isBossHunt, buildBossMatch } from '../modes/boss-hunt-run.js';
@@ -376,10 +376,13 @@ export async function startAIMatch() {
                 // Gauntlet Cap. 2: 1-2 equipes (fases 1-10) ou 2-3 (demais), mantendo estado entre ondas.
                 const curStage = getCurrentStage();
                 if (curStage && curStage.chapter === 2 && !curStage.stage?.kind && !curStage.seasonal) {
-                    const key = `${curStage.world?.id}|${curStage.stage?.n}|2`;
-                    // Nova tentativa da fase: sorteia total de equipes do gauntlet.
-                    const g = { key, total: storyGauntletTotal(curStage.stage, 2), current: 1 };
-                    setStoryGauntlet(g);
+                    const key = storyGauntletKey(curStage.world?.id, curStage.stage?.n, 2);
+                    // Mantém o total já mostrado no preview; só sorteia se ainda não existir para esta fase.
+                    let g = getStoryGauntlet();
+                    if (!g || g.key !== key) {
+                        g = { key, total: storyGauntletTotal(curStage.stage, 2), current: 1 };
+                        setStoryGauntlet(g);
+                    }
                     storyCtx = { allChars, auxCatalog: a.list, stageKey: key, total: g.total };
                     if (g.total > 1) document.title = `${story.title} (1/${g.total})`;
                 } else {
@@ -468,10 +471,10 @@ export async function advanceStoryGauntletWave() {
     sessionStorage.setItem('pocketBattle', '1');
 
     const next = g.current + 1;
-    const m = buildStoryGauntletWaveTeam(storyCtx.auxCatalog, storyCtx.allChars);
+    const m = buildStoryGauntletWaveTeam(storyCtx.auxCatalog, storyCtx.allChars, next);
     if (!m || !m.team?.length) return null;
     const teamB = attachForms(m.team, storyCtx.allChars || []);
-    battle.level = m.level;
+    battle.level = null;   // História não é Abismo: não mostrar "Andar"
     battle.replaceEnemy(teamB, { bg: m.bg, boss: null, arena: null });
     statics = { a: statics.a, b: { team: teamB }, boss: null };
     ai = new AI(battle, 'b', { seed: Date.now() + next * 131, level: clampLevel(m.level) });

@@ -10438,5 +10438,835 @@
         "channelMult": 3
       }
     ]
+  },
+  {
+    "id": "npc_az_cavalheiro_sombras",
+    "name": "Cavalheiro das Sombras",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Cinzas de Azaroth",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_az_cavalheiro_sombras.png",
+    "hp": 52,
+    "maxHp": 52,
+    "atk": 9,
+    "crit": 3,
+    "eva": 2,
+    "skills": [
+      {
+        "name": "Corte Sombrio",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.55,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "drain",
+            "percent": 30
+          }
+        ]
+      },
+      {
+        "name": "Guarda Abissal",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "guard",
+            "target": "self",
+            "duration": 8
+          },
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 2,
+            "target": "self",
+            "duration": 8
+          }
+        ]
+      },
+      {
+        "name": "Juízo das Trevas",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 1,
+        "critBonus": 5,
+        "critMult": 1,
+        "missingHp": 0.45,
+        "effects": [
+          {
+            "type": "drain",
+            "percent": 40
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_az_arqueiro_sombras",
+    "name": "Arqueiro das Sombras",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Cinzas de Azaroth",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_az_arqueiro_sombras.png",
+    "hp": 30,
+    "maxHp": 30,
+    "atk": 12,
+    "crit": 10,
+    "eva": 10,
+    "skills": [
+      {
+        "name": "Flecha Amaldiçoada",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 1,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Tiro Certeiro",
+        "cost": 40,
+        "type": "dmg",
+        "mult": 0.85,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "unavoidable": true,
+        "effects": [
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 8
+          }
+        ]
+      },
+      {
+        "name": "Chuva Maldita",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 3,
+        "critBonus": 0,
+        "critMult": 1,
+        "unavoidable": true,
+        "effects": [
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 8
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_az_cerberus",
+    "name": "Cerberus",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Cinzas de Azaroth",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Trevas",
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_az_cerberus.png",
+    "hp": 44,
+    "maxHp": 44,
+    "atk": 14,
+    "crit": 8,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Mordida Tripla",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.35,
+        "hits": 3,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Faro Infernal",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 4,
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "stat",
+            "stat": "crit",
+            "value": 10,
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Presa do Abismo",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 1.35,
+        "hits": 1,
+        "critBonus": 15,
+        "critMult": 1.2,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 15
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_az_cupido_trevas",
+    "name": "Cupido das Trevas",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Cinzas de Azaroth",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Fofo",
+    "types": [
+      "Fofo",
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_az_cupido_trevas.png",
+    "hp": 38,
+    "maxHp": 38,
+    "atk": 8,
+    "crit": 4,
+    "eva": 8,
+    "skills": [
+      {
+        "name": "Abra?o Sombrio",
+        "cost": 35,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal_team",
+            "value": 12,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Beijo de Marionete",
+        "cost": 60,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "controle",
+            "target": "enemy",
+            "duration": 8
+          }
+        ]
+      },
+      {
+        "name": "Ben??o da Noite",
+        "cost": 65,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal_team",
+            "value": 18,
+            "target": "self"
+          },
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 2,
+            "target": "self",
+            "duration": 4,
+            "team": true
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_az_arvore_corrompida",
+    "name": "Árvore Corrompida",
+    "npc": true,
+    "world": "azaroth",
+    "arc": "Cinzas de Azaroth",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Planta",
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_az_arvore_corrompida.png",
+    "hp": 58,
+    "maxHp": 58,
+    "atk": 9,
+    "crit": 2,
+    "eva": 1,
+    "skills": [
+      {
+        "name": "Raízes Vampíricas",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.55,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "drain",
+            "percent": 50
+          }
+        ]
+      },
+      {
+        "name": "Seiva Restauradora",
+        "cost": 45,
+        "type": "heal",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "heal_team",
+            "value": 14,
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Abraço Corrompido",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "drain",
+            "percent": 60
+          },
+          {
+            "type": "heal_team",
+            "value": 10,
+            "target": "self"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_slime",
+    "name": "Slime Alquímico",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Dívidas de Sangue",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Magico",
+      "Planta"
+    ],
+    "image": "img/npcs/npc_sv_slime.png",
+    "hp": 40,
+    "maxHp": 40,
+    "atk": 8,
+    "crit": 2,
+    "eva": 6,
+    "skills": [
+      {
+        "name": "Gosma Ácida",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Corpo Gelatinoso",
+        "cost": 30,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "guard",
+            "target": "self",
+            "duration": 4
+          },
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": 8,
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Explosão Pegajosa",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "duration": 4
+          },
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": -10,
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_automato",
+    "name": "Autômato",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Milícia Privada",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Mecanico",
+    "types": [
+      "Mecanico",
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_sv_automato.png",
+    "hp": 60,
+    "maxHp": 60,
+    "atk": 10,
+    "crit": 2,
+    "eva": 2,
+    "skills": [
+      {
+        "name": "Soco de Engrenagem",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Descarga de Choque",
+        "cost": 40,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "shock",
+            "target": "enemy",
+            "duration": 8,
+            "every": 2,
+            "lock": 1
+          }
+        ]
+      },
+      {
+        "name": "Núcleo em Chamas",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 0.9,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "shock",
+            "target": "enemy",
+            "duration": 6,
+            "every": 2,
+            "lock": 1
+          },
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": -2,
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_dirigivel",
+    "name": "Dirigível de Guerra",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Milícia Privada",
+    "tier": "elite",
+    "rarity": "epic",
+    "level": 1,
+    "role": "Mecanico",
+    "types": [
+      "Mecanico",
+      "Fogo"
+    ],
+    "image": "img/npcs/npc_sv_dirigivel.png",
+    "hp": 85,
+    "maxHp": 85,
+    "atk": 12,
+    "crit": 5,
+    "eva": 12,
+    "skills": [
+      {
+        "name": "Metralhadora Aérea",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.28,
+        "hits": 4,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Bombardeio Incendiário",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 0.55,
+        "hits": 2,
+        "critBonus": 0,
+        "critMult": 1,
+        "aoe": true,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Chuva de Chamas",
+        "cost": 90,
+        "type": "dmg",
+        "mult": 0.75,
+        "hits": 1,
+        "critBonus": 5,
+        "critMult": 1,
+        "aoe": true,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 5
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_conde_ferro",
+    "name": "Conde de Ferro",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Distrito dos Nobres",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Mecanico",
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_sv_conde_ferro.png",
+    "hp": 62,
+    "maxHp": 62,
+    "atk": 11,
+    "crit": 3,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Golpe de Ferro",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Armadura Anticrítica",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "guard",
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "stat",
+            "stat": "crit",
+            "value": -15,
+            "target": "enemy",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Vingança do Conde",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 0.8,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "vengeance": 0.6,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "crit",
+            "value": -10,
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_baronesa",
+    "name": "A Baronesa",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Distrito dos Nobres",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Lutador",
+      "Vento"
+    ],
+    "image": "img/npcs/npc_sv_baronesa.png",
+    "hp": 32,
+    "maxHp": 32,
+    "atk": 11,
+    "crit": 12,
+    "eva": 18,
+    "skills": [
+      {
+        "name": "Estocada Elegante",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 15,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Dança dos Leques",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": 15,
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "stat",
+            "stat": "crit",
+            "value": 10,
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Lâmina Implacável",
+        "cost": 65,
+        "type": "dmg",
+        "mult": 0.35,
+        "hits": 3,
+        "critBonus": 20,
+        "critMult": 1.2,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "npc_sv_alquimista",
+    "name": "O Alquimista",
+    "npc": true,
+    "world": "silversword",
+    "arc": "Distrito dos Nobres",
+    "tier": "mob",
+    "rarity": "rare",
+    "level": 1,
+    "role": "Magico",
+    "types": [
+      "Magico",
+      "Trevas"
+    ],
+    "image": "img/npcs/npc_sv_alquimista.png",
+    "hp": 36,
+    "maxHp": 36,
+    "atk": 10,
+    "crit": 5,
+    "eva": 7,
+    "skills": [
+      {
+        "name": "Frasco Tóxico",
+        "cost": 20,
+        "type": "dmg",
+        "mult": 0.4,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Mistura Instável",
+        "cost": 45,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "curse",
+            "target": "enemy",
+            "duration": 4
+          },
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": -3,
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Grande Reação",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 2,
+        "critBonus": 0,
+        "critMult": 1,
+        "aoe": true,
+        "effects": [
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "duration": 4
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      }
+    ]
   }
 ]

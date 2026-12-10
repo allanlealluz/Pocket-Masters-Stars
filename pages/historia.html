@@ -68,7 +68,7 @@
     import { getProfile, chooseBase, resetAll } from './js/core/save.js';
     import { isCommon } from './js/core/progression.js';
     import { podeObter } from './js/core/acquisition.js';
-    import { clearedOf, worldUnlocked, stageUnlocked, chapterUnlocked, clearCurrentStage, previewStage } from './js/modes/story.js';
+    import { clearedOf, worldUnlocked, stageUnlocked, chapterUnlocked, clearCurrentStage, previewStage, storyGauntletTotal, storyGauntletKey, getStoryGauntlet, setStoryGauntlet, buildStoryGauntletWaveTeam } from './js/modes/story.js';
     import { pendingEvent, resolveAbandoned, takeMessage, eventCardHtml } from './js/modes/events.js';
     import { AI_LEVELS } from './js/core/ai-levels.js';
     import { topbar, cardHtml, esc } from './js/ui/meta-ui.js';
@@ -212,6 +212,7 @@
             ${bossFightNote}
             <p class="hint" style="margin:10px 0 0">Inimigos desta fase. Toque numa carta para ver a ficha, como na Coleção.</p>
             <div class="mgrid" id="preview-enemies"><p class="msg">Carregando inimigos…</p></div>
+            <div id="preview-waves" style="margin-top:10px"></div>
             <div class="actions"><button class="ghost" id="preview-close">Fechar</button>
             <button class="primary" id="preview-go">Escolher time</button></div></div>`;
         ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
@@ -224,13 +225,43 @@
             const npcs = npcRes.status === 'fulfilled' ? (npcRes.value.list || []) : [];
             const auxes = auxRes.status === 'fulfilled' ? (auxRes.value.list || []) : [];
             const result = previewStage(w.id, s.n, chapter, [...chars, ...npcs], auxes);
-            if (!result || !result.enemies.length) throw new Error('Não foi possível montar os inimigos desta fase.');
+            if (!result || !result.enemies.length) throw new Error('N\u00e3o foi poss\u00edvel montar os inimigos desta fase.');
             const enemies = result.enemies;
             const grid = ov.querySelector('#preview-enemies');
             grid.innerHTML = enemies.map((e, i) =>
                 cardHtml(e).replace('<button ', `<button data-preview-i="${i}" `)).join('');
             grid.querySelectorAll('.mcard').forEach(b => b.onclick = () =>
-                showCharInfo(enemies, Number(b.dataset.previewI), { banner: `👑 ${esc(result.stage.name)}` }));
+                showCharInfo(enemies, Number(b.dataset.previewI), { banner: `Fase: ${esc(result.stage.name)}` }));
+
+            // Gauntlet Cap. 2: mostra as pr\u00f3ximas equipes/levas da fase.
+            const wavesEl = ov.querySelector('#preview-waves');
+            if (chapter === 2 && !result.stage?.kind && !result.stage?.seasonalId) {
+                const key = storyGauntletKey(w.id, s.n, chapter);
+                let g = getStoryGauntlet();
+                if (!g || g.key !== key) {
+                    g = { key, total: storyGauntletTotal(result.stage, 2), current: 1 };
+                    setStoryGauntlet(g);
+                }
+                if (g.total > 1) {
+                    const blocks = [];
+                    for (let wave = 2; wave <= g.total; wave++) {
+                        const wm = buildStoryGauntletWaveTeam(auxes, [...chars, ...npcs], wave);
+                        const wEnemies = wm?.team || [];
+                        if (!wEnemies.length) continue;
+                        blocks.push(`
+                            <p class="hint" style="margin:12px 0 6px"><b>Leva ${wave}/${g.total}</b> - outra equipe (aparece depois de vencer a anterior).</p>
+                            <div class="mgrid" data-wave="${wave}">${wEnemies.map((e,i)=>cardHtml(e).replace('<button ', `<button data-preview-i="${i}" data-wave="${wave}" `)).join('')}</div>`);
+                    }
+                    wavesEl.innerHTML = `<p class="hint" style="margin:12px 0 0;color:#f1c40f"><b>Esta fase tem ${g.total} equipes.</b> Ao vencer uma, a pr\u00f3xima entra mantendo o estado da sua equipe.</p>` + blocks.join('');
+                    wavesEl.querySelectorAll('.mgrid[data-wave]').forEach(gridW => {
+                        const wave = Number(gridW.dataset.wave);
+                        const wm = buildStoryGauntletWaveTeam(auxes, [...chars, ...npcs], wave);
+                        const wEnemies = wm?.team || [];
+                        gridW.querySelectorAll('.mcard').forEach(b => b.onclick = () =>
+                            showCharInfo(wEnemies, Number(b.dataset.previewI), { banner: `Leva ${wave}/${g.total} - ${esc(result.stage.name)}` }));
+                    });
+                }
+            }
         } catch (e) {
             console.error('[história] preview da fase falhou', e);
             ov.querySelector('#preview-enemies').innerHTML =

@@ -27,9 +27,18 @@ const read = () => {
 };
 
 const GAUNTLET_KEY = 'pocketStoryGauntlet';
+// Chave única do gauntlet (preview e luta precisam usar a MESMA).
+export function storyGauntletKey(worldId, n, chapter = 2) {
+    return `${worldId}|${n}|${chapter}`;
+}
 export function storyGauntletTotal(stage, chapter) {
     if (chapter !== 2 || !stage || stage.kind) return 1;
+    // Boss/miniboss NÃO têm levas extras por padrão. Só entra gauntlet se for explicitado.
+    const explicit = Math.floor(Number(stage.gauntlet ?? stage.waves) || 0);
+    if (explicit > 1) return Math.min(3, explicit);
+    if (stage.boss) return 1;
     const n = Number(stage.n) || 1;
+    // Fases compostas ficam mais comuns a partir da 10.
     const min = n <= 10 ? 1 : 2;
     const max = n <= 10 ? 2 : 3;
     return min + Math.floor(Math.random() * (max - min + 1));
@@ -98,7 +107,9 @@ function withWorldChars(world, stage, catalog, ids = stage.enemies) {
     if (Math.random() >= chance) return ids;
 
     const lvl = AI_LEVELS[stage.level];
-    const pool = worldChars(world.id, catalog)
+    // Cap. 2: inclui NPCs do mundo como possibilidade de aparecer nas fases.
+    const npcs = (stage.chapter === 2 ? catalog.filter(c => c && c.npc && c.world === world.id && !c.formOnly) : []);
+    const pool = [...worldChars(world.id, catalog), ...npcs]
         .filter(c => !ids.includes(c.id) && rarityAllowed(lvl, c.rarity));
     if (!pool.length) return ids;
 
@@ -358,7 +369,7 @@ export function previewStage(worldId, n, chapter = 1, charCatalog = [], auxCatal
     };
 }
 
-export function buildStoryGauntletWaveTeam(auxCatalog = [], charCatalog = []) {
+export function buildStoryGauntletWaveTeam(auxCatalog = [], charCatalog = [], wave = 1) {
     const cur = getCurrentStage();
     if (!cur) return null;
     const { world, stage, chapter } = cur;
@@ -374,13 +385,34 @@ export function buildStoryGauntletWaveTeam(auxCatalog = [], charCatalog = []) {
     if (stage.boss && stage.bossId) ids = [stage.bossId, ...ids.slice(1).filter(id => id !== stage.bossId)];
     ids = battleEnemies(world, { ...stage, fixedEnemies: false }, teamCatalog, ids);
     if (stage.boss && stage.bossId && teamCatalog.some(c => c.id === stage.bossId)) ids[0] = stage.bossId;
-    const team = buildEnemyTeam(teamCatalog, withWorldChars(world, { ...stage, fixedEnemies: false }, teamCatalog, ids), g, stage.boss, stage.extra || {}, bonusPts);
+    // Ondas do gauntlet: varia de forma determinística por onda (sem sorteio aleatório a cada tentativa).
+    // Usa personagens do mundo quando disponíveis; se faltar conteúdo, mantém a base da fase.
+    const base = ids.slice(0, 3);
+    const npcs = teamCatalog.filter(c => c && c.npc && c.world === world.id && !c.formOnly);
+    const pool = [...worldChars(world.id, teamCatalog), ...npcs].filter(c => !base.includes(c.id));
+    const pickDet = (arr, i) => arr.length ? arr[i % arr.length] : null;
+    if (wave > 1 && pool.length) {
+        const extra = [];
+        for (let i = 0; i < pool.length && extra.length < 2; i++) {
+            const cand = pickDet(pool, (wave - 2) * 2 + i);
+            if (cand && !extra.includes(cand.id) && !base.includes(cand.id)) extra.push(cand.id);
+        }
+        // troca os slots de trás (não mexe no boss da frente)
+        for (let i = 0; i < extra.length; i++) {
+            const slot = base.length - 1 - i;
+            if (slot >= (stage.boss ? 1 : 0)) base[slot] = extra[i];
+        }
+    }
+    const team = buildEnemyTeam(teamCatalog, base, g, stage.boss, stage.extra || {}, bonusPts);
     if (stage.boss && stage.hpMult > 1 && team[0]) {
         const boss = team[0];
         boss.maxHp = Math.max(1, Math.round(boss.maxHp * stage.hpMult));
         boss.hp = boss.maxHp;
     }
-    return { team, level: stage.level, bg: stageBgId(world, stage), auxId: pickEnemyAux(world, stage, auxCatalog), title: `Cap. 2 ? ${world.name} - ${stage.name}` };
+    // Auxiliar inimigo determinístico por onda (evita variar aleatoriamente).
+    const auxPool = (Array.isArray(auxCatalog) ? auxCatalog : []).filter(a => (a.world === world.id) || (!a.world && !a.origin));
+    const auxId = (stage.kind || stage.n <= 10 || !auxPool.length) ? null : (auxPool[(stage.n + (wave - 1)) % auxPool.length]?.id || null);
+    return { team, level: stage.level, bg: stageBgId(world, stage), auxId, title: `Cap. 2 — ${world.name} - ${stage.name}` };
 }
 
 // ----- fim da partida (use no showGameOver) -----

@@ -36,7 +36,8 @@ export function renderArena() {
     // Engolida (chefes): a arena fica vermelha enquanto a mecânica está ativa
     stage.classList.toggle('fx-engulf', !!state.arenaFx?.engulf);
     const a = state.arena, boss = state.boss;
-    const level = Number(state?.level) || 0;
+    const mode = (() => { try { return sessionStorage.getItem('pocketMode'); } catch { return ''; } })();
+    const level = (mode === 'abismo') ? (Number(state?.level) || 0) : 0;
     let el = document.getElementById('arena-chip');
     if (!a?.rule && !a?.champion && !boss && level <= 0) { el?.remove(); return; }
     const key = `${level}|${a?.rule || ''}|${a?.champion?.id || ''}|${boss?.id || ''}`;

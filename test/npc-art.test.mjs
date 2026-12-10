@@ -28,8 +28,8 @@ const REI_DEMONIO_ID = 'npc_az_rei_demonio';
 
 // Midgard aparece como "mitgard" no banco/JSON; o prefixo do id é a chave estável.
 const expected = [
-    ['npc_az_', 'azaroth', 17],
-    ['npc_sv_', 'silversword', 18],
+    ['npc_az_', 'azaroth', 22],
+    ['npc_sv_', 'silversword', 24],
     ['npc_mg_', 'mitgard', 18],
     ['npc_sb_', 'sabath', 19],
     ['npc_tl2_', 'tellus', 15],
@@ -75,7 +75,7 @@ for (const id of cap1Ids) {
     assert.equal(png[25], 6, `PNG precisa ter canal alpha: ${n.image}`);
     total++;
 }
-assert.equal(total, 116, 'devem existir 116 sprites locais');
+assert.equal(total, 127, 'devem existir 127 sprites locais');
 
 // A sprite antiga continua no projeto, disponível para outro inimigo.
 assert.ok(fs.existsSync(new URL('../img/npcs/npc_az_rei_demonio.png', import.meta.url)),
@@ -99,4 +99,4 @@ const raw = json.find(n => n.id === outsiderId);
 assert.equal(outsider.image, raw.image, 'outros mundos não devem ser alterados');
 assert.match(outsider.image, /\.svg$/, 'o caminho original deve ser preservado');
 
-console.log('ok - 116 sprites resolvidas (Rei Demônio usa a do Boss Hunt), sem escrita no banco');
+console.log('ok - 127 sprites resolvidas (Rei Demônio usa a do Boss Hunt), sem escrita no banco');
