@@ -84,8 +84,23 @@ const localNpcArt = (list) => list.map(n => {
         : n;
 });
 
+// Correção de leitura (nada é escrito no banco): alguns NPCs novos foram publicados com o papel
+// repetido em `types` (ex.: Mágico + ["Mágico","Trevas"]). `types` guarda só elementos; o papel
+// fica em `role`. A Árvore/Slime viram Mágico+Planta conforme a ficha.
+const NPC_TYPING_FIX = {
+    npc_az_cupido_trevas: { types: ['Trevas'] },
+    npc_az_arvore_corrompida: { role: 'Magico', types: ['Planta'] },
+    npc_sv_slime: { types: ['Planta'] },
+    npc_sv_automato: { types: ['Fogo'] },
+    npc_sv_dirigivel: { types: ['Fogo'] },
+    npc_sv_conde_ferro: { types: ['Trevas'] },
+    npc_sv_baronesa: { types: ['Vento'] },
+    npc_sv_alquimista: { types: ['Trevas'] },
+};
+const npcTypingFix = (list) => list.map(n => NPC_TYPING_FIX[n?.id] ? { ...n, ...NPC_TYPING_FIX[n.id] } : n);
+
 export const getNpcs = () => (npcs ||= fetchList('loadNpcs', 'json/npcs.json')
-    .then(r => ({ ...r, list: localNpcArt(r.list) }))
+    .then(r => ({ ...r, list: npcTypingFix(localNpcArt(r.list)) }))
     .catch(e => { npcs = null; throw e; }));
 
 // Correção de leitura (nada é escrito no banco): a skill "Para os que cairam eu estarei aqui" do

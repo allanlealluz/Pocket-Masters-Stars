@@ -97,6 +97,34 @@ export function markChapter2Boss(worldId, n) {
 export function resetProgress() {
     try { localStorage.removeItem(STORY_KEY); } catch {}
 }
+// NPCs recém-adicionados que devem aparecer com mais frequência no Cap. 2. O campo
+// `spawnWeight` no json/banco também vale; a lista garante o comportamento enquanto o
+// banco ainda não tiver o campo.
+const FEATURED_NPC_IDS = new Set([
+    'npc_az_cavalheiro_sombras', 'npc_az_arqueiro_sombras', 'npc_az_cerberus',
+    'npc_az_cupido_trevas', 'npc_az_arvore_corrompida',
+    'npc_sv_slime', 'npc_sv_automato', 'npc_sv_dirigivel',
+    'npc_sv_conde_ferro', 'npc_sv_baronesa', 'npc_sv_alquimista'
+]);
+const isFeaturedSpawn = (c) => FEATURED_NPC_IDS.has(c?.id) || Number(c?.spawnWeight) > 1;
+// Sorteio com peso. NPCs valem mais que personagens comuns e os "featured" valem bem mais,
+// sem tirar os antigos do pool.
+const enemySpawnWeight = (c) => {
+    const boost = isFeaturedSpawn(c) ? Math.max(4, Number(c?.spawnWeight) || 4) : 1;
+    return (c?.npc ? 2 : 1) * boost;
+};
+function weightedPick(pool, weightOf) {
+    let total = 0;
+    for (const c of pool) total += Math.max(0, weightOf(c));
+    if (total <= 0) return pool[Math.floor(Math.random() * pool.length)] || null;
+    let r = Math.random() * total;
+    for (const c of pool) {
+        r -= Math.max(0, weightOf(c));
+        if (r < 0) return c;
+    }
+    return pool[pool.length - 1] || null;
+}
+
 // Às vezes troca UMA tropa da fase por um personagem do banco cujo "world" é o deste mundo.
 // A raridade respeita a dificuldade da fase (mesmo filtro da IA). O chefe nunca sai da frente.
 function withWorldChars(world, stage, catalog, ids = stage.enemies) {
@@ -113,7 +141,8 @@ function withWorldChars(world, stage, catalog, ids = stage.enemies) {
         .filter(c => !ids.includes(c.id) && rarityAllowed(lvl, c.rarity));
     if (!pool.length) return ids;
 
-    const pick = pool[Math.floor(Math.random() * pool.length)];
+    const pick = weightedPick(pool, enemySpawnWeight);
+    if (!pick) return ids;
     const out = [...ids];
     const slot = stage.boss ? 1 + Math.floor(Math.random() * 2) : Math.floor(Math.random() * out.length);
     out[slot] = pick.id;
@@ -390,12 +419,18 @@ export function buildStoryGauntletWaveTeam(auxCatalog = [], charCatalog = [], wa
     const base = ids.slice(0, 3);
     const npcs = teamCatalog.filter(c => c && c.npc && c.world === world.id && !c.formOnly);
     const pool = [...worldChars(world.id, teamCatalog), ...npcs].filter(c => !base.includes(c.id));
-    const pickDet = (arr, i) => arr.length ? arr[i % arr.length] : null;
+    // Levas extras: prioriza os NPCs marcados com spawnWeight e gira por todo o pool conforme
+    // a fase/onda. Antes só os primeiros itens do pool entravam, escondendo os NPCs novos.
+    const featured = pool.filter(isFeaturedSpawn);
+    const offset = (Number(stage.n) || 1) + (wave - 2) * 2;
     if (wave > 1 && pool.length) {
         const extra = [];
-        for (let i = 0; i < pool.length && extra.length < 2; i++) {
-            const cand = pickDet(pool, (wave - 2) * 2 + i);
-            if (cand && !extra.includes(cand.id) && !base.includes(cand.id)) extra.push(cand.id);
+        const sources = featured.length ? [featured, pool] : [pool];
+        for (const source of sources) {
+            for (let i = 0; i < source.length && extra.length < 2; i++) {
+                const cand = source[(offset + i) % source.length];
+                if (cand && !extra.includes(cand.id) && !base.includes(cand.id)) extra.push(cand.id);
+            }
         }
         // troca os slots de trás (não mexe no boss da frente)
         for (let i = 0; i < extra.length; i++) {

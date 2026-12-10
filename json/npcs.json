@@ -10446,6 +10446,7 @@
     "world": "azaroth",
     "arc": "Cinzas de Azaroth",
     "tier": "mob",
+    "spawnWeight": 4,
     "rarity": "rare",
     "level": 1,
     "role": "Lutador",
@@ -10522,6 +10523,7 @@
     "world": "azaroth",
     "arc": "Cinzas de Azaroth",
     "tier": "mob",
+    "spawnWeight": 4,
     "rarity": "rare",
     "level": 1,
     "role": "Selvagem",
@@ -10594,6 +10596,7 @@
     "world": "azaroth",
     "arc": "Cinzas de Azaroth",
     "tier": "mob",
+    "spawnWeight": 4,
     "rarity": "rare",
     "level": 1,
     "role": "Selvagem",
@@ -10668,11 +10671,11 @@
     "world": "azaroth",
     "arc": "Cinzas de Azaroth",
     "tier": "mob",
+    "spawnWeight": 4,
     "rarity": "rare",
     "level": 1,
     "role": "Fofo",
     "types": [
-      "Fofo",
       "Trevas"
     ],
     "image": "img/npcs/npc_az_cupido_trevas.png",
@@ -10747,12 +10750,12 @@
     "world": "azaroth",
     "arc": "Cinzas de Azaroth",
     "tier": "mob",
+    "spawnWeight": 4,
     "rarity": "rare",
     "level": 1,
-    "role": "Selvagem",
+    "role": "Magico",
     "types": [
-      "Planta",
-      "Trevas"
+      "Planta"
     ],
     "image": "img/npcs/npc_az_arvore_corrompida.png",
     "hp": 58,
@@ -10821,11 +10824,11 @@
     "world": "silversword",
     "arc": "Dívidas de Sangue",
     "tier": "mob",
+    "spawnWeight": 4,
     "rarity": "rare",
     "level": 1,
     "role": "Magico",
     "types": [
-      "Magico",
       "Planta"
     ],
     "image": "img/npcs/npc_sv_slime.png",
@@ -10906,11 +10909,11 @@
     "world": "silversword",
     "arc": "Milícia Privada",
     "tier": "mob",
+    "spawnWeight": 4,
     "rarity": "rare",
     "level": 1,
     "role": "Mecanico",
     "types": [
-      "Mecanico",
       "Fogo"
     ],
     "image": "img/npcs/npc_sv_automato.png",
@@ -10982,11 +10985,11 @@
     "world": "silversword",
     "arc": "Milícia Privada",
     "tier": "elite",
+    "spawnWeight": 4,
     "rarity": "epic",
     "level": 1,
     "role": "Mecanico",
     "types": [
-      "Mecanico",
       "Fogo"
     ],
     "image": "img/npcs/npc_sv_dirigivel.png",
@@ -11049,11 +11052,11 @@
     "world": "silversword",
     "arc": "Distrito dos Nobres",
     "tier": "mob",
+    "spawnWeight": 4,
     "rarity": "rare",
     "level": 1,
     "role": "Lutador",
     "types": [
-      "Mecanico",
       "Trevas"
     ],
     "image": "img/npcs/npc_sv_conde_ferro.png",
@@ -11124,11 +11127,11 @@
     "world": "silversword",
     "arc": "Distrito dos Nobres",
     "tier": "mob",
+    "spawnWeight": 4,
     "rarity": "rare",
     "level": 1,
     "role": "Selvagem",
     "types": [
-      "Lutador",
       "Vento"
     ],
     "image": "img/npcs/npc_sv_baronesa.png",
@@ -11192,11 +11195,11 @@
     "world": "silversword",
     "arc": "Distrito dos Nobres",
     "tier": "mob",
+    "spawnWeight": 4,
     "rarity": "rare",
     "level": 1,
     "role": "Magico",
     "types": [
-      "Magico",
       "Trevas"
     ],
     "image": "img/npcs/npc_sv_alquimista.png",

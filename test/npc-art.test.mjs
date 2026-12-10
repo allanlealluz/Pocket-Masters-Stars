@@ -9,6 +9,32 @@ globalThis.fetch = async () => ({ ok: true, json: async () => json });
 const { getNpcs } = await import('../js/data/catalog.js');
 const { list } = await getNpcs();
 
+// Os NPCs novos devem ter `types` só com elementos (nunca repetindo o papel) e uma ficha
+// coerente com o nome/habilidades. A correção também vale para o banco antigo, via catalog.js.
+const NEW_NPC_IDS = [
+    'npc_az_cavalheiro_sombras', 'npc_az_arqueiro_sombras', 'npc_az_cerberus',
+    'npc_az_cupido_trevas', 'npc_az_arvore_corrompida',
+    'npc_sv_slime', 'npc_sv_automato', 'npc_sv_dirigivel',
+    'npc_sv_conde_ferro', 'npc_sv_baronesa', 'npc_sv_alquimista',
+];
+const ROLES = new Set(['heroi', 'magico', 'selvagem', 'fofo', 'lutador', 'mecanico', 'mistico']);
+const ELEMENTS = new Set(['agua', 'fogo', 'eletrico', 'planta', 'vento', 'terra', 'trevas', 'luz', 'neutro']);
+const fold = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+for (const id of NEW_NPC_IDS) {
+    const n = list.find(x => x.id === id);
+    assert.ok(n, `NPC novo ausente: ${id}`);
+    assert.ok(ROLES.has(fold(n.role)), `${id}: papel inválido "${n.role}"`);
+    assert.ok(Array.isArray(n.types) && n.types.length, `${id}: sem tipos`);
+    assert.equal(new Set(n.types.map(fold)).size, n.types.length, `${id}: tipos repetidos`);
+    for (const t of n.types) {
+        assert.ok(ELEMENTS.has(fold(t)), `${id}: "${t}" não é elemento (papel não entra em types)`);
+    }
+}
+assert.deepEqual(list.find(n => n.id === 'npc_az_arvore_corrompida').types, ['Planta']);
+assert.equal(list.find(n => n.id === 'npc_az_arvore_corrompida').role, 'Magico');
+assert.deepEqual(list.find(n => n.id === 'npc_sv_slime').types, ['Planta']);
+assert.deepEqual(list.find(n => n.id === 'npc_sv_alquimista').types, ['Trevas']);
+
 // Ids de NPC que são espelhos de personagens do banco: usam a arte existente, sem PNG novo.
 const DB_ART_IDS = new Set([
     'npc_tl2_satoru',

@@ -7,7 +7,7 @@ export const STAGES_PER_WORLD = 20;
 
 // true = o mundo seguinte só abre depois de vencer a fase 20 do anterior
 export const UNLOCK_WORLDS_IN_ORDER = true;
-export const WORLD_CHAR_CHANCE = { normal: 0.35, boss: 0.20 };   // fase comum / escolta de chefe
+export const WORLD_CHAR_CHANCE = { normal: 0.5, boss: 0.3 };   // fase comum / escolta de chefe
 export const WORLD_CHAR_MIN_STAGE = 2;
 // Auxiliares que o jogador já tem ao começar o Modo História. Os outros vêm dos "drops" dos chefes.
 // (PvP e Contra a IA continuam com todos os auxiliares liberados.)
