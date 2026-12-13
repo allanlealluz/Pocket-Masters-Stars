@@ -1,5 +1,38 @@
-node_modules
-*.txt
+# Dependências e build
+node_modules/
+dist/
+build/
+coverage/
+
+# Segredos e configurações locais
+.env
+.env.*
+!.env.example
+*.local.js
+*.key
+*.pem
+serviceAccount*.json
+*service-account*.json
+
+# Firebase local
+.firebase/
+firebase-debug.log
+.firebaserc.local
+
+# Artefatos e rascunhos
+*.log
+*.tmp
+_tmp_*
+test_eff*.mjs
 exportar-dados.html
-docs/
 firebase-bases.md
+
+# Relatórios de balanceamento gerados (não fazem parte do código)
+docs/balance-*
+
+# Backups locais de código antigo
+archive/
+
+# Sistema
+.DS_Store
+Thumbs.db

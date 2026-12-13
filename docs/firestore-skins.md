@@ -37,11 +37,14 @@ O criador de skins **padrão** é "Enviar arquivo (imgbb)" — a imagem vai para
 1. Crie uma conta grátis em [imgbb.com](https://imgbb.com/).
 2. Acesse [api.imgbb.com](https://api.imgbb.com/) e faça login.
 3. Copie a sua **API key**.
-4. Em `js/data/imgbb.js`, cole a chave na constante `IMGBB_KEY` (ex.: `const IMGBB_KEY = 'SUA_CHAVE_AQUI'; // cole a sua chave do imgbb aqui`).
+4. Configure a chave **fora do repositório**, em uma destas opções:
+   - copie `js/data/imgbb-config.example.js` para `js/data/imgbb-config.local.js` (gitignored) e cole a chave;
+   - ou defina `window.POCKET_IMGBB_KEY = 'SUA_CHAVE'` antes de carregar o jogo;
+   - ou rode `localStorage.setItem('pocketImgbKey', 'SUA_CHAVE')` no console.
 5. Pronto: no Criador de Skins, escolha o arquivo e a imagem já vai para a conta do imgbb; o link fica salvo na skin.
 
-Sem a chave, o envio automático falha com a mensagem:
-"❌ Não consegui enviar a imagem para o imgbb: IMGBB_KEY vazia…"
+O repositório **não guarda a chave**. Sem ela, o envio automático falha com uma mensagem
+clara e o modo "Link direto" continua funcionando.
 
 **Alternativa manual (zero configuração, 100% grátis):** use o modo **"Link direto"** e cole o link de **qualquer imagem hospedada** — copie o link direto (`i.ibb.co/...` ou `freeimage.host/...`) ou use o caminho de uma imagem já publicada no projeto (`img/skins/nome.png`). O campo aceita http(s):// e caminhos relativos.
 
