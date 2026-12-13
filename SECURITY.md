@@ -44,7 +44,8 @@ Por isso, toda validação de integridade precisa estar nas regras ou em um back
 - [ ] Definir a claim `admin` apenas nas contas de criação:
       `admin.auth().setCustomUserClaims(uid, { admin: true })`.
 - [ ] Restringir a API key no Google Cloud (HTTP referrers do domínio + APIs usadas).
-- [ ] Ativar App Check (reCAPTCHA v3) no Firebase.
+- [ ] Ativar App Check (reCAPTCHA v3) no Firebase e definir `window.POCKET_APPCHECK_KEY`
+      (o código só inicializa quando a chave existe).
 - [ ] Rodar `npm run test:security` e `npm run audit:secrets` antes de publicar.
 - [ ] Confirmar que `imgbb-config.local.js`, `.env` e service accounts **não** estão no Git.
 - [ ] Revisar o histórico (`git log -p -S 'AIza'`) e, se necessário, reescrever com
