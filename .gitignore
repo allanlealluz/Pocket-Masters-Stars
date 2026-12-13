@@ -9,6 +9,7 @@ coverage/
 .env.*
 !.env.example
 *.local.js
+js/data/imgbb-config.js
 *.key
 *.pem
 serviceAccount*.json

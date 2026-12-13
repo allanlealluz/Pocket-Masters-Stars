@@ -76,7 +76,28 @@ jogo (ou force `user.getIdToken(true)`) para o token atualizar.
   `window.POCKET_APPCHECK_KEY = 'SUA_SITE_KEY'` antes de carregar o jogo. O código só
   inicializa quando a chave existe.
 
-## 4. Histórico do Git (chave imgbb)
+## 4. Chave do imgbb no deploy (hospedagem sem secrets)
+
+O upload de imagens usa uma chave do imgbb. **Chave usada no navegador é pública** (dá para
+ver no DevTools), então não existe "segredo" real em site estático. O código aceita a chave
+em: `window.POCKET_IMGBB_KEY`, `localStorage.pocketImgbKey`, `js/data/imgbb-config.js`
+(deploy) ou `js/data/imgbb-config.local.js` (local; ambos gitignored).
+
+Escolha conforme o jeito que o site é publicado:
+
+- **Deploy envia a pasta direto** (drag-and-drop no painel, `wrangler pages deploy .`, etc.):
+  copie `js/data/imgbb-config.example.js` para `js/data/imgbb-config.js` e cole a chave.
+  Como o envio é da pasta inteira, o arquivo vai junto mesmo estando no `.gitignore`.
+- **Deploy vem do GitHub**: um arquivo gitignored **não** chega no deploy. Aí é preciso
+  um arquivo versionado com a chave (ela será pública de qualquer forma) ou um
+  Worker/Function que guarde a chave no servidor e faça o upload por proxy.
+- **Build com variável de ambiente**: rode `node tools/inject-imgbb-key.mjs` com
+  `IMGBB_KEY` definida; ele gera `js/data/imgbb-config.js` antes do deploy.
+
+Teste depois de publicar: abra o Criador de Skins e envie uma imagem. Se der erro de chave
+não configurada, o arquivo não chegou ao deploy.
+
+## 5. Histórico do Git (chave imgbb)
 
 O histórico local foi reescrito para trocar a chave por `REDACTED_IMGBB_KEY`.
 O backup está em:
