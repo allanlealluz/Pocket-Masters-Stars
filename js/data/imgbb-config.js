@@ -1,0 +1,1 @@
+export const IMGBB_KEY = '8aef3baf7306de2720b346a57cd9081f';

@@ -8,8 +8,9 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 
-// A API key web do Firebase é pública por design; ainda assim, só é aceita neste arquivo.
-const ALLOWED = new Set(['js/data/firebase.js']);
+// A API key web do Firebase e a chave do imgbb são públicas por design (vão para o
+// navegador), mas só são aceitas nos arquivos designados. Qualquer outro lugar
+// com chave é bloqueado.
 
 const PATTERNS = [
     ['google-api-key', /AIza[0-9A-Za-z_-]{30,}/g],
@@ -39,7 +40,8 @@ for (const file of files) {
         let m;
         while ((m = re.exec(text))) {
             const line = text.slice(0, m.index).split('\n').length;
-            if (ALLOWED.has(file) && name === 'google-api-key') continue;
+            if (file === 'js/data/firebase.js' && name === 'google-api-key') continue;
+            if (file === 'js/data/imgbb-config.js' && name === 'imgbb-key') continue;
             findings.push(`${file}:${line}  ${name}  ${m[0].slice(0, 12)}…`);
         }
     }
