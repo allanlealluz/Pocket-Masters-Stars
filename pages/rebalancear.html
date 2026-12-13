@@ -80,6 +80,9 @@ tr.same td{color:var(--dim)}
 <script type="module">
 import { RULES, BASE, PER_PT, EVA_CAP, OLD_CRIT_ESQ_PER_PT } from './js/core/balance.js';
 import { loadCharacters, uploadAll, dataSource } from './js/data/db.js';
+import { requireAdmin } from './js/data/cloud.js';
+
+await requireAdmin();   // escrita no catálogo exige login + claim admin
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

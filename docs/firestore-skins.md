@@ -17,16 +17,26 @@ Cada skin é um documento na coleção `skins/` com o visual de um personagem es
 
 O jogador compra com **poeira estelar** na página Skins e ativa por personagem (troca a **imagem** e o **nome** exibidos na exibição — ficha, seletor, coleção etc.).
 
-## Regras do Firestore (você aplica no console do Firebase)
+## Regras do Firestore
+
+As regras completas ficam em [`firestore.rules`](../firestore.rules). Para `skins/{id}`:
 
 ```
 match /skins/{id} {
-  allow read: if true;                                 // catálogo de skins é público por design
-  allow create, update, delete: if request.auth != null; // só quem está logado altera o catálogo
+  allow read: if true;            // catálogo público
+  allow write: if isAdmin();      // só a claim admin altera
 }
 ```
 
-Sem essas regras, a página Skins e o Criador de Skins **não listam nada** e o Criador de Skins **não salva** (erro de permissão). Como outros criadores do projeto, qualquer conta logada pode escrever — é suficiente para um jogo pequeno; para restringir a admins, troque por uma verificação do `request.auth.uid` de quem "cria".
+Sem `isAdmin()`, qualquer conta logada podia sobrescrever o catálogo (defacement e XSS).
+A claim é definida fora do cliente, com o Admin SDK:
+
+```js
+admin.auth().setCustomUserClaims(uid, { admin: true });
+```
+
+Depois de definir a claim, a pessoa precisa sair e entrar de novo (ou chamar
+`user.getIdToken(true)`) para o token atualizar.
 
 ## Hospedagem das imagens (imgbb ou link direto)
 

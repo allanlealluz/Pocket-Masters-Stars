@@ -145,15 +145,24 @@ export async function claimRaidOnVictim(victim, { coins, auxId, win = true, dupl
     if (!victim?.uid) return false;
     const user = auth.currentUser;
     const attackerName = (localStorage.getItem(KEY_NAME) || '').trim() || (user ? 'Invasor' : 'Sem conta');
+    // Espelha as regras: nunca pedir mais do que o cofre real, nunca levar um
+    // artefato protegido e nunca marcar captura fora de um território.
+    const vault = Math.max(0, Math.floor(Number(victim.vault) || 0));
+    const exposed = Array.isArray(victim.exposed) ? victim.exposed : [];
+    const safeKind = kind === 'territory' ? 'territory' : 'base';
+    const safeCoins = (!attempted && win) ? Math.min(Math.max(0, Math.floor(Number(coins) || 0)), vault, 5000) : 0;
+    const safeAux = (win && !attempted && auxId && exposed.includes(auxId)) ? auxId : null;
+    const safeTeam = slimClaimTeam(team);
     try {
         await setDoc(doc(db, COL, victim.uid), {
             claims: arrayUnion({
                 at: Date.now(), attackerUid: user?.uid || null, attackerName,
-                coins: Math.floor(coins || 0), auxId: auxId || null,
+                coins: safeCoins, auxId: safeAux,
                 win: !!win, duplicate: !!duplicate, attempted: !!attempted,
                 // Ataque a território: identifica qual vila/castelo e pede a perda para o dono.
-                territoryId: territoryId || null, kind: kind === 'territory' ? 'territory' : 'base', capture: !!capture,
-                team: slimClaimTeam(team)
+                territoryId: territoryId || null, kind: safeKind,
+                capture: safeKind === 'territory' && !!capture,
+                team: safeTeam
             })
         }, { merge: true });
         return true;

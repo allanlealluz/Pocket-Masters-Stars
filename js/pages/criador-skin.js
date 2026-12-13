@@ -5,12 +5,12 @@ import { topbar, esc } from '../ui/meta-ui.js';
 import { getCharacters } from '../data/catalog.js';
 import { SEASONAL_EVENTS, getSeasonalEvent } from '../data/seasonal-events.js';
 import { jogaveis } from '../core/acquisition.js';
-import { requireLogin } from '../data/cloud.js';
+import { requireAdmin } from '../data/cloud.js';
 import { uploadToImgbb, IMGBB_LIMIT } from '../data/imgbb.js';
 
 const $ = (id) => document.getElementById(id);
 
-await requireLogin();   // o Firestore só aceita escrita de contas logadas
+await requireAdmin();   // escrita no catálogo exige login + claim admin
 $('top').innerHTML = topbar('criador-skin');
 
 // ---------- id automático pelo nome ----------

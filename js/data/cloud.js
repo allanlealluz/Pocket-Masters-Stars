@@ -367,6 +367,44 @@ let ready = null;
 // Chame no começo de toda página do Modo História. Só devolve quando há conta logada e o progresso carregado.
 export const requireLogin = () => (ready ||= run().catch((e) => { ready = null; throw e; }));
 
+// Páginas de criação/administração: exigem login + a custom claim `admin`.
+// A claim é definida fora do cliente (Admin SDK / console) e chega no token.
+function blockPage(title, message) {
+    if (typeof document === 'undefined' || !document.body) return;
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'max-width:720px;margin:60px auto;padding:26px;font:16px/1.65 system-ui,sans-serif;'
+        + 'color:#e8e8e8;background:#1e1e1e;border:1px solid #454545;border-radius:12px';
+    const h = document.createElement('h1');
+    h.textContent = title;
+    const p = document.createElement('p');
+    p.textContent = message;
+    const a = document.createElement('a');
+    a.href = '../index.html';
+    a.textContent = 'Voltar ao início';
+    a.style.color = '#00d2d3';
+    wrap.append(h, p, a);
+    document.body.replaceChildren(wrap);
+}
+
+export async function requireAdmin() {
+    const user = await requireLogin();
+    let admin = false;
+    try {
+        const token = await user.getIdTokenResult();
+        admin = token?.claims?.admin === true;
+    } catch (e) {
+        console.warn('[cloud] não consegui ler a claim admin', e);
+    }
+    if (!admin) {
+        blockPage('Acesso restrito',
+            'Esta ferramenta de criação exige a claim "admin" na conta. '
+            + 'Defina a claim com o Admin SDK (auth.setCustomUserClaims(uid, { admin: true })) '
+            + 'e entre novamente. As regras do Firestore recusam escrita no catálogo sem ela.');
+        throw new Error('admin claim ausente');
+    }
+    return user;
+}
+
 export async function logout() {
     if (localStorage.getItem(K_DIRTY) === '1' && !(await pushNow())
         && !confirm('Seu último progresso ainda não foi salvo na nuvem. Sair mesmo assim?')) return;

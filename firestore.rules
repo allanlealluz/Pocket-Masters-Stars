@@ -1,0 +1,110 @@
+rules_version = '2';
+
+// Regras do Firestore do Pocket Masters.
+// Publique no console do Firebase (Firestore → Rules) ou com:
+//   firebase deploy --only firestore:rules
+//
+// Modelo: catálogo é público para leitura e só o admin escreve. Cada jogador
+// escreve apenas o próprio progresso. A Fortaleza aceita claims de terceiros
+// com validação estrita (uma por vez, sem tocar no resto do documento).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
+    // ---------- catálogo (leitura pública, escrita só de admin) ----------
+    match /npcs/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /campeoes/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /personagens/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /auxiliares/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /skins/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---------- progresso do jogador ----------
+    match /jogadores/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.username is string
+        && request.resource.data.username.size() >= 3
+        && request.resource.data.username.size() <= 20;
+      allow delete: if false;
+    }
+
+    // ---------- Fortaleza pública (bases/{uid}) ----------
+    // O dono lê/escreve o próprio doc. Outra conta só pode ACRESCENTAR uma claim,
+    // e a claim precisa ser dela, caber no cofre e apontar um artefato exposto.
+    match /bases/{uid} {
+      allow read: if request.auth != null;
+      allow create, update, delete: if request.auth != null && request.auth.uid == uid;
+
+      function claim() {
+        return request.resource.data.claims[request.resource.data.claims.size() - 1];
+      }
+      function claimKeysOk() {
+        return claim().keys().hasOnly([
+          'at', 'attackerUid', 'attackerName', 'coins', 'auxId', 'win',
+          'duplicate', 'attempted', 'territoryId', 'kind', 'capture', 'team'
+        ]);
+      }
+      function teamMemberOk(m) {
+        return m is map && m.keys().hasOnly(['id', 'name', 'level', 'rarity', 'image', 'role']);
+      }
+      function teamOk() {
+        return claim().team is list
+          && claim().team.size() <= 3
+          && (claim().team.size() < 1 || teamMemberOk(claim().team[0]))
+          && (claim().team.size() < 2 || teamMemberOk(claim().team[1]))
+          && (claim().team.size() < 3 || teamMemberOk(claim().team[2]));
+      }
+
+      allow update: if request.auth != null
+        && request.auth.uid != uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claims'])
+        && request.resource.data.claims.size() == resource.data.get('claims', []).size() + 1
+        && claimKeysOk()
+        && claim().attackerUid == request.auth.uid
+        && claim().win is bool
+        && claim().duplicate is bool
+        && claim().attempted is bool
+        && claim().at is int && claim().at > 0
+        && claim().attackerName is string && claim().attackerName.size() <= 20
+        && claim().coins is int
+        && claim().coins >= 0
+        && claim().coins <= 5000
+        && claim().coins <= resource.data.get('vault', 0)
+        && (claim().win == true || claim().coins == 0)
+        && (claim().attempted == false || (claim().win == false && claim().coins == 0))
+        && (claim().auxId == null
+            || (claim().auxId is string && claim().auxId in resource.data.get('exposed', [])))
+        && (claim().territoryId == null || claim().territoryId is string)
+        && (claim().kind == null || claim().kind == 'base' || claim().kind == 'territory')
+        && (claim().capture == null || claim().capture is bool)
+        && (claim().capture != true || claim().kind == 'territory')
+        && teamOk();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

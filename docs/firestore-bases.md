@@ -25,50 +25,32 @@ Fortaleza mostra para os outros (nunca o perfil privado):
 
 O perfil privado continua em `jogadores/{uid}` (sem alteração de estrutura).
 
-## Regras do Firestore (você aplica no console do Firebase)
+## Regras do Firestore
 
-```
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /bases/{uid} {
-      allow read: if true;                                 // tudo público por design
-      allow create, update, delete: if request.auth != null && request.auth.uid == uid;
-      // outra pessoa pode acrescentar UMA claim (arrayUnion), sem tocar em nada mais
-      allow update: if request.auth != null
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claims'])
-        && request.resource.data.claims.size() >= 1
-        && (
-          !('claims' in resource.data)
-          || request.resource.data.claims.size() == resource.data.claims.size() + 1
-        )
-        && request.resource.data.claims[request.resource.data.claims.size() - 1].keys().hasOnly(['at','attackerUid','attackerName','coins','auxId','win','duplicate','attempted','territoryId','kind','capture'])
-        && request.resource.data.claims[request.resource.data.claims.size() - 1].win is bool
-        && request.resource.data.claims[request.resource.data.claims.size() - 1].duplicate is bool
-        && request.resource.data.claims[request.resource.data.claims.size() - 1].attempted is bool
-        && (request.resource.data.claims[request.resource.data.claims.size() - 1].territoryId == null
-            || request.resource.data.claims[request.resource.data.claims.size() - 1].territoryId is string)
-        && (request.resource.data.claims[request.resource.data.claims.size() - 1].kind == null
-            || request.resource.data.claims[request.resource.data.claims.size() - 1].kind is string)
-        && (request.resource.data.claims[request.resource.data.claims.size() - 1].capture == null
-            || request.resource.data.claims[request.resource.data.claims.size() - 1].capture is bool)
-        && (request.resource.data.claims[request.resource.data.claims.size() - 1].attempted == false
-             || request.resource.data.claims[request.resource.data.claims.size() - 1].coins == 0)
-        && request.resource.data.claims[request.resource.data.claims.size() - 1].coins is int
-        && request.resource.data.claims[request.resource.data.claims.size() - 1].coins >= 0
-        && request.resource.data.claims[request.resource.data.claims.size() - 1].coins <= 5000
-        && (request.resource.data.claims[request.resource.data.claims.size() - 1].win == true
-             || request.resource.data.claims[request.resource.data.claims.size() - 1].coins == 0)
-        && request.resource.data.claims[request.resource.data.claims.size() - 1].attackerName is string
-        && request.resource.data.claims[request.resource.data.claims.size() - 1].attackerName.size() <= 20
-        && request.resource.data.claims[request.resource.data.claims.size() - 1].at is int;
-    }
-    match /jogadores/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
-    }
-  }
-}
-```
+As regras completas e endurecidas ficam em [`firestore.rules`](../firestore.rules) (raiz do
+repositório). Publique no console do Firebase ou com `firebase deploy --only firestore:rules`.
+
+Para `bases/{uid}`, o que importa:
+
+- leitura exige conta (`request.auth != null`) — a base não é indexável por visitantes;
+- o dono lê/escreve o próprio documento;
+- outra conta só pode **acrescentar uma claim**, sem tocar em mais nada;
+- a claim precisa ser do próprio atacante (`attackerUid == request.auth.uid`);
+- `coins` é inteiro, não negativo, limitado a **5000** e ao cofre real (`vault`);
+- `auxId` só pode apontar um artefato que esteja em `exposed`;
+- `capture` só é aceito com `kind == 'territory'`;
+- `attempted`/derrota exigem `coins == 0`;
+- `team` tem no máximo 3 membros com campos conhecidos.
+
+### Limitação conhecida (modelo “cliente confiável”)
+
+A claim é escrita pelo cliente do atacante e processada pelo cliente da vítima. As regras
+impedem valores absurdos e artefatos protegidos, mas **não provam que a batalha aconteceu**.
+Para eliminar esse risco, mova a validação da claim para uma Cloud Function (backend) e faça
+o `settle` no servidor. Enquanto isso, o limite de moedas/artefatos expostos reduz o impacto.
+
+O dono da base ainda pode apagar as próprias claims antes de abrir a Fortaleza — isso é
+equivalente a não abrir a página e não pode ser impedido apenas com regras.
 
 (Sem essas regras, a coleta não existe e a Fortaleza não lista ninguém.)
 

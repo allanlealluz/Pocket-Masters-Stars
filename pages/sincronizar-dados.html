@@ -32,7 +32,10 @@ button:disabled{opacity:.5;cursor:not-allowed} .e{color:#ff7675} .w{color:#f1c40
 import { collection, getDocs } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { db } from './js/data/firebase.js';
 import { uploadAll } from './js/data/db.js';
+import { requireAdmin } from './js/data/cloud.js';
 import { normalize } from './js/engine/effects.js';
+
+await requireAdmin();   // escrita no catálogo exige login + claim admin
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const canon = (o) => Array.isArray(o) ? o.map(canon)

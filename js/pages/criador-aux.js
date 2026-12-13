@@ -3,6 +3,9 @@ import { normalize } from '../engine/effects.js';
 import { describeEffect } from '../engine/describe.js';
 import { WORLDS } from '../data/story-data.js';
 import { BOSS_HUNT_ARTIFACTS } from '../data/mode-artifacts.js';
+import { requireAdmin } from '../data/cloud.js';
+
+await requireAdmin();   // escrita no catálogo exige login + claim admin
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

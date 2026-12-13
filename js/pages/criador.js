@@ -9,6 +9,9 @@ import { WORLDS } from '../data/story-data.js';
 import { SOURCES, obtencaoDe } from '../core/acquisition.js';
 import { SEASONAL_EVENTS, getSeasonalEvent } from '../data/seasonal-events.js';
 import { uploadToImgbb } from '../data/imgbb.js';
+import { requireAdmin } from '../data/cloud.js';
+
+await requireAdmin();   // escrita no catálogo exige login + claim admin
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
