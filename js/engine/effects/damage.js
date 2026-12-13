@@ -138,11 +138,13 @@ defineEffect('box', { target: 'self', apply({ b, src, ef }) {
 
 // Ferida: reduz a vida máxima do alvo de forma permanente na batalha (acumula até 50%). Não afeta chefes.
 // `percent` (ou `value`) = % da vida máxima base cortado por aplicação (ex.: 5, 10, 20).
-defineEffect('wound', { target: 'enemy', apply({ b, dst, ef }) {
+defineEffect('wound', { target: 'enemy', apply({ b, dst, ef, skill }) {
     const percent = Math.max(0, Number(ef.percent ?? ef.value) || 0);
     if (percent <= 0) return;
+    // Skill em área: a ferida acompanha o ataque e acerta todos os alvos atingidos.
+    const area = { ...ef, aoe: !!(ef.aoe || skill?.aoe) };
     let hit = false;
-    eachTarget(dst, ef, () => {
+    eachTarget(dst, area, () => {
         const f = dst.fighter;
         if (!f?.alive || isBossFighter(f)) return;
         const beforeMax = f.maxHp;

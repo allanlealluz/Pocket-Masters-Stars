@@ -88,7 +88,9 @@ export function resolveSkill(b, side, skill) {
         if (b.winner) return;
     }
 
-    runEffects(b, A, hostile, effects, { skipDamageMods: true, skipFoe: charmed ? false : D.fighter !== front, skill });
+    // Em área a equipe inteira era o alvo; o "skipFoe" só faz sentido no alvo único,
+    // para não redirecionar efeitos ao lutador que entrou no lugar do que caiu.
+    runEffects(b, A, hostile, effects, { skipDamageMods: true, skipFoe: charmed ? false : (!skill.aoe && D.fighter !== front), skill });
     if (b.winner) return;
 
     if (charmed) b.checkDeaths(A);                                     // efeitos hostis do charme derrubaram o próprio time?

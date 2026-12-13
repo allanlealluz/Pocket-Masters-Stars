@@ -48,7 +48,7 @@ const describeBuff = (b) => {
     return bits.join(', ') || 'buff';
 };
 
-export function describeEffect(raw) {
+export function describeEffect(raw, skill = null) {
     if (!raw || !raw.type) return null;             // efeito vazio do banco (lixo) — não explicar
     let e;
     try { e = normalize(raw); } catch { return `Efeito: ${raw.type}`; }
@@ -155,7 +155,8 @@ case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades do
         case 'box':          return `🎁 Faz surgir ${e.count || 1} Caixa(s) Surpresa`;
         case 'wound': {
             const pct = e.percent ?? e.value ?? 5;
-            return `🩸 FERIDA${e.aoe ? ' EM ÁREA' : ''}: reduz a vida máxima de ${e.aoe ? 'cada inimigo vivo' : 'alvo'} em ${pct}% (da vida máxima base) e causa dano igual ao corte. Acumula até 50% da vida máxima e dura a batalha inteira. Não afeta chefes`;
+            const area = !!(e.aoe || skill?.aoe);      // skill em área fere todos os atingidos
+            return `🩸 FERIDA${area ? ' EM ÁREA' : ''}: reduz a vida máxima de ${area ? 'cada inimigo vivo' : 'alvo'} em ${pct}% (da vida máxima base) e causa dano igual ao corte. Acumula até 50% da vida máxima e dura a batalha inteira. Não afeta chefes`;
         }
         case 'transform': {
             const secs = e.duration ? ` por ${e.duration}s` : '';
@@ -260,7 +261,7 @@ export function describeSkill(s, atkOrFighter) {
         lines.push(`💀 CEIFADOR: ao derrotar um alvo com esta habilidade, ganha ${gains.join(' e ')}`);
     }
     if (s.chargeRequired) lines.push(`⏳ Precisa ser usada ${s.chargeRequired} vezes para disparar (as primeiras só carregam)`);
-    for (const ef of s.effects || []) { const t = describeEffect(ef); if (t) lines.push(t); }
+    for (const ef of s.effects || []) { const t = describeEffect(ef, s); if (t) lines.push(t); }
 
     // detalha as habilidades que entram no lugar durante uma TRANSFORMAÇÃO PARCIAL
     const tf = (s.effects || []).find(e => e?.type === 'transform' && e?.form?.skills);
