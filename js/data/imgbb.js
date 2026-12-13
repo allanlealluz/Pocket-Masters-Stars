@@ -42,8 +42,21 @@ async function resolveKey() {
     return IMGBB_KEY;
 }
 
-const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) =>
-    setTimeout(() => rej(new Error('timeout: o imgbb não respondeu em 15s. Verifique a internet e a sua chave.')), ms))]);
+// O upload pode demorar (imagem grande + internet lenta). O limite cresce com o
+// tamanho do arquivo: o imgbb recebia a imagem, mas o cliente desistia antes da
+// resposta e mostrava timeout. Ainda existe um teto para não travar para sempre.
+export function uploadTimeoutFor(bytes = 0) {
+    const extra = Math.ceil((Number(bytes) || 0) / 1024) * 120;   // +120ms por KB enviado
+    return Math.min(180000, 30000 + extra);
+}
+
+const withTimeout = (p, ms) => {
+    let timer;
+    const timeout = new Promise((_, rej) => {
+        timer = setTimeout(() => rej(new Error(`timeout: o imgbb não respondeu em ${Math.round(ms / 1000)}s. A imagem pode ter sido enviada mesmo assim; verifique a conta do imgbb antes de tentar de novo.`)), ms);
+    });
+    return Promise.race([p, timeout]).finally(() => clearTimeout(timer));
+};
 
 export async function uploadToImgbb(file) {
     const key = await resolveKey();
@@ -60,7 +73,7 @@ export async function uploadToImgbb(file) {
     const res = await withTimeout(fetch('https://api.imgbb.com/1/upload', {
         method: 'POST',
         body: new URLSearchParams({ key, image: base64 })
-    }), 15000);
+    }), uploadTimeoutFor(file.size));
     const j = await res.json().catch(() => ({}));
     if (!res.ok || !j?.success) {
         const msg = j?.error?.message || j?.error || (j?.success === false ? 'resposta inválida' : `HTTP ${res.status}`);
