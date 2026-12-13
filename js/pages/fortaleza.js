@@ -9,7 +9,7 @@ import { applyProgress, RARITY_LABEL, rarityKey } from '../core/progression.js';
 import { imgSrc } from '../ui/img.js';
 import { topbar, refreshCoins } from '../ui/meta-ui.js';
 // Missions moved to conta.html
-import { showCharInfo, showTeamInfo } from '../ui/ui-info.js';
+import { showCharInfo, showTeamInfo, showAuxInfo } from '../ui/ui-info.js';
 import { buildRaidEnemy, baseDefenseEntries, lootCoins } from '../modes/raid-run.js';
 import { threatLevel, formatThreat, isTooWeak, TOO_WEAK_MSG } from '../core/threat.js';
 import { WORLDS, STARTER_AUX, worldAuxIds } from '../data/story-data.js';
@@ -127,7 +127,8 @@ function auxCard(id, from) {
         : `<button type="button" class="btn ghost" data-aux="${esc(id)}" data-to="${to}" ${disabled ? 'disabled' : ''}>${label}</button>`;
     return `<div class="pick aux-item">
         <span class="aux-ico">${esc(icon)}</span>
-        <b>${esc(name)}</b>
+        <b>${esc(name)} <button type="button" class="aux-info" data-auxinfo="${esc(id)}"
+            title="Ver o que este artefato faz" aria-label="Ver detalhes de ${esc(name)}">ℹ️</button></b>
         <span class="tag">${from === 'carry' ? 'com você' : from === 'vault' ? 'no cofre' : 'desprotegido'}</span>
         <div class="aux-actions">
             ${btn('carry', '🎒 Levar', loc.carry.length >= CARRY_MAX)}
@@ -164,6 +165,13 @@ function renderAux() {
                 return `<button type="button" class="btn ${on ? 'deposit' : 'ghost'}" data-def="${esc(id)}">${esc(a?.icon || '🧰')} ${esc(a?.name || id)}</button>`;
             }).join('')
         : '<p style="color:#8b8b99;font-size:.8rem;margin:0">Sem artefatos desprotegidos: a defesa luta sem artefato. Solte um da mochila/cofre para dar um item aos guardiões.</p>';
+
+    document.querySelectorAll('#sec-aux [data-auxinfo]').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const a = auxCache.get(btn.dataset.auxinfo);
+            if (a) showAuxInfo(a);
+        });
+    });
 
     document.querySelectorAll('#sec-aux [data-aux]').forEach(btn => {
         btn.addEventListener('click', () => {

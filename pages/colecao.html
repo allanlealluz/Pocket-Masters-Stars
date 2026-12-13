@@ -39,6 +39,8 @@
         .art-status.vault { background:rgba(241,196,15,.14); color:#f1c40f; }
         .art-status.exp { background:rgba(255,118,117,.14); color:#ff7675; }
         .art-status.lock { background:rgba(255,255,255,.08); color:var(--dim); }
+        .art-filters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+        .art-filters select { background:#1b1b1b; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:7px 10px; font:inherit; font-size:.82rem; max-width:100%; }
     </style>
 </head>
 <body>
@@ -53,6 +55,18 @@
         <h2>🎒 Artefatos</h2>
         <p class="sub" style="margin-bottom:12px">Todos os artefatos do jogo. Os que você tem podem ser levados para a luta pela Fortaleza.</p>
         <div class="count" id="art-count"></div>
+        <div class="art-filters">
+            <select id="art-owned" aria-label="Filtrar por posse">
+                <option value="all">Todos</option>
+                <option value="own">Tenho</option>
+                <option value="no">Não tenho</option>
+            </select>
+            <select id="art-world" aria-label="Filtrar por mundo ou modo"></select>
+            <select id="art-sort" aria-label="Ordenar artefatos">
+                <option value="az">Nome A-Z</option>
+                <option value="za">Nome Z-A</option>
+            </select>
+        </div>
         <div id="art-view"><p class="msg">Carregando…</p></div>
     </section>
 </main>
@@ -70,7 +84,7 @@
     import { COPY_COST_MULT } from './js/engine/steal.js';
     import { requireLogin } from './js/data/cloud.js';
     import { preloadSkins, effectiveList } from './js/ui/skin.js';
-    import { auxSource } from './js/data/story-data.js';
+    import { auxSource, WORLDS } from './js/data/story-data.js';
 
     const $ = (id) => document.getElementById(id);
     await requireLogin();   // login + progresso da conta antes de ler o perfil
@@ -152,8 +166,36 @@
     $('modal').onclick = (ev) => { if (ev.target === $('modal')) closePanel(); };
     document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && !document.getElementById('info-modal')) closePanel(); });
 
-    function renderArtifacts(allAux) {
-        const locations = getAuxLocations();
+    // ---------- artefatos: filtros (tenho/não tenho, mundo/modo, A-Z) ----------
+    let artAll = [];
+    let artLocations = null;
+    const artFilters = { owned: 'all', world: 'all', sort: 'az' };
+    const byName = (a, b) => String(a.name || a.id).localeCompare(String(b.name || b.id), 'pt-BR');
+
+    // Origem do artefato: modo exclusivo (dominação/coliseu/boss hunt), mundo da
+    // história ou "inicial" (sem fonte).
+    function artOrigin(aux) {
+        const s = auxSource(aux, artAll);
+        if (!s) return 'inicial';
+        if (s.mode) return s.mode;
+        return `world:${s.world.id}`;
+    }
+
+    function buildWorldFilter(allAux) {
+        const has = new Set(allAux.map(artOrigin));
+        const opt = (v, label) => has.has(v) ? `<option value="${v}">${esc(label)}</option>` : '';
+        const prev = $('art-world').value || 'all';
+        $('art-world').innerHTML = '<option value="all">Todos os mundos</option>'
+            + '<optgroup label="História">' + WORLDS.map(w => opt(`world:${w.id}`, w.name)).join('') + '</optgroup>'
+            + '<optgroup label="Outros modos">'
+            + opt('domination', 'Dominação') + opt('coliseu', 'Coliseu') + opt('bosshunt', 'Boss Hunt')
+            + '</optgroup>'
+            + opt('inicial', 'Inicial / sem fonte');
+        $('art-world').value = prev;
+    }
+
+    function paintArtifacts() {
+        const locations = artLocations;
         const owned = new Set(locations.owned);
         const carried = new Set(locations.carry);
         const vault = new Set(locations.vaultAux);
@@ -166,17 +208,30 @@
             return s.random ? `Pode ser obtido ao vencer chefes em ${s.world.name}` : `Derrote ${s.boss} (${s.world.name}, fase ${s.stage})`;
         };
 
-        const ownedCount = allAux.filter(a => owned.has(a.id)).length;
-        $('art-count').textContent = `${ownedCount} de ${allAux.length} artefatos`;
+        const ownedCount = artAll.filter(a => owned.has(a.id)).length;
+        const list = artAll.filter(aux => {
+            if (artFilters.owned === 'own' && !owned.has(aux.id)) return false;
+            if (artFilters.owned === 'no' && owned.has(aux.id)) return false;
+            if (artFilters.world !== 'all' && artOrigin(aux) !== artFilters.world) return false;
+            return true;
+        }).sort((a, b) => artFilters.sort === 'za' ? byName(b, a) : byName(a, b));
 
-        $('art-view').innerHTML = `<div class="art-grid">${allAux.map(aux => {
+        $('art-count').textContent = `${ownedCount} de ${artAll.length} artefatos`
+            + (list.length !== artAll.length ? ` · ${list.length} exibidos` : '');
+
+        if (!list.length) {
+            $('art-view').innerHTML = '<p class="msg">Nenhum artefato com esses filtros.</p>';
+            return;
+        }
+
+        $('art-view').innerHTML = `<div class="art-grid">${list.map(aux => {
             const isOwned = owned.has(aux.id);
             const status = !isOwned ? { cls: 'lock', text: 'Bloqueado' }
                 : carried.has(aux.id) ? { cls: 'carry', text: 'Com você' }
                 : vault.has(aux.id) ? { cls: 'vault', text: 'No cofre' }
                 : exposed.has(aux.id) ? { cls: 'exp', text: 'Desprotegido' }
                 : { cls: 'own', text: 'Obtido' };
-            const src = !isOwned ? auxSource(aux, allAux) : null;
+            const src = !isOwned ? auxSource(aux, artAll) : null;
             return `<button type="button" class="art-card ${isOwned ? '' : 'locked'}" data-aux="${esc(aux.id)}">
                 <div class="art-top">
                     <div class="art-icon">${esc(aux.icon || '🎒')}</div>
@@ -192,11 +247,22 @@
 
         $('art-view').querySelectorAll('[data-aux]').forEach(btn => {
             btn.onclick = () => {
-                const aux = allAux.find(a => a.id === btn.dataset.aux);
+                const aux = artAll.find(a => a.id === btn.dataset.aux);
                 if (aux) showAuxInfo(aux);
             };
         });
     }
+
+    function renderArtifacts(allAux) {
+        artAll = allAux;
+        artLocations = getAuxLocations();
+        buildWorldFilter(allAux);
+        paintArtifacts();
+    }
+
+    $('art-owned').onchange = (ev) => { artFilters.owned = ev.target.value; paintArtifacts(); };
+    $('art-world').onchange = (ev) => { artFilters.world = ev.target.value; paintArtifacts(); };
+    $('art-sort').onchange = (ev) => { artFilters.sort = ev.target.value; paintArtifacts(); };
 
     try {
         catalog = effectiveList(jogaveis((await getCharacters()).list));   // a skin ativa troca imagem e nome exibidos
