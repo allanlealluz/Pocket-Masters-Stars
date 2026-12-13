@@ -105,7 +105,7 @@ export function renderCharacters() {
             <div class="check-mark">✓</div>
             ${fatigued ? '<div class="fatigue-badge">😴 Cansado</div>' : ''}
             <button class="card-info" title="Ver detalhes">ℹ️</button>
-            <img src="${imgSrc(char)}" alt="${esc(char.name)}">
+            <img src="${esc(imgSrc(char))}" alt="${esc(char.name)}">
             <h3>${esc(char.name)}</h3>
             <div class="role">${esc(char.role)}</div>
             <div class="types">${esc((char.types || []).join(' / '))}</div>

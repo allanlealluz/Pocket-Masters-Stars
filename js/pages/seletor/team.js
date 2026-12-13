@@ -44,7 +44,7 @@ export function renderTeamBar() {
             if (char) {
                 slot.innerHTML = `
                     <span class="slot-num">${i + 1}</span>
-                    <img src="${imgSrc(char)}" alt="${esc(char.name)}">
+                    <img src="${esc(imgSrc(char))}" alt="${esc(char.name)}">
                     <button type="button" class="slot-x" aria-label="Remover ${esc(char.name)}">✕</button>`;
                 slot.title = char.name;
                 slot.style.cursor = 'pointer';

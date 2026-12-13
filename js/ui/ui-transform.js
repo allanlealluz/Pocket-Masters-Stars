@@ -77,7 +77,7 @@ export function openTransformPicker(key, idx) {
             <p class="steal-sub">Escolha em quem <b>${esc(own.name)}</b> se transforma. Você herda o nível/atributos do escolhido e fica <b>${esc(own.duration || 0)}s</b> com essa forma.</p>
             <div class="steal-list">${list.map((x, k) => `
                 <button class="steal-pick" data-k="${k}">
-                    <span class="sp-ico"><img src="${imgSrc(x.f)}" alt="" style="width:44px;height:44px;border-radius:8px;object-fit:cover"></span>
+                    <span class="sp-ico"><img src="${esc(imgSrc(x.f))}" alt="" style="width:44px;height:44px;border-radius:8px;object-fit:cover"></span>
                     <span class="sp-body">
                         <b>${esc(x.f.name)}</b>
                         <small>${esc((x.f.types || []).join(' / '))}${x.sideLabel === 'Inimigo' ? ' · oponente' : ' · você'}</small>

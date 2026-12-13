@@ -87,7 +87,7 @@
             if (!c || !e) return '';
             const done = t.winsLeft <= 0, to = Math.min(maxLevel(e.r), e.lv + t.levels);
             return `<div class="away ${done ? 'done' : ''}">
-                <img src="${imgSrc(c)}" alt="">
+                <img src="${esc(imgSrc(c))}" alt="">
                 <div class="info"><b>${esc(c.name)}</b>
                     <small>Nível ${e.lv} → ${to}</small>
                     <small>${done ? '✅ Treino concluído!' : `Faltam ${plural(t.winsLeft, 'vitória', 'vitórias')} no Modo História`}</small></div>
@@ -126,7 +126,7 @@
         const rk = rarityKey(e.r), max = maxLevels(e);
         const box = $('panel');
         box.className = `panel r-${rk}`;
-        const head = `<img class="big" src="${imgSrc(c)}" alt="">
+        const head = `<img class="big" src="${esc(imgSrc(c))}" alt="">
             <h2>${esc(c.name)}</h2>
             <small style="color:var(--dim)"><span class="rar">${RARITY_LABEL[rk]}</span> · Nível ${e.lv} de ${maxLevel(e.r)}</small>
             <button class="ghost see-info" id="see-info" title="Ver ficha, stats e detalhes das habilidades">🔍 Ver ficha</button>`;

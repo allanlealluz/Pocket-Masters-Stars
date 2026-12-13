@@ -65,10 +65,10 @@ export function skillsGrid(p, c, key) {
             : steal
             ? `${steal.mode === 'copy' ? 'Cópia' : 'Roubo'}: ${steal.pick === 'strongest' ? 'pega a mais forte' : steal.pick === 'cheapest' ? 'pega a mais barata' : 'você escolhe'} por ${steal.duration}s${steal.mode === 'copy' ? ' (a skill copiada custa 25% menos)' : ''}`
             : s.wild ? `Coringa: usa uma skill sorteada de custo até ${wildCap(s)}` : '';
-        return `<div class="${cls}" data-type="${s.type || ''}" ${title ? `title="${title}"` : ''} style="--fill:${fill}%;${s.wild ? ph(2200) : ''}"
+        return `<div class="${cls}" data-type="${esc(s.type || '')}" ${title ? `title="${esc(title)}"` : ''} style="--fill:${fill}%;${s.wild ? ph(2200) : ''}"
                      ${evts}>
             <span class="s-num">${i + 1}</span>
-            <div class="s-name">${s.awake ? '<span class="s-awake-icon">✦</span>' : ''}${s.name}</div>
+            <div class="s-name">${s.awake ? '<span class="s-awake-icon">✦</span>' : ''}${esc(s.name)}</div>
             <div class="s-cost">${p.status.efficiency ? Math.max(1, Math.round((Number(s.cost) || 0) * 0.75)) : s.cost} E</div>
             ${extra}
         </div>`;
@@ -83,11 +83,11 @@ export function auxPanel(p, key, mine) {
     const canUse = ready && mine;
     const label = a.active ? `ATIVO ${Math.ceil(pct)}%` : ready ? (mine ? 'TOQUE PARA USAR' : 'PRONTO') : `${Math.floor(pct)}%`;
 
-    return `<div class="aux ${a.active ? 'active' : ready ? 'ready' : ''}" title="${a.desc || ''}"
+    return `<div class="aux ${a.active ? 'active' : ready ? 'ready' : ''}" title="${esc(a.desc || '')}"
                  ${canUse ? `onmousedown="useAux('${key}')" ontouchstart="useAux('${key}')"` : ''}>
-        <div class="aux-icon">${a.icon || '🔧'}</div>
+        <div class="aux-icon">${esc(a.icon || '🔧')}</div>
         <div class="aux-body">
-            <div class="aux-row"><span>${a.name}</span><span>${label}</span></div>
+            <div class="aux-row"><span>${esc(a.name)}</span><span>${label}</span></div>
             <div class="aux-bar"><i style="width:${pct}%"></i></div>
         </div>
     </div>`;
@@ -99,10 +99,10 @@ export function structPanel(p) {
     return list.map(s => {
         const pct = Math.max(0, Math.min(100, s.charge));
         const label = s.active ? 'ESTRUTURA ATIVA' : pct >= 100 ? 'PRONTA' : `${Math.floor(pct)}%`;
-        return `<div class="aux struct ${s.active ? 'active' : pct >= 100 ? 'ready' : ''}" title="${s.desc || ''}" style="margin-top:4px;border-color:rgba(241,196,15,.45)">
-        <div class="aux-icon">${s.icon || '🏰'}</div>
+        return `<div class="aux struct ${s.active ? 'active' : pct >= 100 ? 'ready' : ''}" title="${esc(s.desc || '')}" style="margin-top:4px;border-color:rgba(241,196,15,.45)">
+        <div class="aux-icon">${esc(s.icon || '🏰')}</div>
         <div class="aux-body">
-            <div class="aux-row"><span>${s.name}</span><span>${label}</span></div>
+            <div class="aux-row"><span>${esc(s.name)}</span><span>${label}</span></div>
             <div class="aux-bar"><i style="width:${pct}%"></i></div>
         </div>
     </div>`;

@@ -37,7 +37,7 @@ function charHtml(c, live) {
     const mech = (c.mechanics || []).map(d => `<li>${esc(describeMechanic(d))}</li>`).join('');
     return `
         <div class="inf-top">
-            <img src="${imgSrc(c)}" alt="">
+            <img src="${esc(imgSrc(c))}" alt="">
             <div>
                 <h2>${esc(c.name)}</h2>
                 <div class="inf-tags"><span class="inf-rar r-${esc(rarityKey(c.rarity))}">${RARITY[String(c.rarity).toLowerCase()] || esc(c.rarity || 'Comum')}</span>${tags}</div>

@@ -16,10 +16,27 @@ export function markBad(src) {
     try { sessionStorage.setItem(KEY, JSON.stringify([...bad])); } catch {}
 }
 
+// Allowlist de URLs de imagem. O catálogo usa `img/...`; skins podem vir do imgbb
+// (https) ou de um data URL base64. Tudo o mais (javascript:, data:text/html,
+// http:, caracteres que quebram atributo) vira o boneco em branco.
+const RELATIVE_IMG = /^\/?img\/[A-Za-z0-9._~!$&()*+,;=:@%/-]+$/;
+const HTTPS_IMG = /^https:\/\/[^\s"'<>\\]+$/i;
+const DATA_IMG = /^data:image\/(?:png|jpe?g|gif|webp|avif|svg\+xml);base64,[A-Za-z0-9+/=]+$/i;
+const UNSAFE_CHARS = /[\u0000-\u001f\u007f"'<>\\]/;
+
+export function safeImageUrl(s) {
+    const v = String(s ?? '').trim();
+    if (!v || UNSAFE_CHARS.test(v)) return '';
+    if (RELATIVE_IMG.test(v) || HTTPS_IMG.test(v) || DATA_IMG.test(v)) return v;
+    return '';
+}
+
 // Aceita o personagem/NPC (usa sprite ou image) ou direto o caminho.
+// O retorno já é seguro para ir em `src`; ainda assim, escape ao montar HTML.
 export function imgSrc(x) {
     const s = typeof x === 'string' ? x : (x?.sprite || x?.image);
-    return !s || bad.has(s) ? BLANK : s;
+    const safe = safeImageUrl(s);
+    return !safe || bad.has(safe) ? BLANK : safe;
 }
 
 if (typeof document !== 'undefined') {

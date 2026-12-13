@@ -23,7 +23,7 @@ function rosterHtml(p, key, mine) {
         const title = `${c.name} · ${Math.ceil(c.hp)}/${c.maxHp} HP${wound ? ` · 🩸 máx -${Math.round(wound * 100)}%` : ''}${limbo ? ' · 🌑 LIMBO (fora da luta)' : ''}`;
         const mini = `hp-mini${wound ? ' wounded' : ''}`;
         const miniStyle = wound ? ` style="--wound:${(wound * 100).toFixed(1)}%"` : '';
-        return `<span class="team-slot"><img src="${imgSrc(c)}" class="${cl}" style="${style}" ${click} title="${title}"><i class="${mini}"${miniStyle}><b style="width:${hpPct}%"></b></i></span>`;
+        return `<span class="team-slot"><img src="${esc(imgSrc(c))}" class="${cl}" style="${style}" ${click} title="${esc(title)}"><i class="${mini}"${miniStyle}><b style="width:${hpPct}%"></b></i></span>`;
     }).join('');
 }
 

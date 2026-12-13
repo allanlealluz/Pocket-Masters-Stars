@@ -64,14 +64,14 @@ export function cardHtml(c, opts = {}) {
     if (opts.locked) {
         const hint = sourceHint(c);
         return `<div class="mcard locked r-${rk}">
-            <img src="${imgSrc(c)}" alt="">
+            <img src="${esc(imgSrc(c))}" alt="">
             <h3>???</h3><small class="rar">${RARITY_LABEL[rk] || ''}</small>
             ${hint ? `<small class="origin" title="Onde encontrar">${esc(hint)}</small>` : ''}</div>`;
     }
     return `<button class="mcard r-${rk} ${opts.sel ? 'sel' : ''}" data-id="${esc(c.id)}">
         <span class="card-info" data-info="${esc(c.id)}" title="Ver detalhes de ${esc(c.name)}">ℹ️</span>
         ${opts.pts > 0 ? `<span class="pts" title="Pontos para distribuir">+${opts.pts}</span>` : ''}
-        <img src="${imgSrc(c)}" alt="">
+        <img src="${esc(imgSrc(c))}" alt="">
         <h3>${esc(c.name)}</h3>
         <small>${esc(c.role)} · ${esc((c.types || []).join('/'))}</small>
         ${opts.lv ? `<span class="lv">Nv ${opts.lv}</span>` : `<small class="rar">${RARITY_LABEL[rk] || ''}</small>`}
