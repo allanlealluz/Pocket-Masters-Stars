@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Regras do Firestore (estático)
+        run: node test/rules-static.test.mjs
+      - name: Allowlist de imagens (XSS)
+        run: node test/img-src.test.mjs
+      - name: Varredura de segredos
+        run: node tools/audit-secrets.mjs
+      - name: Testes determinísticos do motor
+        run: |
+          node test/status-timer.test.mjs
+          node test/attribute-buff-hud.test.mjs
+          node test/story-gauntlet-aux.test.mjs
