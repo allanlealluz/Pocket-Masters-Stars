@@ -33,39 +33,24 @@ O `firebase.json` e o `.firebaserc` já apontam para o projeto `pocket-masters`.
 ## 2. Definir a claim `admin`
 
 As páginas de criação e a escrita no catálogo exigem `request.auth.token.admin == true`.
-O console do Firebase não tem tela para isso; use um script local **fora do repositório**:
+O console do Firebase não tem tela para isso; use o script do repositório:
 
 1. Baixe a chave da conta de serviço em
    **Configurações do projeto → Contas de serviço → Gerar nova chave privada**.
-2. Salve como `serviceAccount.json` (já está no `.gitignore`) e **nunca** commite.
-3. Em uma pasta separada:
+2. Salve como `serviceAccount.json` na raiz (já está no `.gitignore`) e **nunca** commite.
+3. Instale a lib (sem salvar no `package.json`) e rode:
 
 ```powershell
-npm init -y
-npm i firebase-admin
+npm.cmd i --no-save firebase-admin
+node tools/set-admin-claim.mjs a@gmail.com
 ```
 
-```js
-// setup-admin.mjs
-import { initializeApp, cert } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import { readFileSync } from 'node:fs';
+Aceita e-mail ou UID. O e-mail/UID aparece em **Authentication → Users**. Depois de
+aplicar, saia e entre de novo no jogo (ou force `user.getIdToken(true)`) para o token
+atualizar.
 
-const sa = JSON.parse(readFileSync('./serviceAccount.json', 'utf8'));
-initializeApp({ credential: cert(sa) });
-
-const uid = process.argv[2];
-if (!uid) throw new Error('uso: node setup-admin.mjs <uid>');
-await getAuth().setCustomUserClaims(uid, { admin: true });
-console.log('claim admin aplicada em', uid);
-```
-
-```powershell
-node setup-admin.mjs SEU_UID
-```
-
-O UID aparece em **Authentication → Users**. Depois de aplicar, saia e entre de novo no
-jogo (ou force `user.getIdToken(true)`) para o token atualizar.
+> Se você não tem a chave da conta de serviço, só o dono do projeto Firebase consegue
+> definir a claim. Nenhum agente externo consegue fazer isso sem essa credencial.
 
 ## 3. Restringir a API key e ativar App Check
 
