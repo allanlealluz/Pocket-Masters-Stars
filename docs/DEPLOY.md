@@ -1,5 +1,9 @@
 # Deploy e administração
 
+> **Ordem recomendada:** defina primeiro a claim `admin` (seção 2) e só depois publique as
+> regras. Jogadores continuam funcionando de qualquer forma; só as páginas de criação
+> ficam bloqueadas até a claim existir. Publicar regras **não apaga documentos**.
+
 ## 1. Publicar as regras do Firestore
 
 ### Sem instalar nada (console)
