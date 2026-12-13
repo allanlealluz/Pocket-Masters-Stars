@@ -474,8 +474,12 @@ export async function advanceStoryGauntletWave() {
     const m = buildStoryGauntletWaveTeam(storyCtx.auxCatalog, storyCtx.allChars, next);
     if (!m || !m.team?.length) return null;
     const teamB = attachForms(m.team, storyCtx.allChars || []);
+    // Cada leva usa o PRÓPRIO artefato (o auxId vem da onda). O artefato da leva anterior é
+    // desinstalado por replaceEnemy antes de trocar o inimigo.
+    const auxB = m.auxId ? (storyCtx.auxCatalog || []).find(a => a.id === m.auxId) || null : null;
+    if (m.auxId && !auxB) console.warn(`[game] artefato da leva "${m.auxId}" não existe em auxiliares`);
     battle.level = null;   // História não é Abismo: não mostrar "Andar"
-    battle.replaceEnemy(teamB, { bg: m.bg, boss: null, arena: null });
+    battle.replaceEnemy(teamB, { auxB, bg: m.bg, boss: null, arena: null });
     statics = { a: statics.a, b: { team: teamB }, boss: null };
     ai = new AI(battle, 'b', { seed: Date.now() + next * 131, level: clampLevel(m.level) });
     ai.wait = 1000;

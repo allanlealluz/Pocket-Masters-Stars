@@ -94,6 +94,16 @@ export class Battle {
     // absoluto, então voltar a 0 deixaria as habilidades travadas. Marcas de renascimento/
     // imortalidade do seu time também ficam: são por run, não por onda.
     replaceEnemy(teamB, { auxB = null, structB = null, arena = null, bg = null, boss = null } = {}) {
+        // O artefato/estrutura do inimigo anterior morre com ele. Sem isso, mods que ele aplicou
+        // no SEU time (noBuffs, penalidade de ATK, controle) e os venenos continuavam valendo na
+        // leva seguinte, mesmo com o inimigo novo. `uninstall` limpa os dois lados e os toxics.
+        const old = this.players.b;
+        if (old) {
+            try { old.aux?.uninstall(this, old); } catch (e) { console.warn('[replaceEnemy aux]', e); }
+            for (const st of (old.structs || (old.struct ? [old.struct] : []))) {
+                try { st.uninstall(this, old); } catch (e) { console.warn('[replaceEnemy struct]', e); }
+            }
+        }
         this.players.a.removeMods(m => m.tag === 'arena');       // a dinâmica anterior acabou
         this.players.b = new Player(teamB, 'b', auxB, structB);
         this.arena = arena ? new Arena(this, arena) : null;
