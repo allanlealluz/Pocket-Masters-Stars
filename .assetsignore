@@ -3,6 +3,8 @@
 .git/
 .gitignore
 .github/
+.wrangler/
+.dev.vars
 node_modules/
 archive/
 test/
