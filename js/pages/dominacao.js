@@ -533,6 +533,58 @@ function renderMap(world) {
         btn.onclick = () => { selectedId = t.id; render(); };
         map.appendChild(btn);
     }
+    renderMapList(world);
+}
+
+// Lista de territórios (celular): substitui os pinos absolutos, que se sobrepõem em telas estreitas.
+function renderMapList(world) {
+    const box = $('map-list');
+    if (!box) return;
+    const shown = selectedRegion === 'all'
+        ? world.territories
+        : world.territories.filter(t => t.regionId === selectedRegion);
+    const held = rivalIds();
+    const regionIds = [...new Set(shown.map(t => t.regionId || 'none'))];
+
+    const item = (t) => {
+        const mine = isConquered(t.id);
+        const open = requirementsMet(world.id, t.id, { rivalTerritories: held });
+        const holders = rivalHolders(t.id);
+        const status = mine ? '✅' : open ? '⚔️' : '🔒';
+        const income = territoryIncome(t);
+        const typeLabel = TERRITORY_TYPES[t.type]?.label || t.type || 'Base';
+        const diff = Math.max(1, Math.min(5, Number(t.difficulty) || 1));
+        const owners = [];
+        if (mine) owners.push('<span class="owner mine">⚑ Sua</span>');
+        for (const { rival, hold } of holders) {
+            const n = (hold.garrison || []).length;
+            owners.push(`<span class="owner rival">⚑ ${esc(rival.username || 'Rival')}${n ? ` 🛡️${n}` : ''}</span>`);
+        }
+        return `<button type="button" class="ml-item${selectedId === t.id ? ' on' : ''}" data-terr="${esc(t.id)}">
+            <span class="ml-ico" aria-hidden="true">${status}</span>
+            <span class="ml-body">
+                <b>${esc(t.name)}</b>
+                <small>${esc(typeLabel)} · ${income ? `${fmt(income)} 🪙/dia` : (t.bossFight ? 'Chefe' : 'Especial')} · Dif. ${diff}/5</small>
+                ${owners.length ? `<span class="ml-owners">${owners.join('')}</span>` : ''}
+            </span>
+            <span class="ml-go" aria-hidden="true">›</span>
+        </button>`;
+    };
+
+    box.innerHTML = regionIds.map(rid => {
+        const region = (world.regions || []).find(r => r.id === rid);
+        const items = shown.filter(t => (t.regionId || 'none') === rid).map(item).join('');
+        return `<div class="ml-group">
+            ${region ? `<div class="ml-head">${esc(region.icon || '📍')} ${esc(region.name)}</div>` : ''}
+            <div class="ml-items">${items || '<p class="hint" style="padding:10px 12px;margin:0">Nenhum território nesta região.</p>'}</div>
+        </div>`;
+    }).join('') || '<p class="hint">Nenhum território nesta região.</p>';
+
+    box.querySelectorAll('[data-terr]').forEach(btn => btn.addEventListener('click', () => {
+        selectedId = btn.dataset.terr;
+        render();
+        setTimeout(() => $('panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+    }));
 }
 
 async function loadRivals(worldId) {
@@ -621,7 +673,10 @@ function renderPanel(world) {
     const panel = $('panel');
     const t = world.territories.find(x => x.id === selectedId);
     if (!t) {
-        panel.innerHTML = `<h3>Selecione um território</h3><p class="desc">Toque em um ponto do mapa para ver status, renda, guarnição e a opção de conquista.</p>`;
+        const narrow = typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches;
+        panel.innerHTML = `<h3>Selecione um território</h3><p class="desc">${narrow
+            ? 'Toque em um território da lista para ver status, renda, guarnição e a opção de conquista.'
+            : 'Toque em um ponto do mapa para ver status, renda, guarnição e a opção de conquista.'}</p>`;
         return;
     }
     const conquered = isConquered(t.id);

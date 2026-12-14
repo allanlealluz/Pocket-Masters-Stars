@@ -26,6 +26,20 @@ function rand(seed) { // simples LCG para previsibilidade por tick
     return () => { s = (Math.imul(1664525, s) + 1013904223) >>> 0; return s / 0x100000000; };
 }
 
+// Chance de a DEFESA vencer uma invasão NPC. Escala forte com a diferença de ameaça:
+// igualdade ~50%; defesa 2x maior não perde; atacante 2x maior vence quase sempre.
+const DIFF_WIN_PENALTY = { moderado: 0, dificil: 0.04, mestre: 0.08 };
+
+export function defenderWinChance(defThreat, atkThreat, difficulty = 'moderado') {
+    const def = Math.max(1, Number(defThreat) || 1);
+    const atk = Math.max(1, Number(atkThreat) || 1);
+    if (def >= atk * 2) return 1;                      // fortificação/defesa muito superior: vitória certa
+    const r = atk / def;
+    const base = 1 / (1 + Math.pow(r, 4));
+    const penalty = DIFF_WIN_PENALTY[difficulty] || 0;
+    return Math.max(0.05, Math.min(0.95, base - penalty));
+}
+
 function dominationProgress(profile) {
     const worldId = profile?.domination?.worldId;
     const world = worldId ? getDominationWorld(worldId) : null;
@@ -98,8 +112,7 @@ export function buildNpcRaid(profile, catalog = [], opts = {}) {
     if (diff.tier === 'dificil') attackers = attackers.map((g, i) => ({ ...g, lv: Math.min(50, baseAtkLevel + (i === 0 ? 3 : 1)) }));
     const atkGuards = attackers.slice(0, 3);
     const atkThreat = threatLevel(atkGuards, catalog).total || 1;
-    const ratio = defThreat / Math.max(1, atkThreat);
-    const winChance = Math.max(0.12, Math.min(0.88, 0.35 + ratio * 0.25 - diff.winPenalty));
+    const winChance = defenderWinChance(defThreat, atkThreat, diff.tier);
 
     return {
         id: `npcraid_${Date.now()}_${seed.toString(36)}`,
@@ -120,7 +133,12 @@ export function buildNpcRaid(profile, catalog = [], opts = {}) {
 
 export function simulateNpcRaid(profile, raid) {
     const rng = rand(((raid?.at || Date.now()) ^ 0x9e3779b9) >>> 0);
-    const win = rng() < (raid?.winChance ?? 0.6); // win = defensor venceu
+    // Recalcula pela ameaça quando possível: raids pendentes antigas (fórmula anterior)
+    // não podem mais vencer uma defesa muito superior.
+    const chance = (raid?.defThreat && raid?.atkThreat)
+        ? defenderWinChance(raid.defThreat, raid.atkThreat, raid?.difficulty)
+        : (raid?.winChance ?? 0.6);
+    const win = rng() < chance; // win = defensor venceu
     return applyNpcRaidResult(profile, raid, win, { simulated: true, auto: !!raid?.auto });
 }
 

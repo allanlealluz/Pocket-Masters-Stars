@@ -24,7 +24,7 @@ globalThis.Date = class extends RealDate {
 const { DOMINATION_WORLDS } = await import('../js/data/domination-data.js');
 const { getProfile, saveProfile } = await import('../js/core/save.js');
 const {
-    maybeCreatePendingNpcRaid, buildNpcRaid,
+    maybeCreatePendingNpcRaid, buildNpcRaid, defenderWinChance,
     NPC_RAID_MIN_MS, NPC_RAID_CHANCE, NPC_RAID_TERRITORY_CHANCE, NPC_RAID_MIN_THREAT
 } = await import('../js/modes/npc-raid.js');
 
@@ -96,6 +96,16 @@ t('sem territórios conquistados a invasão ataca a Fortaleza', () => {
     assert.ok(raid, 'invasão não foi gerada');
     assert.equal(raid.kind, 'npc_base');
     assert.equal(raid.territoryId, null);
+});
+
+t('defesa muito superior não perde para NPC fraco', () => {
+    // O caso relatado: ameaça NPC 30-40 contra Fortaleza 117 não pode vencer.
+    assert.equal(defenderWinChance(117, 35), 1);
+    assert.equal(defenderWinChance(117, 40), 1);
+    assert.equal(defenderWinChance(60, 30), 1);
+    // Equilíbrio fica perto de 50% e atacante bem mais forte tem chance alta.
+    assert.ok(Math.abs(defenderWinChance(50, 50) - 0.5) < 0.001);
+    assert.ok(defenderWinChance(40, 80) < 0.1);
 });
 
 console.log('\nInvasões NPC: frequência e alvos ok');
