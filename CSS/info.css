@@ -1,12 +1,16 @@
 /* CSS/info.css — tela de informações, avisos de combate, selos de status e aviso de fonte de dados. */
 
 /* ================= TELA DE INFORMAÇÕES ================= */
-#info-modal { position: fixed; inset: 0; z-index: 20000; background: rgba(0,0,0,.82); backdrop-filter: blur(3px);
-    display: flex; justify-content: center; align-items: center; padding: 10px; }
-.inf-card { position: relative; width: 100%; max-width: 480px; max-height: 94vh; display: flex; flex-direction: column;
-    background: #14161d; border: 1px solid #323238; border-radius: 14px; box-shadow: 0 10px 40px #000; color: #e1e1e6; font-family: 'Segoe UI', Roboto, sans-serif; }
-.inf-close { position: absolute; top: 8px; right: 8px; z-index: 2; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #2a2d38; color: #fff; font-size: 1rem; cursor: pointer; }
-.inf-body { padding: 12px 14px 14px; overflow-y: auto; }
+#info-modal { position: fixed; inset: 0; z-index: 20000; background: rgba(4,5,9,.86); backdrop-filter: blur(6px);
+    display: flex; justify-content: center; align-items: center;
+    padding: max(10px, env(safe-area-inset-top, 0px)) 10px max(10px, env(safe-area-inset-bottom, 0px)); }
+.inf-card { position: relative; width: 100%; max-width: 480px; max-height: 94dvh; display: flex; flex-direction: column;
+    background: linear-gradient(180deg, rgba(255,255,255,.04), transparent 26%), #14161d;
+    border: 1px solid #323238; border-radius: 16px; box-shadow: 0 18px 50px #000; color: #e1e1e6;
+    font-family: 'Segoe UI', Roboto, sans-serif; overflow: hidden; }
+.inf-close { position: absolute; top: 8px; right: 8px; z-index: 2; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(42,45,56,.92); color: #fff; font-size: 1rem; cursor: pointer; }
+.inf-close:hover { background: #3a3e4e; }
+.inf-body { padding: 12px clamp(12px, 3.5vw, 16px) 16px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 .inf-note { padding: 6px 12px 10px; font-size: .7rem; color: #f1c40f; text-align: center; }
 .inf-banner { margin: 8px 10px 0; padding: 8px 10px; font-size: .75rem; line-height: 1.4; color: #cfcfdd; background: #1c1e26; border: 1px solid #2c2f3a; border-left: 3px solid #f1c40f; border-radius: 8px; }
 .inf-banner b { color: #f1c40f; }
@@ -110,5 +114,18 @@
 .fighter.st-counter .f-sprite::before { content: ''; position: absolute; inset: 2% 6%; border-radius: 50%; pointer-events: none;
     border: 3px dashed rgba(255,159,67,.9); box-shadow: 0 0 16px rgba(255,159,67,.6); animation: spinRing 3s linear infinite; }
 @keyframes spinRing { to { transform: rotate(360deg); } }
+
+@media (max-width: 430px) {
+    .inf-top { gap: 9px; align-items: flex-start; }
+    .inf-top img { width: 66px; height: 66px; }
+    .inf-icon { width: 58px; height: 58px; font-size: 1.9rem; }
+    .inf-top h2 { font-size: 1.1rem; }
+    .inf-stat { grid-template-columns: 64px 1fr 54px; gap: 6px; font-size: .76rem; }
+    .inf-team { grid-template-columns: 1fr; }
+    .inf-member { padding: 0; }
+    .inf-member + .inf-member { border-left: 0; border-top: 1px dashed #3a3a52; margin-top: 6px; padding-top: 10px; }
+    .inf-actions { padding: 0 12px 10px; }
+    .inf-action { min-height: 44px; }
+}
 
 @media (prefers-reduced-motion: reduce) { .f-cue, .skill-banner, .fighter.st-counter .f-sprite::before { animation-duration: .01s; } }

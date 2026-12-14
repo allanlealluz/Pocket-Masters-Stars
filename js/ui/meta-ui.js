@@ -17,17 +17,21 @@ export function topbar(active) {
     const name = userName();
     const current = activeSeasonalEvents()[0];
     const eventIcon = current?.icon || '📅';
-    return `<button class="tab" onclick="(window.history.length > 1 ? window.history.back() : window.location.href='index.html')" title="Voltar para a página anterior">← Voltar</button>
-        <a class="tab on" href="index.html">🏠 Início</a>
-        <a class="tab${active === 'dominacao' ? ' on' : ''}" href="pages/dominacao.html" title="Dominação (🗺️)" aria-label="Dominação">🗺️</a>
-        <a class="tab${active === 'eventos' ? ' on' : ''}" href="pages/eventos.html" title="Eventos atuais (${esc(current?.name || ' agenda')})" aria-label="Eventos atuais">${eventIcon}</a>
-        <span class="coins" id="coins">🪙 ${getProfile().coins}</span>
-        <span class="coins stardust" id="stardust" title="Poeira estelar: ganha 1 por personagem repetido">✨ ${getProfile().stardust || 0}</span>
-        <span class="coins" id="crystals" title="${DIMENSIONAL_CRYSTAL.name}: moeda exclusiva dos eventos">${DIMENSIONAL_CRYSTAL.icon} ${getProfile().dimensionalCrystals || 0}</span>
-        ${name ? `<span style="color:var(--dim);font-size:.85rem" title="Conta logada">👤 ${esc(name)}</span>
-        <a class="tab${active === 'loja' ? ' on' : ''}" href="pages/loja.html" title="Loja (🎁)" aria-label="Loja" style="font-size:1.1rem;padding:5px 8px;line-height:1">🎁</a>
-        <a class="tab" id="topbar-controls" href="pages/controles.html?back=${encodeURIComponent(location.href)}" title="Controles do teclado  (⚙️)" aria-label="Controles do teclado" style="font-size:1.1rem;padding:5px 8px;line-height:1">⚙️</a>` : ''}
-        <a class="tab" href="#" data-logout title="Sair da conta">🚪 Sair</a>`;
+    return `<span class="tb-nav">
+            <button class="tab" onclick="(window.history.length > 1 ? window.history.back() : window.location.href='index.html')" title="Voltar para a página anterior">← Voltar</button>
+            <a class="tab on" href="index.html">🏠 Início</a>
+            <a class="tab${active === 'dominacao' ? ' on' : ''}" href="pages/dominacao.html" title="Dominação (🗺️)" aria-label="Dominação">🗺️</a>
+            <a class="tab${active === 'eventos' ? ' on' : ''}" href="pages/eventos.html" title="Eventos atuais (${esc(current?.name || ' agenda')})" aria-label="Eventos atuais">${eventIcon}</a>
+        </span>
+        <span class="tb-wallet">
+            <span class="coins" id="coins">🪙 ${getProfile().coins}</span>
+            <span class="coins stardust" id="stardust" title="Poeira estelar: ganha 1 por personagem repetido">✨ ${getProfile().stardust || 0}</span>
+            <span class="coins" id="crystals" title="${DIMENSIONAL_CRYSTAL.name}: moeda exclusiva dos eventos">${DIMENSIONAL_CRYSTAL.icon} ${getProfile().dimensionalCrystals || 0}</span>
+        </span>
+        ${name ? `<span class="tb-user"><span style="color:var(--dim);font-size:.85rem;white-space:nowrap" title="Conta logada">👤 ${esc(name)}</span>
+            <a class="tab${active === 'loja' ? ' on' : ''}" href="pages/loja.html" title="Loja (🎁)" aria-label="Loja">🎁</a>
+            <a class="tab" id="topbar-controls" href="pages/controles.html?back=${encodeURIComponent(location.href)}" title="Controles do teclado  (⚙️)" aria-label="Controles do teclado">⚙️</a>
+            <a class="tab" href="#" data-logout title="Sair da conta">🚪 Sair</a></span>` : `<span class="tb-user"><a class="tab" href="#" data-logout title="Sair da conta">🚪 Sair</a></span>`}`;
 }
 export const refreshCoins = () => {
     const el = document.getElementById('coins');

@@ -32,6 +32,11 @@
             background: #12121b; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
         #lista { max-height: 320px; overflow: auto; font-size: .8rem; line-height: 1.7; }
         #lista b { color: var(--cyan); }
+        @media (max-width: 380px) {
+            .grid { grid-template-columns: 1fr; gap: 12px; }
+            .card { padding: 14px; }
+            .img-modes { flex-wrap: wrap; }
+        }
     </style>
 </head>
 <body>

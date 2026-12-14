@@ -1,148 +1,247 @@
-        /* Reset e Fonte base */
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        
-        body {
-            background-color: #0d0d0f;
-            color: #eee;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            min-height: 100vh;
-            overflow: hidden;
-            position: relative;
-        }
+/* CSS/index.css — menu inicial e casca compartilhada da Fortaleza/Dominação.
+   Também define as classes .tb-nav/.tb-wallet/.tb-user usadas pelo topbar() global,
+   porque essas duas páginas carregam index.css (e não meta.css). */
 
-        /* Fundo Dinâmico (Marca d'água gigante) */
-        body::before {
-            content: "";
-            position: fixed;
-            inset: 0;
-            width: 100%; height: 100%;
-            background-image: url('../img/logo_pocket_masters_sem_fundo.png');
-            background-repeat: no-repeat;
-            background-position: center;
-            background-size: cover;
-            opacity: 0.03; /* Super sutil */
-            z-index: -2;
-            filter: blur(8px);
-        }
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif;
+    -webkit-tap-highlight-color: transparent;
+}
 
-        /* Gradiente de fundo para dar profundidade */
-        body::after {
-            content: "";
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: radial-gradient(circle at center, transparent 0%, #0d0d0f 80%);
-            z-index: -1;
-        }
+body {
+    background-color: #0b0c12;
+    color: #eee;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;   /* fallback para navegadores antigos */
+    min-height: 100dvh;  /* viewport real no celular (barra de endereço) */
+    overflow-x: hidden;
+    overflow-y: auto;
+    position: relative;
+    z-index: 1;
+}
 
-        /* Container Principal */
-        .main-menu {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            background: rgba(20, 20, 25, 0.85);
-            padding: 40px 60px;
-            border-radius: 20px;
-            border: 1px solid rgba(255, 255, 255, 0.05);
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 20px rgba(0, 210, 211, 0.1);
-            backdrop-filter: blur(10px);
-            z-index: 10;
-            animation: fadeIn 1s ease-out;
-        }
+/* Fundo dinâmico (marca d'água gigante) — ocupa só o viewport. */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background-image: url('../img/logo_pocket_masters_sem_fundo.png');
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+    opacity: 0.03;
+    z-index: -2;
+    filter: blur(8px);
+}
 
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
+/* Gradiente de fundo para dar profundidade. */
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+        radial-gradient(1000px 600px at 12% -10%, rgba(0, 210, 211, .1), transparent 62%),
+        radial-gradient(900px 620px at 104% -6%, rgba(130, 87, 230, .13), transparent 58%),
+        radial-gradient(circle at center, transparent 0%, #0b0c12 78%);
+    z-index: -1;
+    pointer-events: none;
+}
 
-        /* Logo com animação de flutuação */
-        .logo {
-            width: 250px;
-            max-width: 80vw;
-            margin-bottom: 30px;
-            animation: float 4s ease-in-out infinite;
-            filter: drop-shadow(0 10px 15px rgba(0,0,0,0.5));
-        }
+/* Container principal */
+.main-menu {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(92vw, 460px);
+    padding: clamp(24px, 5.5vw, 42px) clamp(20px, 6vw, 56px);
+    background: linear-gradient(180deg, rgba(28, 30, 42, .9), rgba(16, 18, 27, .92));
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    box-shadow:
+        0 26px 70px rgba(0, 0, 0, .6),
+        0 0 0 1px rgba(0, 210, 211, .05),
+        0 0 42px rgba(0, 210, 211, .09),
+        inset 0 1px 0 rgba(255, 255, 255, .06);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    z-index: 10;
+    animation: fadeIn .5s ease-out both;
+}
 
-        @keyframes float {
-            0% { transform: translateY(0px); }
-            50% { transform: translateY(-15px); }
-            100% { transform: translateY(0px); }
-        }
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+}
 
-        /* Estilo dos Botões */
-        .menu-btn {
-            width: 100%;
-            max-width: 300px;
-            padding: 16px 24px;
-            margin-bottom: 15px;
-            font-size: 1.1rem;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            border: none;
-            border-radius: 10px;
-            cursor: pointer;
-            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-            position: relative;
-            overflow: hidden;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 10px;
-            text-decoration: none; /* Para usar tag <a> em vez de button se preferir */
-        }
+/* Logo com animação de flutuação */
+.logo {
+    width: clamp(160px, 46vw, 250px);
+    max-width: 100%;
+    height: auto;
+    margin-bottom: clamp(18px, 4vh, 30px);
+    animation: float 4s ease-in-out infinite;
+    filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .55));
+}
 
-        /* Botão Iniciar (Ciano) */
-        .btn-play {
-            background: #00d2d3;
-            color: #111;
-            box-shadow: 0 0 15px rgba(0, 210, 211, 0.3);
-        }
-        .btn-play:hover {
-            background: #00ffff;
-            transform: scale(1.05) translateY(-3px);
-            box-shadow: 0 10px 25px rgba(0, 210, 211, 0.6);
-        }
+@keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+}
 
-        /* Botão Gerador (Roxo) */
-        .btn-generator {
-            background: #8257e6;
-            color: #fff;
-            box-shadow: 0 0 15px rgba(130, 87, 230, 0.3);
-        }
-        .btn-generator:hover {
-            background: #9b6bff;
-            transform: scale(1.05) translateY(-3px);
-            box-shadow: 0 10px 25px rgba(130, 87, 230, 0.6);
-        }
+/* Estilo dos Botões */
+.menu-btn {
+    width: 100%;
+    max-width: 320px;
+    min-height: 52px;
+    padding: 14px 22px;
+    margin-bottom: 12px;
+    font-size: clamp(.92rem, .84rem + .55vw, 1.06rem);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .055em;
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 14px;
+    cursor: pointer;
+    transition: transform .18s cubic-bezier(.25, .8, .25, 1), box-shadow .18s, filter .18s;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    background: #2b3040;
+    color: #fff;
+    text-decoration: none;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+}
 
-        /* Efeito de brilho ao passar o mouse */
-        .menu-btn::before {
-            content: '';
-            position: absolute;
-            top: 0; left: -100%; width: 50%; height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
-            transform: skewX(-20deg);
-            transition: all 0.5s;
-        }
-        .menu-btn:hover::before {
-            left: 150%;
-        }
+.menu-btn:last-of-type { margin-bottom: 0; }
+.menu-btn:active { transform: scale(.97); filter: brightness(1.05); }
 
-        /* Versão do Jogo */
-        .version {
-            position: absolute;
-            bottom: 15px;
-            right: 20px;
-            color: #555;
-            font-size: 0.8rem;
-            font-weight: bold;
-            z-index: 10;
-        }
+/* Botão Iniciar (Ciano) */
+.btn-play {
+    background: linear-gradient(180deg, #7cf6f7, #00d2d3 55%, #00a6a8);
+    color: #00191a;
+    box-shadow: 0 8px 22px rgba(0, 210, 211, .3), inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+.btn-play:hover {
+    filter: brightness(1.06);
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px rgba(0, 210, 211, .5), inset 0 1px 0 rgba(255, 255, 255, .6);
+}
 
-        /* Botão "Contra a IA" do menu inicial */
-.btn-ai { background: #e55039; color: #fff; box-shadow: 0 0 15px rgba(229, 80, 57, 0.3); }
-.btn-ai:hover { background: #ff6b52; transform: scale(1.05) translateY(-3px); box-shadow: 0 10px 25px rgba(229, 80, 57, 0.6); }
+/* Botão Gerador (Roxo) */
+.btn-generator {
+    background: linear-gradient(180deg, #a97bff, #8257e6 55%, #6038c4);
+    color: #fff;
+    box-shadow: 0 8px 22px rgba(130, 87, 230, .3), inset 0 1px 0 rgba(255, 255, 255, .3);
+}
+.btn-generator:hover {
+    filter: brightness(1.07);
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px rgba(130, 87, 230, .5), inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+
+/* Efeito de brilho ao passar o mouse */
+.menu-btn::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 55%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent);
+    transform: skewX(-20deg);
+    transition: left .55s ease;
+    pointer-events: none;
+}
+.menu-btn:hover::before { left: 150%; }
+
+/* Versão do Jogo */
+.version {
+    position: fixed;
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    right: max(14px, env(safe-area-inset-right, 0px));
+    color: #5b6076;
+    font-size: .72rem;
+    font-weight: 700;
+    letter-spacing: .03em;
+    z-index: 10;
+    pointer-events: none;
+}
+
+/* Botão "Contra a IA" do menu inicial */
+.btn-ai {
+    background: linear-gradient(180deg, #ff7a63, #e55039 55%, #bf3a26);
+    color: #fff;
+    box-shadow: 0 8px 22px rgba(229, 80, 57, .3), inset 0 1px 0 rgba(255, 255, 255, .3);
+}
+.btn-ai:hover {
+    filter: brightness(1.07);
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px rgba(229, 80, 57, .5);
+}
+
+/* ============================================================
+   Topbar global (Fortaleza/Dominação carregam só index.css)
+   ============================================================ */
+.tb-nav,
+.tb-wallet,
+.tb-user {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.tb-wallet { margin-left: auto; flex-wrap: wrap; }
+.tb-user { flex-wrap: wrap; }
+
+/* ============================================================
+   Adaptações
+   ============================================================ */
+@media (max-width: 720px) {
+    .tb-nav {
+        order: 1;
+        width: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+    .tb-nav::-webkit-scrollbar { display: none; }
+    .tb-wallet { order: 2; margin-left: 0; }
+    .tb-user { order: 3; margin-left: auto; }
+}
+
+@media (max-height: 720px) {
+    .logo {
+        width: clamp(120px, 34vw, 180px);
+        margin-bottom: 16px;
+    }
+    .main-menu { padding: 22px 24px; }
+    .menu-btn { min-height: 46px; padding: 10px 18px; margin-bottom: 9px; font-size: .9rem; }
+}
+
+@media (max-width: 380px) {
+    .main-menu { width: 94vw; padding: 22px 18px; border-radius: 20px; }
+    .menu-btn { max-width: 100%; letter-spacing: .03em; }
+    .logo { margin-bottom: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .logo, .menu-btn, .main-menu { animation: none !important; }
+    * { transition: none !important; }
+}

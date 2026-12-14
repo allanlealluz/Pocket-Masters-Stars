@@ -9,46 +9,76 @@
     <link rel="stylesheet" href="CSS/meta.css">
     <link rel="stylesheet" href="CSS/info.css">
     <style>
-        .worlds { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
-        .world { text-align: left; background: var(--surface); color: var(--text); border: 1px solid var(--border);
-            border-left: 6px solid var(--c); border-radius: 12px; padding: 16px; cursor: pointer; transition: transform .15s, border-color .15s; }
-        .world:hover:not(:disabled) { transform: translateY(-3px); border-color: var(--c); }
-        .world:disabled { opacity: .4; cursor: not-allowed; filter: grayscale(1); }
-        .world .ico { font-size: 2.2rem; line-height: 1; }
-        .world h2 { font-size: 1.05rem; margin: 8px 0 2px; }
+        .worlds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: clamp(10px, 1.8vw, 16px); }
+        .world { position: relative; overflow: hidden; text-align: left; color: var(--text);
+            background: linear-gradient(180deg, rgba(255,255,255,.05), transparent 42%), var(--surface);
+            border: 1px solid var(--border); border-left: 6px solid var(--c); border-radius: 15px;
+            padding: clamp(13px, 2.4vw, 18px); cursor: pointer; box-shadow: 0 10px 26px rgba(0,0,0,.35);
+            transition: transform .18s, border-color .18s, box-shadow .18s; }
+        .world::after { content: ""; position: absolute; inset: auto -20% -60% auto; width: 160px; height: 160px;
+            border-radius: 50%; background: radial-gradient(circle, var(--c), transparent 68%); opacity: .14; pointer-events: none; }
+        .world:hover:not(:disabled) { transform: translateY(-3px); border-color: var(--c); box-shadow: 0 16px 36px rgba(0,0,0,.5); }
+        .world:active:not(:disabled) { transform: translateY(-1px) scale(.995); }
+        .world:disabled { opacity: .42; cursor: not-allowed; filter: grayscale(1); box-shadow: none; }
+        .world .ico { font-size: clamp(1.8rem, 5vw, 2.3rem); line-height: 1; filter: drop-shadow(0 3px 6px rgba(0,0,0,.5)); }
+        .world h2 { font-size: 1.06rem; margin: 8px 0 2px; }
         .world .tag { color: var(--c); font-size: .75rem; font-weight: 700; margin-bottom: 6px; }
         .world small { color: var(--dim); }
-        .lore { padding: 12px 14px; margin-bottom: 18px; border-left: 4px solid var(--c); background: var(--surface); border-radius: 8px; color: #c9c9d3; font-size: .9rem; line-height: 1.5; }
+        .world .bar { margin-top: 9px; }
+        .lore { padding: 13px 15px; margin-bottom: 18px; border-left: 4px solid var(--c); border-radius: 12px;
+            background: linear-gradient(180deg, rgba(255,255,255,.03), transparent), var(--surface);
+            color: #c9ccd8; font-size: .9rem; line-height: 1.5; }
         /* A Crônica: o fio condutor dos 6 mundos e os arautos da distorção */
-        .chronicle { padding: 12px 14px; margin-bottom: 16px; border: 1px solid #6c3fb0; border-radius: 10px;
+        .chronicle { padding: 13px 15px; margin-bottom: 16px; border: 1px solid #6c3fb0; border-radius: 13px;
             background: rgba(162,155,254,.09); color: #d5cdf5; font-size: .88rem; line-height: 1.5; }
         .chronicle b { color: #d2a8ff; }
         .world .herald-tag { display: block; margin-top: 6px; color: #d2a8ff; font-size: .7rem; font-weight: 700; }
         .lore.distortion { border-left-color: #a29bfe; background: rgba(162,155,254,.08); }
         .lore.restored { border-left-color: var(--ok); background: rgba(0,210,211,.07); color: #b7f5ef; }
         .herald-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-        .herald { flex: 1 1 240px; border: 1px solid #6c3fb0; border-radius: 8px; padding: 8px 10px; background: #201c2c; font-size: .82rem; }
+        .herald { flex: 1 1 220px; min-width: 0; border: 1px solid #6c3fb0; border-radius: 10px; padding: 8px 10px; background: #201c2c; font-size: .82rem; }
         .herald b { color: #fff; }
         .herald small { color: var(--dim); }
         .stage-preview .herald-note { color: #d2a8ff; }
 
-        .arc { margin: 20px 0 8px; font-size: .95rem; color: var(--c); }
+        .arc { margin: 22px 0 9px; font-size: .95rem; color: var(--c); }
         .arc small { color: var(--dim); font-weight: 400; }
         .stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
-        .stage { background: var(--surface); color: var(--text); border: 2px solid var(--border); border-radius: 10px; min-height: 66px;
-            padding: 10px 2px 6px; cursor: pointer; text-align: center; font-size: 1.1rem; font-weight: 800; }
+        .stage { position: relative; background: linear-gradient(180deg, rgba(255,255,255,.045), transparent), var(--surface);
+            color: var(--text); border: 2px solid var(--border); border-radius: 12px; min-height: clamp(62px, 9vh, 74px);
+            padding: 10px 4px 7px; cursor: pointer; text-align: center; font-size: 1.12rem; font-weight: 800;
+            box-shadow: 0 6px 16px rgba(0,0,0,.3); transition: transform .16s, border-color .16s, box-shadow .16s; touch-action: manipulation; }
         .stage small { display: block; margin-top: 3px; font-size: .62rem; font-weight: 400; color: var(--dim); line-height: 1.15; }
-        .stage:hover:not(:disabled) { border-color: var(--cyan); }
+        .stage:hover:not(:disabled) { border-color: var(--cyan); transform: translateY(-2px); }
+        .stage:active:not(:disabled) { transform: scale(.97); }
         .stage.done { border-color: var(--ok); }
-        .stage.next { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,210,211,.45); }
+        .stage.next { border-color: var(--cyan); box-shadow: 0 0 16px rgba(34,224,226,.45); }
         .stage.boss { border-color: var(--gold); }
-        .stage.boss.done { background: rgba(241,196,15,.1); }
-        .stage:disabled { opacity: .3; cursor: not-allowed; }
-        .hint { background: var(--surface); border: 1px dashed var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; font-size: .88rem; color: #c9c9d3; line-height: 1.45; }
+        .stage.boss.done { background: linear-gradient(180deg, rgba(241,196,15,.14), transparent), var(--surface); }
+        .stage:disabled { opacity: .3; cursor: not-allowed; box-shadow: none; }
+        .hint { background: linear-gradient(180deg, rgba(255,255,255,.03), transparent), var(--surface);
+            border: 1px dashed var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 16px;
+            font-size: .88rem; color: #c9ccd8; line-height: 1.45; }
         .event-wrap { display: flex; justify-content: center; margin-bottom: 18px; }
-        .stage-preview .panel { max-width: 660px; }
+        .stage-preview .panel { max-width: min(680px, 96vw); }
         .stage-preview .mgrid { margin: 14px 0; }
         .stage-preview .mcard { width: 100%; }
+
+        @media (hover: none) {
+            .world:hover:not(:disabled), .stage:hover:not(:disabled) { transform: none; }
+        }
+        @media (max-width: 430px) {
+            .worlds { grid-template-columns: 1fr 1fr; gap: 10px; }
+            .world { padding: 12px; border-left-width: 4px; }
+            .world .tag { font-size: .68rem; }
+            .world small { font-size: .72rem; }
+            .stage { min-height: 60px; padding: 8px 2px 6px; font-size: 1rem; }
+            .stage small { font-size: .56rem; }
+            .lore, .chronicle { font-size: .84rem; padding: 11px 12px; }
+        }
+        @media (max-width: 330px) {
+            .worlds { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 <body>

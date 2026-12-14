@@ -30,7 +30,7 @@ body::after {
     pointer-events: none;
 }
 /* reserva dinâmica para o cluster fixo de botões no topo (✨/⌨️/áudio) */
-:root { --top-cluster-reserve: clamp(24px, 3vh, 32px); }
+:root { --top-cluster-reserve: clamp(30px, 3.8vh, 36px); }
 
 #kb-link {
     border-radius: 999px !important;
@@ -44,7 +44,7 @@ body::after {
 /* ============ MOLDURA DA ARENA ============ */
 #screen-arena {
     background: transparent;
-    padding: 8px;
+    padding: max(8px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) max(8px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
     gap: 8px;
     /* enquadramento de ~80%: a arena ocupa exatamente o viewport; o overflow continua auto
        como rede de segurança em telas extremamente baixas, mas o conteúdo cabe sem rolar. */
@@ -195,12 +195,44 @@ body::after {
     .hud.foe { padding-top: var(--top-cluster-reserve) !important; }
 }
 @media (max-width: 620px) {
-    #screen-arena { padding: 6px !important; gap: 6px !important; }
+    #screen-arena {
+        padding: max(6px, env(safe-area-inset-top, 0px)) max(6px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px)) !important;
+        gap: 6px !important;
+    }
     .hud { border-radius: 10px !important; }
     #kb-link { top: 4px !important; right: 6px !important; }
     /* em tela estreita as duas defesas voltam a empilhar para não cortar o nome */
     .hud:has(.aux.struct ~ .aux.struct) .aux.struct { display: flex; width: auto; }
     .hud:has(.aux.struct ~ .aux.struct) .aux.struct + .aux.struct { margin-left: 0; }
+}
+
+/* ============ HUD: leitura confortável em telas estreitas ============ */
+.hud-top { min-width: 0; }
+.hud .team-roster { min-width: 0; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.hud .team-roster::-webkit-scrollbar { display: none; }
+.hud-stats { flex-wrap: wrap; justify-content: flex-end; }
+.s-name { overflow-wrap: anywhere; }
+.energy .e-val { font-variant-numeric: tabular-nums; }
+
+@media (max-width: 400px) {
+    .hud { padding-left: 7px !important; padding-right: 7px !important; }
+    .hud .team-icon { width: 38px !important; height: 38px !important; }
+    .hud.foe .team-icon { width: 26px !important; height: 26px !important; }
+    .hud .team-roster { gap: 5px !important; }
+    .hud-stats { gap: 4px; }
+    .hud-stats span { padding: 1px 5px; font-size: .62rem; }
+    .hud-name { font-size: .8rem; }
+    .s-name { font-size: .62rem !important; }
+    .s-cost { font-size: .58rem !important; }
+    .aux-icon { font-size: .95rem !important; }
+    .aux-row { font-size: .56rem !important; }
+}
+
+@media (orientation: landscape) and (max-height: 460px) {
+    .hud-name { margin: 2px 0 1px !important; }
+    .hud .hp-track { height: 10px !important; }
+    .status-tags { max-height: 2em !important; }
+    #stage { min-height: clamp(80px, 26vh, 118px) !important; }
 }
 
 /* ============ TELA DE CONEXÃO ============ */
