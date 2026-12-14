@@ -20,7 +20,8 @@
         .world:hover:not(:disabled) { transform: translateY(-3px); border-color: var(--c); box-shadow: 0 16px 36px rgba(0,0,0,.5); }
         .world:active:not(:disabled) { transform: translateY(-1px) scale(.995); }
         .world:disabled { opacity: .42; cursor: not-allowed; filter: grayscale(1); box-shadow: none; }
-        .world .ico { font-size: clamp(1.8rem, 5vw, 2.3rem); line-height: 1; filter: drop-shadow(0 3px 6px rgba(0,0,0,.5)); }
+        .world .ico { font-size: clamp(1.8rem, 5vw, 2.3rem); line-height: 1; filter: drop-shadow(0 3px 6px rgba(0,0,0,.5)); transition: transform .2s ease, filter .2s ease; }
+        .world:hover:not(:disabled) .ico { transform: translateY(-3px) scale(1.08); filter: drop-shadow(0 6px 12px rgba(0,0,0,.6)); }
         .world h2 { font-size: 1.06rem; margin: 8px 0 2px; }
         .world .tag { color: var(--c); font-size: .75rem; font-weight: 700; margin-bottom: 6px; }
         .world small { color: var(--dim); }
@@ -66,6 +67,7 @@
 
         @media (hover: none) {
             .world:hover:not(:disabled), .stage:hover:not(:disabled) { transform: none; }
+            .world:hover:not(:disabled) .ico { transform: none; }
         }
         @media (max-width: 430px) {
             .worlds { grid-template-columns: 1fr 1fr; gap: 10px; }

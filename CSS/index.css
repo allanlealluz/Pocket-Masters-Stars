@@ -76,24 +76,46 @@ body::after {
     animation: fadeIn .5s ease-out both;
 }
 
+/* brilho ambiente que percorre o painel devagar */
+.main-menu::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(115deg, transparent 40%, rgba(34, 224, 226, .10) 50%, rgba(130, 87, 230, .08) 56%, transparent 66%) 0 0 / 260% 260%;
+    animation: menuSheen 9s ease-in-out infinite;
+}
+
+@keyframes menuSheen {
+    0%, 100% { background-position: 0% 0%; }
+    50%      { background-position: 100% 100%; }
+}
+
 @keyframes fadeIn {
     from { opacity: 0; transform: translateY(16px); }
     to { opacity: 1; transform: translateY(0); }
 }
 
-/* Logo com animação de flutuação */
+/* Logo com animação de flutuação + brilho pulsante */
 .logo {
     width: clamp(160px, 46vw, 250px);
     max-width: 100%;
     height: auto;
     margin-bottom: clamp(18px, 4vh, 30px);
-    animation: float 4s ease-in-out infinite;
+    animation: float 4s ease-in-out infinite, logoGlow 5.5s ease-in-out infinite;
     filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .55));
 }
 
 @keyframes float {
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-12px); }
+}
+
+@keyframes logoGlow {
+    0%, 100% { filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .55)) drop-shadow(0 0 14px rgba(34, 224, 226, .12)); }
+    50%      { filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .55)) drop-shadow(0 0 32px rgba(34, 224, 226, .4)); }
 }
 
 /* Estilo dos Botões */
@@ -127,6 +149,20 @@ body::after {
 
 .menu-btn:last-of-type { margin-bottom: 0; }
 .menu-btn:active { transform: scale(.97); filter: brightness(1.05); }
+
+/* entrada escalonada dos botões */
+.menu-btn { animation: btnIn .5s cubic-bezier(.2, .7, .2, 1) backwards; }
+.menu-btn:nth-of-type(1) { animation-delay: .10s; }
+.menu-btn:nth-of-type(2) { animation-delay: .17s; }
+.menu-btn:nth-of-type(3) { animation-delay: .24s; }
+.menu-btn:nth-of-type(4) { animation-delay: .31s; }
+.menu-btn:nth-of-type(5) { animation-delay: .38s; }
+.menu-btn:nth-of-type(6) { animation-delay: .45s; }
+
+@keyframes btnIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
 
 /* Botão Iniciar (Ciano) */
 .btn-play {
@@ -242,6 +278,5 @@ body::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .logo, .menu-btn, .main-menu { animation: none !important; }
-    * { transition: none !important; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
 }

@@ -153,7 +153,10 @@ body { min-height: 100dvh; overflow-x: hidden; }
     scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.35) transparent; }
 
 .hp-track { position: relative; height: 14px; background: #111; border: 1px solid #333; border-radius: 5px; overflow: hidden; }
-.hp-fill { height: 100%; background: linear-gradient(90deg, #c0392b, #e74c3c); transition: width .2s; }
+.hp-fill { height: 100%;
+    background: linear-gradient(180deg, rgba(255,255,255,.28), transparent 48%), linear-gradient(90deg, #c0392b, #e74c3c);
+    box-shadow: inset 0 -2px 4px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.25);
+    transition: width .2s; }
 .hp-track span { position: absolute; inset: 0; display: grid; place-items: center; font-size: .65rem; font-weight: 900; text-shadow: 0 1px 2px #000; }
 /* ferida: "barrinhas" diagonais marcam o pedaço da barra que a vida máxima perdeu */
 .hp-wound { position: absolute; top: 0; bottom: 0; right: 0; pointer-events: none;

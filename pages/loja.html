@@ -14,7 +14,8 @@
             border: 1px solid var(--border); border-radius: 15px; box-shadow: 0 10px 26px rgba(0,0,0,.32);
             transition: transform .18s, border-color .18s, box-shadow .18s; }
         .chest:hover { transform: translateY(-3px); border-color: rgba(245,197,66,.5); box-shadow: 0 16px 34px rgba(0,0,0,.5); }
-        .chest .ico { font-size: 3rem; line-height: 1; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); }
+        .chest .ico { font-size: 3rem; line-height: 1; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); transition: transform .22s ease, filter .22s ease; }
+        .chest:hover .ico { transform: translateY(-5px) scale(1.08); filter: drop-shadow(0 8px 14px rgba(0,0,0,.55)) drop-shadow(0 0 16px rgba(245,197,66,.45)); }
         .chest h2 { font-size: 1.05rem; margin: 8px 0 2px; }
         .price { color: var(--gold); font-weight: 800; margin-bottom: 10px; }
         .odds { list-style: none; margin: 0 0 14px; font-size: .82rem; color: var(--dim); }
@@ -50,7 +51,7 @@
         .result-card small { display: block; font-size: .7rem; }
         @keyframes pop { from { transform: scale(.6) rotate(-4deg); opacity: 0; } to { transform: none; opacity: 1; } }
         .panel.reveal { animation: pop .35s ease-out; }
-        @media (hover: none) { .chest:hover { transform: none; } }
+        @media (hover: none) { .chest:hover { transform: none; } .chest:hover .ico { transform: none; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); } }
         @media (max-width: 430px) {
             .chests { grid-template-columns: 1fr; gap: 10px; }
             .chest { padding: 14px 12px; }
