@@ -1,0 +1,21 @@
+# Arquivos que NÃO vão para o Worker (Static Assets).
+# O jogo só precisa de: index.html, pages/, CSS/, js/, img/ e json/.
+.git/
+.gitignore
+.github/
+node_modules/
+archive/
+test/
+tools/
+docs/
+*.md
+package.json
+package-lock.json
+wrangler.jsonc
+firestore.rules
+firebase.json
+.firebaserc
+serviceAccount*.json
+*service-account*.json
+*.log
+*.tmp

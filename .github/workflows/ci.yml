@@ -11,7 +11,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
+      # O teste da HUD usa JSDOM e o node_modules não é versionado: sem esta
+      # instalação o passo "Testes determinísticos do motor" falha no runner.
+      - name: Dependências de teste (JSDOM)
+        run: npm install --no-save --no-package-lock jsdom@29
       - name: Regras do Firestore (estático)
         run: node test/rules-static.test.mjs
       - name: Allowlist de imagens (XSS)

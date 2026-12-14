@@ -1,0 +1,12 @@
+{
+  // Cloudflare Workers Builds — jogo estático (HTML/CSS/JS + img/json).
+  // Sem script de Worker: só "Static Assets". O deploy é o padrão do build
+  // (`npx wrangler deploy`), então este arquivo é o que dá ao wrangler um
+  // diretório de assets para publicar.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pocket-masters-stars",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./"
+  }
+}

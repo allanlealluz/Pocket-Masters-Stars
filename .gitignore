@@ -14,6 +14,10 @@ coverage/
 serviceAccount*.json
 *service-account*.json
 
+# Cloudflare / Wrangler (estado local)
+.wrangler/
+.dev.vars
+
 # Firebase local
 .firebase/
 firebase-debug.log
