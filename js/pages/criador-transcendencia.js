@@ -1,6 +1,6 @@
-// js/pages/criador-transcendencia.js — gerador da ficha manual de Transcendência.
-// Não salva nada no Firestore: lê o catálogo e monta o objeto para colar em
-// js/data/transcendence-data.js. O upload de imagem, quando usado, vai para o imgbb.
+// js/pages/criador-transcendencia.js — editor da ficha manual de Transcendência.
+// Lê o catálogo, salva a ficha em `transcendencias` (Firestore) e também gera o
+// objeto para colar em js/data/transcendence-data.js. O upload de imagem vai para o imgbb.
 import { topbar, esc } from '../ui/meta-ui.js';
 import { getCharacters } from '../data/catalog.js';
 import { jogaveis } from '../core/acquisition.js';
@@ -8,6 +8,8 @@ import { rarityKey, RARITY_LABEL } from '../core/progression.js';
 import { imgSrc } from '../ui/img.js';
 import { requireAdmin } from '../data/cloud.js';
 import { uploadToImgbb, IMGBB_LIMIT } from '../data/imgbb.js';
+import { saveTranscendence } from '../data/db.js';
+import { getTranscendenceDef, loadTranscendenceDefsFromDb } from '../data/transcendence-data.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX_UPS = 10;
@@ -79,6 +81,7 @@ let currentChar = null;
 let titleManual = false;
 let seq = 0;
 let generated = null;
+let loadToken = 0;
 
 const slug = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
@@ -125,10 +128,17 @@ function renderCharCard() {
 
 function selectCharacter() {
     currentChar = catalog.find(c => c.id === $('charId').value) || null;
+    titleManual = false;
     if (!titleManual) $('title').value = currentChar ? `Transcendência do ${currentChar.name}` : '';
     renderCharCard();
     populateSkillSelects();
     updateSummary();
+    if (currentChar) {
+        loadSavedFor(currentChar.id).catch(err => {
+            console.error('[criador-transcendencia] ficha salva', err);
+            setStatus('❌ ' + (err?.message || err), 'bad');
+        });
+    }
 }
 
 $('charId').addEventListener('change', selectCharacter);
@@ -210,19 +220,19 @@ function syncUps() {
     $('addUp').disabled = rows.length >= MAX_UPS;
 }
 
-function populateSkillSelects() {
+function skillOptionsHtml(selected = '') {
     const skills = currentChar?.skills || [];
+    if (!skills.length) return '<option value="">— escolha um personagem —</option>';
+    return skills.map((s, i) =>
+        `<option value="${i}"${String(i) === String(selected) ? ' selected' : ''}>${esc(s.name || `Habilidade ${i + 1}`)}</option>`
+    ).join('');
+}
+
+function populateSkillSelects() {
     document.querySelectorAll('#upgrades .s-skill').forEach(sel => {
         const prev = sel.value;
-        if (skills.length) {
-            sel.innerHTML = skills.map((s, i) =>
-                `<option value="${i}">${esc(s.name || `Habilidade ${i + 1}`)}</option>`
-            ).join('');
-            if (prev !== '' && Number(prev) < skills.length) sel.value = prev;
-        } else {
-            sel.innerHTML = '<option value="">— escolha um personagem —</option>';
-            sel.value = '';
-        }
+        sel.innerHTML = skillOptionsHtml(prev);
+        if (prev !== '' && currentChar?.skills?.[Number(prev)]) sel.value = prev;
         const row = sel.closest('.up-item');
         if (row && row.querySelector('.u-type').value === 'skill') fillSkillRow(row);
     });
@@ -413,16 +423,9 @@ $('upgrades').addEventListener('click', (ev) => {
     }
 });
 
-// ---------- constelação do Despertar ----------
-function buildConstellation() {
-    const starsBox = $('stars');
-    const listBox = $('starList');
-    starsBox.innerHTML = STAR_BUFFS.map(s => `
-        <button type="button" class="star" data-key="${s.key}" style="left:${s.x}%;top:${s.y}%" title="${esc(s.label)}">
-            <span class="star-core">${s.icon}</span>
-            <span class="star-label">${esc(s.label)}</span>
-        </button>`).join('');
-    listBox.innerHTML = STAR_BUFFS.map(s => `
+// ---------- Despertar (lista de bônus) ----------
+function buildStarList() {
+    $('starList').innerHTML = STAR_BUFFS.map(s => `
         <div class="star-row" data-key="${s.key}">
             <button type="button" class="star-toggle" data-key="${s.key}">
                 <span class="dot-ico">${s.icon}</span><span>${esc(s.label)}</span>
@@ -437,37 +440,15 @@ function buildConstellation() {
 
 function syncStars() {
     const active = new Set(activeStars);
-    document.querySelectorAll('#stars .star').forEach(btn => {
-        const on = active.has(btn.dataset.key);
-        btn.classList.toggle('on', on);
-        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    });
     document.querySelectorAll('#starList .star-row').forEach(row => {
-        const on = active.has(row.dataset.key);
+        const key = row.dataset.key;
+        const on = active.has(key);
         row.classList.toggle('on', on);
         row.querySelector('.star-toggle').setAttribute('aria-pressed', on ? 'true' : 'false');
-        row.querySelector('.aw-buff').disabled = !on;
+        const input = row.querySelector('.aw-buff');
+        input.value = starValues[key];
+        input.disabled = !on;
     });
-    const byKey = Object.fromEntries(STAR_BUFFS.map(s => [s.key, s]));
-    const pts = activeStars.map(k => `${byKey[k].x},${byKey[k].y}`);
-    $('constLine').setAttribute('points', pts.length >= 2 ? pts.join(' ') : '');
-    const close = $('constClose');
-    if (activeStars.length >= 3) {
-        const first = byKey[activeStars[0]];
-        const last = byKey[activeStars[activeStars.length - 1]];
-        close.setAttribute('x1', first.x);
-        close.setAttribute('y1', first.y);
-        close.setAttribute('x2', last.x);
-        close.setAttribute('y2', last.y);
-        close.style.opacity = '0.65';
-    } else {
-        close.style.opacity = '0';
-    }
-    $('constHint').textContent = activeStars.length === 0
-        ? 'Clique nas estrelas para acender a constelação.'
-        : activeStars.length === 1
-            ? 'Ligue mais uma estrela para começar as linhas.'
-            : `${activeStars.length} bônus ativos na constelação.`;
 }
 
 function toggleStar(key) {
@@ -478,10 +459,6 @@ function toggleStar(key) {
     updateSummary();
 }
 
-$('stars').addEventListener('click', (ev) => {
-    const btn = ev.target.closest('.star');
-    if (btn) toggleStar(btn.dataset.key);
-});
 $('starList').addEventListener('click', (ev) => {
     const btn = ev.target.closest('.star-toggle');
     if (btn) toggleStar(btn.dataset.key);
@@ -532,6 +509,148 @@ $('awFile').addEventListener('change', async (ev) => {
     } finally {
         URL.revokeObjectURL(local);
         ev.target.value = '';
+    }
+});
+
+// ---------- ficha salva (Firestore) ----------
+function addFxFromData(skillRow, fx) {
+    const type = fx && FX_TYPES[fx.type] ? fx.type : null;
+    if (!type) return;                       // efeito fora dos presets: preservado no banco, não editável aqui
+    addFxRow(skillRow, type);
+    const fxRow = skillRow.querySelector('.fx-list .fx-row:last-child');
+    for (const f of FX_TYPES[type].fields) {
+        const input = fxRow?.querySelector(`.fx-${f.key}`);
+        if (input && fx[f.key] !== undefined) input.value = fx[f.key];
+    }
+}
+
+function fillUpgradeRow(row, up) {
+    if (!row || !up) return;
+    row.querySelector('.u-label').value = up.label || '';
+    const type = up.type === 'skill' ? 'skill' : 'stat';
+    row.querySelector('.u-type').value = type;
+    row.querySelector('.u-dust').value = Math.max(0, Math.floor(Number(up.cost?.stardust) || 0));
+    row.querySelector('.u-crystal').value = Math.max(0, Math.floor(Number(up.cost?.crystals) || 0));
+    row.querySelector('.u-desc').value = up.desc || '';
+
+    const buffs = up.buffs && typeof up.buffs === 'object' ? up.buffs : {};
+    for (const [key] of BUFF_FIELDS) {
+        const input = row.querySelector(`.b-${key}`);
+        if (input) input.value = buffs[key] ?? '';
+    }
+    const extra = Object.fromEntries(Object.entries(buffs).filter(([k]) => !BUFF_FIELDS.some(([f]) => f === k)));
+    row.querySelector('.u-adv').value = Object.keys(extra).length ? JSON.stringify(extra) : '';
+
+    if (type === 'skill') {
+        const skill = up.skill && typeof up.skill === 'object' ? up.skill : {};
+        const idx = currentChar?.skills?.findIndex(s => s.name === skill.match?.name) ?? -1;
+        const sel = row.querySelector('.s-skill');
+        sel.innerHTML = skillOptionsHtml(idx >= 0 ? idx : '');
+        if (idx < 0) sel.selectedIndex = -1;  // ficha sem correspondência por nome: não finge ser a 1ª skill
+        fillSkillRow(row);                   // puxa os valores originais da habilidade
+        if (idx >= 0 && skill.set && typeof skill.set === 'object') {
+            for (const key of ['cost', 'mult', 'hits', 'critBonus']) {
+                if (skill.set[key] !== undefined) row.querySelector(`.s-${key}`).value = skill.set[key];
+            }
+            if (skill.set.aoe !== undefined) row.querySelector('.s-aoe').checked = !!skill.set.aoe;
+        }
+        for (const fx of Array.isArray(skill.addEffects) ? skill.addEffects : []) addFxFromData(row, fx);
+    }
+    syncUps();
+}
+
+function applyDefToForm(def) {
+    titleManual = true;
+    $('title').value = def.name || (currentChar ? `Transcendência do ${currentChar.name}` : '');
+    $('upgrades').innerHTML = '';
+    seq = 0;
+    const ups = Array.isArray(def.upgrades) ? def.upgrades.slice(0, MAX_UPS) : [];
+    ups.forEach(up => {
+        addUpgrade();
+        fillUpgradeRow($('upgrades').lastElementChild, up);
+    });
+    while ($('upgrades').children.length < MAX_UPS) addUpgrade();
+
+    const aw = def.awaken && typeof def.awaken === 'object' ? def.awaken : {};
+    $('awDust').value = Math.max(0, Math.floor(Number(aw.cost?.stardust) || 0));
+    $('awCrystal').value = Math.max(0, Math.floor(Number(aw.cost?.crystals) || 0));
+    $('awName').value = aw.displayName || '';
+    $('awImage').value = aw.image || '';
+    setPreview(aw.image || '');
+
+    const buffs = aw.buffs && typeof aw.buffs === 'object' ? aw.buffs : {};
+    const known = new Set(STAR_BUFFS.map(s => s.key));
+    for (const s of STAR_BUFFS) starValues[s.key] = s.def;
+    activeStars.splice(0, activeStars.length, ...Object.keys(buffs).filter(k => known.has(k)));
+    for (const key of activeStars) starValues[key] = Number(buffs[key]) || 0;
+    syncStars();
+    syncUps();
+    updateSummary();
+}
+
+function resetFormForChar() {
+    titleManual = false;
+    $('title').value = currentChar ? `Transcendência do ${currentChar.name}` : '';
+    $('upgrades').innerHTML = '';
+    seq = 0;
+    for (let i = 0; i < MAX_UPS; i++) addUpgrade();
+    for (const s of STAR_BUFFS) starValues[s.key] = s.def;
+    activeStars.splice(0, activeStars.length, 'hpPct', 'atkPct');
+    $('awDust').value = 40;
+    $('awCrystal').value = 30;
+    $('awName').value = '';
+    $('awImage').value = '';
+    setPreview('');
+    syncStars();
+    updateSummary();
+}
+
+async function loadSavedFor(charId, { force = false } = {}) {
+    if (!charId) return;
+    const token = ++loadToken;
+    setStatus('Buscando ficha salva no Firebase…');
+    const { source } = await loadTranscendenceDefsFromDb({ force });
+    if (token !== loadToken) return;          // o usuário trocou de personagem enquanto carregava
+    const def = getTranscendenceDef(charId);
+    if (def) {
+        applyDefToForm(def);
+        setStatus(`✅ Ficha carregada${source === 'database' ? ' do Firebase' : ' do arquivo local'}.`, 'ok');
+    } else {
+        resetFormForChar();
+        if (source === 'database') setStatus('Nenhuma ficha salva para este personagem. Preencha e salve.');
+        else setStatus('Firebase indisponível e sem ficha local. Preencha e tente salvar.', 'bad');
+    }
+}
+
+$('btnReload').addEventListener('click', async () => {
+    const id = $('charId').value;
+    if (!id) { setStatus('Escolha o personagem antes de recarregar.', 'bad'); return; }
+    $('btnReload').disabled = true;
+    try { await loadSavedFor(id, { force: true }); }
+    catch (err) { console.error('[criador-transcendencia] recarregar', err); setStatus('❌ ' + (err?.message || err), 'bad'); }
+    finally { $('btnReload').disabled = false; }
+});
+
+$('btnSave').addEventListener('click', async () => {
+    const { def, errs } = montar();
+    if (errs.length) { setStatus('❌ ' + errs.join(' · '), 'bad'); return; }
+    $('btnSave').disabled = true;
+    setStatus('Salvando no Firebase…');
+    try {
+        await saveTranscendence(def);
+        generated = def;
+        $('out').textContent = '// Salvo em transcendencias. Cópia para TRANSCENDENCE_DEFS:\n'
+            + JSON.stringify(def, null, 2) + ',';
+        await loadTranscendenceDefsFromDb({ force: true });
+        setStatus('✅ Ficha salva no Firebase.', 'ok');
+    } catch (err) {
+        console.error('[criador-transcendencia] salvar', err);
+        const msg = String(err?.code || err?.message || err);
+        setStatus(/permission-denied/i.test(msg)
+            ? '❌ Sem permissão: publique as regras do Firestore (firebase deploy --only firestore:rules).'
+            : '❌ ' + msg, 'bad');
+    } finally {
+        $('btnSave').disabled = false;
     }
 });
 
@@ -653,7 +772,7 @@ $('btnGenerate').addEventListener('click', () => {
     generated = def;
     $('out').textContent = '// Cole este objeto dentro de TRANSCENDENCE_DEFS em js/data/transcendence-data.js\n'
         + JSON.stringify(def, null, 2) + ',';
-    setStatus('✅ Código gerado. Nada foi salvo no Firestore.', 'ok');
+    setStatus('✅ Código gerado. Use “Salvar no Firebase” para gravar a ficha.', 'ok');
 });
 
 $('btnCopy').addEventListener('click', async () => {
@@ -680,7 +799,7 @@ getCharacters().then(r => {
     $('charId').innerHTML = '<option value="">— não consegui carregar o catálogo —</option>';
 });
 
-buildConstellation();
+buildStarList();
 for (let i = 0; i < MAX_UPS; i++) addUpgrade();
 renderCharCard();
 syncUps();

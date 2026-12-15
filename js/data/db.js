@@ -40,6 +40,12 @@ export const saveAux = (a) => setDoc(doc(db, 'auxiliares', a.id), clean(a));
 export const skinExists = async (id) => (await getDoc(doc(db, 'skins', id))).exists();
 export const saveSkin = (s) => setDoc(doc(db, 'skins', s.id), clean(s));
 
+// usados pela Transcendência (criador e tela do jogador)
+export const loadTranscendences = async () =>
+    (await getDocs(collection(db, 'transcendencias'))).docs.map(d => ({ ...d.data(), id: d.id }));
+export const transcendenceExists = async (id) => (await getDoc(doc(db, 'transcendencias', id))).exists();
+export const saveTranscendence = (t) => setDoc(doc(db, 'transcendencias', t.id), clean(t));
+
 // Envia uma lista inteira para uma coleção (em lotes de 400)
 export async function uploadAll(col, items) {
     for (let i = 0; i < items.length; i += 400) {

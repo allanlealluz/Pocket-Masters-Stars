@@ -42,7 +42,41 @@
         .t-body button { padding: 8px 14px; border: 0; border-radius: 8px; background: var(--cyan); color: #001214; font: inherit; font-weight: 800; cursor: pointer; }
         .t-body button:disabled { opacity: .45; cursor: not-allowed; }
         .t-empty, .t-loading { padding: 30px; text-align: center; color: var(--dim); }
+        .t-pick.locked { opacity: .72; }
+        .t-pick.locked img { filter: grayscale(.6); }
+
+        /* constelação da Transcendência */
+        .constellation { position: relative; height: clamp(190px, 30vw, 270px); margin: 0 0 14px; border-radius: 13px; overflow: hidden;
+            border: 1px solid rgba(150, 175, 255, .2); box-shadow: inset 0 0 45px rgba(0, 0, 0, .55);
+            background-image:
+                radial-gradient(1.3px 1.3px at 22px 32px, rgba(255,255,255,.8), transparent 55%),
+                radial-gradient(1px 1px at 95px 78px, rgba(255,255,255,.55), transparent 55%),
+                radial-gradient(1.2px 1.2px at 165px 44px, rgba(215,228,255,.8), transparent 55%),
+                radial-gradient(1px 1px at 55px 145px, rgba(255,255,255,.5), transparent 55%),
+                radial-gradient(1px 1px at 185px 168px, rgba(255,255,255,.65), transparent 55%),
+                radial-gradient(ellipse at 50% 35%, #1b2758 0%, #0a0f25 48%, #04060f 100%);
+            background-size: 220px 200px, 220px 200px, 220px 200px, 220px 200px, 220px 200px, 100% 100%; }
+        .constellation svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: visible; }
+        .constellation line { stroke: rgba(160, 178, 225, .28); stroke-width: 1.4; vector-effect: non-scaling-stroke; stroke-linecap: round; }
+        .constellation line.lit { stroke: rgba(255, 255, 255, .95); filter: drop-shadow(0 0 4px rgba(255, 255, 255, .8)); }
+        .c-star { position: absolute; transform: translate(-50%, -50%); z-index: 2; background: none; border: 0; padding: 4px; cursor: pointer; }
+        .c-core { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: .72rem; font-weight: 800;
+            color: #8e9ac8; background: radial-gradient(circle, #2a335c 0 45%, #141a33 100%); box-shadow: 0 0 0 1px rgba(180, 195, 255, .22);
+            transition: transform .18s, box-shadow .18s, background .18s; }
+        .c-star:hover .c-core { transform: scale(1.12); }
+        .c-star:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 9px; }
+        .c-star.done .c-core { color: #211600; background: radial-gradient(circle, #fff 0 18%, #ffedb0 45%, #ffc94d 75%);
+            box-shadow: 0 0 14px 3px rgba(255, 225, 150, .75), 0 0 30px rgba(255, 200, 80, .3); }
+        .c-star.next .c-core { color: #001214; background: radial-gradient(circle, #e9ffff 0 20%, #7ff3f4 60%, #00d2d3 100%);
+            box-shadow: 0 0 12px 2px rgba(0, 210, 211, .6); animation: pulseNext 2s ease-in-out infinite; }
+        .c-star.off .c-core { opacity: .75; }
+        @keyframes pulseNext { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+        .const-hint { position: absolute; left: 12px; right: 12px; bottom: 6px; margin: 0; z-index: 3; text-align: center;
+            font-size: .68rem; color: #b9c4e8; text-shadow: 0 1px 5px #000; pointer-events: none; }
+        .t-node.flash { animation: nodeFlash 1.2s ease; border-radius: 8px; }
+        @keyframes nodeFlash { 0%, 100% { background: transparent; } 30% { background: rgba(0, 210, 211, .16); } }
         @media (max-width: 800px) { .t-layout { grid-template-columns: 1fr; } .t-list { flex-direction: row; max-height: none; overflow-x: auto; } .t-pick { min-width: 170px; } }
+        @media (max-width: 480px) { .c-core { width: 22px; height: 22px; font-size: .64rem; } }
     </style>
 </head>
 <body>

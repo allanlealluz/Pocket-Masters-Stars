@@ -40,6 +40,13 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Fichas manuais de Transcendência: o jogo lê de todas as contas,
+    // só o admin (claim admin == true) salva pelo criador.
+    match /transcendencias/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // ---------- progresso do jogador ----------
     match /jogadores/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;

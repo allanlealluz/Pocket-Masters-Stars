@@ -13,7 +13,7 @@ const block = (name) => {
     return m[1];
 };
 
-for (const col of ['npcs', 'campeoes', 'personagens', 'auxiliares', 'skins']) {
+for (const col of ['npcs', 'campeoes', 'personagens', 'auxiliares', 'skins', 'transcendencias']) {
     const b = block(col);
     assert.match(b, /allow read:\s*if true;/, `${col}: leitura pública esperada`);
     assert.match(b, /allow write:\s*if isAdmin\(\);/, `${col}: escrita deve exigir isAdmin()`);

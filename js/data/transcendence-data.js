@@ -59,3 +59,54 @@ export function getTranscendenceDef(charId) {
 export function listTranscendenceDefs() {
     return TRANSCENDENCE_DEFS;
 }
+
+// Junta as fichas locais com as remotas. A ficha remota (Firestore) tem prioridade
+// sobre a local de mesmo id; fichas remotas sem par local entram no fim.
+export function mergeTranscendenceDefs(remoteList, localList = TRANSCENDENCE_DEFS) {
+    const out = [];
+    const index = new Map();
+    const add = (def) => {
+        if (!def || typeof def !== 'object' || Array.isArray(def)) return;
+        if (typeof def.id !== 'string' || !def.id.trim()) return;
+        if (index.has(def.id)) out[index.get(def.id)] = def;
+        else { index.set(def.id, out.length); out.push(def); }
+    };
+    for (const def of localList || []) add(def);
+    for (const def of remoteList || []) add(def);
+    return out;
+}
+
+const withTimeout = (p, ms) => new Promise((resolve, reject) => {
+    const id = setTimeout(() => reject(new Error(`timeout de ${ms}ms`)), ms);
+    Promise.resolve(p).then(
+        v => { clearTimeout(id); resolve(v); },
+        e => { clearTimeout(id); reject(e); }
+    );
+});
+
+let remoteLoad = null;
+
+// Puxa as fichas de `transcendencias` no Firestore e mistura em TRANSCENDENCE_DEFS.
+// Se o banco falhar/estiver vazio ou demorar, mantém as fichas locais (fallback).
+export function loadTranscendenceDefsFromDb({ force = false } = {}) {
+    if (force) remoteLoad = null;
+    if (remoteLoad) return remoteLoad;
+    remoteLoad = (async () => {
+        try {
+            const db = await withTimeout(import('./db.js'), 8000);
+            const remote = await withTimeout(db.loadTranscendences(), 8000);
+            const list = Array.isArray(remote) ? remote : [];
+            if (list.length) {
+                const merged = mergeTranscendenceDefs(list, TRANSCENDENCE_DEFS);
+                TRANSCENDENCE_DEFS.splice(0, TRANSCENDENCE_DEFS.length, ...merged);
+                console.info(`[transcendence] ${list.length} ficha(s) carregada(s) do Firestore`);
+                return { list: TRANSCENDENCE_DEFS, source: 'database', remoteCount: list.length };
+            }
+            return { list: TRANSCENDENCE_DEFS, source: 'local', remoteCount: 0 };
+        } catch (err) {
+            console.warn('[transcendence] Firestore indisponível; usando fichas locais:', err?.message || err);
+            return { list: TRANSCENDENCE_DEFS, source: 'local', remoteCount: 0 };
+        }
+    })();
+    return remoteLoad;
+}

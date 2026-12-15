@@ -3,6 +3,7 @@
 import { mergeDominationArtifacts } from './domination-artifacts.js';
 import { mergeModeArtifacts } from './mode-artifacts.js';
 import { applyAuxDesc } from './aux-desc.js';
+import { loadTranscendenceDefsFromDb } from './transcendence-data.js';
 
 const withTimeout = (p, ms) => new Promise((resolve, reject) => {
     const id = setTimeout(() => reject(new Error(`timeout de ${ms}ms`)), ms);
@@ -118,9 +119,16 @@ const teamBuffSkills = (list) => list.map(c => {
         : s) };
 });
 
-export const getCharacters = () => (chars ||= fetchList('loadCharacters', 'json/personagens.json')
-    .then(r => ({ ...r, list: teamBuffSkills(r.list) }))
-    .catch(e => { chars = null; throw e; }));
+export const getCharacters = () => (chars ||= (async () => {
+    // As fichas de Transcendência vêm do Firestore e correm em PARALELO com o catálogo.
+    // O núcleo (applyProgress/applyTranscendence) é síncrono, então esperamos as duas
+    // antes de resolver getCharacters(). Falha no banco cai nas fichas locais.
+    const defsReady = loadTranscendenceDefsFromDb()
+        .catch(e => { console.warn('[data] fichas de Transcendência indisponíveis:', e?.message || e); return null; });
+    const r = await fetchList('loadCharacters', 'json/personagens.json');
+    await defsReady;
+    return { ...r, list: teamBuffSkills(r.list) };
+})().catch(e => { chars = null; throw e; }));
 // Os artefatos exclusivos (Dominação, Coliseu e Boss Hunt) vivem no código e entram no catálogo
 // sem alterar a fonte oficial dos artefatos da História. Nenhum deles tem `world`, então nunca
 // vira drop aleatório dos chefes da História.

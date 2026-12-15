@@ -27,10 +27,32 @@ const toast = (msg) => {
 await requireLogin();
 $('top').innerHTML = topbar('transcendencia');
 
-const charsRes = await getCharacters();
+const charsRes = await getCharacters();   // hidrata as fichas salvas no Firestore
 const catalog = charsRes?.list || [];
 const byId = new Map(catalog.map(c => [c.id, c]));
 let selectedId = null;
+let highlightedId = null;
+
+// Todos os nós da ficha (melhorias + Despertar + formato legado `nodes`).
+function defNodes(def) {
+    if (!def) return [];
+    return [
+        ...(def.upgrades || []).map(n => ({ ...n, _phase: 'upgrade' })),
+        ...(def.awaken ? [{ ...def.awaken, _phase: 'awaken' }] : []),
+        ...(def.nodes || []).map(n => (typeof n === 'string' ? { id: n } : n))
+    ];
+}
+
+// Posições das estrelas em % do mapa (até 11 nós cabem na trilha desenhada).
+const STAR_POS = [
+    [9, 62], [17, 34], [26, 57], [35, 28], [44, 52],
+    [53, 22], [62, 48], [71, 26], [80, 54], [88, 32], [94, 14]
+];
+function starPos(i) {
+    if (i < STAR_POS.length) return { x: STAR_POS[i][0], y: STAR_POS[i][1] };
+    const k = i - STAR_POS.length;
+    return { x: 10 + (k * 17) % 82, y: 40 + (k % 3) * 16 };
+}
 
 function balanceHtml() {
     const p = getProfile();
@@ -43,18 +65,50 @@ function balanceHtml() {
 
 function listHtml() {
     const p = getProfile();
-    const defs = listTranscendenceDefs().filter(d => p.chars[d.id] && byId.has(d.id));
-    if (!defs.length) return '<div class="t-empty">Nenhum personagem com Transcendência disponível no momento.</div>';
-    if (selectedId && !defs.some(d => d.id === selectedId)) selectedId = defs[0].id;
+    // Fichas de personagens não possuídos continuam listadas (bloqueadas) para demonstrar a rota.
+    const defs = listTranscendenceDefs().filter(d => byId.has(d.id));
+    if (!defs.length) return '<div class="t-empty">Nenhuma Transcendência cadastrada ainda.</div>';
+    if (!selectedId || !defs.some(d => d.id === selectedId)) selectedId = defs[0].id;
     return defs.map(d => {
         const c = byId.get(d.id);
+        const owned = !!p.chars[d.id];
         const count = unlockedNodes(d.id, p).length;
-        const total = (d.nodes || []).length;
-        return `<button class="t-pick ${selectedId === d.id ? 'on' : ''}" data-pick="${esc(d.id)}">
+        const total = defNodes(d).length;
+        return `<button class="t-pick ${selectedId === d.id ? 'on' : ''} ${owned ? '' : 'locked'}" data-pick="${esc(d.id)}">
             <img src="${esc(c.image)}" alt="">
-            <span><b>${esc(d.name || c.name)}</b><small>${count}/${total} conquistado(s)</small></span>
+            <span><b>${esc(d.name || c.name)}</b><small>${owned ? `${count}/${total} conquistado(s)` : 'não possui · demonstração'}</small></span>
         </button>`;
     }).join('');
+}
+
+// Mapa de estrelas: 10 melhorias + Despertar. Nós concluídos ficam acesos e ligados
+// por traços brancos; o próximo brilha; os bloqueados ficam apagados.
+function constellationHtml(def, done, next) {
+    const nodes = defNodes(def);
+    if (!nodes.length) return '';
+    const doneIds = new Set(done.map(n => n.id));
+    const pts = nodes.map((n, i) => ({ n, i, ...starPos(i) }));
+    const lastDone = pts.reduce((acc, p, i) => (doneIds.has(p.n.id) ? i : acc), -1);
+    const lines = pts.slice(0, -1).map((p, i) => {
+        const q = pts[i + 1];
+        const lit = i < lastDone;
+        return `<line x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}" class="${lit ? 'lit' : ''}"></line>`;
+    }).join('');
+    const stars = pts.map((p, i) => {
+        const isDone = doneIds.has(p.n.id);
+        const isNext = next && p.n.id === next.id;
+        const cls = isDone ? 'done' : isNext ? 'next' : 'off';
+        const label = p.n._phase === 'awaken' ? 'Despertar Total' : (p.n.label || `Melhoria ${i + 1}`);
+        return `<button type="button" class="c-star ${cls}" data-node="${esc(p.n.id)}"
+            style="left:${p.x}%;top:${p.y}%" title="${esc(label)}" aria-label="${esc(label)}">
+            <span class="c-core">${isDone || isNext ? '✦' : i + 1}</span>
+        </button>`;
+    }).join('');
+    return `<div class="constellation" aria-hidden="false">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>
+        ${stars}
+        <p class="const-hint">${done.length}/${nodes.length} estrelas acesas · toque numa estrela para ver a melhoria</p>
+    </div>`;
 }
 
 function buffBadges(node) {
@@ -84,11 +138,8 @@ function routeHtml() {
     const el = charElement(c);
     const haveCrystal = getCrystalAmount(el, p);
 
-    const allNodes = [
-        ...(def.upgrades || []).map(n => ({ ...n, _phase: 'upgrade' })),
-        ...(def.awaken ? [{ ...def.awaken, _phase: 'awaken' }] : []),
-        ...(def.nodes || [])
-    ];
+    const owned = !!p.chars[selectedId];
+    const allNodes = defNodes(def);
     const nodes = allNodes.map((node, i) => {
         const isDone = doneIds.has(node.id);
         const isNext = next && node.id === next.id;
@@ -101,14 +152,15 @@ function routeHtml() {
         if (isDone) button = '<b style="color:var(--cyan)">Concluído ✓</b>';
         else if (isNext) {
             const disabled = !check.ok;
-            const label = check.reason === 'stardust' ? `Faltam ${check.need - check.have} poeira`
+            const label = !owned ? 'Não possui o personagem'
+                : check.reason === 'stardust' ? `Faltam ${check.need - check.have} poeira`
                 : check.reason === 'crystals' ? `Faltam ${check.need - check.have} cristal de ${el}`
                 : check.reason === 'maxed' ? 'Completo' : 'Transcender';
             button = `<button data-unlock="${esc(node.id)}" ${disabled ? 'disabled' : ''}>${esc(label)}</button>`;
         } else if (i < done.length) button = '';
         else button = '<small style="color:var(--dim)">Bloqueado</small>';
 
-        return `<div class="t-node ${isDone ? 'done' : ''} ${isNext ? 'next' : ''}">
+        return `<div class="t-node ${isDone ? 'done' : ''} ${isNext ? 'next' : ''} ${highlightedId === node.id ? 'flash' : ''}" data-node="${esc(node.id)}">
             <div class="t-body">
                 <h3>${node._phase === 'awaken' ? '✨ ' : ''}${esc(node.label || `Nível ${i + 1}`)}</h3>
                 ${node.desc ? `<p>${esc(node.desc)}</p>` : ''}
@@ -124,7 +176,8 @@ function routeHtml() {
 
     return `<div class="t-route">
         <h2>${esc(def.name || `Transcendência de ${c?.name || selectedId}`)}</h2>
-        <p class="sub">Elemento: <b>${esc(el)}</b> · use cristais de ${esc(el)} para evoluir.</p>
+        <p class="sub">Elemento: <b>${esc(el)}</b> · use cristais de ${esc(el)} para evoluir.${owned ? '' : ' <b>(personagem não possuído: só demonstração)</b>'}</p>
+        ${constellationHtml(def, done, next)}
         ${nodes || '<div class="t-empty">Esta Transcendência ainda não tem nós cadastrados.</div>'}
     </div>`;
 }
@@ -137,13 +190,24 @@ function render() {
 
 $('view').addEventListener('click', (e) => {
     const pick = e.target.closest('[data-pick]');
-    if (pick) { selectedId = pick.dataset.pick; render(); return; }
+    if (pick) { selectedId = pick.dataset.pick; highlightedId = null; render(); return; }
+    const star = e.target.closest('.c-star');
+    if (star) {
+        highlightedId = star.dataset.node;
+        render();
+        const target = [...document.querySelectorAll('#view .t-node')].find(el => el.dataset.node === highlightedId);
+        target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+    }
     const btn = e.target.closest('[data-unlock]');
     if (!btn || btn.disabled) return;
     const c = byId.get(selectedId);
     const r = unlockNextNode(selectedId, c);
     if (!r.ok) {
-        toast(r.reason === 'stardust' ? 'Falta poeira estelar.' : r.reason === 'crystals' ? `Falta cristal de ${charElement(c)}.` : 'Não foi possível transcender.');
+        toast(r.reason === 'stardust' ? 'Falta poeira estelar.'
+            : r.reason === 'crystals' ? `Falta cristal de ${charElement(c)}.`
+            : r.reason === 'not_owned' ? 'Você ainda não possui esse personagem.'
+            : 'Não foi possível transcender.');
         return;
     }
     toast(`Transcendência: ${r.node.label || 'nova forma'} desbloqueada!`);

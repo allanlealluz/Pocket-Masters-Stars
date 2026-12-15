@@ -92,7 +92,7 @@
         .fx-row .fx-rm { padding: 6px 10px; }
         .add-fx { padding: 6px 10px; font-size: .73rem; }
 
-        /* despertar / constelação */
+        /* despertar */
         .space-card { background: radial-gradient(circle at 50% 20%, #131b3d 0%, #090d21 48%, #04060f 100%);
             border-color: rgba(145,170,255,.24); color: #f4f6ff; }
         .space-card h2 { color: #fff; }
@@ -100,44 +100,6 @@
         .space-card label { color: #aeb8d9; }
         .space-card input, .space-card select, .space-card textarea { background: #0a0e20; border-color: rgba(150,175,255,.24); color: #f4f6ff; }
         .space-card input:disabled { opacity: .38; }
-        .constellation { position: relative; height: 310px; margin: 8px 0 12px; border-radius: 13px; overflow: hidden;
-            border: 1px solid rgba(150,175,255,.18); box-shadow: inset 0 0 55px rgba(0,0,0,.6);
-            background-image:
-                radial-gradient(1.4px 1.4px at 20px 30px, rgba(255,255,255,.85), transparent 55%),
-                radial-gradient(1px 1px at 90px 80px, rgba(255,255,255,.6), transparent 55%),
-                radial-gradient(1.2px 1.2px at 160px 40px, rgba(215,228,255,.85), transparent 55%),
-                radial-gradient(1px 1px at 50px 150px, rgba(255,255,255,.5), transparent 55%),
-                radial-gradient(1px 1px at 190px 170px, rgba(255,255,255,.7), transparent 55%),
-                radial-gradient(1.1px 1.1px at 120px 120px, rgba(190,210,255,.6), transparent 55%),
-                radial-gradient(ellipse at 50% 35%, #1b2758 0%, #0a0f25 48%, #04060f 100%);
-            background-size: 220px 200px, 220px 200px, 220px 200px, 220px 200px, 220px 200px, 220px 200px, 100% 100%;
-        }
-        .constellation::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5;
-            background-image:
-                radial-gradient(1px 1px at 35px 55px, #fff, transparent 55%),
-                radial-gradient(1px 1px at 140px 105px, #dfe8ff, transparent 55%),
-                radial-gradient(1px 1px at 75px 185px, #fff, transparent 55%),
-                radial-gradient(1px 1px at 185px 25px, #fff, transparent 55%);
-            background-size: 210px 190px; animation: twinkle 5s ease-in-out infinite alternate; }
-        @keyframes twinkle { from { opacity: .22; } to { opacity: .65; } }
-        .constellation svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: visible; }
-        .constellation polyline, .constellation line { fill: none; stroke: rgba(255,255,255,.92); stroke-width: 1.7;
-            vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round;
-            filter: drop-shadow(0 0 4px rgba(255,255,255,.75)); transition: opacity .2s; }
-        #stars { position: absolute; inset: 0; z-index: 2; }
-        .star { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px;
-            background: none; border: 0; padding: 4px; color: #8e9ac8; font: inherit; cursor: pointer; }
-        .star-core { width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center; font-size: .7rem;
-            background: radial-gradient(circle, #6676a8 0 25%, #2a335c 72%); box-shadow: 0 0 0 1px rgba(180,195,255,.28);
-            color: #d8e0ff; transition: transform .18s, box-shadow .18s, background .18s; }
-        .star:hover .star-core { transform: scale(1.12); }
-        .star:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 9px; }
-        .star.on { color: #fff; }
-        .star.on .star-core { background: radial-gradient(circle, #fff 0 18%, #ffedb0 45%, #ffc94d 75%);
-            box-shadow: 0 0 14px 3px rgba(255,225,150,.8), 0 0 30px rgba(255,200,80,.35); color: #211600; transform: scale(1.14); }
-        .star-label { font-size: .65rem; font-weight: 800; white-space: nowrap; text-shadow: 0 1px 6px #000; }
-        .const-hint { position: absolute; left: 10px; right: 10px; bottom: 7px; margin: 0; z-index: 3; text-align: center;
-            font-size: .68rem; color: #b9c4e8; text-shadow: 0 1px 5px #000; pointer-events: none; }
         .star-list { display: flex; flex-direction: column; gap: 6px; }
         .star-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px;
             border: 1px solid rgba(150,175,255,.14); border-radius: 9px; background: rgba(255,255,255,.03); }
@@ -172,13 +134,11 @@
             .card { padding: 14px; }
             .char-top { gap: 10px; }
             .sprite-wrap { width: 82px; height: 82px; flex-basis: 82px; border-radius: 13px; }
-            .constellation { height: 255px; }
             .up-head { align-items: flex-start; }
             .up-summary { display: none; }
         }
         @media (max-width: 380px) {
             .card { padding: 12px; }
-            .star-label { font-size: .58rem; }
         }
     </style>
 </head>
@@ -188,9 +148,9 @@
     <div class="hero-head">
         <div>
             <h1>🛠️ Criador de Transcendência</h1>
-            <p class="sub">Escolha um personagem para puxar o sprite, os atributos e as habilidades. Monte os buffs, altere as skills e desenhe a constelação do Despertar Total.</p>
+            <p class="sub">Escolha um personagem para puxar o sprite, os atributos e as habilidades. Monte os buffs, altere as skills e configure o Despertar Total.</p>
         </div>
-        <span class="badge-note">Gera código para <code>js/data/transcendence-data.js</code><br>Nada é salvo no Firestore.</span>
+        <span class="badge-note">Salva no Firebase em <code>transcendencias</code><br>e gera código para <code>js/data/transcendence-data.js</code>.</span>
     </div>
 
     <div class="layout">
@@ -224,15 +184,7 @@
         <div class="col-side">
             <section class="card space-card">
                 <h2>3. Despertar Total</h2>
-                <p class="hint">Clique nas estrelas para ligar/desligar os bônus. As estrelas ativas se conectam em linhas brancas de constelação.</p>
-                <div class="constellation" id="constellation">
-                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                        <polyline id="constLine" points=""></polyline>
-                        <line id="constClose" x1="0" y1="0" x2="0" y2="0" style="opacity:0"></line>
-                    </svg>
-                    <div id="stars"></div>
-                    <p class="const-hint" id="constHint"></p>
-                </div>
+                <p class="hint">Ative os bônus do Despertar e ajuste os valores. A constelação aparece na tela do jogador, na aba Transcendência.</p>
                 <div id="starList" class="star-list"></div>
 
                 <div class="aw-fields">
@@ -257,15 +209,19 @@
             </section>
 
             <section class="card">
-                <h2>4. Gerar ficha</h2>
+                <h2>4. Salvar ficha</h2>
                 <p id="totalCost" class="total-cost"></p>
                 <div class="actions">
-                    <button id="btnGenerate" type="button" class="primary">Gerar código</button>
+                    <button id="btnSave" type="button" class="primary">Salvar no Firebase</button>
+                    <button id="btnReload" type="button">Recarregar do Firebase</button>
+                </div>
+                <div class="actions">
+                    <button id="btnGenerate" type="button">Gerar código</button>
                     <button id="btnCopy" type="button">Copiar</button>
                 </div>
                 <p id="status"></p>
                 <pre id="out">O código aparece aqui.</pre>
-                <small class="hint">Cole o objeto gerado dentro de <code>TRANSCENDENCE_DEFS = [ ... ]</code> e faça o commit. Nada é salvo no Firestore.</small>
+                <small class="hint">O jogo lê a ficha salva em <code>transcendencias</code>; o código gerado continua servindo para colar em <code>TRANSCENDENCE_DEFS</code> como reserva.</small>
             </section>
         </div>
     </div>
