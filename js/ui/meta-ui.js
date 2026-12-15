@@ -30,7 +30,8 @@ export function topbar(active) {
         </span>
         ${name ? `<span class="tb-user"><span style="color:var(--dim);font-size:.85rem;white-space:nowrap" title="Conta logada">👤 ${esc(name)}</span>
                         <a class="tab${active === 'transcendencia' ? ' on' : ''}" href="pages/transcendencia.html" title="Transcendência (💠)" aria-label="Transcendência">💠</a>
-<a class="tab${active === 'loja' ? ' on' : ''}" href="pages/loja.html" title="Loja (🎁)" aria-label="Loja">🎁</a>
+            <a class="tab${active === 'inventario' ? ' on' : ''}" href="pages/inventario.html" title="Inventário (🎒)" aria-label="Inventário">🎒</a>
+            <a class="tab${active === 'loja' ? ' on' : ''}" href="pages/loja.html" title="Loja (🎁)" aria-label="Loja">🎁</a>
             <a class="tab" id="topbar-controls" href="pages/controles.html?back=${encodeURIComponent(location.href)}" title="Controles do teclado  (⚙️)" aria-label="Controles do teclado">⚙️</a>
             <a class="tab" href="#" data-logout title="Sair da conta">🚪 Sair</a></span>` : `<span class="tb-user"><a class="tab" href="#" data-logout title="Sair da conta">🚪 Sair</a></span>`}`;
 }

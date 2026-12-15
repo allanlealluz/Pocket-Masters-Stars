@@ -46,13 +46,22 @@ for (const { world, els } of pools) {
 const storyEls = new Set(pools.flatMap(p => p.els));
 for (const el of ELEMENTS) assert.ok(storyEls.has(el), `nenhum mundo da História dá ${el}`);
 
-// ---------- inventário em Minha Conta ----------
+// ---------- Inventário: página própria, ícone no topbar junto da Transcendência ----------
+const inv = read('pages/inventario.html');
+assert.match(inv, /id="inv-resources"/);
+assert.match(inv, /id="inv-elements"/);
+assert.match(inv, /id="inv-collections"/);
+assert.match(inv, /js\/pages\/inventario\.js/);
+const invJs = read('js/pages/inventario.js');
+assert.match(invJs, /getElementalCrystals/);
+assert.match(invJs, /ELEMENT_ICON/);
+assert.match(invJs, /requireLogin/);
+assert.match(invJs, /Cristal Dimensional/);
+const topbarJs = read('js/ui/meta-ui.js');
+assert.match(topbarJs, /pages\/transcendencia\.html[\s\S]{0,400}pages\/inventario\.html/,
+    'o ícone do Inventário fica junto do de Transcendência no topbar');
 const conta = read('pages/conta.html');
-assert.match(conta, /id="inv-grid"/);
-assert.match(conta, /id="inv-elements"/);
-assert.match(conta, /getElementalCrystals/);
-assert.match(conta, /ELEMENT_ICON/);
-assert.match(conta, /Cristal Dimensional/);
+assert.doesNotMatch(conta, /inv-elements|inventory/, 'o Inventário não deve voltar para o hub de Minha Conta');
 
 // ---------- Abismo avisa os cristais ----------
 const hook = read('js/modes/abismo-hook.js');

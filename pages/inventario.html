@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <base href="../">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventário - Pocket Masters</title>
+    <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
+    <link rel="stylesheet" href="CSS/meta.css">
+    <style>
+        .inv-panel { margin-top: 8px; padding: clamp(12px, 2.4vw, 18px); border: 1px solid var(--border); border-radius: 16px;
+            background: linear-gradient(180deg, rgba(255,255,255,.03), transparent), rgba(255,255,255,.015); }
+        .inv-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+        .inv-head h2 { margin: 0; font-size: 1.05rem; color: var(--cyan); }
+        .inv-link { color: var(--cyan); font-size: .82rem; font-weight: 700; text-decoration: none; }
+        .inv-link:hover { text-decoration: underline; }
+        .inv-sub { margin: 16px 0 6px; font-size: .72rem; font-weight: 800; letter-spacing: .05em;
+            text-transform: uppercase; color: var(--dim); }
+        .inv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
+        .inv-item { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 9px 11px;
+            border: 1px solid var(--border); border-radius: 10px; background: rgba(0,0,0,.18);
+            color: var(--text); text-decoration: none; transition: border-color .16s, transform .16s; }
+        a.inv-item:hover { border-color: var(--cyan); transform: translateY(-2px); }
+        .inv-item .ico { font-size: 1.25rem; line-height: 1; }
+        .inv-item b { display: block; font-size: 1rem; line-height: 1.1; }
+        .inv-item small { display: block; color: var(--dim); font-size: .68rem; overflow: hidden;
+            text-overflow: ellipsis; white-space: nowrap; }
+        .inv-item.zero { opacity: .45; }
+        @media (max-width: 560px) {
+            .inv-grid { grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <nav class="topbar" id="top"></nav>
+    <h1>🎒 Inventário</h1>
+    <p class="sub">Tudo o que você tem: recursos, os 9 cristais elementais e coleções.</p>
+
+    <section class="inv-panel" aria-label="Inventário">
+        <div class="inv-head">
+            <h2>💠 Recursos</h2>
+            <a class="inv-link" href="pages/transcendencia.html">Usar cristais na Transcendência →</a>
+        </div>
+        <div class="inv-grid" id="inv-resources"></div>
+
+        <p class="inv-sub">Cristais elementais</p>
+        <div class="inv-grid" id="inv-elements"></div>
+
+        <p class="inv-sub">Coleções</p>
+        <div class="inv-grid" id="inv-collections"></div>
+    </section>
+</main>
+<script type="module" src="js/pages/inventario.js"></script>
+</body>
+</html>
