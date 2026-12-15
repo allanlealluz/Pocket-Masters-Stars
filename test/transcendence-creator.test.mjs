@@ -38,9 +38,10 @@ const trans = read('pages/transcendencia.html');
 assert.match(trans, /href="pages\/criador-transcendencia\.html"/);
 assert.match(trans, /\.constellation/, 'a tela do jogador precisa do CSS da constelação');
 
+// O criador não fica mais no hub de Minha Conta: entra pela tela da Transcendência.
 const conta = read('pages/conta.html');
-assert.match(conta, /id="hub-criador-transcendencia"/);
-assert.match(conta, /isAdmin/);
+assert.doesNotMatch(conta, /hub-criador-transcendencia/);
+assert.match(js, /requireAdmin/);
 
 const cloud = read('js/data/cloud.js');
 assert.match(cloud, /export async function isAdmin/);

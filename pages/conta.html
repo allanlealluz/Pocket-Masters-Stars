@@ -147,15 +147,12 @@
 
 <script type="module">
     import { topbar } from './js/ui/meta-ui.js';
-    import { requireLogin, username, isAdmin } from './js/data/cloud.js';
+    import { requireLogin, username } from './js/data/cloud.js';
     import { getDailyMissions, claimMissionReward, claimAllDone, dailyBonusText } from './js/core/missions.js';
 
     await requireLogin();                      // exige a conta antes de mostrar o hub
     document.getElementById('top').innerHTML = topbar('minha-conta');
     document.getElementById('welcome').textContent = username() ? `Bem-vindo(a), ${username()}!` : 'Bem-vindo(a).';
-
-    // O card do criador aparece só para contas com a claim admin.
-    if (await isAdmin()) document.getElementById('hub-criador-transcendencia')?.removeAttribute('hidden');
 
     // Toggle do painel de missões
     const toggleBtn = document.getElementById('missions-toggle');
