@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <base href="../">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Criador de Transcendência - Pocket Masters</title>
+    <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
+    <link rel="stylesheet" href="CSS/meta.css">
+    <style>
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+        .card { padding: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+        .card h2 { font-size: 1rem; margin: 0 0 10px; color: var(--gold); }
+        label { display: block; font-size: .82rem; color: var(--dim); font-weight: 700; margin: 9px 0 4px; }
+        input, select, textarea { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px;
+            background: #12121b; color: var(--text); font: inherit; }
+        textarea { min-height: 62px; resize: vertical; font-family: Consolas, monospace; font-size: .78rem; }
+        .hint { display: block; margin-top: 3px; font-size: .7rem; color: var(--dim); font-weight: 400; line-height: 1.4; }
+        .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+        .row .block { flex: 1 1 120px; min-width: 90px; }
+        .actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+        .actions button { padding: 9px 13px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); color: var(--text); font: inherit; font-weight: 800; cursor: pointer; }
+        .actions button.primary { background: #6c5ce7; color: #fff; border-color: #6c5ce7; }
+        .actions button.danger { background: transparent; color: #ff7675; }
+        .actions button:disabled { opacity: .45; cursor: not-allowed; }
+        .up-item { padding: 10px; margin: 8px 0; border: 1px solid var(--border); border-radius: 9px; background: rgba(0,0,0,.15); }
+        .up-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 6px; }
+        .up-head b { color: var(--cyan); font-size: .85rem; }
+        #status { font-size: .82rem; min-height: 1.5em; font-weight: 700; }
+        #status.ok { color: var(--ok); } #status.bad { color: #ff7675; }
+        #out { max-height: 400px; overflow: auto; font-family: Consolas, monospace; font-size: .72rem; white-space: pre-wrap; overflow-wrap: anywhere;
+            background: #12121b; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+        .tag { display: inline-block; padding: 2px 7px; border-radius: 99px; background: rgba(108,92,231,.2); color: #d6d0ff; font-size: .68rem; font-weight: 800; }
+        img.preview { width: 88px; height: 88px; object-fit: cover; border-radius: 8px; background: #333; margin-top: 8px; display: none; }
+        @media (max-width: 380px) { .grid { grid-template-columns: 1fr; } .card { padding: 14px; } }
+    </style>
+</head>
+<body>
+<main>
+    <nav class="topbar" id="top"></nav>
+    <h1>🛠️ Criador de Transcendência</h1>
+    <p class="sub">Monte a ficha manual de um personagem: 10 melhorias com preço próprio, mudanças de habilidade e o Despertar Total com o novo design. A ferramenta gera o código para colar em <code>js/data/transcendence-data.js</code>.</p>
+
+    <div class="grid">
+        <section class="card">
+            <h2>1. Personagem</h2>
+            <label>Personagem <span style="color:#ff7675">*</span></label>
+            <select id="charId"></select>
+            <label>Título da Transcendência</label>
+            <input id="title" placeholder="Ex.: Transcendência do Allone">
+            <small class="hint">As melhorias são cadastradas na ordem em que aparecem na aba do jogo.</small>
+        </section>
+
+        <section class="card">
+            <h2>2. Melhorias <span id="upCount" class="tag">0/10</span></h2>
+            <div id="upgrades"></div>
+            <div class="actions"><button id="addUp">+ Adicionar melhoria</button></div>
+        </section>
+
+        <section class="card">
+            <h2>3. Despertar Total</h2>
+            <label>Preço: poeira estelar</label>
+            <div class="row"><div class="block"><input id="awDust" type="number" min="0" step="1" value="40"></div></div>
+            <label>Preço: cristal do elemento</label>
+            <div class="row"><div class="block"><input id="awCrystal" type="number" min="0" step="1" value="30"></div></div>
+            <label>Buffs extras (JSON)</label>
+            <textarea id="awBuffs" placeholder='{"hpPct":20,"atkPct":20}'>{"hpPct":20,"atkPct":20}</textarea>
+            <label>Nome transcendido (opcional)</label>
+            <input id="awName" placeholder="Ex.: Allone Transcendido">
+            <label>Imagem nova</label>
+            <input id="awImage" placeholder="img/allone_transcendido.png ou https://i.ibb.co/...">
+            <img id="preview" class="preview" alt="prévia">
+            <input id="awFile" type="file" accept="image/*">
+            <small class="hint">Você pode colar um caminho/link ou enviar o arquivo para o imgbb (a URL aparece no campo ao concluir).</small>
+        </section>
+
+        <section class="card">
+            <h2>4. Gerar ficha</h2>
+            <div class="actions">
+                <button id="btnGenerate" class="primary">Gerar código</button>
+                <button id="btnCopy">Copiar</button>
+            </div>
+            <p id="status"></p>
+            <pre id="out">O código aparece aqui.</pre>
+            <small class="hint">Cole o objeto gerado dentro de <code>TRANSCENDENCE_DEFS = [ ... ]</code> e faça o commit. Nada é salvo no Firestore.</small>
+        </section>
+    </div>
+</main>
+<script type="module" src="js/pages/criador-transcendencia.js"></script>
+</body>
+</html>

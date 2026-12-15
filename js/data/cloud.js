@@ -405,6 +405,18 @@ export async function requireAdmin() {
     return user;
 }
 
+// Verificação silenciosa: usada só para mostrar/esconder links de admin em hubs.
+// Não bloqueia a página nem substitui o conteúdo como requireAdmin() faz.
+export async function isAdmin() {
+    try {
+        const user = await requireLogin();
+        const token = await user.getIdTokenResult();
+        return token?.claims?.admin === true;
+    } catch {
+        return false;
+    }
+}
+
 export async function logout() {
     if (localStorage.getItem(K_DIRTY) === '1' && !(await pushNow())
         && !confirm('Seu último progresso ainda não foi salvo na nuvem. Sair mesmo assim?')) return;

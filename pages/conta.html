@@ -23,6 +23,7 @@
         .hub-card h2 { margin: 0; font-size: 1.05rem; color: var(--cyan); }
         .hub-card p { margin: 0; color: var(--dim); font-size: .88rem; line-height: 1.4; }
         .hub-card b { color: var(--gold); font-weight: 700; }
+        .hub-card[hidden] { display: none; }
         .account-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
         .account-header .title-wrap { flex: 1; min-width: 0; }
         .missions-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: linear-gradient(180deg, rgba(255,255,255,.05), transparent), var(--surface); color: var(--text); cursor: pointer; font: inherit; font-weight: 700; transition: all .15s; white-space: nowrap; }
@@ -143,6 +144,12 @@
             <p>Leve personagens além do limite com uma rota única: novos atributos, habilidades e visual, pagos com poeira estelar e cristais elementais do Abismo/História.</p>
         </a>
 
+        <a class="hub-card" id="hub-criador-transcendencia" href="pages/criador-transcendencia.html" hidden>
+            <span class="ico">🛠️</span>
+            <h2>Criador de Transcendência</h2>
+            <p>Ferramenta de admin: gere a ficha manual com as 10 melhorias e o Despertar Total. O código gerado vai para <b>js/data/transcendence-data.js</b>; nada é salvo no banco.</p>
+        </a>
+
         <a class="hub-card" href="pages/treinador.html">
             <span class="ico">🏋️</span>
             <h2>Treinador</h2>
@@ -153,12 +160,15 @@
 
 <script type="module">
     import { topbar } from './js/ui/meta-ui.js';
-    import { requireLogin, username } from './js/data/cloud.js';
+    import { requireLogin, username, isAdmin } from './js/data/cloud.js';
     import { getDailyMissions, claimMissionReward, claimAllDone, dailyBonusText } from './js/core/missions.js';
 
     await requireLogin();                      // exige a conta antes de mostrar o hub
     document.getElementById('top').innerHTML = topbar('minha-conta');
     document.getElementById('welcome').textContent = username() ? `Bem-vindo(a), ${username()}!` : 'Bem-vindo(a).';
+
+    // O card do criador aparece só para contas com a claim admin.
+    if (await isAdmin()) document.getElementById('hub-criador-transcendencia')?.removeAttribute('hidden');
 
     // Toggle do painel de missões
     const toggleBtn = document.getElementById('missions-toggle');
