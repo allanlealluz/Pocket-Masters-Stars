@@ -3,28 +3,20 @@
 
 import { getProfile, saveProfile } from './save.js';
 import { getTranscendenceDef } from '../data/transcendence-data.js';
+import { ELEMENTS, emptyElementalCrystals, normalizeElementalCrystals, normalizeElement } from './elements.js';
 
-export const ELEMENTS = ['Fogo', 'Água', 'Planta', 'Terra', 'Raio', 'Trevas', 'Luz', 'Neutro'];
+export { ELEMENTS, emptyElementalCrystals, normalizeElementalCrystals };
 
+// Elemento do personagem na forma canônica (Agua, Eletrico, Vento...). Se `types` trouxer
+// um papel antes do elemento, usa o primeiro valor que for elemento de verdade.
 export function charElement(char) {
     const t = char?.types;
-    if (Array.isArray(t) && t.length) return t[0];
-    if (typeof t === 'string' && t) return t;
-    return char?.element || 'Neutro';
-}
-
-export function emptyElementalCrystals() {
-    return Object.fromEntries(ELEMENTS.map(e => [e, 0]));
-}
-
-export function normalizeElementalCrystals(raw) {
-    const base = emptyElementalCrystals();
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
-    for (const [k, v] of Object.entries(raw)) {
-        if (typeof k !== 'string' || !k) continue;
-        base[k] = Math.max(0, Math.floor(Number(v) || 0));
+    const list = Array.isArray(t) ? [...t, char?.element] : [t, char?.element];
+    for (const v of list) {
+        const el = normalizeElement(v);
+        if (el) return el;
     }
-    return base;
+    return 'Neutro';
 }
 
 export function normalizeTranscendence(raw) {

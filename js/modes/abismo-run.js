@@ -69,6 +69,10 @@ export function clearRun() {
     try { sessionStorage.removeItem(RUN_KEY); sessionStorage.removeItem(NOW_KEY); } catch {}
 }
 
+// Soma os cristais de um mapa { elemento: n }.
+export const totalCrystals = (crystals) => Object.entries(crystals || {})
+    .reduce((n, [, v]) => n + Math.max(0, Math.floor(Number(v) || 0)), 0);
+
 // Fecha a run: saca as moedas UMA vez, atualiza recorde e limpa a sessão. reason = 'derrota' | 'saida'.
 export function settleAbismoRun(reason = 'derrota') {
     const run = getRun();
@@ -76,12 +80,18 @@ export function settleAbismoRun(reason = 'derrota') {
     const profile = getProfile();
     if ((profile.abismo?.paidRuns || []).includes(run.id)) {
         clearRun();
-        return { already: true, coins: 0, best: profile.abismo.best || 0, level: run.level, reason };
+        return { already: true, coins: 0, best: profile.abismo.best || 0, level: run.level, reason, crystals: {}, crystalsTotal: 0 };
     }
     const coins = Math.max(0, Math.floor(run.coins));
     if (coins) addCoins(coins);                       // único lugar que dá moedas ao jogador
     const crystals = run.crystals || {};
-    for (const [el, amount] of Object.entries(crystals)) addElementalCrystals(el, amount);
+    const paidCrystals = {};
+    for (const [el, amount] of Object.entries(crystals)) {
+        const n = Math.max(0, Math.floor(Number(amount) || 0));
+        if (!n) continue;
+        addElementalCrystals(el, n);
+        paidCrystals[el] = n;
+    }
 
     const p = getProfile();
     const a = p.abismo || { best: 0, runs: 0, paidRuns: [] };
@@ -98,7 +108,8 @@ export function settleAbismoRun(reason = 'derrota') {
     };
     saveProfile(p);
     clearRun();
-    return { already: false, coins, best: p.abismo.best, level, reason, boosts: run.boosts.length };
+    return { already: false, coins, best: p.abismo.best, level, reason, boosts: run.boosts.length,
+        crystals: paidCrystals, crystalsTotal: totalCrystals(paidCrystals) };
 }
 
 // ----- catálogo de chefes (Boss Hunt ↔ História, alternando a cada ciclo de 10) -----
@@ -182,10 +193,12 @@ export function recordAbismoWin({ level, kind, teamSize, team = [] }) {
     run.coins += gain;
     run.wins += 1;
     // Cristal elemental: 1 por chefe batido (ciclo de 10 ondas), do elemento do time que lutou.
+    const crystals = {};
     if (level % CYCLE_LEN === 0) {
         for (const c of (team || [])) {
             const el = charElement(c);
             run.crystals[el] = Math.max(0, Math.floor(Number(run.crystals[el]) || 0) + 1);
+            crystals[el] = (crystals[el] || 0) + 1;
         }
     }
     run.level = level + 1;
@@ -193,7 +206,8 @@ export function recordAbismoWin({ level, kind, teamSize, team = [] }) {
     run.pendingTreasure = !!options;
     writeRun(run);
 
-    now.result = { level, kind, win: true, coins: gain, total: run.coins, nextLevel: run.level, options };
+    now.result = { level, kind, win: true, coins: gain, total: run.coins, nextLevel: run.level, options,
+        crystals, crystalsTotal: totalCrystals(run.crystals) };
     writeJson(NOW_KEY, now);
     return now.result;
 }

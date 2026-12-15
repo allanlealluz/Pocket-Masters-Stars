@@ -11,6 +11,7 @@ import { podeObter, personagensPor } from './acquisition.js';
 import { STARTER_AUX, WORLDS } from '../data/story-data.js';
 import { TRAINER, trainingCost, maxLevels, trainingWins } from './trainer.js';
 import { AWAKENINGS, AWAKENING, awakePool, awakePrice, isAwakenable, maxLevelFor } from './awaken.js';
+import { emptyElementalCrystals, normalizeElementalCrystals } from './elements.js';
 
 export const PROFILE_KEY = 'pocketProfile';
 export const STORY_KEY = 'pocketStory';   // progresso das fases (usado por story.js)
@@ -172,7 +173,7 @@ const emptyProfile = () => ({ v: 1, coins: START_COINS, baseDone: false, chars: 
     base: emptyBase(),
     stardust: 0,                       // poeira estelar: ganha 1 por personagem repetido vindo de baú/prêmio
     dimensionalCrystals: 0,            // Cristal Dimensional: exclusivo dos eventos sazonais
-    elementalCrystals: { Fogo: 0, 'Água': 0, Planta: 0, Terra: 0, Raio: 0, Trevas: 0, Luz: 0, Neutro: 0 }, // cristais por elemento (Transcendência)
+    elementalCrystals: emptyElementalCrystals(), // cristais por elemento (Transcendência)
     transcendence: {},                 // { [charId]: { unlocked: ['t1', ...] } }
     skins: [],                          // ids de skins que você comprou
     activeSkins: {},                    // { "<charId>": "<skinId>" } — skin ativa por personagem
@@ -187,11 +188,8 @@ const emptyProfile = () => ({ v: 1, coins: START_COINS, baseDone: false, chars: 
 function normalizeSkins(d) {
     d.stardust = Math.max(0, Math.floor(Number(d.stardust) || 0));
     d.dimensionalCrystals = Math.max(0, Math.floor(Number(d.dimensionalCrystals) || 0));
-    const ec = {};
-    for (const el of ['Fogo', 'Água', 'Planta', 'Terra', 'Raio', 'Trevas', 'Luz', 'Neutro']) {
-        ec[el] = Math.max(0, Math.floor(Number(d.elementalCrystals?.[el]) || 0));
-    }
-    d.elementalCrystals = ec;
+    // Junta as chaves antigas/acentuadas ("Água", "Raio") nas canônicas sem perder quantidade.
+    d.elementalCrystals = normalizeElementalCrystals(d.elementalCrystals);
     if (!d.transcendence || typeof d.transcendence !== 'object' || Array.isArray(d.transcendence)) d.transcendence = {};
     d.skins = Array.isArray(d.skins) ? [...new Set(d.skins.filter(x => typeof x === 'string' && x))] : [];
     d.activeSkins = (d.activeSkins && typeof d.activeSkins === 'object') ? Object.fromEntries(Object.entries(d.activeSkins).filter(([, v]) => typeof v === 'string' && v)) : {};

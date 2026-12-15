@@ -516,9 +516,11 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
     let reward = '';
     let ev = null;
     let newChar = null, charDust = 0, midBossDust = 0, crystalGain = null;
-    const STORY_CRYSTAL_ELEMENT = {
-        azaroth: 'Fogo', silversword: 'Luz', midgard: 'Terra',
-        sabath: 'Trevas', tellus: 'Planta', condor: 'Raio'
+    // São 9 elementos para 6 mundos: cada mundo tem um leque e os 4 chefes se revezam nele,
+    // então um mesmo mundo rende mais de um tipo de cristal.
+    const STORY_CRYSTAL_POOL = {
+        azaroth: ['Fogo', 'Trevas'], silversword: ['Luz', 'Agua'], midgard: ['Terra', 'Vento'],
+        sabath: ['Trevas', 'Neutro'], tellus: ['Planta', 'Agua'], condor: ['Eletrico', 'Fogo']
     };
 
     if (isWinner) {
@@ -543,8 +545,14 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
         // Os chefes intermediários pagam +1 poeira estelar para não repetir lendário toda fase.
         const finalBoss = stage.n === STAGES_PER_WORLD;
         if (stage.boss && !replay) {
-            const el = STORY_CRYSTAL_ELEMENT[world.id];
-            if (el) { crystalGain = { el, n: 1 }; addElementalCrystals(el, 1); }
+            const pool = STORY_CRYSTAL_POOL[world.id] || [];
+            if (pool.length) {
+                // 4 chefes por mundo (fases 5/10/15/20): cada um pega o próximo cristal do leque.
+                const bossIndex = Math.min(3, Math.floor((stage.n - 1) / (STAGES_PER_WORLD / 4)));
+                const el = pool[bossIndex % pool.length];
+                crystalGain = { el, n: 1 };
+                addElementalCrystals(el, 1);
+            }
             if (chapter === 2 && !finalBoss) {
                 midBossDust = 1; addStardust(1);
             } else {

@@ -1,12 +1,17 @@
 // js/abismo-hook.js — fim de onda do Abismo: acumula moedas, oferece o tesouro do 10 e troca de
 // adversário SEM recarregar a página (o time do jogador continua na mesma Battle).
-import { isAbismo, getNow, recordAbismoWin, chooseAbismoTreasure, settleAbismoRun } from './abismo-run.js';
+import { isAbismo, getNow, getRun, recordAbismoWin, chooseAbismoTreasure, settleAbismoRun } from './abismo-run.js';
 import { difficulty, aliveTeamSize } from './abismo.js';
 import { getAbismoTeam, advanceAbismoWave } from '../game/game.js';
 
 if (isAbismo()) import('../data/cloud.js').then(m => m.requireLogin()).catch(e => console.warn('[cloud]', e));
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const crystalParts = (obj) => Object.entries(obj || {})
+    .filter(([, n]) => Number(n) > 0)
+    .map(([el, n]) => ({ el, n: Math.floor(Number(n)) }));
+const crystalText = (obj) => crystalParts(obj).map(({ el, n }) => `${n} ${el}`).join(' · ');
+const crystalPlus = (obj) => crystalParts(obj).map(({ el, n }) => `+${n} ${el}`).join(' · ');
 const RARITIES = { normal: 'comum', rare: 'raro', epic: 'épico', legendary: 'lendário' };
 const label = (n) => {
     const d = difficulty(n);
@@ -35,6 +40,10 @@ function actions(btn) {
             </div>`);
     };
     window.abismoExit = (dest) => {
+        const run = getRun();
+        const crystals = run ? crystalText(run.crystals) : '';
+        if (run && (run.coins || crystals)
+            && !confirm(`Sacar a run? Você leva ${run.coins || 0} 🪙${crystals ? ` + ${crystals}` : ''}.`)) return;
         try { settleAbismoRun('saida'); } catch (e) { console.warn(e); }
         location.href = dest || 'pages/abismo.html';
     };
@@ -43,8 +52,12 @@ function actions(btn) {
 function winHtml(r, btn) {
     const head = `<p style="margin:0;color:#ccc">🕳️ Abismo — onda ${r.level} concluída</p>
         <p style="margin:0;color:#f1c40f;font-size:1.15rem">+${r.coins} 🪙 guardados para o fim da run (total: ${r.total} 🪙)</p>`;
+    const gained = crystalPlus(r.crystals);
+    const crystalLine = (gained || r.crystalsTotal)
+        ? `<p style="margin:0;color:#81ecec;font-size:1rem">💎 ${gained ? `${gained} · ` : ''}${r.crystalsTotal || 0} cristal(is) guardados para o saque</p>`
+        : '';
     if (r.options) {
-        return `${head}<p style="margin:0;color:#c9c9d3;font-size:.95rem">🎁 Tesouro do Abismo! Escolha um reforço:</p>
+        return `${head}${crystalLine}<p style="margin:0;color:#c9c9d3;font-size:.95rem">🎁 Tesouro do Abismo! Escolha um reforço:</p>
             <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;max-width:760px">
                 ${r.options.map(o => `<button onclick="abismoChoose('${esc(o.id)}')" style="${btn};border-color:#a29bfe;max-width:220px;text-align:left">
                     <b style="color:#fff">${esc(o.icon)} ${esc(o.name)}</b><br>
@@ -52,7 +65,7 @@ function winHtml(r, btn) {
             </div>
             <p style="margin:0;color:#8b8b99;font-size:.85rem">Só o tesouro pode curar o time ou levantar quem caiu.</p>`;
     }
-    return `${head}<p style="margin:0;color:#55efc4;font-size:.95rem">Próxima: onda ${r.nextLevel} · ${esc(label(r.nextLevel))}</p>
+    return `${head}${crystalLine}<p style="margin:0;color:#55efc4;font-size:.95rem">Próxima: onda ${r.nextLevel} · ${esc(label(r.nextLevel))}</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
             <button onclick="abismoNext()" style="${btn};border-color:#00d2d3">Continuar</button>
 
@@ -61,8 +74,11 @@ function winHtml(r, btn) {
 }
 
 function lossHtml(r, btn) {
+    const crystalLine = r.crystalsTotal
+        ? `<p style="margin:0;color:#81ecec;font-size:1rem">💎 ${crystalText(r.crystals)} pagos · ${r.crystalsTotal} cristal(is) no total</p>`
+        : '';
     return `<p style="margin:0;color:#ff9d9d">Fim de run na onda ${r.level}.</p>
-        <p style="margin:0;color:#f1c40f;font-size:1.15rem">${r.coins} 🪙 pagos · recorde: onda ${r.best}</p>
+        <p style="margin:0;color:#f1c40f;font-size:1.15rem">${r.coins} 🪙 pagos · recorde: onda ${r.best}</p>${crystalLine}
         <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
             <button onclick="abismoExit('pages/abismo.html')" style="${btn};border-color:#00d2d3">Sair do Abismo</button>
         </div>`;
