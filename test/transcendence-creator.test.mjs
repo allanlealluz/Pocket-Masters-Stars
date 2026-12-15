@@ -38,6 +38,11 @@ assert.doesNotMatch(js, /saveProfile|saveCharacter|saveSkin|uploadAll|addDoc|wri
 const trans = read('pages/transcendencia.html');
 assert.match(trans, /href="pages\/criador-transcendencia\.html"/);
 assert.match(trans, /\.constellation/, 'a tela do jogador precisa do CSS da constelação');
+assert.match(trans, /\.t-list-collapsed/, 'sem personagem escolhido, a lista ocupa a largura toda');
+
+const transJs = read('js/pages/transcendencia.js');
+assert.match(transJs, /selectedId = selectedId === id \? null : id/,
+    'tocar de novo no personagem fecha a rota de Transcendência');
 
 // O criador não fica mais no hub de Minha Conta: entra pela tela da Transcendência.
 const conta = read('pages/conta.html');

@@ -69,7 +69,7 @@ function listHtml() {
     // Fichas de personagens não possuídos continuam listadas (bloqueadas) para demonstrar a rota.
     const defs = listTranscendenceDefs().filter(d => byId.has(d.id));
     if (!defs.length) return '<div class="t-empty">Nenhuma Transcendência cadastrada ainda.</div>';
-    if (!selectedId || !defs.some(d => d.id === selectedId)) selectedId = defs[0].id;
+    if (selectedId && !defs.some(d => d.id === selectedId)) selectedId = null;   // ficha removida do banco
     return defs.map(d => {
         const c = byId.get(d.id);
         const owned = !!p.chars[d.id];
@@ -77,7 +77,9 @@ function listHtml() {
         const total = defNodes(d).length;
         // Depois do Despertar Total, o nome/visual da ficha nova aparecem aqui também.
         const idn = transcendenceBonuses(d.id, p);
-        return `<button class="t-pick ${selectedId === d.id ? 'on' : ''} ${owned ? '' : 'locked'}" data-pick="${esc(d.id)}">
+        const on = selectedId === d.id;
+        return `<button class="t-pick ${on ? 'on' : ''} ${owned ? '' : 'locked'}" data-pick="${esc(d.id)}"
+            title="${on ? 'Toque de novo para fechar' : 'Ver a rota de Transcendência'}">
             <img src="${esc(imgSrc(idn.image || c?.image))}" alt="">
             <span><b>${esc(idn.displayName || d.name || c?.name)}</b><small>${owned ? `${count}/${total} conquistado(s)` : 'não possui · demonstração'}</small></span>
         </button>`;
@@ -189,13 +191,22 @@ function routeHtml() {
 
 function render() {
     $('balance').innerHTML = balanceHtml();
-    $('view').className = 't-layout';
-    $('view').innerHTML = `<div class="t-list">${listHtml()}</div><div>${routeHtml()}</div>`;
+    // Sem personagem escolhido, a rota não ocupa a tela: só a lista, na largura toda.
+    $('view').className = selectedId ? 't-layout' : '';
+    $('view').innerHTML = selectedId
+        ? `<div class="t-list">${listHtml()}</div><div>${routeHtml()}</div>`
+        : `<div class="t-list t-list-collapsed">${listHtml()}</div>`;
 }
 
 $('view').addEventListener('click', (e) => {
     const pick = e.target.closest('[data-pick]');
-    if (pick) { selectedId = pick.dataset.pick; highlightedId = null; render(); return; }
+    if (pick) {
+        const id = pick.dataset.pick;
+        selectedId = selectedId === id ? null : id;     // tocar de novo fecha a rota
+        highlightedId = null;
+        render();
+        return;
+    }
     const star = e.target.closest('.c-star');
     if (star) {
         highlightedId = star.dataset.node;
