@@ -204,6 +204,9 @@ function addUpgrade() {
         <input class="u-desc" placeholder="Ex.: +5% de ataque.">
     `;
     box.appendChild(el);
+    // A linha nova nasce depois da escolha do personagem: precisa das habilidades reais
+    // já no seletor, senão "Mudar habilidade" fica sem opções.
+    if (currentChar) el.querySelector('.s-skill').innerHTML = skillOptionsHtml();
     syncUps();
     updateSummary();
 }
@@ -230,9 +233,8 @@ function skillOptionsHtml(selected = '') {
 
 function populateSkillSelects() {
     document.querySelectorAll('#upgrades .s-skill').forEach(sel => {
-        const prev = sel.value;
-        sel.innerHTML = skillOptionsHtml(prev);
-        if (prev !== '' && currentChar?.skills?.[Number(prev)]) sel.value = prev;
+        // Sem preservar o índice antigo: ele pertencia ao personagem anterior.
+        sel.innerHTML = skillOptionsHtml();
         const row = sel.closest('.up-item');
         if (row && row.querySelector('.u-type').value === 'skill') fillSkillRow(row);
     });
@@ -543,7 +545,8 @@ function fillUpgradeRow(row, up) {
 
     if (type === 'skill') {
         const skill = up.skill && typeof up.skill === 'object' ? up.skill : {};
-        const idx = currentChar?.skills?.findIndex(s => s.name === skill.match?.name) ?? -1;
+        let idx = currentChar?.skills?.findIndex(s => s.name === skill.match?.name) ?? -1;
+        if (idx < 0 && Number.isInteger(Number(skill.match?.index))) idx = Number(skill.match.index);
         const sel = row.querySelector('.s-skill');
         sel.innerHTML = skillOptionsHtml(idx >= 0 ? idx : '');
         if (idx < 0) sel.selectedIndex = -1;  // ficha sem correspondência por nome: não finge ser a 1ª skill
