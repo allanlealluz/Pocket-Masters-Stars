@@ -80,6 +80,9 @@ export function applyProgress(char, entry) {
         spent: { ...sp },
         base: { maxHp: c.maxHp ?? c.hp, atk: c.atk, crit: c.crit, eva: c.eva }
     };
+    // Despertar do Treinador: aplica nas habilidades ANTES da Transcendência, para o
+    // pool ser o mesmo que o jogador viu ao escolher o despertar.
+    applyAwake(entry, fighter);
     // O perfil é ressincronizado do localStorage a cada leitura: comparar identidade não funciona.
     // Marcamos as entradas de p.chars como "suas" no prepareProfile (save.js).
     if (fighter && char?.id && entry?._owned && !entry?.noTranscendence) applyTranscendence(fighter, char.id);

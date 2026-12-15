@@ -8,7 +8,8 @@ import { imgSrc } from './img.js';
 import './wild-style.js';
 import './steal-style.js';
 import './awaken-style.js';
-import { AWAKENING, awakenDurationInfo } from '../core/awaken.js';
+import { AWAKENING, awakenDurationInfo, applyAwake } from '../core/awaken.js';
+import { getProfile } from '../core/save.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const RARITY = { normal: 'Comum', comum: 'Comum', rare: 'Raro', epic: 'Épico', legendary: 'Lendário' };
@@ -18,7 +19,26 @@ const uniq = (arr) => [...new Set(arr)];   // ficha antiga pode ter efeito repet
 const bar = (label, val, max, cls, text) =>
     `<div class="inf-stat"><span>${label}</span><div class="inf-bar"><i class="${cls}" style="width:${Math.max(0, Math.min(100, val / max * 100))}%"></i></div><b>${text ?? val}</b></div>`;
 
+// Personagem do catálogo ainda não foi montado: aplica o Despertar salvo no perfil
+// numa cópia, para a ficha mostrar as habilidades despertas. Lutadores já montados
+// (com _progressBase) chegam com o Despertar aplicado pela progressão.
+function withAwakenings(c) {
+    if (!c || c._progressBase) return c;
+    const entry = getProfile()?.chars?.[c.id];
+    if (!entry?.awake || !Object.keys(entry.awake).length) return c;
+    const clone = { ...c, skills: (c.skills || []).map(s => ({ ...s, effects: (s.effects || []).map(e => ({ ...e })) })) };
+    for (const [slot, id] of Object.entries(entry.awake)) {
+        const s = clone.skills[Number(slot)];
+        const def = AWAKENING(id);
+        if (!s || !def || s.awake) continue;
+        s._awakeDur = awakenDurationInfo(def, s);   // duração calculada sobre a skill original
+    }
+    applyAwake(entry, clone);
+    return clone;
+}
+
 function charHtml(c, live) {
+    if (!live) c = withAwakenings(c);
     const hp = live ? `${Math.ceil(c.hp)} / ${c.maxHp}` : `${c.maxHp ?? c.hp}`;
     const m = matchups(c);
     const w = worldOfChar(c);                                   // filiação: campo "world" da ficha (ou a lista reserva)
@@ -29,7 +49,7 @@ function charHtml(c, live) {
         return `
         <div class="inf-skill${s.wild ? ' wild' : ''}${s.steal ? (s.steal.mode === 'copy' ? ' copy' : ' steal') : ''}${skillLocked(s) ? ' locked' : ''}${awDef ? ' awake' : ''}" data-type="${esc(s.type)}">
             <div class="inf-skill-head"><span class="inf-n">${awDef ? '✦' : i + 1}</span><b>${esc(s.name)}</b><span class="inf-cost">⚡ ${esc(skillCost(s))}</span></div>
-            <div class="inf-badges">${awDef ? `<span>? Desperta: ${esc(awDef.name)}${awakenDurationInfo(awDef, s) ? ` (${esc(awakenDurationInfo(awDef, s))})` : ''}</span>` : ''}${skillBadges(s).map(b => `<span>${esc(b)}</span>`).join('')}${skillLocked(s) ? '<span>🔒 Bloqueada</span>' : ''}</div>
+            <div class="inf-badges">${awDef ? `<span>✦ Desperto: ${esc(awDef.name)}${s._awakeDur ? ` (${esc(s._awakeDur)})` : ''}</span>` : ''}${skillBadges(s).map(b => `<span>${esc(b)}</span>`).join('')}${skillLocked(s) ? '<span>🔒 Bloqueada</span>' : ''}</div>
             ${s.desc ? `<p class="inf-desc">${esc(s.desc)}</p>` : ''}
             <ul>${uniq(describeSkill(s, c)).map(l => `<li>${esc(l)}</li>`).join('')}</ul>
         </div>`;
