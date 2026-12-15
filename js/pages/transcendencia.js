@@ -62,10 +62,12 @@ function buffBadges(node) {
     const out = [];
     if (b.hpPct) out.push(`+${b.hpPct}% HP`);
     if (b.atkPct) out.push(`+${b.atkPct}% ATK`);
+    if (b.critPct) out.push(`+${b.critPct}% CRIT`);
     if (b.crit) out.push(`+${b.crit} CRIT`);
     if (b.eva) out.push(`+${b.eva} ESQ`);
     if (node.image) out.push('Novo visual');
     if (node.displayName) out.push('Novo nome');
+    if (node.skill) out.push('Habilidade melhorada');
     if (node.skillOverrides && Object.keys(node.skillOverrides).length) out.push('Habilidades alteradas');
     return out.map(x => `<span class="t-badge">${esc(x)}</span>`).join('');
 }
@@ -82,7 +84,12 @@ function routeHtml() {
     const el = charElement(c);
     const haveCrystal = getCrystalAmount(el, p);
 
-    const nodes = (def.nodes || []).map((node, i) => {
+    const allNodes = [
+        ...(def.upgrades || []).map(n => ({ ...n, _phase: 'upgrade' })),
+        ...(def.awaken ? [{ ...def.awaken, _phase: 'awaken' }] : []),
+        ...(def.nodes || [])
+    ];
+    const nodes = allNodes.map((node, i) => {
         const isDone = doneIds.has(node.id);
         const isNext = next && node.id === next.id;
         const cost = node.cost || {};
@@ -103,7 +110,7 @@ function routeHtml() {
 
         return `<div class="t-node ${isDone ? 'done' : ''} ${isNext ? 'next' : ''}">
             <div class="t-body">
-                <h3>${esc(node.label || `Nível ${i + 1}`)}</h3>
+                <h3>${node._phase === 'awaken' ? '✨ ' : ''}${esc(node.label || `Nível ${i + 1}`)}</h3>
                 ${node.desc ? `<p>${esc(node.desc)}</p>` : ''}
                 <div class="t-badges">${buffBadges(node)}</div>
                 <div class="t-cost">

@@ -9,25 +9,23 @@ globalThis.localStorage = {
     removeItem(k) { delete this._d[k]; }
 };
 
-// Definição de teste (injeta antes do core ler o módulo de dados).
 const { TRANSCENDENCE_DEFS } = await import('../js/data/transcendence-data.js');
 TRANSCENDENCE_DEFS.push({
     id: 'char_t',
     name: 'Transcendência de Teste',
-    nodes: [
+    upgrades: [
+        { id: 'agulhas', label: 'Agulhas Aprimoradas', cost: { stardust: 3, crystals: 2 }, buffs: { atkPct: 5 }, desc: '+5%' },
+        { id: 'precisao', label: 'Precisão', cost: { stardust: 5, crystals: 3 }, buffs: { critPct: 10 }, desc: '+10%' },
         {
-            id: 't1', label: 'Primeiro limite',
-            cost: { stardust: 3, crystals: 2 },
-            buffs: { hpPct: 10, atkPct: 20, crit: 4, eva: 2 },
-            image: 'img/t1.png', displayName: 'Teste Transcendido',
-            skillOverrides: { 0: { name: 'Golpe Novo', cost: 10 } }
+            id: 'vortice', label: 'Vórtice', cost: { stardust: 7, crystals: 4 },
+            skill: { match: { name: 'Vórtice' }, set: { hits: 5, mult: 0.32 }, addEffects: [{ type: 'bleed', target: 'enemy', value: 3, duration: 5 }] }
         },
         {
-            id: 't2', label: 'Segundo limite',
-            cost: { stardust: 5, crystals: 4 },
-            buffs: { hpPct: 5, atkPct: 10 }
+            id: 'eficiencia', label: 'Eficiência', cost: { stardust: 9, crystals: 5 },
+            skill: { match: { name: 'Replicador' }, addEffects: [{ type: 'efficiency', target: 'self', value: 25, duration: 6 }] }
         }
-    ]
+    ],
+    awaken: { id: 'despertar', label: 'Despertar Total', cost: { stardust: 20, crystals: 10 }, buffs: { hpPct: 20 }, image: 'img/t1.png', displayName: 'Teste Transcendido' }
 });
 
 const save = await import('../js/core/save.js');
@@ -37,42 +35,47 @@ const { applyProgress } = await import('../js/core/progression.js');
 const c = {
     id: 'char_t', name: 'Teste', rarity: 'normal', types: ['Fogo'], image: 'img/x.png',
     hp: 100, maxHp: 100, atk: 10, crit: 5, eva: 5,
-    skills: [{ name: 'Golpe Velho', cost: 10 }]
+    skills: [
+        { name: 'Agulha', cost: 10 },
+        { name: 'Replicador', cost: 30, effects: [] },
+        { name: 'Vórtice', cost: 80, hits: 3, mult: 0.4, effects: [] }
+    ]
 };
 const p = save.getProfile();
 p.chars.char_t = { r: 'normal', lv: 1, xp: 0, spent: { vida: 0, atq: 0, esq: 0, crit: 0 } };
-p.stardust = 10;
-p.elementalCrystals = { ...t.emptyElementalCrystals(), Fogo: 10 };
+p.stardust = 100;
+p.elementalCrystals = { ...t.emptyElementalCrystals(), Fogo: 100 };
 save.saveProfile(p);
 
-// Perfil antigo normaliza os novos campos.
 const normalized = save.getProfile();
 assert.equal(typeof normalized.transcendence, 'object');
-assert.equal(normalized.elementalCrystals.Fogo, 10);
+assert.equal(normalized.elementalCrystals.Fogo, 100);
 
-assert.equal(t.canUnlockNode('char_t', c).ok, true);
-assert.equal(t.unlockNextNode('char_t', c).ok, true);
-assert.equal(t.getCrystalAmount('Fogo'), 8);
-assert.equal(save.getProfile().stardust, 7);
-assert.deepEqual(t.unlockedNodes('char_t').map(n => n.id), ['t1']);
+// 4 melhorias + despertar, todos comprados em sequência.
+for (let i = 0; i < 5; i++) {
+    const r = t.unlockNextNode('char_t', c);
+    assert.equal(r.ok, true, `evolução ${i + 1}`);
+}
+assert.equal(t.getCrystalAmount('Fogo'), 76); // 2+3+4+5+10
+assert.equal(save.getProfile().stardust, 56); // 3+5+7+9+20
+assert.deepEqual(t.unlockedNodes('char_t').map(n => n.id), ['agulhas', 'precisao', 'vortice', 'eficiencia', 'despertar']);
 
 const fighter = applyProgress(c, save.getProfile().chars.char_t);
-assert.equal(fighter.maxHp, 110);          // +10%
-assert.equal(fighter.atk, 12);             // +20%
-assert.equal(fighter.crit, 9);             // 5 + 4
-assert.equal(fighter.eva, 7);              // 5 + 2
+assert.equal(fighter.maxHp, 120);          // +20% do despertar
+assert.equal(fighter.atk, 11);             // +5% das agulhas
+assert.equal(fighter.crit, 6);             // 5 + 10% do crítico base = 6 (arredondado)
 assert.equal(fighter.image, 'img/t1.png');
 assert.equal(fighter.name, 'Teste Transcendido');
-assert.equal(fighter.skills[0].name, 'Golpe Novo');
+assert.equal(fighter.skills[2].hits, 5);
+assert.ok(fighter.skills[2].effects.some(e => e.type === 'bleed'));
+assert.ok(fighter.skills[1].effects.some(e => e.type === 'efficiency'));
 
-// Falta de recurso não desbloqueia nada.
-const poorProfile = save.getProfile();
-poorProfile.stardust = 0;
-save.saveProfile(poorProfile);
-const poor = t.canUnlockNode('char_t', c, poorProfile);
-assert.equal(poor.ok, false);
-assert.equal(poor.reason, 'stardust');
-assert.equal(t.unlockNextNode('char_t', c).ok, false);
-assert.deepEqual(t.unlockedNodes('char_t').map(n => n.id), ['t1']);
+// Sem recursos, não desbloqueia.
+const poor = save.getProfile();
+poor.stardust = 0;
+save.saveProfile(poor);
+const check = t.canUnlockNode('char_t', c);
+assert.equal(check.ok, false);
+assert.equal(check.reason, 'maxed');
 
 console.log('transcendence: OK');

@@ -3,51 +3,47 @@
 // Cada entrada é manual: você define os nós, custos, buffs, troca de visual e de habilidades.
 // O sistema (js/core/transcendence.js) só lê esta ficha e aplica.
 //
-// Schema de cada personagem:
+// Schema novo (melhorias + despertar final):
 // {
-//   id: 'char_xx',                 // id do personagem no catálogo
-//   name: 'Transcendência do ...', // (opcional) título exibido
-//   nodes: [                       // em ordem; cada nó desbloqueia o próximo
-//     {
-//       id: 't1',                  // id único dentro do personagem
-//       label: 'Nome do nó',
-//       desc: 'Texto curto (opcional).',
-//       cost: { stardust: 5, crystals: 10 }, // cristais = do elemento do personagem
-//       buffs: { hpPct: 0, atkPct: 0, crit: 0, eva: 0 }, // % em hp/atk; pontos em crit/eva
-//       image: 'img/...png',       // (opcional) novo visual a partir deste nó
-//       displayName: 'Nome Novo',  // (opcional) nome exibido a partir deste nó
-//       skillOverrides: {          // (opcional) substitui skills por índice (0-based)
-//         0: { name: '...', cost: 20, type: 'dmg', mult: 1.2, hits: 1, critBonus: 0, critMult: 1, effects: [] }
-//       }
-//     }
-//   ]
+//   id: 'char_04', name: 'Transcendência do Allone',
+//   upgrades: [ // 10 melhorias, cada uma com preço próprio
+//     { id: 'agulhas', label: 'Agulhas Aprimoradas', type: 'stat', cost: { stardust: 5, crystals: 3 },
+//       buffs: { atkPct: 5 }, desc: '+5% de ataque.' },
+//     { id: 'precisao', label: 'Precisão', type: 'stat', cost: { stardust: 7, crystals: 4 },
+//       buffs: { critPct: 10 }, desc: '+10% de crítico.' },
+//     { id: 'vortice', label: 'Vórtice Aprimorado', type: 'skill', cost: { stardust: 15, crystals: 10 },
+//       skill: { match: { name: 'Vórtice Mercúrio' }, set: { hits: 5, mult: 0.32 },
+//                addEffects: [{ type: 'bleed', target: 'enemy', value: 3, duration: 5, selfPct: 20 }] },
+//       desc: 'Ataca 5 vezes, com um pouco menos de dano, e causa sangramento.' },
+//     { id: 'eficiencia', label: 'Eficiência Mercurial', type: 'skill', cost: { stardust: 12, crystals: 8 },
+//       skill: { match: { name: 'Replicador de Metal' }, addEffects: [{ type: 'efficiency', target: 'self', value: 25, duration: 6 }] },
+//       desc: 'A habilidade do meio reduz o custo das habilidades por 6s.' }
+//   ],
+//   awaken: { id: 'despertar', label: 'Despertar Total', cost: { stardust: 40, crystals: 30 },
+//             image: 'img/allone_transcendido.png', displayName: 'Allone Transcendido',
+//             buffs: { hpPct: 20, atkPct: 20 }, desc: 'Nova forma.' }
 // }
 //
-// Notas:
-// - `crystals` é sempre o cristal do ELEMENTO do personagem (tipos[0] do catálogo).
-// - buffs.hpPct/atkPct são percentuais somados sobre o atributo base (ex.: 10 = +10%).
-// - buffs.crit/eva são pontos somados (respeitam os tetos normais do jogo).
-// - skillOverrides substitui a skill inteira naquele índice; índices ausentes ficam como eram.
+// `critPct` é porcentagem aditiva somada ao crítico do personagem. `crit` continua disponível como pontos fixos.
+// `skill.match` localiza a habilidade pelo nome (ou índice); `set` troca campos e `addEffects` acrescenta efeitos.
+// Compat: o formato antigo (`nodes`) ainda funciona para os testes e dados já escritos.
 
 export const TRANSCENDENCE_DEFS = [
     // EXEMPLO (descomente e ajuste para usar):
     // {
-    //     id: 'char_01',
+    //     id: 'char_04',
     //     name: 'Transcendência do Allone',
-    //     nodes: [
-    //         {
-    //             id: 't1',
-    //             label: 'Limite Rompido',
-    //             desc: '+10% HP e +10% ATK.',
-    //             cost: { stardust: 10, crystals: 20 },
-    //             buffs: { hpPct: 10, atkPct: 10, crit: 0, eva: 0 },
-    //             image: 'img/allone_transcendido.png',
-    //             displayName: 'Allone Transcendido',
-    //             skillOverrides: {
-    //                 2: { name: 'Golpe Supremo', cost: 60, type: 'dmg', mult: 2.2, hits: 1, critBonus: 10, critMult: 1.5, effects: [] }
-    //             }
-    //         }
-    //     ]
+    //     upgrades: [
+    //         { id: 'agulhas', label: 'Agulhas Aprimoradas', type: 'stat', cost: { stardust: 5, crystals: 3 }, buffs: { atkPct: 5 }, desc: '+5% de ataque.' },
+    //         { id: 'precisao', label: 'Precisão', type: 'stat', cost: { stardust: 7, crystals: 4 }, buffs: { critPct: 10 }, desc: '+10% de crítico.' },
+    //         { id: 'vortice', label: 'Vórtice Aprimorado', type: 'skill', cost: { stardust: 15, crystals: 10 }, desc: '5 golpes e sangramento.',
+    //           skill: { match: { name: 'Vórtice Mercúrio' }, set: { hits: 5, mult: 0.32 }, addEffects: [{ type: 'bleed', target: 'enemy', value: 3, duration: 5 }] } },
+    //         { id: 'eficiencia', label: 'Eficiência Mercurial', type: 'skill', cost: { stardust: 12, crystals: 8 }, desc: 'Reduz o custo das habilidades.',
+    //           skill: { match: { name: 'Replicador de Metal' }, addEffects: [{ type: 'efficiency', target: 'self', value: 25, duration: 6 }] } }
+    //     ],
+    //     awaken: { id: 'despertar', label: 'Despertar Total', cost: { stardust: 40, crystals: 30 },
+    //               image: 'img/allone_transcendido.png', displayName: 'Allone Transcendido',
+    //               buffs: { hpPct: 20, atkPct: 20 } }
     // },
 ];
 

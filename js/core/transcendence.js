@@ -81,7 +81,11 @@ export function unlockedNodes(charId, profile = getProfile()) {
     if (!def) return [];
     const prog = getTranscendenceProgress(charId, profile);
     const set = new Set(prog.unlocked);
-    const defNodes = (def.nodes || []).map(n => (typeof n === 'string' ? { id: n } : n));
+    const defNodes = [
+        ...(def.upgrades || []).map(n => ({ ...n, _phase: 'upgrade' })),
+        ...(def.awaken ? [{ ...def.awaken, _phase: 'awaken' }] : []),
+        ...(def.nodes || []).map(n => (typeof n === 'string' ? { id: n } : n))
+    ];
     // respeita ordem linear: só conta nós desbloqueados em sequência
     const out = [];
     for (const node of defNodes) {
@@ -95,7 +99,12 @@ export function nextNode(charId, profile = getProfile()) {
     const def = getTranscendenceDef(charId);
     if (!def) return null;
     const done = unlockedNodes(charId, profile);
-    return (def.nodes || [])[done.length] || null;
+    const defNodes = [
+        ...(def.upgrades || []),
+        ...(def.awaken ? [def.awaken] : []),
+        ...(def.nodes || [])
+    ].map(n => (typeof n === 'string' ? { id: n } : n));
+    return defNodes[done.length] || null;
 }
 
 export function isTranscended(charId, profile = getProfile()) {
@@ -104,7 +113,7 @@ export function isTranscended(charId, profile = getProfile()) {
 
 export function transcendenceBonuses(charId, profile = getProfile()) {
     const nodes = unlockedNodes(charId, profile);
-    const total = { hpPct: 0, atkPct: 0, crit: 0, eva: 0 };
+    const total = { hpPct: 0, atkPct: 0, critPct: 0, crit: 0, eva: 0 };
     let image = null;
     let displayName = null;
     const skillOverrides = {};
@@ -114,12 +123,17 @@ export function transcendenceBonuses(charId, profile = getProfile()) {
         total.atkPct += Number(b.atkPct) || 0;
         total.crit += Number(b.crit) || 0;
         total.eva += Number(b.eva) || 0;
+        total.critPct += Number(b.critPct) || 0; // +10% de crítico = +10% do valor base (7 → 7,7)
         if (node.image) image = node.image;
         if (node.displayName) displayName = node.displayName;
         if (node.skillOverrides && typeof node.skillOverrides === 'object') {
             for (const [idx, skill] of Object.entries(node.skillOverrides)) {
                 skillOverrides[idx] = skill;
             }
+        }
+        if (node.skill && typeof node.skill === 'object') {
+            const key = `skill:${node.id}`;
+            skillOverrides[key] = node.skill;
         }
     }
     return { total, image, displayName, skillOverrides, count: nodes.length };
@@ -159,11 +173,36 @@ export function applyTranscendence(fighter, charId, profile = getProfile()) {
         fighter.atk = Math.max(1, Math.round((Number(fighter.atk) || 0) * (1 + total.atkPct / 100)));
     }
     if (total.crit) fighter.crit = Math.max(0, (Number(fighter.crit) || 0) + total.crit);
+    if (total.critPct) fighter.crit = Math.max(0, Math.round((Number(fighter.crit) || 0) * (1 + total.critPct / 100)));
     if (total.eva) fighter.eva = Math.max(0, (Number(fighter.eva) || 0) + total.eva);
 
     if (image) fighter.image = image;
     if (displayName) fighter.name = displayName;
     if (skillOverrides && Object.keys(skillOverrides).length) {
+        // Overrides por nome/índice: procuram a skill correspondente.
+        for (const [key, ov] of Object.entries(skillOverrides)) {
+            if (!ov || (!ov.match && !ov.set && !ov.addEffects) || String(key).startsWith('skill:')) continue;
+            const idx = Number(key);
+            const target = fighter.skills?.find((s, i) =>
+                (ov.match?.name !== undefined && s?.name === ov.match.name)
+                || (Number.isInteger(idx) && i === idx)
+                || (ov.match?.index !== undefined && Number(ov.match.index) === i));
+            if (!target) continue;
+            if (ov.set && typeof ov.set === 'object') Object.assign(target, JSON.parse(JSON.stringify(ov.set)));
+            if (Array.isArray(ov.addEffects)) target.effects = [...(target.effects || []), ...ov.addEffects.map(e => ({ ...e }))];
+        }
+        // Overrides de melhorias ("skill:<id>"): substituem/completam a skill encontrada pelo nome.
+        for (const [key, ov] of Object.entries(skillOverrides)) {
+            if (!String(key).startsWith('skill:') || !ov?.match) continue;
+            const idx = fighter.skills?.findIndex((s, i) => ov.match.name !== undefined
+                ? s?.name === ov.match.name
+                : Number(ov.match.index) === i);
+            const target = idx >= 0 ? fighter.skills[idx] : null;
+            if (!target) continue;
+            if (ov.set && typeof ov.set === 'object') Object.assign(target, JSON.parse(JSON.stringify(ov.set)));
+            if (Array.isArray(ov.addEffects)) target.effects = [...(target.effects || []), ...ov.addEffects.map(e => ({ ...e }))];
+        }
+        // Overrides legados por índice: substituem a skill inteira.
         fighter.skills = (fighter.skills || []).map((s, i) => {
             const ov = skillOverrides[i] ?? skillOverrides[String(i)];
             return ov ? { ...ov } : s;
