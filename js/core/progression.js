@@ -3,6 +3,7 @@
 import { RULES, PER_PT, EVA_CAP, CRIT_CAP, easeFighter } from './balance.js'; 
 import { WORLDS, STAGES_PER_WORLD } from '../data/story-data.js';
 import { applyAwake } from './awaken.js';
+import { applyTranscendence } from './transcendence.js';
 
 // ----- raridade -----
 // O catálogo mistura "comum"/"normal" e "raro"/"rare"; aqui tudo vira normal | rare | epic | legendary
@@ -79,7 +80,9 @@ export function applyProgress(char, entry) {
         spent: { ...sp },
         base: { maxHp: c.maxHp ?? c.hp, atk: c.atk, crit: c.crit, eva: c.eva }
     };
-    if (entry?.awake) applyAwake(entry, fighter);
+    // O perfil é ressincronizado do localStorage a cada leitura: comparar identidade não funciona.
+    // Marcamos as entradas de p.chars como "suas" no prepareProfile (save.js).
+    if (fighter && char?.id && entry?._owned && !entry?.noTranscendence) applyTranscendence(fighter, char.id);
     return fighter;
 }
 

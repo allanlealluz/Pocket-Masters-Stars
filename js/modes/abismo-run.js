@@ -2,6 +2,7 @@
 // sessão; o RECORDE e o saque ficam em profile.abismo (sincronizado pelo cloud.js via notifyChange).
 // O HP/energia do time não é serializado: a mesma Battle permanece em memória entre ondas.
 import { getProfile, PROFILE_KEY, notifyChange, addCoins, saveProfile } from '../core/save.js';
+import { addElementalCrystals, charElement } from '../core/transcendence.js';
 import { withNpcs } from '../data/npcs.js';
 import { makeRng } from '../engine/rng.js';
 import { AI_LEVELS, bossAiLevel } from '../core/ai-levels.js';
@@ -21,7 +22,7 @@ export const isAbismo = () => sessionStorage.getItem('pocketMode') === 'abismo';
 
 const readJson = (key) => { try { return JSON.parse(sessionStorage.getItem(key)); } catch { return null; } };
 const writeJson = (key, value) => { try { sessionStorage.setItem(key, JSON.stringify(value)); } catch (e) { console.warn('[abismo] não consegui salvar a sessão', e); } };
-const fresh = () => ({ id: null, level: 1, coins: 0, wins: 0, bestLevel: 0, boosts: [], pendingTreasure: false, startedAt: 0 });
+const fresh = () => ({ id: null, level: 1, coins: 0, wins: 0, bestLevel: 0, boosts: [], pendingTreasure: false, startedAt: 0, crystals: {} });
 
 export function getRun() {
     const d = readJson(RUN_KEY);
@@ -33,7 +34,8 @@ export function getRun() {
         wins: Math.max(0, Math.floor(Number(d.wins) || 0)),
         bestLevel: Math.max(0, Math.floor(Number(d.bestLevel) || 0)),
         boosts: Array.isArray(d.boosts) ? d.boosts.filter(x => typeof x === 'string') : [],
-        pendingTreasure: !!d.pendingTreasure
+        pendingTreasure: !!d.pendingTreasure,
+        crystals: (d.crystals && typeof d.crystals === 'object' && !Array.isArray(d.crystals)) ? d.crystals : {}
     };
 }
 
@@ -78,6 +80,8 @@ export function settleAbismoRun(reason = 'derrota') {
     }
     const coins = Math.max(0, Math.floor(run.coins));
     if (coins) addCoins(coins);                       // único lugar que dá moedas ao jogador
+    const crystals = run.crystals || {};
+    for (const [el, amount] of Object.entries(crystals)) addElementalCrystals(el, amount);
 
     const p = getProfile();
     const a = p.abismo || { best: 0, runs: 0, paidRuns: [] };
@@ -177,6 +181,13 @@ export function recordAbismoWin({ level, kind, teamSize, team = [] }) {
 
     run.coins += gain;
     run.wins += 1;
+    // Cristal elemental: 1 por chefe batido (ciclo de 10 ondas), do elemento do time que lutou.
+    if (level % CYCLE_LEN === 0) {
+        for (const c of (team || [])) {
+            const el = charElement(c);
+            run.crystals[el] = Math.max(0, Math.floor(Number(run.crystals[el]) || 0) + 1);
+        }
+    }
     run.level = level + 1;
     run.bestLevel = reached;
     run.pendingTreasure = !!options;

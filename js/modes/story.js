@@ -1,4 +1,5 @@
 import { STORY_KEY, addCoins, addXp, addStardust, grantAux, grantChar, owns, tickTraining, ownedAuxIds, getProfile } from '../core/save.js';
+import { addElementalCrystals } from '../core/transcendence.js';
 import { globalStage, coinsFor, xpFor, buildEnemyTeam, enemyPoints, rarityKey, applyProgress } from '../core/progression.js';
 import { NOW_KEY as NOW, eventStage, beginEvent, rollEvent, eventCardHtml, eventOver } from './events.js';
 import { WORLDS, buildStages, STAGES_PER_WORLD, UNLOCK_WORLDS_IN_ORDER, CHAPTER2,
@@ -514,7 +515,11 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
 
     let reward = '';
     let ev = null;
-    let newChar = null, charDust = 0, midBossDust = 0;
+    let newChar = null, charDust = 0, midBossDust = 0, crystalGain = null;
+    const STORY_CRYSTAL_ELEMENT = {
+        azaroth: 'Fogo', silversword: 'Luz', midgard: 'Terra',
+        sabath: 'Trevas', tellus: 'Planta', condor: 'Raio'
+    };
 
     if (isWinner) {
         const replay = stage.n <= clearedOf(world.id, chapter);  // antes de registrar a vitória
@@ -538,6 +543,8 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
         // Os chefes intermediários pagam +1 poeira estelar para não repetir lendário toda fase.
         const finalBoss = stage.n === STAGES_PER_WORLD;
         if (stage.boss && !replay) {
+            const el = STORY_CRYSTAL_ELEMENT[world.id];
+            if (el) { crystalGain = { el, n: 1 }; addElementalCrystals(el, 1); }
             if (chapter === 2 && !finalBoss) {
                 midBossDust = 1; addStardust(1);
             } else {
@@ -554,6 +561,7 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
             + (newChar ? `<p style="margin:0;color:#55efc4;font-size:1.05rem">🌟 Novo personagem: <b>${esc(newChar.name)}</b>!</p>` : '')
             + (midBossDust ? `<p style="margin:0;color:#a29bfe;font-size:.95rem">✨ +1 poeira estelar (prêmio de chefe intermediário).</p>` : '')
             + (charDust ? `<p style="margin:0;color:#a29bfe;font-size:.95rem">✨ +1 poeira estelar (personagem de chefe repetido).</p>` : '')
+            + (crystalGain ? `<p style="margin:0;color:#81ecec;font-size:1.05rem">💎 +${crystalGain.n} Cristal de ${crystalGain.el}!</p>` : '')
             + newAux.map(id => `<p style="margin:0;color:#ffeaa7;font-size:1.05rem">🎁 Novo artefato: <b>${esc(auxLabel(id))}</b>!</p>`).join('')
             + ups.map(u => `<p style="margin:0;color:#55efc4">⬆️ ${esc(names[u.id] || u.id)} subiu para o nível ${u.to}! +${u.to - u.from} ponto(s) para distribuir</p>`).join('')
             + (trained.length ? `<p style="margin:0;color:#74b9ff">🏋️ Um treino terminou! Busque no Treinador.</p>` : '');

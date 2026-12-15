@@ -172,6 +172,8 @@ const emptyProfile = () => ({ v: 1, coins: START_COINS, baseDone: false, chars: 
     base: emptyBase(),
     stardust: 0,                       // poeira estelar: ganha 1 por personagem repetido vindo de baú/prêmio
     dimensionalCrystals: 0,            // Cristal Dimensional: exclusivo dos eventos sazonais
+    elementalCrystals: { Fogo: 0, 'Água': 0, Planta: 0, Terra: 0, Raio: 0, Trevas: 0, Luz: 0, Neutro: 0 }, // cristais por elemento (Transcendência)
+    transcendence: {},                 // { [charId]: { unlocked: ['t1', ...] } }
     skins: [],                          // ids de skins que você comprou
     activeSkins: {},                    // { "<charId>": "<skinId>" } — skin ativa por personagem
     missions: null,                     // missões diárias: { date, list: [...] }
@@ -185,6 +187,12 @@ const emptyProfile = () => ({ v: 1, coins: START_COINS, baseDone: false, chars: 
 function normalizeSkins(d) {
     d.stardust = Math.max(0, Math.floor(Number(d.stardust) || 0));
     d.dimensionalCrystals = Math.max(0, Math.floor(Number(d.dimensionalCrystals) || 0));
+    const ec = {};
+    for (const el of ['Fogo', 'Água', 'Planta', 'Terra', 'Raio', 'Trevas', 'Luz', 'Neutro']) {
+        ec[el] = Math.max(0, Math.floor(Number(d.elementalCrystals?.[el]) || 0));
+    }
+    d.elementalCrystals = ec;
+    if (!d.transcendence || typeof d.transcendence !== 'object' || Array.isArray(d.transcendence)) d.transcendence = {};
     d.skins = Array.isArray(d.skins) ? [...new Set(d.skins.filter(x => typeof x === 'string' && x))] : [];
     d.activeSkins = (d.activeSkins && typeof d.activeSkins === 'object') ? Object.fromEntries(Object.entries(d.activeSkins).filter(([, v]) => typeof v === 'string' && v)) : {};
 }
@@ -200,6 +208,8 @@ function prepareProfile(p) {
     p.dominationEndedAt = Math.max(0, Number(p.dominationEndedAt) || 0);
     p.abismo = normalizeAbismo(p.abismo);
     p.raidFatigue = (p.raidFatigue && typeof p.raidFatigue === 'object' && !Array.isArray(p.raidFatigue)) ? { ...p.raidFatigue } : {};
+    // Marca as fichas possuídas: applyProgress usa isto para aplicar Transcendência só ao time do jogador.
+    for (const e of Object.values(p.chars || {})) if (e && typeof e === 'object') e._owned = true;
     if (!p.base.auxSeeded) seedAuxPlacement(p);
     cleanAuxPlacement(p);
     return p;
