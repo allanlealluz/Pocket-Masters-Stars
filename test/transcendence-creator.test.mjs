@@ -25,6 +25,7 @@ assert.match(js, /uploadToImgbb/);
 assert.match(js, /JSON\.stringify\(def, null, 2\)/);
 assert.match(js, /import \{ imgSrc \} from '\.\.\/ui\/img\.js'/);
 assert.match(js, /populateSkillSelects/);
+assert.match(js, /class="s-name"/, 'a melhoria de habilidade pode renomear a habilidade');
 assert.match(js, /STAR_BUFFS/);
 assert.match(js, /FX_TYPES/);
 assert.match(js, /saveTranscendence/);

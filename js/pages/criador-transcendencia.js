@@ -188,6 +188,7 @@ function addUpgrade() {
         <div class="u-skill" hidden>
             <div class="row">
                 <div class="block grow"><label>Habilidade do personagem</label><select class="s-skill"><option value="">— escolha um personagem —</option></select></div>
+                <div class="block grow"><label>Novo nome da habilidade (opcional)</label><input class="s-name" placeholder="Deixe vazio para manter o nome"></div>
             </div>
             <div class="skill-orig"></div>
             <div class="row">
@@ -253,11 +254,14 @@ function fillSkillRow(row) {
         row.querySelector('.s-hits').value = 0;
         row.querySelector('.s-critBonus').value = 0;
         row.querySelector('.s-aoe').checked = false;
+        if (row.querySelector('.s-name')) row.querySelector('.s-name').value = '';
         orig.textContent = currentChar
             ? 'Esse personagem não tem habilidades cadastradas.'
             : 'Escolha um personagem para puxar as habilidades.';
         return;
     }
+    // Nome atual como ponto de partida: editar aqui renomeia a habilidade (ex.: "Agulha paralisante").
+    if (row.querySelector('.s-name')) row.querySelector('.s-name').value = sk.name || '';
     row.querySelector('.s-cost').value = sk.cost ?? 0;
     row.querySelector('.s-mult').value = sk.mult ?? 0;
     row.querySelector('.s-hits').value = sk.hits ?? 0;
@@ -345,7 +349,10 @@ function updateSummary() {
         } else {
             const rawSkill = row.querySelector('.s-skill').value;
             const sk = rawSkill === '' ? null : currentChar?.skills?.[Number(rawSkill)];
-            if (sk) parts.push(`✏️ ${sk.name}`);
+            if (sk) {
+                const newName = row.querySelector('.s-name')?.value.trim() || '';
+                parts.push(newName && newName !== sk.name ? `✏️ ${sk.name} → ${newName}` : `✏️ ${sk.name}`);
+            }
             const fx = row.querySelectorAll('.fx-row').length;
             if (fx) parts.push(`${fx} efeito(s)`);
         }
@@ -556,6 +563,7 @@ function fillUpgradeRow(row, up) {
                 if (skill.set[key] !== undefined) row.querySelector(`.s-${key}`).value = skill.set[key];
             }
             if (skill.set.aoe !== undefined) row.querySelector('.s-aoe').checked = !!skill.set.aoe;
+            if (typeof skill.set.name === 'string') row.querySelector('.s-name').value = skill.set.name;
         }
         for (const fx of Array.isArray(skill.addEffects) ? skill.addEffects : []) addFxFromData(row, fx);
     }
@@ -721,8 +729,14 @@ function montar() {
                     critBonus: numOf(row.querySelector('.s-critBonus')),
                     aoe: row.querySelector('.s-aoe').checked
                 };
+                // Novo nome: opcional. O `match` continua no nome ORIGINAL, senão a ficha
+                // não acha mais a habilidade nas próximas aplicações.
+                const newName = row.querySelector('.s-name')?.value.trim() || '';
+                const renamed = !!newName && newName !== sk.name;
+                if (renamed) set.name = newName;
                 const addEffects = [...row.querySelectorAll('.fx-list .fx-row')].map(buildFx);
-                const changed = set.cost !== (Number(sk.cost) || 0)
+                const changed = renamed
+                    || set.cost !== (Number(sk.cost) || 0)
                     || set.mult !== (Number(sk.mult) || 0)
                     || set.hits !== (Number(sk.hits) || 0)
                     || set.critBonus !== (Number(sk.critBonus) || 0)

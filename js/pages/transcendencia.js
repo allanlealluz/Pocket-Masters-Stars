@@ -4,9 +4,10 @@ import { getCharacters } from '../data/catalog.js';
 import { getTranscendenceDef, listTranscendenceDefs } from '../data/transcendence-data.js';
 import {
     charElement, getElementalCrystals, getCrystalAmount, unlockedNodes, nextNode,
-    canUnlockNode, unlockNextNode
+    canUnlockNode, unlockNextNode, transcendenceBonuses
 } from '../core/transcendence.js';
 import { topbar, refreshCoins, esc } from '../ui/meta-ui.js';
+import { imgSrc } from '../ui/img.js';
 import { requireLogin } from '../data/cloud.js';
 
 const $ = (id) => document.getElementById(id);
@@ -74,9 +75,11 @@ function listHtml() {
         const owned = !!p.chars[d.id];
         const count = unlockedNodes(d.id, p).length;
         const total = defNodes(d).length;
+        // Depois do Despertar Total, o nome/visual da ficha nova aparecem aqui também.
+        const idn = transcendenceBonuses(d.id, p);
         return `<button class="t-pick ${selectedId === d.id ? 'on' : ''} ${owned ? '' : 'locked'}" data-pick="${esc(d.id)}">
-            <img src="${esc(c.image)}" alt="">
-            <span><b>${esc(d.name || c.name)}</b><small>${owned ? `${count}/${total} conquistado(s)` : 'não possui · demonstração'}</small></span>
+            <img src="${esc(imgSrc(idn.image || c?.image))}" alt="">
+            <span><b>${esc(idn.displayName || d.name || c?.name)}</b><small>${owned ? `${count}/${total} conquistado(s)` : 'não possui · demonstração'}</small></span>
         </button>`;
     }).join('');
 }
@@ -164,6 +167,7 @@ function routeHtml() {
             <div class="t-body">
                 <h3>${node._phase === 'awaken' ? '✨ ' : ''}${esc(node.label || `Nível ${i + 1}`)}</h3>
                 ${node.desc ? `<p>${esc(node.desc)}</p>` : ''}
+                ${node.displayName ? `<p class="t-evolve">✨ Nova forma: <b>${esc(node.displayName)}</b>${isDone ? ' (aplicada na ficha)' : ' (desbloqueie para usar)'}</p>` : ''}
                 <div class="t-badges">${buffBadges(node)}</div>
                 <div class="t-cost">
                     <span class="${needDust ? 'miss' : ''}">✨ ${dust}${needDust ? ` (tem ${p.stardust})` : ''}</span>
@@ -174,8 +178,9 @@ function routeHtml() {
         </div>`;
     }).join('');
 
+    const idn = transcendenceBonuses(selectedId, p);
     return `<div class="t-route">
-        <h2>${esc(def.name || `Transcendência de ${c?.name || selectedId}`)}</h2>
+        <h2>${esc(idn.displayName || def.name || `Transcendência de ${c?.name || selectedId}`)}</h2>
         <p class="sub">Elemento: <b>${esc(el)}</b> · use cristais de ${esc(el)} para evoluir.${owned ? '' : ' <b>(personagem não possuído: só demonstração)</b>'}</p>
         ${constellationHtml(def, done, next)}
         ${nodes || '<div class="t-empty">Esta Transcendência ainda não tem nós cadastrados.</div>'}

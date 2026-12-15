@@ -78,4 +78,22 @@ const check = t.canUnlockNode('char_t', c);
 assert.equal(check.ok, false);
 assert.equal(check.reason, 'maxed');
 
+// --- 5) renomear habilidade e patch por índice não apagam a habilidade ---
+TRANSCENDENCE_DEFS.push({
+    id: 'char_r',
+    name: 'Transcendência de Rename',
+    upgrades: [
+        { id: 'r1', label: 'Renomear', cost: {}, skill: { match: { name: 'Agulha' }, set: { name: 'Agulha Paralisante' } } },
+        { id: 'r2', label: 'Índice', cost: {}, skillOverrides: { 0: { match: { name: 'Agulha Paralisante' }, set: { hits: 2 } } } }
+    ]
+});
+const prof = { chars: { char_r: {} }, transcendence: { char_r: { unlocked: ['r1', 'r2'] } } };
+const base = { id: 'char_r', name: 'R', image: 'img/x.png', hp: 10, maxHp: 10, atk: 5, crit: 5, eva: 5,
+    skills: [{ name: 'Agulha', cost: 10, type: 'dmg', hits: 1 }] };
+const ren = t.applyTranscendence(JSON.parse(JSON.stringify(base)), 'char_r', prof);
+assert.equal(ren.skills[0].name, 'Agulha Paralisante', 'set.name renomeia a habilidade');
+assert.equal(ren.skills[0].cost, 10, 'o patch por índice mantém o custo original');
+assert.equal(ren.skills[0].type, 'dmg', 'o patch por índice não troca a habilidade inteira');
+assert.equal(ren.skills[0].hits, 2, 'o patch por índice aplica o campo alterado');
+
 console.log('transcendence: OK');

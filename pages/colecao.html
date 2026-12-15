@@ -87,6 +87,7 @@
     import { jogaveis } from './js/core/acquisition.js';
     import { applyProgress, freePoints, xpToNext, maxLevel, spentTotal, STATS, STAT_INFO, STAT_CAP, atCap, rarityKey, RARITY_LABEL } from './js/core/progression.js';
     import { topbar, cardHtml, esc } from './js/ui/meta-ui.js';
+    import { imgSrc } from './js/ui/img.js';
     import { showCharInfo, showAuxInfo } from './js/ui/ui-info.js';
     import { wildCap } from './js/engine/wild.js';
     import { COPY_COST_MULT } from './js/engine/steal.js';
@@ -115,9 +116,14 @@
         const p = getProfile();
         const owned = catalog.filter(c => p.chars[c.id]);
         $('count').textContent = `${owned.length} de ${catalog.length} personagens`;
-        // seus personagens primeiro (mais fortes antes); os que faltam aparecem escurecidos
+        // seus personagens primeiro (mais fortes antes); os que faltam aparecem escurecidos.
+        // O cartão usa a ficha montada (nível, Despertar e Transcendência), não a do catálogo:
+        // assim o nome/visual transcendido aparece aqui também.
         const own = owned.sort((a, b) => p.chars[b.id].lv - p.chars[a.id].lv)
-            .map(c => cardHtml(c, { lv: p.chars[c.id].lv, pts: freePoints(p.chars[c.id]) }));
+            .map(c => {
+                const e = p.chars[c.id];
+                return cardHtml(applyProgress(c, e), { lv: e.lv, pts: freePoints(e) });
+            });
         const missing = catalog.filter(c => !p.chars[c.id]).map(c => cardHtml(c, { locked: true }));
         $('view').innerHTML = `<div class="mgrid">${own.join('')}${missing.join('')}</div>`;
         $('view').querySelectorAll('button.mcard').forEach(b => b.onclick = (ev) => {
@@ -133,12 +139,14 @@
         const rk = rarityKey(c.rarity), max = maxLevel(e.r), atMax = e.lv >= max;
         const away = isTraining(id);                                  // com o Treinador: não distribui nem reseta
         const fin = applyProgress(c, e), free = away ? 0 : freePoints(e);
+        // Delta dos pontos: a Transcendência soma atributos, mas não é "ponto distribuído".
+        const semTrans = applyProgress(c, { ...e, noTranscendence: true });
         const need = xpToNext(e.lv);
 
         const rows = STATS.map(k => {
             const spent = e.spent[k] || 0, key = KEYMAP[k];
             const capped = atCap(c, e, k);                            // esquiva/crítico já no máximo (75)
-            const delta = spent ? `+${fin[key] - (c[key] ?? c.hp)}` : '';
+            const delta = spent ? `+${semTrans[key] - (c[key] ?? c.hp)}` : '';
             return `<div class="row"><span>${STAT_INFO[k].icon}</span><span class="nm">${STAT_INFO[k].label}</span>
                 <span class="dl ${capped ? 'max' : ''}">${capped ? 'MÁX' : delta}</span>
                 <span class="vl">${fin[key]}</span>
@@ -149,15 +157,15 @@
         const p = $('panel');
         p.className = `panel r-${rk}`;
         p.innerHTML = `
-            <img class="big" src="${esc(c.image || '')}" alt="" onerror="this.style.visibility='hidden'">
-            <h2>${esc(c.name)}</h2>
+            <img class="big" src="${esc(imgSrc(fin))}" alt="" onerror="this.style.visibility='hidden'">
+            <h2>${esc(fin.name)}</h2>
             <small style="color:var(--dim)"><span class="rar">${RARITY_LABEL[rk]}</span> · ${esc(c.role)} · ${esc((c.types || []).join('/'))}</small>
             <div style="margin-top:8px;font-weight:800;color:var(--cyan)">Nível ${e.lv}${atMax ? ' (máximo)' : ` / ${max}`}</div>
             ${atMax ? '' : `<div class="xp bar"><i style="width:${(e.xp / need) * 100}%"></i></div><div class="xp-txt">${e.xp} / ${need} XP</div>`}
             ${away ? '<div class="free">🏋️ Em treino: volte depois para distribuir pontos</div>' : `<div class="free ${free ? 'has' : ''}">${free} ponto${free === 1 ? '' : 's'} para distribuir</div>`}
             ${rows}
             <div class="capnote">💨 Esquiva e 💥 Crítico têm limite de ${STAT_CAP.esq}. Ao chegar lá, aparece MÁX.</div>
-            <div class="skills">${(c.skills || []).map((s, i) => `<div><b>${i + 1}. ${esc(s.name)}</b> · ${s.cost} de energia${s.wild ? ` · 🎲 coringa (sorteia até ${wildCap(s)})` : ''}${s.steal ? ` · ${s.steal.mode === 'copy' ? '📋 cópia' : '🌀 roubo'} (${s.steal.pick === 'strongest' ? 'a mais forte' : s.steal.pick === 'cheapest' ? 'a mais barata' : 'você escolhe'}, ${s.steal.duration || 12}s${s.steal.mode === 'copy' ? `; a copiada custa ${Math.round(COPY_COST_MULT * 100)}%` : ''})` : ''}</div>`).join('')}</div>
+            <div class="skills">${(fin.skills || []).map((s, i) => `<div><b>${i + 1}. ${esc(s.name)}</b> · ${s.cost} de energia${s.wild ? ` · 🎲 coringa (sorteia até ${wildCap(s)})` : ''}${s.steal ? ` · ${s.steal.mode === 'copy' ? '📋 cópia' : '🌀 roubo'} (${s.steal.pick === 'strongest' ? 'a mais forte' : s.steal.pick === 'cheapest' ? 'a mais barata' : 'você escolhe'}, ${s.steal.duration || 12}s${s.steal.mode === 'copy' ? `; a copiada custa ${Math.round(COPY_COST_MULT * 100)}%` : ''})` : ''}</div>`).join('')}</div>
             <div class="actions">
                 <button class="ghost" id="details">ℹ️ Detalhes</button>
                 <button class="ghost" id="reset" ${spentTotal(e) && !away ? '' : 'disabled'}>↺ Resetar pontos</button>

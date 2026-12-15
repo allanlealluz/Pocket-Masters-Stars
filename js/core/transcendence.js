@@ -194,10 +194,13 @@ export function applyTranscendence(fighter, charId, profile = getProfile()) {
             if (ov.set && typeof ov.set === 'object') Object.assign(target, JSON.parse(JSON.stringify(ov.set)));
             if (Array.isArray(ov.addEffects)) target.effects = [...(target.effects || []), ...ov.addEffects.map(e => ({ ...e }))];
         }
-        // Overrides legados por índice: substituem a skill inteira.
+        // Overrides legados por índice: substituem a skill inteira SÓ quando o objeto é uma
+        // habilidade completa. Um patch ({ match, set, addEffects }) já foi aplicado acima;
+        // trocar a skill por ele apagava nome, custo, tipo e efeitos originais.
         fighter.skills = (fighter.skills || []).map((s, i) => {
             const ov = skillOverrides[i] ?? skillOverrides[String(i)];
-            return ov ? { ...ov } : s;
+            const full = ov && typeof ov === 'object' && (typeof ov.name === 'string' || typeof ov.type === 'string');
+            return full ? { ...ov } : s;
         });
     }
     fighter.transcendence = { count, total, image, displayName };
