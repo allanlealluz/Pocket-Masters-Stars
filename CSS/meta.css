@@ -614,8 +614,10 @@ h2 { line-height: 1.2; }
     .tab { font-size: .78rem; padding: 6px 8px; }
 }
 
-/* Em telas com mouse, o hover pode animar. No toque, o :active é o feedback. */
-@media (hover: none) {
+/* Em telas com mouse, o hover pode animar. No toque, o :active é o feedback.
+   Exige pointer:coarse: notebook com touchscreen tem (hover: none) em alguns
+   navegadores mesmo com mouse, e perdia as animações de hover sem motivo. */
+@media (hover: none) and (pointer: coarse) {
     .tab:hover, .mcard:hover:not(.locked), .back:hover, .ghost:hover:not(:disabled) { transform: none; }
     .tab:hover, .back:hover { color: var(--dim); border-color: var(--border); }
     .mcard:hover:not(.locked) { box-shadow: var(--shadow-sm); }
