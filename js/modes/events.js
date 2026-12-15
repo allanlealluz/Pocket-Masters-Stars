@@ -7,8 +7,10 @@
 //         Lutar / Fugir -> luta (fase sintética, ver eventStage) -> eventOver() paga ou cobra e limpa o pendente.
 // Anti-fuga: o pendente vira "started" quando a luta começa. Se a página recarregar ou o jogador sair do
 // meio da luta, o mapa (resolveAbandoned) ou o próprio recarregamento (beginEvent) conta como derrota.
-import { WORLDS, worldCharIds, buildStages, STAGES_PER_WORLD, CHAPTER2 } from '../data/story-data.js';
+import { WORLDS, worldCharIds, buildStages, STAGES_PER_WORLD, CHAPTER2,
+    STORY_CRYSTAL_GAIN, storyCrystalForStage } from '../data/story-data.js';
 import { getProfile, spendCoins, addCoins, addXp, grantChar, owns } from '../core/save.js';
+import { addElementalCrystals } from '../core/transcendence.js';
 import { globalStage, coinsFor, xpFor, rarityKey } from '../core/progression.js';
 import { getCharacters } from '../data/catalog.js';
 import { personagensDeEventoGenerico } from '../core/acquisition.js';
@@ -273,11 +275,13 @@ export function eventCardHtml(p, btn = DEF_BTN) {
             </div>`);
     }
     const base = Math.round((CFG.capture[p.rarity] ?? 0.3) * 100);
+    const crystalEl = (p.chapter || 1) === 2 ? storyCrystalForStage(p.worldId, p.n) : null;
     return box('#2ecc71', `
         <b style="color:#2ecc71; font-size:1.2rem">🌟 Você encontrou ${esc(p.charName)}!</b>
         ${p.image ? `<img src="${esc(p.image)}" alt="" style="width:72px; height:72px; image-rendering:pixelated" onerror="this.style.display='none'">` : ''}
         <span style="color:#ccc">Ele não vai se juntar a você sem uma luta, escoltado por dois aliados.</span>
         <span style="color:#f1c40f">Chance de ganhar ao vencer: ~${base}% (mais se vencer rápido e sem baixas)</span>
+        ${crystalEl ? `<span style="color:#81ecec">💎 Vencer também dá +${STORY_CRYSTAL_GAIN.miniboss} cristal de ${esc(crystalEl)}.</span>` : ''}
         <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center">
             <button onclick="eventAccept()" style="${btn}">⚔️ Desafiar</button>
             <button onclick="eventFlee()" style="${btn}">Deixar pra lá</button>
@@ -335,6 +339,15 @@ export function eventOver({ win, world, stage, ids, btn = DEF_BTN }) {
         } else {
             body = `<p style="margin:0;color:#f6b93b;font-size:1.1rem">Por pouco! ${esc(p.charName)} escapou.</p>
                     <p style="margin:0;color:#ccc">A chance de ganhar era ${Math.round(chance * 100)}%. Ele pode aparecer de novo.</p>`;
+        }
+        // Cristal de minichefe: só no Capítulo 2, e toda vitória paga (refazer também rende).
+        if ((stage.chapter || p.chapter || 1) === 2) {
+            const el = storyCrystalForStage(world.id, stage.n);
+            if (el) {
+                const n = STORY_CRYSTAL_GAIN.miniboss;
+                addElementalCrystals(el, n);
+                body += `<p style="margin:0;color:#81ecec">💎 +${n} Cristal de ${esc(el)}!</p>`;
+            }
         }
     } else {
         body = `<p style="margin:0;color:#ff7675;font-size:1.1rem">${esc(p.charName)} foi embora.</p>`;

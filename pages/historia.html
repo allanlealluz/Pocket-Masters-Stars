@@ -94,10 +94,11 @@
 
 <script type="module">
     import { getCharacters, getNpcs, getAux } from './js/data/catalog.js';
-    import { WORLDS, buildStages, STAGES_PER_WORLD, CHAPTER2 } from './js/data/story-data.js';
+    import { WORLDS, buildStages, STAGES_PER_WORLD, CHAPTER2, STORY_CRYSTAL_POOL, STORY_CRYSTAL_GAIN, storyCrystalForStage } from './js/data/story-data.js';
     import { CHRONICLE, chronicleOf, heraldsOf, heraldsAtStage, heraldNames, trueFormOf } from './js/data/chronicle.js';
     import { isStoryBossFight, storyBossFightInfo } from './js/data/story-bosses.js';
     import { getProfile, chooseBase, resetAll } from './js/core/save.js';
+import { globalStage, coinsFor, xpFor } from './js/core/progression.js';
     import { isCommon } from './js/core/progression.js';
     import { podeObter } from './js/core/acquisition.js';
     import { clearedOf, worldUnlocked, stageUnlocked, chapterUnlocked, clearCurrentStage, previewStage, storyGauntletTotal, storyGauntletKey, getStoryGauntlet, setStoryGauntlet, buildStoryGauntletWaveTeam } from './js/modes/story.js';
@@ -196,6 +197,9 @@
             const tag = info?.[w.id]?.desc || w.tagline;
             const hs = heraldsOf(w.id);
             const heraldTag = hs.length ? `<small class="herald-tag">🜏 Arauto: ${esc(heraldNames(hs))}</small>` : '';
+            const crystalPool = chapter === 2 ? (STORY_CRYSTAL_POOL[w.id] || []) : [];
+            const crystalTag = crystalPool.length
+                ? `<small style="color:#81ecec">💠 ${crystalPool.map(esc).join(' · ')}</small>` : '';
             const locked = chapter === 2
                 ? 'Capítulo 1 incompleto'
                 : (i > 0 ? `Conclua ${esc(WORLDS[i - 1].name)} para abrir` : 'Disponível');
@@ -204,6 +208,7 @@
                 <h2>${esc(name)}</h2>
                 <div class="tag">${esc(tag)}</div>
                 ${heraldTag}
+                ${crystalTag}
                 <small>${open ? `${done} de ${STAGES_PER_WORLD} fases` : locked}</small>
                 <div class="bar"><i style="width:${(done / STAGES_PER_WORLD) * 100}%; background:${w.color}"></i></div>
             </button>`;
@@ -236,12 +241,25 @@
             ? `<p class="hint herald-note" style="margin:10px 0 0">⚔️ <b>BOSS FIGHT</b> · ${bfInfo.kind === 'trueForm' ? 'Forma verdadeira' : (bfInfo.herald ? 'Arauto' : 'Chefe do arco')}: <b>${esc(bfInfo.title)}</b><br>
                 ${esc(reveal || bfInfo.line)}<br><small>Fases: ${bfInfo.phases.length} · mecânicas: ${bfInfo.mechanics.length} · IA ${bfInfo.aiLevel} — um lutador só, sem artefato inimigo.</small></p>`
             : '';
+        // Recompensas da fase: as mesmas contas que o story.js paga na vitória.
+        const replay = s.n <= clearedOf(w.id, chapter);
+        const g = globalStage(w.id, s.n, chapter);
+        const coins = coinsFor(g, s.boss, replay) * (chapter === 2 ? 2 : 1);
+        const xp = xpFor(g, s.boss, replay);
+        const gains = [`🪙 ${coins} moedas`, `⭐ ${xp} XP`];
+        if (s.boss && chapter === 2) {
+            gains.push(`💠 +${STORY_CRYSTAL_GAIN.boss} Cristal de ${storyCrystalForStage(w.id, s.n) || '?'}`);
+            if (!replay) gains.push(`✨ +${s.stardust || CHAPTER2.stardustPerBoss} poeira estelar`);
+        } else if (s.boss) gains.push('🎁 artefatos e chance de personagem do chefe');
+        if (!s.boss && s.n >= 2) gains.push('🎲 chance de emboscada/minichefe');
+        const rewardNote = `<p class="hint" style="margin:10px 0 0"><b>Pode ganhar:</b> ${gains.map(esc).join(' · ')}${replay ? ' <small>(fase já vencida: moedas e XP reduzidos)</small>' : ''}</p>`;
         const ov = document.createElement('div');
         ov.className = 'modal stage-preview';
         ov.innerHTML = `<div class="panel"><h2>${esc(w.icon)} Fase ${s.n}</h2>
             <p class="sub" style="margin:6px 0 0">${esc(s.name)}</p>
             ${heraldNote}
             ${bossFightNote}
+            ${rewardNote}
             <p class="hint" style="margin:10px 0 0">Inimigos desta fase. Toque numa carta para ver a ficha, como na Coleção.</p>
             <div class="mgrid" id="preview-enemies"><p class="msg">Carregando inimigos…</p></div>
             <div id="preview-waves" style="margin-top:10px"></div>
@@ -308,7 +326,9 @@
         $('back').onclick = showWorlds;
         const info = c2Info()?.[w.id] || null;
         $('title').textContent = `${w.icon} ${info?.name || w.name}`;
-        $('sub').textContent = chapter === 2 ? `${CHAPTER2.label} · inimigos mais fortes; cada chefe dá poeira estelar na 1ª vitória.` : '';
+        $('sub').textContent = chapter === 2
+            ? `${CHAPTER2.label} · inimigos mais fortes; chefe dá poeira (1ª vitória) e cristais (+${STORY_CRYSTAL_GAIN.boss}) em toda vitória, minichefe +${STORY_CRYSTAL_GAIN.miniboss}.`
+            : '';
         $('foot').innerHTML = '';
 
         const done = clearedOf(w.id, chapter);
@@ -340,7 +360,7 @@
         $('view').innerHTML = `<div style="--c:${w.color}">${distortion}${trueFormNote}
             <div class="lore">${esc(info?.desc || w.desc)}</div>
             ${restored}
-            <div class="hint">💡 Vencer dá 🪙 moedas (para a Loja) e XP para o seu time. Fases já vencidas pagam menos. Os inimigos ficam mais fortes a cada fase. De vez em quando surge uma emboscada ou um minichefe depois de uma vitória.</div>
+            <div class="hint">💡 Vencer dá 🪙 moedas (para a Loja) e XP para o seu time. Fases já vencidas pagam menos. Os inimigos ficam mais fortes a cada fase. De vez em quando surge uma emboscada ou um minichefe depois de uma vitória. ${chapter === 2 ? `💠 Chefes dão +${STORY_CRYSTAL_GAIN.boss} cristais e minichefes +${STORY_CRYSTAL_GAIN.miniboss} (também vale refazendo).` : 'Cristais elementais só no Capítulo 2.'}</div>
             ${arcs}</div>`;
 
         $('view').querySelectorAll('.stage:not(:disabled)').forEach(b => {

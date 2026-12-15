@@ -368,6 +368,21 @@ function commonTeam(mobs, prev, j) {
     }
 }
 
+// Cristais elementais da História: SÓ no Capítulo 2. Cada mundo tem um leque e os
+// chefes/minichefes se revezam nele para os 9 elementos aparecerem nos 6 mundos.
+// O cristal é pago em toda vitória (refazer a fase também rende).
+export const STORY_CRYSTAL_POOL = {
+    azaroth: ['Fogo', 'Trevas'], silversword: ['Luz', 'Agua'], midgard: ['Terra', 'Vento'],
+    sabath: ['Trevas', 'Neutro'], tellus: ['Planta', 'Agua'], condor: ['Eletrico', 'Fogo']
+};
+export const STORY_CRYSTAL_GAIN = { boss: 2, miniboss: 1 };
+export function storyCrystalForStage(worldId, n) {
+    const pool = STORY_CRYSTAL_POOL[worldId] || [];
+    if (!pool.length) return null;
+    const bossIndex = Math.min(3, Math.max(0, Math.floor((Number(n) - 1) / (STAGES_PER_WORLD / 4))));
+    return pool[bossIndex % pool.length];
+}
+
 export function buildStages(world, chapter = 1, catalog = []) {
     const c2 = chapter === 2 ? (CHAPTER2.worlds[world.id] || null) : null;
     const arcs = c2?.arcs || world.arcs;

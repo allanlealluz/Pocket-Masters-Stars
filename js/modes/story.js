@@ -3,6 +3,7 @@ import { addElementalCrystals } from '../core/transcendence.js';
 import { globalStage, coinsFor, xpFor, buildEnemyTeam, enemyPoints, rarityKey, applyProgress } from '../core/progression.js';
 import { NOW_KEY as NOW, eventStage, beginEvent, rollEvent, eventCardHtml, eventOver } from './events.js';
 import { WORLDS, buildStages, STAGES_PER_WORLD, UNLOCK_WORLDS_IN_ORDER, CHAPTER2,
+    STORY_CRYSTAL_GAIN, storyCrystalForStage,
          OVERRIDES, worldChars, resolveChapter2Boss, WORLD_CHAR_CHANCE, WORLD_CHAR_MIN_STAGE } from '../data/story-data.js';
 import { stageBgId } from '../data/arena-bg.js';
 import { chronicleOf, heraldsAtStage, heraldNames, trueFormOf } from '../data/chronicle.js';
@@ -516,12 +517,6 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
     let reward = '';
     let ev = null;
     let newChar = null, charDust = 0, midBossDust = 0, crystalGain = null;
-    // São 9 elementos para 6 mundos: cada mundo tem um leque e os 4 chefes se revezam nele,
-    // então um mesmo mundo rende mais de um tipo de cristal.
-    const STORY_CRYSTAL_POOL = {
-        azaroth: ['Fogo', 'Trevas'], silversword: ['Luz', 'Agua'], midgard: ['Terra', 'Vento'],
-        sabath: ['Trevas', 'Neutro'], tellus: ['Planta', 'Agua'], condor: ['Eletrico', 'Fogo']
-    };
 
     if (isWinner) {
         const replay = stage.n <= clearedOf(world.id, chapter);  // antes de registrar a vitória
@@ -544,15 +539,16 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
         // Capítulo 2: só o ÚLTIMO chefe do mundo dá personagem (lendário inclusive).
         // Os chefes intermediários pagam +1 poeira estelar para não repetir lendário toda fase.
         const finalBoss = stage.n === STAGES_PER_WORLD;
-        if (stage.boss && !replay) {
-            const pool = STORY_CRYSTAL_POOL[world.id] || [];
-            if (pool.length) {
-                // 4 chefes por mundo (fases 5/10/15/20): cada um pega o próximo cristal do leque.
-                const bossIndex = Math.min(3, Math.floor((stage.n - 1) / (STAGES_PER_WORLD / 4)));
-                const el = pool[bossIndex % pool.length];
-                crystalGain = { el, n: 1 };
-                addElementalCrystals(el, 1);
+        // Cristais elementais: só Capítulo 2, e em TODA vitória de chefe (mesmo repetida),
+        // para quem já tinha vencido antes poder buscar refazendo a fase.
+        if (chapter === 2 && stage.boss) {
+            const el = storyCrystalForStage(world.id, stage.n);
+            if (el) {
+                crystalGain = { el, n: STORY_CRYSTAL_GAIN.boss };
+                addElementalCrystals(el, STORY_CRYSTAL_GAIN.boss);
             }
+        }
+        if (stage.boss && !replay) {
             if (chapter === 2 && !finalBoss) {
                 midBossDust = 1; addStardust(1);
             } else {

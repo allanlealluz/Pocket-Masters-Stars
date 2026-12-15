@@ -34,8 +34,8 @@ assert.deepEqual(Object.keys(ec).sort(), [...ELEMENTS].sort());
 assert.deepEqual(emptyElementalCrystals().Vento, 0);
 
 // ---------- História: 6 mundos cobrindo os 9 elementos, mais de 1 por mundo ----------
-const story = read('js/modes/story.js');
-const poolBlock = story.match(/STORY_CRYSTAL_POOL\s*=\s*\{([\s\S]*?)\};/)?.[1] || '';
+const storyData = read('js/data/story-data.js');
+const poolBlock = storyData.match(/STORY_CRYSTAL_POOL\s*=\s*\{([\s\S]*?)\};/)?.[1] || '';
 const pools = [...poolBlock.matchAll(/(\w+):\s*\[([^\]]+)\]/g)]
     .map(m => ({ world: m[1], els: [...m[2].matchAll(/'([^']+)'/g)].map(x => x[1]) }));
 assert.equal(pools.length, 6, 'um leque por mundo');
@@ -45,6 +45,17 @@ for (const { world, els } of pools) {
 }
 const storyEls = new Set(pools.flatMap(p => p.els));
 for (const el of ELEMENTS) assert.ok(storyEls.has(el), `nenhum mundo da História dá ${el}`);
+
+// Cristais só no Capítulo 2; chefe paga mais que minichefe; refazer também rende.
+const story = read('js/modes/story.js');
+assert.match(story, /chapter === 2 && stage\.boss/);
+assert.doesNotMatch(story, /STORY_CRYSTAL_POOL/, 'o leque de cristais mora no story-data');
+const events = read('js/modes/events.js');
+assert.match(events, /STORY_CRYSTAL_GAIN\.miniboss/);
+assert.match(events, /addElementalCrystals/);
+const historia = read('pages/historia.html');
+assert.match(historia, /STORY_CRYSTAL_POOL/);
+assert.match(historia, /storyCrystalForStage/);
 
 // ---------- Inventário: página própria, ícone no topbar junto da Transcendência ----------
 const inv = read('pages/inventario.html');
@@ -60,6 +71,8 @@ assert.match(invJs, /Cristal Dimensional/);
 const topbarJs = read('js/ui/meta-ui.js');
 assert.match(topbarJs, /pages\/transcendencia\.html[\s\S]{0,400}pages\/inventario\.html/,
     'o ícone do Inventário fica junto do de Transcendência no topbar');
+assert.doesNotMatch(topbarJs, /id="stardust"|id="crystals"/,
+    'topbar enxuto: poeira e cristal dimensional ficam no Inventário');
 const conta = read('pages/conta.html');
 assert.doesNotMatch(conta, /inv-elements|inventory/, 'o Inventário não deve voltar para o hub de Minha Conta');
 

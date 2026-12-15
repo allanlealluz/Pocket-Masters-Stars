@@ -1,5 +1,5 @@
 // js/meta-ui.js — peças de interface compartilhadas por historia.html, loja.html, colecao.html e treinador.html
-import { getProfile, DIMENSIONAL_CRYSTAL } from '../core/save.js';
+import { getProfile } from '../core/save.js';
 import { rarityKey, RARITY_LABEL } from '../core/progression.js';
 import { imgSrc } from './img.js';
 import { activeSeasonalEvents, getSeasonalEvent } from '../data/seasonal-events.js';
@@ -24,9 +24,7 @@ export function topbar(active) {
             <a class="tab${active === 'eventos' ? ' on' : ''}" href="pages/eventos.html" title="Eventos atuais (${esc(current?.name || ' agenda')})" aria-label="Eventos atuais">${eventIcon}</a>
         </span>
         <span class="tb-wallet">
-            <span class="coins" id="coins">🪙 ${getProfile().coins}</span>
-            <span class="coins stardust" id="stardust" title="Poeira estelar: ganha 1 por personagem repetido">✨ ${getProfile().stardust || 0}</span>
-            <span class="coins" id="crystals" title="${DIMENSIONAL_CRYSTAL.name}: moeda exclusiva dos eventos">${DIMENSIONAL_CRYSTAL.icon} ${getProfile().dimensionalCrystals || 0}</span>
+            <span class="coins" id="coins" title="Moedas">🪙 ${getProfile().coins}</span>
         </span>
         ${name ? `<span class="tb-user"><span style="color:var(--dim);font-size:.85rem;white-space:nowrap" title="Conta logada">👤 ${esc(name)}</span>
                         <a class="tab${active === 'transcendencia' ? ' on' : ''}" href="pages/transcendencia.html" title="Transcendência (💠)" aria-label="Transcendência">💠</a>
@@ -38,10 +36,6 @@ export function topbar(active) {
 export const refreshCoins = () => {
     const el = document.getElementById('coins');
     if (el) el.textContent = `🪙 ${getProfile().coins}`;
-    const st = document.getElementById('stardust');
-    if (st) st.textContent = `✨ ${getProfile().stardust || 0}`;
-    const cr = document.getElementById('crystals');
-    if (cr) cr.textContent = `${DIMENSIONAL_CRYSTAL.icon} ${getProfile().dimensionalCrystals || 0}`;
 };
 
 // Carta de personagem. opts: { lv, locked, sel, pts }
