@@ -8,82 +8,266 @@
     <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
     <link rel="stylesheet" href="CSS/meta.css">
     <style>
-        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; align-items: start; }
-        .card { padding: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+        main { max-width: 1240px; }
+        .hero-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+        .hero-head .sub { margin-bottom: 0; }
+        .badge-note { padding: 7px 10px; border: 1px solid var(--border); border-radius: 10px; background: rgba(108,92,231,.13);
+            color: var(--dim); font-size: .72rem; font-weight: 700; line-height: 1.4; }
+        .badge-note code { color: #d6d0ff; }
+        .layout { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(320px, .88fr); gap: 16px; align-items: start; }
+        .col-main, .col-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+        .card { padding: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
         .card h2 { font-size: 1rem; margin: 0 0 10px; color: var(--gold); }
-        label { display: block; font-size: .82rem; color: var(--dim); font-weight: 700; margin: 9px 0 4px; }
+        .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 4px; }
+        .card-head h2 { margin: 0; }
+        .req { color: #ff7675; }
+        label { display: block; font-size: .8rem; color: var(--dim); font-weight: 700; margin: 9px 0 4px; }
         input, select, textarea { width: 100%; box-sizing: border-box; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px;
             background: #12121b; color: var(--text); font: inherit; }
-        textarea { min-height: 62px; resize: vertical; font-family: Consolas, monospace; font-size: .78rem; }
-        .hint { display: block; margin-top: 3px; font-size: .7rem; color: var(--dim); font-weight: 400; line-height: 1.4; }
+        input:focus, select:focus, textarea:focus { outline: 2px solid rgba(0,210,211,.45); outline-offset: 1px; }
+        textarea { min-height: 60px; resize: vertical; font-family: Consolas, monospace; font-size: .76rem; }
+        input[type="checkbox"] { width: auto; accent-color: var(--cyan); }
+        input[type="file"] { padding: 7px; }
+        .hint { display: block; margin: 3px 0 10px; font-size: .72rem; color: var(--dim); font-weight: 400; line-height: 1.45; }
+        .muted { color: var(--dim); font-size: .78rem; }
         .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
-        .row .block { flex: 1 1 120px; min-width: 90px; }
-        .actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
-        .actions button { padding: 9px 13px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); color: var(--text); font: inherit; font-weight: 800; cursor: pointer; }
+        .row .block { flex: 1 1 130px; min-width: 96px; }
+        .row .block.grow { flex: 2 1 180px; }
+        .row .block.sm { flex: 0 1 96px; }
+        .row .block label { margin-top: 0; }
+        .block { min-width: 0; }
+        .actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 8px; }
+        .actions.small { margin: 7px 0 0; }
+        .actions button, .btn-ghost, .add-fx, .up-item .rm, .fx-rm { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px;
+            background: var(--surface2); color: var(--text); font: inherit; font-weight: 800; font-size: .78rem; cursor: pointer; }
         .actions button.primary { background: #6c5ce7; color: #fff; border-color: #6c5ce7; }
-        .actions button.danger { background: transparent; color: #ff7675; }
-        .actions button:disabled { opacity: .45; cursor: not-allowed; }
-        .up-item { padding: 10px; margin: 8px 0; border: 1px solid var(--border); border-radius: 9px; background: rgba(0,0,0,.15); }
-        .up-head { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 6px; }
-        .up-head b { color: var(--cyan); font-size: .85rem; }
-        #status { font-size: .82rem; min-height: 1.5em; font-weight: 700; }
+        .actions button.danger, .up-item .rm { background: transparent; color: #ff7675; border-color: rgba(255,118,117,.35); }
+        button:disabled { opacity: .45; cursor: not-allowed; }
+        .tag { display: inline-block; padding: 2px 7px; border-radius: 99px; background: rgba(108,92,231,.2); color: #d6d0ff; font-size: .68rem; font-weight: 800; vertical-align: middle; }
+
+        /* personagem */
+        .char-top { display: flex; gap: 14px; align-items: flex-start; }
+        .sprite-wrap { width: 108px; height: 108px; flex: 0 0 108px; border-radius: 16px; display: grid; place-items: center;
+            overflow: hidden; border: 1px solid var(--border);
+            background: radial-gradient(circle at 50% 35%, rgba(108,92,231,.32), rgba(8,10,22,.92)); box-shadow: inset 0 0 28px rgba(0,0,0,.45); }
+        .sprite-wrap img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
+        .char-fields { flex: 1; min-width: 0; }
+        .char-fields label:first-of-type { margin-top: 0; }
+        .char-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; min-height: 22px; align-items: center; }
+        .pill { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 99px; background: rgba(108,92,231,.16);
+            border: 1px solid rgba(108,92,231,.28); color: #d6d0ff; font-size: .68rem; font-weight: 800; }
+        .char-stats { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+        .stat-line { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+        .stat-chip { padding: 5px 9px; border-radius: 8px; background: rgba(255,255,255,.035); border: 1px solid var(--border);
+            color: var(--dim); font-size: .76rem; }
+        .stat-chip b { color: var(--text); }
+        .stat-chip.after b { color: var(--cyan); }
+        .bonus-line { font-size: .73rem; color: var(--dim); }
+        .char-skills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+        .skill-pill { padding: 4px 8px; border-radius: 8px; background: rgba(0,210,211,.08); border: 1px solid rgba(0,210,211,.2);
+            color: var(--text); font-size: .74rem; font-weight: 700; }
+        .skill-pill small { color: var(--dim); font-weight: 600; }
+
+        /* melhorias */
+        .up-item { padding: 11px; margin: 9px 0; border: 1px solid var(--border); border-radius: 11px; background: rgba(0,0,0,.16); }
+        .up-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+        .up-head b { color: var(--cyan); font-size: .84rem; }
+        .up-head-right { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .up-summary { font-size: .69rem; color: var(--dim); text-align: right; overflow-wrap: anywhere; }
+        .up-item .rm { padding: 5px 9px; font-size: .7rem; }
+        .buff-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 6px; margin-top: 7px; }
+        label.mini { margin: 0; font-size: .67rem; font-weight: 700; color: var(--dim); }
+        label.mini input { margin-top: 3px; padding: 7px 8px; font-size: .8rem; }
+        .adv { margin-top: 8px; font-size: .72rem; color: var(--dim); }
+        .adv summary { cursor: pointer; }
+        .adv textarea { margin-top: 5px; min-height: 44px; }
+        .u-stat[hidden], .u-skill[hidden] { display: none !important; }
+        .skill-orig { font-size: .72rem; color: var(--dim); margin: 6px 0 8px; line-height: 1.4; }
+        .skill-orig b { color: var(--text); }
+        .check { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding-bottom: 8px; color: var(--text); font-size: .78rem; font-weight: 700; }
+        .fx-row { display: flex; gap: 6px; align-items: end; margin-top: 6px; padding: 7px; border: 1px dashed var(--border); border-radius: 9px; flex-wrap: wrap; }
+        .fx-row .fx-type { flex: 1 1 140px; width: auto; padding: 6px 8px; font-size: .76rem; }
+        .fx-fields { display: flex; gap: 6px; flex-wrap: wrap; flex: 2 1 240px; }
+        .fx-fields label.mini { flex: 1 1 78px; }
+        .fx-row .fx-rm { padding: 6px 10px; }
+        .add-fx { padding: 6px 10px; font-size: .73rem; }
+
+        /* despertar / constelação */
+        .space-card { background: radial-gradient(circle at 50% 20%, #131b3d 0%, #090d21 48%, #04060f 100%);
+            border-color: rgba(145,170,255,.24); color: #f4f6ff; }
+        .space-card h2 { color: #fff; }
+        .space-card .hint { color: #aeb8d9; }
+        .space-card label { color: #aeb8d9; }
+        .space-card input, .space-card select, .space-card textarea { background: #0a0e20; border-color: rgba(150,175,255,.24); color: #f4f6ff; }
+        .space-card input:disabled { opacity: .38; }
+        .constellation { position: relative; height: 310px; margin: 8px 0 12px; border-radius: 13px; overflow: hidden;
+            border: 1px solid rgba(150,175,255,.18); box-shadow: inset 0 0 55px rgba(0,0,0,.6);
+            background-image:
+                radial-gradient(1.4px 1.4px at 20px 30px, rgba(255,255,255,.85), transparent 55%),
+                radial-gradient(1px 1px at 90px 80px, rgba(255,255,255,.6), transparent 55%),
+                radial-gradient(1.2px 1.2px at 160px 40px, rgba(215,228,255,.85), transparent 55%),
+                radial-gradient(1px 1px at 50px 150px, rgba(255,255,255,.5), transparent 55%),
+                radial-gradient(1px 1px at 190px 170px, rgba(255,255,255,.7), transparent 55%),
+                radial-gradient(1.1px 1.1px at 120px 120px, rgba(190,210,255,.6), transparent 55%),
+                radial-gradient(ellipse at 50% 35%, #1b2758 0%, #0a0f25 48%, #04060f 100%);
+            background-size: 220px 200px, 220px 200px, 220px 200px, 220px 200px, 220px 200px, 220px 200px, 100% 100%;
+        }
+        .constellation::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+            background-image:
+                radial-gradient(1px 1px at 35px 55px, #fff, transparent 55%),
+                radial-gradient(1px 1px at 140px 105px, #dfe8ff, transparent 55%),
+                radial-gradient(1px 1px at 75px 185px, #fff, transparent 55%),
+                radial-gradient(1px 1px at 185px 25px, #fff, transparent 55%);
+            background-size: 210px 190px; animation: twinkle 5s ease-in-out infinite alternate; }
+        @keyframes twinkle { from { opacity: .22; } to { opacity: .65; } }
+        .constellation svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; overflow: visible; }
+        .constellation polyline, .constellation line { fill: none; stroke: rgba(255,255,255,.92); stroke-width: 1.7;
+            vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round;
+            filter: drop-shadow(0 0 4px rgba(255,255,255,.75)); transition: opacity .2s; }
+        #stars { position: absolute; inset: 0; z-index: 2; }
+        .star { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px;
+            background: none; border: 0; padding: 4px; color: #8e9ac8; font: inherit; cursor: pointer; }
+        .star-core { width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center; font-size: .7rem;
+            background: radial-gradient(circle, #6676a8 0 25%, #2a335c 72%); box-shadow: 0 0 0 1px rgba(180,195,255,.28);
+            color: #d8e0ff; transition: transform .18s, box-shadow .18s, background .18s; }
+        .star:hover .star-core { transform: scale(1.12); }
+        .star:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 9px; }
+        .star.on { color: #fff; }
+        .star.on .star-core { background: radial-gradient(circle, #fff 0 18%, #ffedb0 45%, #ffc94d 75%);
+            box-shadow: 0 0 14px 3px rgba(255,225,150,.8), 0 0 30px rgba(255,200,80,.35); color: #211600; transform: scale(1.14); }
+        .star-label { font-size: .65rem; font-weight: 800; white-space: nowrap; text-shadow: 0 1px 6px #000; }
+        .const-hint { position: absolute; left: 10px; right: 10px; bottom: 7px; margin: 0; z-index: 3; text-align: center;
+            font-size: .68rem; color: #b9c4e8; text-shadow: 0 1px 5px #000; pointer-events: none; }
+        .star-list { display: flex; flex-direction: column; gap: 6px; }
+        .star-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px;
+            border: 1px solid rgba(150,175,255,.14); border-radius: 9px; background: rgba(255,255,255,.03); }
+        .star-row.on { border-color: rgba(255,225,150,.42); background: rgba(255,225,150,.07); }
+        .star-toggle { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 2px 0;
+            color: #b7c2e6; font: inherit; font-weight: 700; font-size: .79rem; cursor: pointer; text-align: left; }
+        .star-toggle:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 6px; }
+        .star-row.on .star-toggle { color: #fff; }
+        .dot-ico { font-size: .85rem; }
+        .star-val { display: inline-flex; align-items: center; gap: 5px; color: #aeb8d9; font-size: .74rem; margin: 0; }
+        .star-val input { width: 64px; padding: 5px 7px; font-size: .78rem; }
+        .aw-fields { margin-top: 12px; }
+        .aw-fields .row { gap: 6px; }
+        .aw-fields .block.full { flex: 1 1 100%; }
+        .aw-fields .block label { margin-top: 5px; }
+        .preview { width: 92px; height: 92px; object-fit: contain; border-radius: 10px; background: rgba(255,255,255,.05);
+            border: 1px solid rgba(150,175,255,.18); margin-top: 8px; display: none; }
+
+        #status { font-size: .8rem; min-height: 1.5em; font-weight: 700; }
         #status.ok { color: var(--ok); } #status.bad { color: #ff7675; }
-        #out { max-height: 400px; overflow: auto; font-family: Consolas, monospace; font-size: .72rem; white-space: pre-wrap; overflow-wrap: anywhere;
-            background: #12121b; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
-        .tag { display: inline-block; padding: 2px 7px; border-radius: 99px; background: rgba(108,92,231,.2); color: #d6d0ff; font-size: .68rem; font-weight: 800; }
-        img.preview { width: 88px; height: 88px; object-fit: cover; border-radius: 8px; background: #333; margin-top: 8px; display: none; }
-        @media (max-width: 380px) { .grid { grid-template-columns: 1fr; } .card { padding: 14px; } }
+        .total-cost { margin: 0 0 10px; font-size: .78rem; color: var(--gold); font-weight: 800; }
+        #out { max-height: 360px; overflow: auto; font-family: Consolas, monospace; font-size: .72rem; white-space: pre-wrap;
+            overflow-wrap: anywhere; background: #12121b; border: 1px solid var(--border); border-radius: 9px; padding: 10px; margin: 0; }
+        .space-card #status { color: #dfe6ff; }
+        .space-card #status.ok { color: #7dffcf; }
+        .space-card #status.bad { color: #ff9b9a; }
+
+        @media (max-width: 920px) {
+            .layout { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 560px) {
+            .card { padding: 14px; }
+            .char-top { gap: 10px; }
+            .sprite-wrap { width: 82px; height: 82px; flex-basis: 82px; border-radius: 13px; }
+            .constellation { height: 255px; }
+            .up-head { align-items: flex-start; }
+            .up-summary { display: none; }
+        }
+        @media (max-width: 380px) {
+            .card { padding: 12px; }
+            .star-label { font-size: .58rem; }
+        }
     </style>
 </head>
 <body>
 <main>
     <nav class="topbar" id="top"></nav>
-    <h1>🛠️ Criador de Transcendência</h1>
-    <p class="sub">Monte a ficha manual de um personagem: 10 melhorias com preço próprio, mudanças de habilidade e o Despertar Total com o novo design. A ferramenta gera o código para colar em <code>js/data/transcendence-data.js</code>.</p>
+    <div class="hero-head">
+        <div>
+            <h1>🛠️ Criador de Transcendência</h1>
+            <p class="sub">Escolha um personagem para puxar o sprite, os atributos e as habilidades. Monte os buffs, altere as skills e desenhe a constelação do Despertar Total.</p>
+        </div>
+        <span class="badge-note">Gera código para <code>js/data/transcendence-data.js</code><br>Nada é salvo no Firestore.</span>
+    </div>
 
-    <div class="grid">
-        <section class="card">
-            <h2>1. Personagem</h2>
-            <label>Personagem <span style="color:#ff7675">*</span></label>
-            <select id="charId"></select>
-            <label>Título da Transcendência</label>
-            <input id="title" placeholder="Ex.: Transcendência do Allone">
-            <small class="hint">As melhorias são cadastradas na ordem em que aparecem na aba do jogo.</small>
-        </section>
+    <div class="layout">
+        <div class="col-main">
+            <section class="card char-card">
+                <h2>1. Personagem</h2>
+                <div class="char-top">
+                    <div class="sprite-wrap"><img id="charSprite" alt="Sprite do personagem"></div>
+                    <div class="char-fields">
+                        <label>Personagem <span class="req">*</span></label>
+                        <select id="charId"><option value="">Carregando catálogo…</option></select>
+                        <label>Título da Transcendência</label>
+                        <input id="title" placeholder="Ex.: Transcendência do Allone">
+                        <div id="charMeta" class="char-meta"></div>
+                    </div>
+                </div>
+                <div id="charStats" class="char-stats"></div>
+                <div id="charSkills" class="char-skills"></div>
+            </section>
 
-        <section class="card">
-            <h2>2. Melhorias <span id="upCount" class="tag">0/10</span></h2>
-            <div id="upgrades"></div>
-            <div class="actions"><button id="addUp">+ Adicionar melhoria</button></div>
-        </section>
+            <section class="card">
+                <div class="card-head">
+                    <h2>2. Melhorias <span id="upCount" class="tag">0/10</span></h2>
+                    <button id="addUp" type="button" class="btn-ghost">+ Adicionar</button>
+                </div>
+                <p class="hint">Cada melhoria tem preço próprio. Escolha um buff de atributo ou altere uma habilidade real do personagem.</p>
+                <div id="upgrades"></div>
+            </section>
+        </div>
 
-        <section class="card">
-            <h2>3. Despertar Total</h2>
-            <label>Preço: poeira estelar</label>
-            <div class="row"><div class="block"><input id="awDust" type="number" min="0" step="1" value="40"></div></div>
-            <label>Preço: cristal do elemento</label>
-            <div class="row"><div class="block"><input id="awCrystal" type="number" min="0" step="1" value="30"></div></div>
-            <label>Buffs extras (JSON)</label>
-            <textarea id="awBuffs" placeholder='{"hpPct":20,"atkPct":20}'>{"hpPct":20,"atkPct":20}</textarea>
-            <label>Nome transcendido (opcional)</label>
-            <input id="awName" placeholder="Ex.: Allone Transcendido">
-            <label>Imagem nova</label>
-            <input id="awImage" placeholder="img/allone_transcendido.png ou https://i.ibb.co/...">
-            <img id="preview" class="preview" alt="prévia">
-            <input id="awFile" type="file" accept="image/*">
-            <small class="hint">Você pode colar um caminho/link ou enviar o arquivo para o imgbb (a URL aparece no campo ao concluir).</small>
-        </section>
+        <div class="col-side">
+            <section class="card space-card">
+                <h2>3. Despertar Total</h2>
+                <p class="hint">Clique nas estrelas para ligar/desligar os bônus. As estrelas ativas se conectam em linhas brancas de constelação.</p>
+                <div class="constellation" id="constellation">
+                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                        <polyline id="constLine" points=""></polyline>
+                        <line id="constClose" x1="0" y1="0" x2="0" y2="0" style="opacity:0"></line>
+                    </svg>
+                    <div id="stars"></div>
+                    <p class="const-hint" id="constHint"></p>
+                </div>
+                <div id="starList" class="star-list"></div>
 
-        <section class="card">
-            <h2>4. Gerar ficha</h2>
-            <div class="actions">
-                <button id="btnGenerate" class="primary">Gerar código</button>
-                <button id="btnCopy">Copiar</button>
-            </div>
-            <p id="status"></p>
-            <pre id="out">O código aparece aqui.</pre>
-            <small class="hint">Cole o objeto gerado dentro de <code>TRANSCENDENCE_DEFS = [ ... ]</code> e faça o commit. Nada é salvo no Firestore.</small>
-        </section>
+                <div class="aw-fields">
+                    <div class="row">
+                        <div class="block"><label>Poeira estelar ✨</label><input id="awDust" type="number" min="0" step="1" value="40"></div>
+                        <div class="block"><label>Cristal elemental 💠</label><input id="awCrystal" type="number" min="0" step="1" value="30"></div>
+                    </div>
+                    <div class="block full">
+                        <label>Nome transcendido (opcional)</label>
+                        <input id="awName" placeholder="Ex.: Allone Transcendido">
+                    </div>
+                    <div class="block full">
+                        <label>Imagem nova <span class="req">*</span></label>
+                        <input id="awImage" placeholder="img/allone_transcendido.png ou https://i.ibb.co/...">
+                    </div>
+                    <div class="block full">
+                        <label>Enviar arquivo para o imgbb (opcional)</label>
+                        <input id="awFile" type="file" accept="image/*">
+                    </div>
+                    <img id="preview" class="preview" alt="prévia">
+                </div>
+            </section>
+
+            <section class="card">
+                <h2>4. Gerar ficha</h2>
+                <p id="totalCost" class="total-cost"></p>
+                <div class="actions">
+                    <button id="btnGenerate" type="button" class="primary">Gerar código</button>
+                    <button id="btnCopy" type="button">Copiar</button>
+                </div>
+                <p id="status"></p>
+                <pre id="out">O código aparece aqui.</pre>
+                <small class="hint">Cole o objeto gerado dentro de <code>TRANSCENDENCE_DEFS = [ ... ]</code> e faça o commit. Nada é salvo no Firestore.</small>
+            </section>
+        </div>
     </div>
 </main>
 <script type="module" src="js/pages/criador-transcendencia.js"></script>
