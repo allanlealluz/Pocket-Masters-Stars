@@ -3,6 +3,11 @@ import { defineEffect } from './registry.js';
 import { ms, give, frac, grant, scaleDuration, dur, eachTarget } from './helpers.js';
 import { addWound, isBossFighter } from '../wound.js';
 
+// DoT pessoal (chamas/sangramento/choque): o pulso atinge o lutador DONO do modificador,
+// não quem está na frente. Sem isso, ao trocar de lutador o DoT do que saiu passava a
+// machucar quem entrou.
+const dotTarget = (player, m) => player.team[m.owner ?? player.active];
+
 // ================= DANO EM CADEIA =================
 // "damageMod": numa skill de DANO esses efeitos são tratados pelo skill.js (veneno por alvo, roubo de vida por golpe).
 defineEffect('lifesteal', { target: 'self', damageMod: true, apply() {} });
@@ -35,7 +40,7 @@ defineEffect('flames', { target: 'enemy', apply({ b, src, dst, ef }) {
             acc += dt;
             while (acc >= every) {
                 acc -= every;
-                const f = owner.fighter;
+                const f = dotTarget(owner, m);
                 if (!f?.alive) break;
                 const per = Math.max(1, Math.floor(dmg + atk * pct / 100));
                 battle.damageFighter(owner, f, per, { source: '🔥 Chamas' });
@@ -71,7 +76,7 @@ defineEffect('bleed', { target: 'enemy', apply({ b, src, dst, ef }) {
             acc += dt;
             while (acc >= every) {
                 acc -= every;
-                const f = owner.fighter;
+                const f = dotTarget(owner, m);
                 if (!f?.alive) break;
                 const base = Math.max(1, Math.floor(dmg + atk * pct / 100));
                 battle.damageFighter(owner, f, base, { source: '🩸 Sangramento' });
@@ -98,8 +103,8 @@ defineEffect('shock', { target: 'enemy', apply({ b, dst, ef }) {
             acc += dt;
             if (acc < every) return;
             acc -= every;
-            const f = owner.fighter;
-            if (!f.alive) return;
+            const f = dotTarget(owner, m);
+            if (!f?.alive) return;
             battle.damageFighter(owner, f, dmg, { source: '🔌 SHOCK' });
             give(owner, { key: 'energyLock', durationMs: lock, tag: 'debuff', flags: ['energyLock'] });
             battle.checkDeaths(owner);

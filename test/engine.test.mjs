@@ -253,6 +253,20 @@ test('choque: dano a cada pulso e trava a energia', () => {
     const e0 = P.energy; run(b, 500); assert.equal(P.energy, e0);
 });
 
+test('choque: trocar de lutador não transfere o dano para quem entrou', () => {
+    const b = new Battle(
+        [dummy('A', [S('s', 10, 'buff', 0, 0, [fx('shock', { duration: 6, every: 1, lock: 1, damage: 2 })])])],
+        [dummy('B1', [], { hp: 100 }), dummy('B2', [], { hp: 100 })]);
+    fill(b, 'a'); b.useSkill('a', 0);
+    const P = b.player('b');
+    run(b, 1100);
+    assert.equal(P.team[0].hp, 98, 'o alvo original levou o primeiro pulso');
+    assert.equal(b.switchTo('b', 1), true);
+    run(b, 1000);
+    assert.equal(P.team[0].hp, 96, 'o choque continua em quem recebeu, mesmo na reserva');
+    assert.equal(P.team[1].hp, 100, 'quem entrou não herda o dano do choque');
+});
+
 test('boneco assist ataca junto; retaliate revida e se desfaz após N ataques', () => {
     const sm = (mode, extra = {}) => S('sm', 10, 'buff', 0, 0, [{ type: 'summon', mode, name: 'Bob', icon: '🪆', atkPercent: 100, duration: 20, ...extra }]);
     let b = new Battle([dummy('A', [sm('assist'), S('hit', 10, 'dmg', .5, 1)])], [dummy('B', [])]);
