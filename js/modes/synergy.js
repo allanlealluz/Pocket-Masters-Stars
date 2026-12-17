@@ -12,18 +12,18 @@ const S = (id, kind, key, name, icon, weak, strong) => ({ id, kind, key, name, i
 
 export const SYNERGIES = [
   S('el:agua', 'element', 'agua', 'Água', '💧', { label: 'Ao atacar: reduz 5 de energia do alvo', onAttack: { drainEnergy: 5 } }, { label: 'Ao atacar: reduz 10 de energia do alvo', onAttack: { drainEnergy: 10 } }),
-  S('el:fogo', 'element', 'fogo', 'Fogo', '🔥', { label: '+15% dano', damagePct: 0.15 }, { label: '+30% dano', damagePct: 0.30 }),
-  S('el:terra', 'element', 'terra', 'Terra', '🪨', { label: '+10% vida máxima', hpPct: 0.10 }, { label: '+20% vida máxima', hpPct: 0.20 }),
-  S('el:planta', 'element', 'planta', 'Planta', '🌿', { label: '+10% cura', healPct: 0.10 }, { label: '+15% cura', healPct: 0.15 }),
+  S('el:fogo', 'element', 'fogo', 'Fogo', '🔥', { label: '+15% dano; ataque aplica chamas (2s)', damagePct: 0.15, onAttack: { flames: { duration: 2 } } }, { label: '+15% dano; ataque aplica chamas (4s)', damagePct: 0.15, onAttack: { flames: { duration: 4 } } }),
+  S('el:terra', 'element', 'terra', 'Terra', '🪨', { label: '+15% vida máxima', hpPct: 0.15 }, { label: '+30% vida máxima', hpPct: 0.30 }),
+  S('el:planta', 'element', 'planta', 'Planta', '🌿', { label: '+15% cura; ataque envenena', healPct: 0.15, onAttack: { toxic: { value: 1, duration: 3 } } }, { label: '+20% cura; ataque envenena', healPct: 0.20, onAttack: { toxic: { value: 2, duration: 5 } } }),
   S('el:eletrico', 'element', 'eletrico', 'Elétrico', '⚡', { label: '+15 energia inicial', startEnergy: 15 }, { label: '+30 energia inicial', startEnergy: 30 }),
-  S('el:vento', 'element', 'vento', 'Vento', '💨', { label: '+10% crítico', crit: 10 }, { label: '+20% crítico', crit: 20 }),
-  S('el:neutro', 'element', 'neutro', 'Neutro', '⚪', { label: 'Crítico: +15% crítico por 5s', onCrit: { crit: 15, duration: 5 } }, { label: 'Crítico: +30% crítico por 5s', onCrit: { crit: 30, duration: 5 } }),
+  S('el:vento', 'element', 'vento', 'Vento', '💨', { label: '+15% crítico', crit: 15 }, { label: '+30% crítico', crit: 30 }),
+  S('el:neutro', 'element', 'neutro', 'Neutro', '⚪', { label: 'Ataque limpa buffs do alvo; +15% crítico', crit: 15, onAttack: { dispel: true } }, { label: 'Ataque limpa buffs do alvo; +30% crítico', crit: 30, onAttack: { dispel: true } }),
   S('el:luz', 'element', 'luz', 'Luz', '✨', { label: 'Buff/cura: limpa debuffs e cura 5% do HP', onSupport: { cleanse: true, healPct: 0.05 } }, { label: 'Buff/cura: limpa debuffs e cura 10% do HP', onSupport: { cleanse: true, healPct: 0.10 } }),
-  S('el:trevas', 'element', 'trevas', 'Trevas', '🌑', { label: 'Ao matar: +15% ATK (6s) e +15 energia', onKill: { atkPct: 0.15, duration: 6, energy: 15 } }, { label: 'Ao matar: +30% ATK (12s) e +30 energia', onKill: { atkPct: 0.30, duration: 12, energy: 30 } }),
+  S('el:trevas', 'element', 'trevas', 'Trevas', '🌑', { label: '+10 esquiva; ao matar: +15% ATK (6s) e +15 energia', eva: 10, onKill: { atkPct: 0.15, duration: 6, energy: 15 } }, { label: '+15 esquiva; ao matar: +30% ATK (12s) e +30 energia', eva: 15, onKill: { atkPct: 0.30, duration: 12, energy: 30 } }),
   S('ro:mecanico', 'role', 'mecanico', 'Mecânico', '⚙️', { label: 'Hab de buff: boneco 25% ATK por 8s', onBuffSkill: { summon: { atkPercent: 25, duration: 8 } } }, { label: 'Hab de buff: boneco 40% ATK por 12s', onBuffSkill: { summon: { atkPercent: 40, duration: 12 } } }),
-  S('ro:fofo', 'role', 'fofo', 'Fofo', '🎀', { label: '+15% ataque', atkPct: 0.15 }, { label: '+30% ataque', atkPct: 0.30 }),
+  S('ro:fofo', 'role', 'fofo', 'Fofo', '🎀', { label: '+15% ataque e +10% cura', atkPct: 0.15, healPct: 0.10 }, { label: '+30% ataque e +20% cura', atkPct: 0.30, healPct: 0.20 }),
   S('ro:selvagem', 'role', 'selvagem', 'Selvagem', '🐾', { label: '+10% esquiva e crítico', eva: 10, crit: 10 }, { label: '+15% esquiva e crítico', eva: 15, crit: 15 }),
-    S('ro:heroi', 'role', 'heroi', 'Her?i', '???', { label: 'Protetor + Muralha (8s) no in?cio', protector: { duration: 8, share: 0.5, reduce: 0.3 }, bulwark: { duration: 8 } }, { label: 'Protetor + Muralha (14s) no in?cio', protector: { duration: 14, share: 0.5, reduce: 0.3 }, bulwark: { duration: 14 } }),
+  S('ro:heroi', 'role', 'heroi', 'Herói', '🦸', { label: 'Protetor + Muralha (8s) no início', protector: { duration: 8, share: 0.5, reduce: 0.3 }, bulwark: { duration: 8 } }, { label: 'Protetor + Muralha (14s) no início', protector: { duration: 14, share: 0.5, reduce: 0.3 }, bulwark: { duration: 14 } }),
   S('ro:lutador', 'role', 'lutador', 'Lutador', '🥊', { label: '+10% ataque e +10% crítico', atkPct: 0.10, crit: 10 }, { label: '+20% ataque e +15% crítico', atkPct: 0.20, crit: 15 }),
   S('ro:magico', 'role', 'magico', 'Mágico', '🔮', { label: '+15% duração de efeitos e +10% ataque', durationPct: 0.15, atkPct: 0.10 }, { label: '+30% duração de efeitos e +20% ataque', durationPct: 0.30, atkPct: 0.20 }),
 ];
@@ -87,14 +87,12 @@ function installSynergyListeners(battle, side, synergy) {
       const foe = FOE();
       const v = Math.max(0, Number(bonus.onAttack.drainEnergy) || 0);
       if (v > 0) { foe.energy = Math.max(0, foe.energy - v); battle.emit('freeze', { side: foe.side, name: foe.fighter?.name || 'Inimigo', amount: v }); }
-    });
-  }
-
-  if (bonus.onCrit) {
-    battle.on(e => {
-      if (battle.winner) return;
-      if (e.type !== 'crit' || e.side !== side) return;
-      runEffects(battle, P(), FOE(), [{ type: 'stat', stat: 'crit', value: bonus.onCrit.crit, target: 'self', duration: bonus.onCrit.duration }], {});
+      // Extras do ataque: chamas (Fogo), veneno (Planta) e limpeza de buffs (Neutro).
+      const fxs = [];
+      if (bonus.onAttack.flames) fxs.push({ type: 'flames', target: 'enemy', ...bonus.onAttack.flames });
+      if (bonus.onAttack.toxic) fxs.push({ type: 'toxic', target: 'enemy', ...bonus.onAttack.toxic });
+      if (bonus.onAttack.dispel) fxs.push({ type: 'dispel', target: 'enemy' });
+      if (fxs.length) runEffects(battle, P(), foe, fxs, {});
     });
   }
 
@@ -116,13 +114,21 @@ function installSynergyListeners(battle, side, synergy) {
   if (bonus.onKill) {
     battle.on(e => {
       if (battle.winner) return;
-      if (e.type !== 'ko' || e.side === side) return;
+      // O motor emite `down` (não `ko`), com o lado de QUEM CAIU.
+      if (e.type !== 'down' || e.side === side) return;
       const p = P();
       if (bonus.onKill.atkPct) {
-        for (const f of p.team) {
-          const base = Math.max(1, Math.round((f.atk ?? 10) * bonus.onKill.atkPct));
-          p.addMod(new Modifier({ key: `${tag}:kill:${f.id || f.name}`, owner: null, tag: 'buff', replace: true, durationMs: bonus.onKill.duration * 1000, stats: { atk: base }, data: { synergy: synergy.id } }));
-        }
+        // Marca pessoal por lutador: troca o `active` só durante a aplicação para o dono ser o índice certo.
+        const previous = p.active;
+        try {
+          for (let i = 0; i < p.team.length; i++) {
+            const f = p.team[i];
+            if (!f?.alive) continue;
+            const base = Math.max(1, Math.round((f.atk ?? 10) * bonus.onKill.atkPct));
+            p.active = i;
+            p.addMod(new Modifier({ key: `${tag}:kill:${f.id || f.name}`, tag: 'buff', replace: true, durationMs: bonus.onKill.duration * 1000, stats: { atk: base }, data: { synergy: synergy.id } }));
+          }
+        } finally { p.active = previous; }
       } else if (bonus.onKill.atk) {
         p.addMod(new Modifier({ key: `${tag}:kill`, tag: 'buff', team: true, replace: true, durationMs: bonus.onKill.duration * 1000, stats: { atk: bonus.onKill.atk }, data: { synergy: synergy.id } }));
       }
@@ -135,7 +141,7 @@ function installSynergyListeners(battle, side, synergy) {
       if (battle.winner) return;
       if (e.type !== 'skill' || e.side !== side) return;
       if (e.stype !== 'buff') return;
-      const now = Date.now();
+      const now = battle.time;
       battle._synergyCd = battle._synergyCd || {};
       const cdMs = Math.max(8000, Number(bonus.onBuffSkill.cooldownMs) || 8000);
       if ((battle._synergyCd[side] || 0) > now) return;
@@ -172,11 +178,14 @@ export function applySynergyToBattle(battle, side, synergy, { listeners = true }
     const origAddMod = P.addMod.bind(P);
     if (bonus.durationPct && !P._synergyDurationHooked) {
       P._synergyDurationHooked = true;
+      // O Modifier guarda a duração em `total`/`remaining` (não existe `durationMs` na instância).
       P.addMod = (m) => {
-        if (m && m.durationMs && m.durationMs !== Infinity && m.durationMs > 0 && !m._synergyScaled && m.tag === 'buff') {
-          m.durationMs = Math.round(m.durationMs * (1 + bonus.durationPct));
-          m.total = Math.max(m.total || 0, m.durationMs);
-          m.remaining = Math.min(m.remaining ?? m.durationMs, m.durationMs);
+        const total = Number(m?.total);
+        if (m && m.tag === 'buff' && Number.isFinite(total) && total > 0 && !m._synergyScaled) {
+          const factor = 1 + bonus.durationPct;
+          const left = Number(m.remaining);
+          m.total = Math.round(total * factor);
+          m.remaining = Math.round((Number.isFinite(left) ? left : total) * factor);
           m._synergyScaled = true;
         }
         return origAddMod(m);
