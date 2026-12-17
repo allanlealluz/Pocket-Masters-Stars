@@ -8167,13 +8167,7 @@
         "mult": 0.45,
         "hits": 1,
         "critBonus": 0,
-        "critMult": 1,
-        "effects": [
-          {
-            "type": "freeze_half",
-            "target": "enemy"
-          }
-        ]
+        "critMult": 1
       },
       {
         "name": "Choque Travesso",
