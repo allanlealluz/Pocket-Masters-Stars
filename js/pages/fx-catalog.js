@@ -8,7 +8,7 @@ import { describeEffect } from '../engine/describe.js';
 const N = (key, label, def, o = {}) => ({ key, label, t: 'num', def, ...o });
 const S = (key, label, options, def) => ({ key, label, t: 'sel', options, def });
 const X = (key, label, def, o = {}) => ({ key, label, t: 'txt', def, ...o });
-const C = (key, label) => ({ key, label, t: 'chk', def: false });
+const C = (key, label, o = {}) => ({ key, label, t: 'chk', def: false, ...o });
 const DUR = (def) => N('duration', 'Duração (s)', def, { req: true });
 const TG = S('target', 'Alvo', [['self', 'Em si'], ['enemy', 'No inimigo']], 'self');
 const TGE = S('target', 'Alvo', [['self', 'Em si'], ['enemy', 'No inimigo']], 'enemy');
@@ -170,14 +170,14 @@ export const FX = {
                         N('buff_taken', 'Multiplicador de dano recebido (ex.: 0.9)', '', { placeholder: 'Ex.: 0.9' }),
                         N('buff_regen', 'Multiplicador de regeneração de energia (ex.: 1.25)', '', { placeholder: 'Ex.: 1.25' })] },
     invoke:       { g: 'Especiais', icon: '✨', label: 'Invocação completa (aliado à parte com HP)', target: 'self',
-                    hint: 'Cria um aliado em slot próprio, com HP e energia. Não é alvo de golpe único, mas leva dano em área (uma vez por golpe). Marque um ou mais critérios: ataca junto após a sua habilidade ofensiva, revida quando você leva dano, e/ou age sozinha a cada X segundos. O clone usa as habilidades padrão do dono (sem Despertar/Transcendência).',
-                    p: [S('skillsMode', 'Skills', [['clone', 'Clone das habilidades padrão do dono'], ['custom', 'Skills próprias (JSON)'], ['basic', 'Golpe básico']], 'clone'),
-                        A('skillsJson', 'Skills próprias (JSON)', '', { placeholder: '[{"name":"Golpe","cost":10,"type":"dmg","mult":1,"hits":1,"effects":[]}]' }),
-                        X('name', 'Nome', 'Invocação'), X('icon', 'Ícone', '✨'),
+                    hint: 'Cria um aliado em slot próprio, com HP e energia. Não é alvo de golpe único, mas leva dano em área (uma vez por golpe). Marque um ou mais critérios: ataca junto após a sua habilidade ofensiva, revida quando você leva dano, e/ou age sozinha a cada X segundos. Escolha as habilidades: as mesmas do dono (padrão), habilidades próprias montadas em slots, ou só o golpe básico.',
+                    p: [S('skillsMode', 'Habilidades que a invocação usa', [['clone', 'Iguais às habilidades padrão do dono'], ['custom', 'Escolher habilidades próprias (slots)'], ['basic', 'Só golpe básico']], 'clone'),
+                        { key: 'skills', label: 'Habilidades próprias da invocação', t: 'skills', def: [], only: { key: 'skillsMode', in: ['custom'] } },
+                        X('name', 'Nome da invocação', 'Invocação'), X('icon', 'Ícone', '✨'),
                         N('hp', 'Vida da invocação', 60, { req: true }),
                         N('atkPercent', '% do ATK do dono', 60, { req: true }),
                         DUR(20),
-                        N('every', 'Age sozinha/suporte a cada (s)', 4),
+                        N('every', 'Age sozinha/suporte a cada (s)', 4, { only: { key: ['autonomous', 'support'], any: true } }),
                         { key: '__group_criteria', label: 'Critérios de ação (combináveis)', group: true },
                         C('assist', 'Ataca junto após skill ofensiva do dono'),
                         C('retaliate', 'Revida quando o dono leva dano'),
@@ -185,12 +185,12 @@ export const FX = {
                         C('support', 'Dá suporte (cura/buff) a cada X s'),
                         { key: '__group_energy', label: 'Energia', group: true },
                         S('energyMode', 'Energia', [['own', 'Própria (máx./regen)'], ['owner', 'Energia do dono'], ['free', 'Sem custo']], 'own'),
-                        N('energyMax', 'Energia máxima', 100),
-                        N('energyRegen', 'Regeneração por s', 6),
-                        N('energyStart', 'Energia inicial', 0),
-                        { key: '__group_clone', label: 'Clone', group: true },
-                        N('cloneMult', 'Multiplicador do clone (0,6 = 60%)', 0.6),
-                        N('cloneUses', 'Usos por skill clonada (0 = ilimitado)', 1)] },
+                        N('energyMax', 'Energia máxima', 100, { only: { key: 'energyMode', in: ['own'] } }),
+                        N('energyRegen', 'Regeneração por s', 6, { only: { key: 'energyMode', in: ['own'] } }),
+                        N('energyStart', 'Energia inicial', 0, { only: { key: 'energyMode', in: ['own'] } }),
+                        { key: '__group_clone', label: 'Clone (só no modo Iguais às do dono)', group: true, only: { key: 'skillsMode', in: ['clone'] } },
+                        N('cloneMult', 'Multiplicador do clone (0,6 = 60%)', 0.6, { only: { key: 'skillsMode', in: ['clone'] } }),
+                        N('cloneUses', 'Usos por skill clonada (0 = ilimitado)', 1, { only: { key: 'skillsMode', in: ['clone'] } })] },
     revive:       { g: 'Especiais', icon: '🔥', label: 'Renascimento (volta ao cair)', target: 'self',
                      hint: 'Marca para cada lutador do time: quando ele cair, volta com a vida (uma vez por batalha, por lutador). Vale para a retaguarda e para golpes que zerem o time. É um buff — o Dispel inimigo remove a marca antes da morte. Quem volta entra com a barra zerada e sem a forma.',
                      p: [N('value', 'Vida ao voltar (% da vida máxima)', 30, { req: true, nz: true })] },
@@ -207,6 +207,206 @@ export const FX_OPTIONS = GROUPS.map(g => `<optgroup label="${escAttr(g)}">${Obj
 
 function escAttr(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+const escHtml = escAttr;
+
+// ---------- habilidades próprias da invocação (slots guiados) ----------
+export const SKILL_TYPES = [['dmg', '⚔️ Dano'], ['heal', '💚 Cura'], ['buff', '📈 Buff'], ['debuff', '📉 Debuff']];
+export const SKILL_WHENS = [
+    ['always', 'Sempre que agir'],
+    ['assist', 'Só ao atacar junto'],
+    ['retaliate', 'Só ao revidar'],
+    ['autonomous', 'Só ao agir sozinha'],
+    ['support', 'Só no suporte']
+];
+export const SKILL_PARAMS = [
+    X('name', 'Nome da habilidade', '', { placeholder: 'Ex.: Bola de Fogo' }),
+    N('cost', 'Custo de energia', 10, { req: true }),
+    S('type', 'Tipo', SKILL_TYPES, 'dmg'),
+    N('mult', 'Multiplicador (dano ou cura)', 1, { placeholder: 'Ex.: 1 = 100% do ATK', only: { key: 'type', in: ['dmg', 'heal'] } }),
+    N('hits', 'Golpes', 1, { only: { key: 'type', in: ['dmg'] } }),
+    N('critBonus', 'Bônus de crítico (%)', 0, { only: { key: 'type', in: ['dmg'] } }),
+    C('aoe', 'Em área (atinge toda a equipe inimiga)', { only: { key: 'type', in: ['dmg'] } }),
+    C('bruto', 'Bruto (sem crítico/caixa)', { only: { key: 'type', in: ['dmg'] } }),
+    N('brutoAtk', 'Bruto: % do ATK extra', 25, { only: { key: 'type', in: ['dmg'] } }),
+    N('uses', 'Máximo de usos (0 = ilimitado)', 0),
+    S('when', 'Quando pode usar', SKILL_WHENS, 'always'),
+    X('desc', 'Descrição (opcional)', '', { placeholder: 'Ex.: Cura o aliado mais ferido' }),
+    { key: 'effects', label: 'Efeitos da habilidade', t: 'fxlist', def: [] }
+];
+
+export function isParamVisible(p, vals = {}) {
+    const c = p?.only;
+    if (!c) return true;
+    const keys = Array.isArray(c.key) ? c.key : [c.key];
+    const match = (v) => (c.in ? c.in.includes(v) : !!v);
+    return c.any ? keys.some(k => match(vals?.[k])) : keys.every(k => match(vals?.[k]));
+}
+
+const skillDefaultVals = () => Object.fromEntries(SKILL_PARAMS.map(p => [p.key, cloneDef(p.def)]));
+export function newSkillCard() {
+    return { isSkill: true, vals: skillDefaultVals() };
+}
+
+export function skillCardFromRaw(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const vals = skillDefaultVals();
+    for (const p of SKILL_PARAMS) {
+        if (p.key === 'effects') continue;
+        if (raw[p.key] === undefined) continue;
+        if (p.t === 'chk') vals[p.key] = !!raw[p.key];
+        else if (p.key === 'brutoAtk' && raw.brutoAtk != null) vals[p.key] = Math.round(raw.brutoAtk * 100);
+        else vals[p.key] = raw[p.key];
+    }
+    vals.effects = (Array.isArray(raw.effects) ? raw.effects : []).map(fxFromEffectRaw).filter(Boolean);
+    return { isSkill: true, vals };
+}
+
+export function skillCardToEngine(card, label = 'Habilidade') {
+    const v = card?.vals || {};
+    const name = String(v.name || '').trim();
+    if (!name) throw new Error(`${label}: preencha o nome da habilidade.`);
+    const type = SKILL_TYPES.some(([k]) => k === v.type) ? v.type : 'dmg';
+    const dmg = type === 'dmg';
+    const costRaw = v.cost === '' || v.cost == null ? 10 : Number(v.cost);
+    if (!Number.isFinite(costRaw)) throw new Error(`${label}: custo precisa ser um número.`);
+    const cost = Math.min(100, Math.max(0, Math.floor(costRaw)));
+    const multRaw = v.mult === '' || v.mult == null ? 0 : Number(v.mult);
+    if (!Number.isFinite(multRaw) || multRaw < 0) throw new Error(`${label}: multiplicador precisa ser um número maior ou igual a 0.`);
+    const mult = (dmg || type === 'heal') ? multRaw : 0;
+    const hitsRaw = v.hits === '' || v.hits == null ? 1 : Number(v.hits);
+    const hits = dmg ? Math.max(1, Math.floor(Number.isFinite(hitsRaw) ? hitsRaw : 1)) : 0;
+    const cbRaw = v.critBonus === '' || v.critBonus == null ? 0 : Number(v.critBonus);
+    const critBonus = dmg && Number.isFinite(cbRaw) ? Math.floor(cbRaw) : 0;
+    const effects = buildFxList(`${label}: efeitos`, Array.isArray(v.effects) ? v.effects : [], dmg);
+    const selfDmg = (e) => e.type === 'damage' && e.target === 'self';
+    const ordered = [...effects.filter(e => !selfDmg(e)), ...effects.filter(selfDmg)];
+    const sk = { name, cost, type, mult, hits, critBonus, critMult: 1, effects: ordered };
+    if (dmg && v.aoe) sk.aoe = true;
+    if (dmg && v.bruto) {
+        const pct = Math.max(1, Math.min(100, Number(v.brutoAtk) || 25));
+        sk.bruto = true;
+        sk.brutoAtk = pct / 100;
+    }
+    const uses = v.uses === '' || v.uses == null ? 0 : Number(v.uses);
+    if (Number.isFinite(uses) && uses > 0) sk.uses = Math.floor(uses);
+    const when = SKILL_WHENS.some(([k]) => k === v.when) ? v.when : 'always';
+    if (when !== 'always') sk.when = when;
+    const desc = String(v.desc || '').trim();
+    if (desc) sk.desc = desc;
+    return sk;
+}
+
+const SKILL_TYPE_ICON = { dmg: '⚔️ Dano', heal: '💚 Cura', buff: '📈 Buff', debuff: '📉 Debuff' };
+
+export function ownerSkillSummary(s) {
+    if (!s || typeof s !== 'object') return '';
+    const name = s.name || 'Habilidade';
+    const type = SKILL_TYPE_ICON[s.type] || s.type || '⚔️ Dano';
+    const cost = Number.isFinite(Number(s.cost)) ? Number(s.cost) : 0;
+    const bits = [type, `${cost}E`];
+    if ((s.type === 'dmg' || s.type === 'heal') && Number(s.mult) > 0) {
+        bits.push(`${Math.round(Number(s.mult) * 100)}% do ATK`);
+    }
+    if (Number(s.hits) > 1) bits.push(`${s.hits} golpes`);
+    if (s.critBonus) bits.push(`+${s.critBonus}% crítico`);
+    if (s.aoe) bits.push('em área');
+    if (s.bruto) bits.push('bruto');
+    if (Array.isArray(s.effects) && s.effects.length) {
+        const fx = s.effects.map(e => {
+            try { return describeEffect(normalize(e)); } catch { return e?.type || ''; }
+        }).filter(Boolean);
+        if (fx.length) bits.push(fx.join(' · '));
+    }
+    if (s.desc) bits.push(String(s.desc));
+    return `${name} — ${bits.join(' · ')}`;
+}
+
+export function skillSummary(card) {
+    const v = card?.vals || {};
+    const name = String(v.name || '').trim() || 'Habilidade sem nome';
+    const type = v.type || 'dmg';
+    const bits = [SKILL_TYPE_ICON[type] || type, `${Number(v.cost) || 0}E`];
+    if ((type === 'dmg' || type === 'heal') && Number(v.mult) > 0) {
+        bits.push(`${type === 'heal' ? 'cura' : 'dano'} ${Math.round(Number(v.mult) * 100)}% do ATK`);
+    }
+    if (type === 'dmg') {
+        const hits = Number(v.hits) || 1;
+        if (hits > 1) bits.push(`${hits} golpes`);
+        if (Number(v.critBonus)) bits.push(`+${Math.floor(Number(v.critBonus))}% crítico`);
+        if (v.aoe) bits.push('em área');
+        if (v.bruto) bits.push(`bruto (+${Number(v.brutoAtk) || 25}% ATK)`);
+    }
+    if (Number(v.uses) > 0) bits.push(`${Math.floor(Number(v.uses))} uso(s)`);
+    const whenLabel = Object.fromEntries(SKILL_WHENS)[v.when];
+    if (v.when && v.when !== 'always') bits.push(whenLabel || v.when);
+    const fx = (Array.isArray(v.effects) ? v.effects : []).map(c => {
+        try { return descOf(c); } catch { return ''; }
+    }).filter(Boolean);
+    const desc = String(v.desc || '').trim();
+    return `${name}: ${bits.join(' · ')}${fx.length ? ' — ' + fx.join(' · ') : ''}${desc ? ' — ' + desc : ''}`;
+}
+
+export function invokePreviewHtml(vals, ownerSkills) {
+    const mode = ['clone', 'custom', 'basic'].includes(vals?.skillsMode) ? vals.skillsMode : 'clone';
+    if (mode === 'clone') {
+        const list = Array.isArray(ownerSkills) ? ownerSkills.filter(s => s && typeof s === 'object') : null;
+        const mult = Math.max(0, Number(vals?.cloneMult ?? 0.6));
+        const cu = Number(vals?.cloneUses);
+        const usesTxt = Number(vals?.cloneUses) === 0 ? 'usos ilimitados'
+            : `${Number.isFinite(cu) && cu > 0 ? Math.floor(cu) : 1} uso(s) por habilidade`;
+        const body = list === null
+            ? `<p class="fx-owner-note">Usa as habilidades padrão do personagem que estiver com o efeito (sem Despertar/Transcendência).</p>`
+            : list.length
+                ? `<ul class="fx-owner-list">${list.map(s => `<li>${escHtml(ownerSkillSummary(s))}</li>`).join('')}</ul>`
+                : `<p class="fx-owner-note">O dono ainda não tem habilidades visíveis aqui; sem habilidades, a invocação usa o golpe básico.</p>`;
+        return `<div class="fx-owner"><div class="fx-owner-head">🔁 Mesmas habilidades do dono <span class="fx-owner-tag">${Math.round(mult * 100)}% do multiplicador · ${escHtml(usesTxt)}</span></div>${body}<p class="fx-owner-note">O clone ignora Despertar/Transcendência e remove efeitos de invocação para não criar invocações em cadeia.</p></div>`;
+    }
+    if (mode === 'basic') {
+        return `<div class="fx-owner"><div class="fx-owner-head">👊 Só golpe básico</div><p class="fx-owner-note">A invocação usa apenas um golpe de 100% do ATK de quem invoca, sem custo de energia. Os critérios escolhidos decidem quando ela age.</p></div>`;
+    }
+    const count = Array.isArray(vals?.skills) ? vals.skills.length : 0;
+    return `<div class="fx-owner"><div class="fx-owner-head">🛠️ Habilidades próprias (${count})</div><p class="fx-owner-note">Monte abaixo os slots de habilidades que a invocação pode usar. Cada habilidade tem custo, tipo e efeitos; o campo "Quando pode usar" escolhe se ela serve para atacar junto, revidar, agir sozinha ou dar suporte.${count ? '' : ' Sem nenhuma habilidade adicionada, ela cai no golpe básico.'}</p></div>`;
+}
+
+// ---------- caminhos genéricos de cartões (raiz = lista de cartões) ----------
+// Ex.: "0" na raiz; "0/tick_effects/1"; "0/skills/0/effects/1".
+export function resolveFxCard(root, path) {
+    if (!Array.isArray(root) || path == null || path === '') return null;
+    const segs = String(path).split('/');
+    let list = root;
+    let card = list[Number(segs[0])] || null;
+    for (let i = 1; i + 1 < segs.length && card; i += 2) {
+        const key = segs[i], idx = Number(segs[i + 1]);
+        const arr = card.vals && card.vals[key];
+        list = Array.isArray(arr) ? arr : [];
+        card = list[idx] || null;
+    }
+    return card;
+}
+
+export function resolveFxList(root, listPath) {
+    if (!listPath) return root;
+    const segs = String(listPath).split('/');
+    const key = segs[segs.length - 1];
+    const cardPath = segs.slice(0, -1).join('/');
+    const card = resolveFxCard(root, cardPath);
+    if (!card) return [];
+    if (!card.vals) card.vals = {};
+    if (!Array.isArray(card.vals[key])) card.vals[key] = [];
+    return card.vals[key];
+}
+
+export function resolveFxParent(root, path) {
+    const segs = String(path).split('/');
+    if (segs.length === 1) return { list: root, index: Number(segs[0]) };
+    const idx = Number(segs[segs.length - 1]);
+    const key = segs[segs.length - 2];
+    const parentCard = resolveFxCard(root, segs.slice(0, -2).join('/'));
+    if (!parentCard) return null;
+    if (!parentCard.vals) parentCard.vals = {};
+    if (!Array.isArray(parentCard.vals[key])) parentCard.vals[key] = [];
+    return { list: parentCard.vals[key], index: idx };
 }
 
 export function parseJsonField(label, raw) {
@@ -230,7 +430,7 @@ export function buildFxList(label, list, dmgOnlyOk = false) {
     return out;
 }
 
-function toInvokeEffect(vals) {
+export function toInvokeEffect(vals) {
     const num = (key, label, def, req = false) => {
         const raw = vals[key];
         if (raw === '' || raw == null) {
@@ -265,10 +465,24 @@ function toInvokeEffect(vals) {
     const cu = num('cloneUses', 'Usos por skill clonada', 1);
     e.cloneUses = cu > 0 ? Math.floor(cu) : 0;
     if (mode === 'custom') {
-        const parsed = parseJsonField('Skills próprias', vals.skillsJson);
-        if (parsed != null) {
-            if (!Array.isArray(parsed)) throw new Error('"Skills próprias" precisa ser uma lista JSON de habilidades.');
-            if (parsed.length) e.skills = parsed;
+        // Slots estruturados do editor (preferidos).
+        const cards = Array.isArray(vals.skills) ? vals.skills : [];
+        const skills = [];
+        for (let i = 0; i < cards.length; i++) {
+            const c = cards[i];
+            if (!c || typeof c !== 'object') continue;
+            if (c.isSkill) skills.push(skillCardToEngine(c, `Habilidade ${i + 1}`));
+            else if (c.name && c.type) skills.push(c);   // skill já no formato do motor (compatibilidade)
+            else throw new Error(`Habilidade ${i + 1}: cartão inválido.`);
+        }
+        if (skills.length) e.skills = skills;
+        // Fallback legado: JSON de skills (dados antigos salvos antes dos slots).
+        else {
+            const parsed = parseJsonField('Skills próprias', vals.skillsJson);
+            if (parsed != null) {
+                if (!Array.isArray(parsed)) throw new Error('"Skills próprias" precisa ser uma lista JSON de habilidades.');
+                if (parsed.length) e.skills = parsed;
+            }
         }
     }
     return e;
@@ -491,6 +705,10 @@ export function fxFromEffectRaw(raw) {
             vals[p.key] = (Array.isArray(n[p.key]) ? n[p.key] : []).map(fxFromEffectRaw).filter(Boolean);
             continue;
         }
+        if (p.t === 'skills') {
+            vals[p.key] = (Array.isArray(n[p.key]) ? n[p.key] : []).map(skillCardFromRaw).filter(Boolean);
+            continue;
+        }
         if (p.t === 'chk') vals[p.key] = !!n[p.key];
         else if (n[p.key] !== undefined) vals[p.key] = n[p.key];
         else vals[p.key] = cloneDef(p.def) ?? '';
@@ -504,9 +722,9 @@ export function fxFromEffectRaw(raw) {
         const cr = n.criteria && typeof n.criteria === 'object' ? n.criteria : {};
         for (const k of ['assist', 'retaliate', 'autonomous', 'support'])
             vals[k] = n[k] !== undefined ? !!n[k] : !!cr[k];
-        delete vals.skillsJson;
-        vals.skillsJson = n.skills ? JSON.stringify(n.skills, null, 2) : '';
-        if (!n.skillsMode) vals.skillsMode = Array.isArray(n.skills) && n.skills.length ? 'custom' : 'clone';
+        vals.skillsMode = ['clone', 'custom', 'basic'].includes(n.skillsMode)
+            ? n.skillsMode
+            : (Array.isArray(n.skills) && n.skills.length ? 'custom' : 'clone');
     }
     return { type: n.type, vals };
 }

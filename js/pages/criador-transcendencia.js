@@ -11,7 +11,11 @@ import { uploadToImgbb, IMGBB_LIMIT } from '../data/imgbb.js';
 import { saveTranscendence } from '../data/db.js';
 import { getTranscendenceDef, loadTranscendenceDefsFromDb } from '../data/transcendence-data.js';
 import { normalize } from '../engine/effects.js';
-import { FX, FX_OPTIONS, toEffect, fxFromEffectRaw, newFx, descOf, isSelfDmg } from './fx-catalog.js';
+import {
+    FX, FX_OPTIONS, toEffect, fxFromEffectRaw, newFx, descOf, isSelfDmg,
+    SKILL_PARAMS, newSkillCard, skillSummary, invokePreviewHtml, isParamVisible,
+    resolveFxCard, resolveFxList, resolveFxParent
+} from './fx-catalog.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX_UPS = 10;
@@ -243,43 +247,7 @@ function fillSkillRow(row) {
 // Cada melhoria de habilidade guarda a lista de cartões em `row.__fx`:
 //   { type: 'vulnerable', vals: { duration: '5', ... } }   (e `vals.tick_effects` = mesma estrutura)
 // O caminho de um cartão é "0" na raiz ou "0/tick_effects/1" dentro de uma lista aninhada.
-function resolveFxCard(root, path) {
-    if (!Array.isArray(root) || path == null || path === '') return null;
-    const segs = String(path).split('/');
-    let list = root;
-    let card = list[Number(segs[0])] || null;
-    for (let i = 1; i + 1 < segs.length && card; i += 2) {
-        const key = segs[i], idx = Number(segs[i + 1]);
-        const arr = card.vals && card.vals[key];
-        list = Array.isArray(arr) ? arr : [];
-        card = list[idx] || null;
-    }
-    return card;
-}
-
-function resolveFxList(root, listPath) {
-    if (!listPath) return root;
-    const segs = String(listPath).split('/');
-    const key = segs[segs.length - 1];
-    const cardPath = segs.slice(0, -1).join('/');
-    const card = resolveFxCard(root, cardPath);
-    if (!card) return [];
-    if (!card.vals) card.vals = {};
-    if (!Array.isArray(card.vals[key])) card.vals[key] = [];
-    return card.vals[key];
-}
-
-function resolveFxParent(root, path) {
-    const segs = String(path).split('/');
-    if (segs.length === 1) return { list: root, index: Number(segs[0]) };
-    const idx = Number(segs[segs.length - 1]);
-    const key = segs[segs.length - 2];
-    const parentCard = resolveFxCard(root, segs.slice(0, -2).join('/'));
-    if (!parentCard) return null;
-    if (!parentCard.vals) parentCard.vals = {};
-    if (!Array.isArray(parentCard.vals[key])) parentCard.vals[key] = [];
-    return { list: parentCard.vals[key], index: idx };
-}
+// Os resolvedores de caminho (resolveFxCard/List/Parent) vêm do catálogo compartilhado.
 
 function fxParamHtml(row, p, v, cardPath) {
     if (p.group) return `<div class="fx-group"><span class="fx-group-title">${esc(p.label)}</span></div>`;
@@ -290,6 +258,13 @@ function fxParamHtml(row, p, v, cardPath) {
         return `<div class="fx-sublist-wrap">
             <span class="fx-sublist-title">${esc(p.label)}${req}</span>
             <div class="fxlist fx-sublist">${fxListHtml(row, `${cardPath}/${p.key}`)}</div>
+        </div>`;
+    }
+    if (p.t === 'skills') {
+        return `<div class="fx-sublist-wrap fx-skills-wrap">
+            <span class="fx-sublist-title">${esc(p.label)}${req}</span>
+            <p class="fx-owner-note">Cada cartão abaixo é uma habilidade própria da invocação. Abra o cartão para definir custo, tipo, dano/cura, efeitos e quando ela pode ser usada.</p>
+            <div class="fxlist fx-sublist">${fxSkillsListHtml(row, `${cardPath}/${p.key}`)}</div>
         </div>`;
     }
     if (p.t === 'chk') return `<label class="mini chk-fx"><input type="checkbox" ${at} ${v ? 'checked' : ''}> ${esc(p.label)}</label>`;
@@ -309,9 +284,33 @@ function fxParamHtml(row, p, v, cardPath) {
     return `<label class="mini">${esc(p.label)}${req}<input type="number" step="any" ${at} value="${esc(v ?? '')}" placeholder="${esc(p.placeholder || '')}">${hint}</label>`;
 }
 
+function skillCardHtml(row, card, cardPath) {
+    const params = SKILL_PARAMS
+        .filter(p => isParamVisible(p, card.vals || {}))
+        .map(p => fxParamHtml(row, p, card.vals?.[p.key], cardPath)).join('');
+    return `<div class="fx-row fx-skill-card" data-fxrow="${esc(cardPath)}">
+        <div class="fx-head">
+            <b>🧩 ${esc(card.vals?.name || 'Habilidade própria')}</b>
+            <span class="fx-card-btns">
+                <button type="button" class="fx-mv" data-fxmv="${esc(cardPath)}:-1" title="Subir">↑</button>
+                <button type="button" class="fx-mv" data-fxmv="${esc(cardPath)}:1" title="Descer">↓</button>
+                <button type="button" class="fx-rm" data-fxrm="${esc(cardPath)}" title="Remover">×</button>
+            </span>
+        </div>
+        <div class="fx-skill-summary" data-fxsummary="${esc(cardPath)}">${esc(skillSummary(card))}</div>
+        ${params ? `<div class="fx-fields">${params}</div>` : ''}
+    </div>`;
+}
+
 function fxCardHtml(row, card, cardPath) {
+    if (card.isSkill) return skillCardHtml(row, card, cardPath);
     const d = FX_TYPES[card.type] || { icon: '❓', label: card.type || 'desconhecido', p: [] };
-    const params = (d.p || []).map(p => fxParamHtml(row, p, card.vals?.[p.key], cardPath)).join('');
+    const params = (d.p || [])
+        .filter(p => isParamVisible(p, card.vals || {}))
+        .map(p => fxParamHtml(row, p, card.vals?.[p.key], cardPath)).join('');
+    const preview = card.type === 'invoke'
+        ? `<div class="fx-preview" data-fxpreview="${esc(cardPath)}">${invokePreviewHtml(card.vals || {}, currentChar?.skills || null)}</div>`
+        : '';
     return `<div class="fx-row fx-card ${isSelfDmg(card) ? 'self-dmg' : ''}" data-fxrow="${esc(cardPath)}">
         <div class="fx-head">
             <b>${d.icon || ''} ${esc(d.label || card.type)}</b>
@@ -323,6 +322,7 @@ function fxCardHtml(row, card, cardPath) {
         </div>
         ${d.hint ? `<div class="fx-hint">${esc(d.hint)}</div>` : ''}
         ${params ? `<div class="fx-fields">${params}</div>` : ''}
+        ${preview}
         <div class="fx-desc" data-fxdesc="${esc(cardPath)}">${esc(descOf(card))}</div>
     </div>`;
 }
@@ -338,6 +338,16 @@ function fxListHtml(row, listPath) {
     </div>`;
 }
 
+function fxSkillsListHtml(row, listPath) {
+    const list = resolveFxList(row.__fx || (row.__fx = []), listPath);
+    const cards = list.length
+        ? list.map((card, i) => fxCardHtml(row, card, `${listPath}/${i}`)).join('')
+        : '<p class="fx-empty">Nenhuma habilidade própria ainda. Sem nenhuma, a invocação cai no golpe básico.</p>';
+    return cards + `<div class="fx-addbar">
+        <button type="button" class="add-fx" data-fxaddskill="${esc(listPath)}">+ Adicionar habilidade própria</button>
+    </div>`;
+}
+
 function renderRowFx(row) {
     const box = row?.querySelector('.fx-list');
     if (!box) return;
@@ -345,17 +355,24 @@ function renderRowFx(row) {
     box.innerHTML = fxListHtml(row, '');
 }
 
-function updateFxDesc(row, cardPath) {
-    const card = resolveFxCard(row.__fx, cardPath);
-    if (!card) return;
-    const d = row.querySelector('.fx-list');
-    if (!d) return;
-    for (const el of d.querySelectorAll('.fx-desc')) {
-        if (el.dataset.fxdesc === String(cardPath)) el.textContent = descOf(card);
-    }
-    for (const el of d.querySelectorAll('.fx-row')) {
-        if (el.dataset.fxrow === String(cardPath)) el.classList.toggle('self-dmg', isSelfDmg(card));
-    }
+function refreshFxUi(row) {
+    const box = row?.querySelector('.fx-list');
+    if (!box) return;
+    box.querySelectorAll('[data-fxsummary]').forEach(el => {
+        const card = resolveFxCard(row.__fx, el.dataset.fxsummary);
+        if (card?.isSkill) el.textContent = skillSummary(card);
+    });
+    box.querySelectorAll('[data-fxdesc]').forEach(el => {
+        const card = resolveFxCard(row.__fx, el.dataset.fxdesc);
+        if (!card || card.isSkill) return;
+        el.textContent = descOf(card);
+        const rowEl = el.closest('.fx-row');
+        if (rowEl) rowEl.classList.toggle('self-dmg', isSelfDmg(card));
+    });
+    box.querySelectorAll('[data-fxpreview]').forEach(el => {
+        const card = resolveFxCard(row.__fx, el.dataset.fxpreview);
+        if (card && card.type === 'invoke') el.innerHTML = invokePreviewHtml(card.vals || {}, currentChar?.skills || null);
+    });
 }
 
 function onFxFieldChange(ev) {
@@ -368,9 +385,24 @@ function onFxFieldChange(ev) {
     if (!card.vals) card.vals = {};
     const key = el.dataset.fxkey;
     card.vals[key] = el.type === 'checkbox' ? el.checked : el.value;
-    updateFxDesc(row, el.dataset.fxpath);
+    // Selects e checkboxes mudam a visibilidade dos campos e o resumo; texto/número só
+    // atualizam descrições e prévias (sem perder o foco do campo).
+    if (ev.type === 'change' && (el.tagName === 'SELECT' || el.type === 'checkbox')) renderRowFx(row);
+    else refreshFxUi(row);
     updateSummary();
     return true;
+}
+
+// Custo da habilidade que recebe o efeito: dentro de um cartão de habilidade da invocação
+// vale o custo dessa habilidade própria; nos demais casos, o custo da habilidade da ficha.
+function rowCostForFxList(row, listPath) {
+    const segs = String(listPath || '').split('/');
+    if (segs.length >= 2) {
+        const key = segs[segs.length - 1];
+        const parent = resolveFxCard(row.__fx || [], segs.slice(0, -1).join('/'));
+        if (parent?.isSkill && key === 'effects') return numOf({ value: parent.vals?.cost });
+    }
+    return numOf(row.querySelector('.s-cost'));
 }
 
 function readSimpleBuffs(row) {
@@ -485,6 +517,16 @@ $('upgrades').addEventListener('click', (ev) => {
         updateSummary();
         return;
     }
+    const addSkillBtn = ev.target.closest('[data-fxaddskill]');
+    if (addSkillBtn) {
+        const row = addSkillBtn.closest('.up-item');
+        if (!row) return;
+        const list = resolveFxList(row.__fx || (row.__fx = []), addSkillBtn.dataset.fxaddskill || '');
+        list.push(newSkillCard());
+        renderRowFx(row);
+        updateSummary();
+        return;
+    }
     const addBtn = ev.target.closest('[data-fxadd]');
     if (addBtn) {
         const row = addBtn.closest('.up-item');
@@ -495,7 +537,7 @@ $('upgrades').addEventListener('click', (ev) => {
         const type = sel?.value || 'vulnerable';
         const def = FX_TYPES[type];
         // Mesma regra do criador principal: efeito com custo mínimo só entra em skill que paga.
-        const cost = numOf(row.querySelector('.s-cost'));
+        const cost = rowCostForFxList(row, listPath);
         if (def?.minCost && cost < def.minCost) {
             setStatus(`Efeito "${def.label}" exige habilidade de custo ≥ ${def.minCost}E. Ajuste o custo da habilidade primeiro.`, 'bad');
             return;

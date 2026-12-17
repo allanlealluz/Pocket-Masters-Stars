@@ -5,7 +5,11 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
-    FX, GROUPS, FX_OPTIONS, toEffect, fxFromEffectRaw, newFx, defaultVals, descOf, isSelfDmg
+    FX, GROUPS, FX_OPTIONS, SKILL_TYPES, SKILL_WHENS, SKILL_PARAMS,
+    toEffect, toInvokeEffect, fxFromEffectRaw, newFx, newSkillCard, skillCardFromRaw,
+    skillCardToEngine, defaultVals, descOf, isSelfDmg, isParamVisible,
+    skillSummary, ownerSkillSummary, invokePreviewHtml,
+    resolveFxCard, resolveFxList, resolveFxParent
 } from '../js/pages/fx-catalog.js';
 import { normalize } from '../js/engine/effects.js';
 
@@ -75,6 +79,12 @@ t('novo cartão começa com os valores padrão e sem referência compartilhada',
     assert.equal(inv.type, 'invoke');
     assert.equal(inv.vals.skillsMode, 'clone');
     assert.equal(inv.vals.energyMode, 'own');
+    assert.ok(Array.isArray(inv.vals.skills));
+    assert.ok(!('skillsJson' in inv.vals), 'invocação não usa mais JSON de habilidades');
+    const inv2 = newFx('invoke');
+    inv.vals.skills.push(newSkillCard());
+    assert.equal(inv2.vals.skills.length, 0, 'slots de habilidade não podem ser compartilhados');
+    assert.equal(inv.vals.skills[0].isSkill, true);
 });
 
 t('só dano em si mesmo é marcado como self-dmg', () => {
@@ -147,7 +157,7 @@ t('todos os modos de boneco', () => {
     assert.throws(() => toEffect('summon', { ...defaultVals('summon'), mode: 'buff' }), /Concede buff/);
 });
 
-t('invocação: clone, custom e golpe básico com critérios e energia', () => {
+t('invocação: clone, custom com slots e golpe básico com critérios e energia', () => {
     const clone = toEffect('invoke', { ...defaultVals('invoke'), assist: true, retaliate: true });
     assert.equal(clone.type, 'invoke');
     assert.equal(clone.skillsMode, 'clone');
@@ -160,16 +170,41 @@ t('invocação: clone, custom e golpe básico com critérios e energia', () => {
     assert.equal(cCard.vals.assist, true);
     assert.equal(cCard.vals.retaliate, true);
     assert.equal(cCard.vals.support, false);
+    assert.equal(cCard.vals.skillsMode, 'clone');
     assert.doesNotMatch(descOf(cCard), /^⚠️/);
+    assert.match(descOf(cCard), /60% do multiplicador/);
+    assert.match(descOf(cCard), /1 uso\(s\) por habilidade/);
 
+    const sk = newSkillCard();
+    sk.vals.name = 'Golpe';
+    sk.vals.cost = 10;
+    sk.vals.mult = 1.5;
+    sk.vals.hits = 2;
+    sk.vals.critBonus = 10;
+    sk.vals.aoe = true;
+    sk.vals.bruto = true;
+    sk.vals.brutoAtk = 35;
+    sk.vals.uses = 2;
+    sk.vals.when = 'assist';
+    sk.vals.desc = 'Rajada';
+    sk.vals.effects.push({ type: 'vulnerable', vals: { ...defaultVals('vulnerable'), duration: 4 } });
     const custom = toEffect('invoke', {
-        ...defaultVals('invoke'), skillsMode: 'custom',
-        skillsJson: JSON.stringify([{ name: 'Golpe', cost: 10, type: 'dmg', mult: 1, hits: 1, effects: [] }]),
+        ...defaultVals('invoke'), skillsMode: 'custom', skills: [sk],
         autonomous: true, energyMode: 'owner', energyMax: 80, energyRegen: 4, energyStart: 30,
         cloneMult: 0.5, cloneUses: 0
     });
     assert.equal(custom.skillsMode, 'custom');
     assert.equal(custom.skills.length, 1);
+    assert.equal(custom.skills[0].name, 'Golpe');
+    assert.equal(custom.skills[0].mult, 1.5);
+    assert.equal(custom.skills[0].hits, 2);
+    assert.equal(custom.skills[0].critBonus, 10);
+    assert.equal(custom.skills[0].aoe, true);
+    assert.equal(custom.skills[0].bruto, true);
+    assert.equal(custom.skills[0].brutoAtk, 0.35);
+    assert.equal(custom.skills[0].uses, 2);
+    assert.equal(custom.skills[0].when, 'assist');
+    assert.equal(custom.skills[0].effects[0].type, 'vulnerable');
     assert.equal(custom.autonomous, undefined);
     assert.equal(custom.criteria.autonomous, true);
     assert.equal(custom.energyMode, 'owner');
@@ -178,18 +213,122 @@ t('invocação: clone, custom e golpe básico com critérios e energia', () => {
     assert.doesNotThrow(() => normalize(custom));
     const xCard = fxFromEffectRaw(normalize(custom));
     assert.equal(xCard.vals.skillsMode, 'custom');
-    assert.equal(JSON.parse(xCard.vals.skillsJson)[0].name, 'Golpe');
+    assert.equal(xCard.vals.skills.length, 1);
+    assert.equal(xCard.vals.skills[0].isSkill, true);
+    assert.equal(xCard.vals.skills[0].vals.name, 'Golpe');
+    assert.equal(xCard.vals.skills[0].vals.cost, 10);
+    assert.equal(xCard.vals.skills[0].vals.mult, 1.5);
+    assert.equal(xCard.vals.skills[0].vals.bruto, true);
+    assert.equal(xCard.vals.skills[0].vals.brutoAtk, 35);
+    assert.equal(xCard.vals.skills[0].vals.uses, 2);
+    assert.equal(xCard.vals.skills[0].vals.when, 'assist');
+    assert.equal(xCard.vals.skills[0].vals.effects.length, 1);
+    assert.equal(xCard.vals.skills[0].vals.effects[0].type, 'vulnerable');
+    assert.equal(xCard.vals.skills[0].vals.effects[0].vals.duration, 4);
     assert.equal(xCard.vals.autonomous, true);
     assert.equal(xCard.vals.energyMode, 'owner');
     assert.equal(xCard.vals.cloneUses, 0);
+    assert.doesNotMatch(descOf(xCard), /^⚠️/);
+    assert.match(descOf(xCard), /Golpe/);
+    assert.ok(skillSummary(xCard.vals.skills[0]).includes('Golpe'));
+    assert.ok(ownerSkillSummary({ name: 'Raio', type: 'dmg', cost: 15, mult: 1.2, hits: 2, effects: [] }).includes('Raio'));
+    // O cartão recarregado remonta o mesmo efeito de motor.
+    const recarregado = toEffect('invoke', xCard.vals);
+    assert.equal(recarregado.skills[0].name, 'Golpe');
+    assert.equal(recarregado.skills[0].effects[0].type, 'vulnerable');
+    assert.equal(skillCardFromRaw(skillCardToEngine(sk)).vals.name, 'Golpe');
 
     const basic = toEffect('invoke', { ...defaultVals('invoke'), skillsMode: 'basic', support: true });
     assert.equal(basic.skillsMode, 'basic');
     assert.equal(basic.criteria.support, true);
     assert.doesNotThrow(() => normalize(basic));
+    assert.match(descOf(fxFromEffectRaw(basic)), /golpe básico/);
 
+    // Custom sem nenhuma habilidade cai no golpe básico (sem erro).
+    const vazio = toEffect('invoke', { ...defaultVals('invoke'), skillsMode: 'custom' });
+    assert.equal(vazio.skills, undefined);
+    assert.doesNotThrow(() => normalize(vazio));
+    assert.match(descOf(fxFromEffectRaw(vazio)), /golpe básico/);
+    assert.throws(() => toEffect('invoke', { ...defaultVals('invoke'), skillsMode: 'custom', skills: [newSkillCard()] }), /nome da habilidade/);
+
+    // Compatibilidade: dados antigos ainda podem trazer skills em JSON.
+    const legado = toEffect('invoke', {
+        ...defaultVals('invoke'), skillsMode: 'custom',
+        skillsJson: JSON.stringify([{ name: 'Golpe', cost: 10, type: 'dmg', mult: 1, hits: 1, effects: [] }])
+    });
+    assert.equal(legado.skills.length, 1);
+    assert.equal(legado.skills[0].name, 'Golpe');
     assert.throws(() => toEffect('invoke', { ...defaultVals('invoke'), skillsMode: 'custom', skillsJson: '{nope' }), /JSON/);
     assert.throws(() => toEffect('invoke', { ...defaultVals('invoke'), hp: '' }), /Vida da invocação/);
+});
+
+t('invocação: campos condicionais, prévia e caminhos genéricos', () => {
+    const p = Object.fromEntries(FX.invoke.p.map(x => [x.key, x]));
+    assert.equal(p.skills.t, 'skills');
+    assert.ok(!('skillsJson' in p), 'menu de invocação não pede JSON');
+    const find = (key) => SKILL_PARAMS.find(x => x.key === key);
+    const vals = { ...defaultVals('invoke') };
+    assert.equal(isParamVisible(p.skills, vals), false);
+    assert.equal(isParamVisible(p.skills, { ...vals, skillsMode: 'custom' }), true);
+    assert.equal(isParamVisible(p.cloneMult, vals), true);
+    assert.equal(isParamVisible(p.cloneMult, { ...vals, skillsMode: 'custom' }), false);
+    assert.equal(isParamVisible(p.energyMax, vals), true);
+    assert.equal(isParamVisible(p.energyMax, { ...vals, energyMode: 'owner' }), false);
+    assert.equal(isParamVisible(p.every, vals), false);
+    assert.equal(isParamVisible(p.every, { ...vals, autonomous: true }), true);
+    assert.equal(isParamVisible(p.every, { ...vals, support: true }), true);
+    assert.equal(isParamVisible(find('uses'), {}), true);
+    assert.equal(isParamVisible(find('hits'), { type: 'dmg' }), true);
+    assert.equal(isParamVisible(find('hits'), { type: 'heal' }), false);
+    assert.equal(SKILL_TYPES.length, 4);
+    assert.equal(SKILL_WHENS.length, 5);
+
+    const owner = [
+        { name: 'Bola de Fogo', type: 'dmg', cost: 10, mult: 1.5, hits: 2, effects: [] },
+        { name: 'Cura', type: 'heal', cost: 8, mult: 1, effects: [] }
+    ];
+    const previewClone = invokePreviewHtml({ ...vals, skillsMode: 'clone', cloneMult: 0.6, cloneUses: 2 }, owner);
+    assert.match(previewClone, /Bola de Fogo/);
+    assert.match(previewClone, /Cura/);
+    assert.match(previewClone, /60%/);
+    assert.match(previewClone, /2 uso/);
+    assert.match(invokePreviewHtml({ ...vals, skillsMode: 'clone' }, null), /sem Despertar\/Transcendência/);
+    assert.match(invokePreviewHtml({ ...vals, skillsMode: 'basic' }, owner), /Só golpe básico/);
+    const sk = newSkillCard(); sk.vals.name = 'Lança';
+    assert.match(invokePreviewHtml({ ...vals, skillsMode: 'custom', skills: [sk] }, owner), /Habilidades próprias \(1\)/);
+
+    const root = [newFx('invoke')];
+    root[0].vals.skillsMode = 'custom';
+    root[0].vals.skills = [newSkillCard()];
+    root[0].vals.skills[0].vals.effects = [newFx('vulnerable')];
+    assert.equal(resolveFxCard(root, '0'), root[0]);
+    assert.equal(resolveFxCard(root, '0/skills/0/effects/0').type, 'vulnerable');
+    assert.equal(resolveFxList(root, '0/skills').length, 1);
+    assert.equal(resolveFxList(root, '0/skills/0/effects').length, 1);
+    const parent = resolveFxParent(root, '0/skills/0/effects/0');
+    assert.equal(parent.index, 0);
+    parent.list.splice(0, 1);
+    assert.equal(root[0].vals.skills[0].vals.effects.length, 0);
+});
+
+t('criadores usam slots de habilidade com prévia (sem JSON de habilidades na invocação)', () => {
+    const js = read('js/pages/criador.js');
+    const aux = read('js/pages/criador-aux.js');
+    const transc = read('js/pages/criador-transcendencia.js');
+    const tela = read('pages/criador-transcendencia.html');
+    for (const [nome, src] of [['principal', js], ['auxiliar', aux], ['Transcendência', transc]]) {
+        assert.match(src, /newSkillCard/, `${nome}: sem cartão estruturado de habilidade`);
+        assert.match(src, /invokePreviewHtml/, `${nome}: sem prévia do que a invocação faz`);
+        assert.match(src, /data-fxaddskill/, `${nome}: sem botão de adicionar habilidade`);
+        assert.match(src, /data-fxpath/, `${nome}: sem caminho genérico de edição`);
+        assert.match(src, /data-fxkey/, `${nome}: sem chave genérica de edição`);
+        assert.match(src, /isParamVisible/, `${nome}: sem campos condicionais`);
+        assert.doesNotMatch(src, /Skills próprias \(JSON\)/, `${nome}: invocação não deve pedir JSON de habilidades`);
+    }
+    assert.match(aux, /from '\.\/fx-catalog\.js'/);
+    assert.match(transc, /SKILL_PARAMS/);
+    assert.match(tela, /\.fx-preview/);
+    assert.match(tela, /\.fx-skill-card/);
 });
 
 t('criador de Transcendência usa o catálogo completo e aceita efeitos aninhados', () => {

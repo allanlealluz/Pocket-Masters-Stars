@@ -10,6 +10,11 @@ import { SOURCES, obtencaoDe } from '../core/acquisition.js';
 import { SEASONAL_EVENTS, getSeasonalEvent } from '../data/seasonal-events.js';
 import { uploadToImgbb } from '../data/imgbb.js';
 import { requireAdmin } from '../data/cloud.js';
+import {
+    defaultVals, toInvokeEffect, newSkillCard, skillCardFromRaw, SKILL_PARAMS,
+    skillSummary, invokePreviewHtml, isParamVisible,
+    resolveFxCard, resolveFxList, resolveFxParent
+} from './fx-catalog.js';
 
 await requireAdmin();   // escrita no catálogo exige login + claim admin
 
@@ -190,14 +195,14 @@ const FX = {
                         N('buff_taken', 'Multiplicador de dano recebido (ex.: 0.9)', '', { placeholder: 'Ex.: 0.9' }),
                         N('buff_regen', 'Multiplicador de regeneração de energia (ex.: 1.25)', '', { placeholder: 'Ex.: 1.25' })] },
     invoke:       { g: 'Especiais', icon: '✨', label: 'Invocação completa (aliado à parte com HP)', target: 'self',
-                    hint: 'Cria um aliado em slot próprio, com HP e energia. Não é alvo de golpe único, mas leva dano em área (uma vez por golpe). Marque um ou mais critérios: ataca junto após a sua habilidade ofensiva, revida quando você leva dano, e/ou age sozinha a cada X segundos. O clone usa as habilidades padrão do dono (sem Despertar/Transcendência).',
-                    p: [S('skillsMode', 'Skills', [['clone', 'Clone das habilidades padrão do dono'], ['custom', 'Skills próprias (JSON)'], ['basic', 'Golpe básico']], 'clone'),
-                        A('skillsJson', 'Skills próprias (JSON)', '', { placeholder: '[{"name":"Golpe","cost":10,"type":"dmg","mult":1,"hits":1,"effects":[]}]' }),
-                        X('name', 'Nome', 'Invocação'), X('icon', 'Ícone', '✨'),
+                    hint: 'Cria um aliado em slot próprio, com HP e energia. Não é alvo de golpe único, mas leva dano em área (uma vez por golpe). Marque um ou mais critérios: ataca junto após a sua habilidade ofensiva, revida quando você leva dano, e/ou age sozinha a cada X segundos. Escolha as habilidades: as mesmas do dono (padrão), habilidades próprias montadas em slots, ou só o golpe básico.',
+                    p: [S('skillsMode', 'Habilidades que a invocação usa', [['clone', 'Iguais às habilidades padrão do dono'], ['custom', 'Escolher habilidades próprias (slots)'], ['basic', 'Só golpe básico']], 'clone'),
+                        { key: 'skills', label: 'Habilidades próprias da invocação', t: 'skills', def: [], only: { key: 'skillsMode', in: ['custom'] } },
+                        X('name', 'Nome da invocação', 'Invocação'), X('icon', 'Ícone', '✨'),
                         N('hp', 'Vida da invocação', 60, { req: true }),
                         N('atkPercent', '% do ATK do dono', 60, { req: true }),
                         DUR(20),
-                        N('every', 'Age sozinha/suporte a cada (s)', 4),
+                        N('every', 'Age sozinha/suporte a cada (s)', 4, { only: { key: ['autonomous', 'support'], any: true } }),
                         { key: '__group_criteria', label: 'Critérios de ação (combináveis)', group: true },
                         C('assist', 'Ataca junto após skill ofensiva do dono'),
                         C('retaliate', 'Revida quando o dono leva dano'),
@@ -205,12 +210,12 @@ const FX = {
                         C('support', 'Dá suporte (cura/buff) a cada X s'),
                         { key: '__group_energy', label: 'Energia', group: true },
                         S('energyMode', 'Energia', [['own', 'Própria (máx./regen)'], ['owner', 'Energia do dono'], ['free', 'Sem custo']], 'own'),
-                        N('energyMax', 'Energia máxima', 100),
-                        N('energyRegen', 'Regeneração por s', 6),
-                        N('energyStart', 'Energia inicial', 0),
-                        { key: '__group_clone', label: 'Clone', group: true },
-                        N('cloneMult', 'Multiplicador do clone (0,6 = 60%)', 0.6),
-                        N('cloneUses', 'Usos por skill clonada (0 = ilimitado)', 1)] },
+                        N('energyMax', 'Energia máxima', 100, { only: { key: 'energyMode', in: ['own'] } }),
+                        N('energyRegen', 'Regeneração por s', 6, { only: { key: 'energyMode', in: ['own'] } }),
+                        N('energyStart', 'Energia inicial', 0, { only: { key: 'energyMode', in: ['own'] } }),
+                        { key: '__group_clone', label: 'Clone (só no modo Iguais às do dono)', group: true, only: { key: 'skillsMode', in: ['clone'] } },
+                        N('cloneMult', 'Multiplicador do clone (0,6 = 60%)', 0.6, { only: { key: 'skillsMode', in: ['clone'] } }),
+                        N('cloneUses', 'Usos por skill clonada (0 = ilimitado)', 1, { only: { key: 'skillsMode', in: ['clone'] } })] },
     revive:       { g: 'Especiais', icon: '🔥', label: 'Renascimento (volta ao cair)', target: 'self',
                      hint: 'Marca para cada lutador do time: quando ele cair, volta com a vida (uma vez por batalha, por lutador). Vale para a retaguarda e para golpes que zerem o time. É um buff — o Dispel inimigo remove a marca antes da morte. Quem volta entra com a barra zerada e sem a forma.',
                      p: [N('value', 'Vida ao voltar (% da vida máxima)', 30, { req: true, nz: true })] },
@@ -332,51 +337,7 @@ function toEffect(type, vals) {
     }
     if (type === 'revert') return { type: 'revert', target: 'self' };
 
-    if (type === 'invoke') {
-        const num = (key, label, def, req = false) => {
-            const raw = vals[key];
-            if (raw === '' || raw == null) {
-                if (req) throw new Error(`preencha "${label}".`);
-                return def;
-            }
-            const v = Number(raw);
-            if (!Number.isFinite(v)) throw new Error(`"${label}" precisa ser um número.`);
-            return v;
-        };
-        const mode = ['clone', 'custom', 'basic'].includes(vals.skillsMode) ? vals.skillsMode : 'clone';
-        const e = {
-            type: 'invoke', target: 'self', skillsMode: mode,
-            name: String(vals.name || 'Invocação').trim() || 'Invocação',
-            icon: String(vals.icon || '✨') || '✨',
-            hp: Math.max(1, Math.floor(num('hp', 'Vida da invocação', 60, true))),
-            atkPercent: Math.max(0, num('atkPercent', '% do ATK do dono', 60, true)),
-            duration: Math.max(1, num('duration', 'Duração (s)', 20, true)),
-            every: Math.max(0.1, num('every', 'Age sozinha/suporte a cada (s)', 4)),
-            criteria: {
-                assist: !!vals.assist, retaliate: !!vals.retaliate,
-                autonomous: !!vals.autonomous, support: !!vals.support
-            },
-            energyMode: ['own', 'owner', 'free'].includes(vals.energyMode) ? vals.energyMode : 'own',
-            energyMax: Math.max(1, Math.floor(num('energyMax', 'Energia máxima', 100))),
-            energyRegen: Math.max(0, num('energyRegen', 'Regeneração por s', 6)),
-            energyStart: 0,
-            cloneMult: Math.max(0, num('cloneMult', 'Multiplicador do clone', 0.6)),
-            cloneUses: 0
-        };
-        e.energyStart = Math.max(0, Math.min(e.energyMax, num('energyStart', 'Energia inicial', 0)));
-        const cu = num('cloneUses', 'Usos por skill clonada', 1);
-        e.cloneUses = cu > 0 ? Math.floor(cu) : 0;
-        if (mode === 'custom') {
-            const raw = String(vals.skillsJson || '').trim();
-            if (raw) {
-                let parsed;
-                try { parsed = JSON.parse(raw); } catch { throw new Error('"Skills próprias" precisa ser um JSON válido.'); }
-                if (!Array.isArray(parsed)) throw new Error('"Skills próprias" precisa ser uma lista JSON de habilidades.');
-                if (parsed.length) e.skills = parsed;
-            }
-        }
-        return e;
-    }
+    if (type === 'invoke') return toInvokeEffect(vals);
 
     if (type === 'summon') {
         const num = (key) => { const v = vals[key]; return (v === '' || v == null) ? undefined : Number(v); };
@@ -430,7 +391,7 @@ function toEffect(type, vals) {
     if (d.any && !d.any.some(k => e[k] !== undefined)) throw new Error('preencha ao menos um valor.');
     return e;
 }
-const newFx = (type) => ({ type, vals: Object.fromEntries(FX[type].p.map(p => [p.key, p.def])) });
+const newFx = (type) => ({ type, vals: defaultVals(type) });
 const isSelfDmg = (x) => x.type === 'damage' && x.vals.target === 'self';
 function descOf(x) {
     try { return describeEffect(toEffect(x.type, x.vals)); } catch (err) { return '⚠️ ' + err.message; }
@@ -439,49 +400,153 @@ function descOf(x) {
 // ================= EFEITOS POR HABILIDADE (estado) =================
 const fx = [[], [], []];
 
-function renderNestedFx(i, j, key, list) {
-    if (!list.length) return '<p class="fx-empty">Nenhum efeito ainda.</p>';
-    return list.map((y, n) => {
-        const d = FX[y.type] || { icon: '❓', label: y.type || 'desconhecido', p: [] };
-        const inner = (d.p || []).map(p => paramHtml(i, j, p, y.vals?.[p.key], { key, n })).filter(Boolean).join('');
-        return `<div class="fx-card fx-sub ${isSelfDmg(y) ? 'self-dmg' : ''}">
-            <div class="fx-head"><b>${d.icon} ${d.label}</b>
-                <span><button type="button" class="ghost" data-nxmv="${i}:${j}:${key}:${n}:-1" title="Subir">↑</button><button type="button" class="ghost" data-nxmv="${i}:${j}:${key}:${n}:1" title="Descer">↓</button><button type="button" class="del" data-nxdel="${i}:${j}:${key}:${n}" title="Remover">✕</button></span></div>
-            <div class="fx-params">${inner}</div>
-            <div class="fx-desc" id="desc_${i}_${j}_${key}_${n}">${esc(descOf(y))}</div>
-        </div>`;
-    }).join('');
+// Caminhos genéricos: "0" na raiz, "0/tick_effects/1" ou "0/skills/0/effects/1".
+// Os resolvedores (resolveFxCard/List/Parent) e os cartões de habilidade vêm do catálogo.
+
+function ownerSkillsFromForm() {
+    const skills = [];
+    for (let i = 0; i < 3; i++) {
+        const name = ($(`s${i}_nome`)?.value || '').trim();
+        if (!name) continue;
+        const type = $(`s${i}_tipo`)?.value || 'dmg';
+        const sk = { name, cost: Number($(`s${i}_custo`)?.value) || 0, type };
+        if (type === 'dmg' || type === 'heal') sk.mult = parseFloat($(`s${i}_mult`)?.value) || 0;
+        if (type === 'dmg') {
+            sk.hits = parseInt($(`s${i}_hits`)?.value) || 1;
+            sk.critBonus = parseInt($(`s${i}_cb`)?.value) || 0;
+            if ($(`s${i}_aoe`)?.checked) sk.aoe = true;
+            if ($(`s${i}_bruto`)?.checked) {
+                sk.bruto = true;
+                sk.brutoAtk = (parseInt($(`s${i}_brutoAtk`)?.value) || 25) / 100;
+            }
+        }
+        const desc = ($(`s${i}_desc`)?.value || '').trim();
+        if (desc) sk.desc = desc;
+        const effects = [];
+        for (const y of fx[i] || []) {
+            try { effects.push(toEffect(y.type, y.vals)); } catch { /* efeito incompleto ainda */ }
+        }
+        if (effects.length) sk.effects = effects;
+        skills.push(sk);
+    }
+    return skills;
 }
 
-const paramHtml = (i, j, p, v, sub = null) => {
-    const at = sub ? `data-nx="${i}:${j}:${sub.key}:${sub.n}:${p.key}"` : `data-fx="${i}:${j}:${p.key}"`;
-    if (p.group) return `<div class="fx-group"><span class="fx-group-title">${p.label}</span></div>`;
+function skillCardHtml(i, card, cardPath, depth = 0) {
+    const inner = SKILL_PARAMS
+        .filter(p => isParamVisible(p, card.vals || {}))
+        .map(p => paramHtml(i, p, card.vals?.[p.key], cardPath, depth)).join('');
+    return `<div class="fx-card fx-skill-card ${depth ? 'fx-sub ' : ''}" data-fxrow="${esc(cardPath)}">
+        <div class="fx-head"><b>🧩 ${esc(card.vals?.name || 'Habilidade própria')}</b>
+            <span><button type="button" class="ghost" data-fxmv="${esc(cardPath)}:-1" title="Subir">↑</button><button type="button" class="ghost" data-fxmv="${esc(cardPath)}:1" title="Descer">↓</button><button type="button" class="del" data-fxrm="${esc(cardPath)}" title="Remover">✕</button></span></div>
+        <div class="fx-skill-summary" data-fxsummary="${esc(cardPath)}">${esc(skillSummary(card))}</div>
+        ${inner ? `<div class="fx-params">${inner}</div>` : ''}
+    </div>`;
+}
+
+function fxCardHtml(i, card, cardPath, depth = 0) {
+    if (!card || typeof card !== 'object') return '';
+    if (card.isSkill) return skillCardHtml(i, card, cardPath, depth);
+    const d = FX[card.type] || { icon: '❓', label: card.type || 'desconhecido', p: [] };
+    const inner = (d.p || [])
+        .filter(p => isParamVisible(p, card.vals || {}))
+        .map(p => paramHtml(i, p, card.vals?.[p.key], cardPath, depth)).join('');
+    const preview = card.type === 'invoke'
+        ? `<div class="fx-preview" data-fxpreview="${esc(cardPath)}">${invokePreviewHtml(card.vals || {}, ownerSkillsFromForm())}</div>`
+        : '';
+    return `<div class="fx-card ${depth ? 'fx-sub ' : ''}${isSelfDmg(card) ? 'self-dmg' : ''}" data-fxrow="${esc(cardPath)}">
+        <div class="fx-head"><b>${d.icon} ${esc(d.label)}</b>
+            <span><button type="button" class="ghost" data-fxmv="${esc(cardPath)}:-1" title="Subir">↑</button><button type="button" class="ghost" data-fxmv="${esc(cardPath)}:1" title="Descer">↓</button><button type="button" class="del" data-fxrm="${esc(cardPath)}" title="Remover">✕</button></span></div>
+        ${d.hint ? `<div class="fx-form-banner">${esc(d.hint)}</div>` : ''}
+        ${inner ? `<div class="fx-params">${inner}</div>` : ''}
+        ${preview}
+        <div class="fx-desc" data-fxdesc="${esc(cardPath)}">${esc(descOf(card))}</div>
+    </div>`;
+}
+
+const paramHtml = (i, p, v, cardPath, depth = 0) => {
+    const at = `data-fxpath="${esc(cardPath)}" data-fxkey="${esc(p.key)}"`;
+    if (p.group) return `<div class="fx-group"><span class="fx-group-title">${esc(p.label)}</span></div>`;
     const hint = p.placeholder ? `<small class="pm-hint">${esc(p.placeholder)}</small>` : '';
-    if (p.t === 'fxlist') {
-        if (sub) return `<p class="pm pm-hint" style="flex:1 1 100%">⚠️ efeitos aninhados não são aceitos aqui.</p>`;
-        const list = Array.isArray(v) ? v : [];
-        return `<label class="pm" style="flex:1 1 100%">${p.label}
-            <div class="fxlist" id="fxlist_${i}_${j}_${p.key}">${renderNestedFx(i, j, p.key, list)}</div>
-            <div class="fx-subadd"><select id="fxsel_${i}_${j}_${p.key}">${FX_OPTIONS}</select><button type="button" class="add" data-nxadd="${i}:${j}:${p.key}">+ Adicionar efeito</button></div>
-        </label>`;
+    if (p.t === 'fxlist' || p.t === 'skills') {
+        const listPath = `${cardPath}/${p.key}`;
+        const list = resolveFxList(fx[i], listPath);
+        const cards = list.length
+            ? list.map((card, n) => fxCardHtml(i, card, `${listPath}/${n}`, depth + 1)).join('')
+            : `<p class="fx-empty">${p.t === 'skills'
+                ? 'Nenhuma habilidade própria ainda. Sem nenhuma, a invocação cai no golpe básico.'
+                : 'Nenhum efeito ainda.'}</p>`;
+        if (p.t === 'skills') {
+            return `<div class="fx-list-wrap fx-skills-wrap" style="flex:1 1 100%">
+                <span class="fx-sub-title">${esc(p.label)}</span>
+                <p class="fx-owner-note">Cada cartão abaixo é uma habilidade própria da invocação. Abra o cartão para definir custo, tipo, dano/cura, efeitos e quando ela pode ser usada.</p>
+                <div class="fxlist" data-fxlist="${esc(listPath)}">${cards}</div>
+                <div class="fx-addbar"><button type="button" class="add" data-fxaddskill="${esc(listPath)}">+ Adicionar habilidade própria</button></div>
+            </div>`;
+        }
+        return `<div class="fx-list-wrap" style="flex:1 1 100%">
+            <span class="fx-sub-title">${esc(p.label)}</span>
+            <div class="fxlist" data-fxlist="${esc(listPath)}">${cards}</div>
+            <div class="fx-addbar"><select class="fx-add-sel" aria-label="Tipo de efeito">${FX_OPTIONS}</select><button type="button" class="add" data-fxadd="${esc(listPath)}">+ Adicionar efeito</button></div>
+        </div>`;
     }
-    if (p.t === 'chk') return `<label class="pm chk"><input type="checkbox" ${at} ${v ? 'checked' : ''}> ${p.label}</label>`;
-    if (p.t === 'sel') return `<label class="pm">${p.label}<select ${at}>${p.options.map(([k, l]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${l}</option>`).join('')}</select>${hint}</label>`;
-    if (p.t === 'area') return `<label class="pm" style="flex:1 1 100%">${p.label}<textarea ${at} rows="4" placeholder='${esc(p.placeholder || '')}'>${esc(v ?? '')}</textarea>${hint}</label>`;
-    if (p.t === 'txt') return `<label class="pm">${p.label}<input ${at} value="${esc(v ?? '')}" placeholder="${esc(p.placeholder || '')}">${hint}</label>`;
-    return `<label class="pm">${p.label}<input type="number" step="any" ${at} value="${esc(v ?? '')}" placeholder="${esc(p.placeholder || '')}">${hint}</label>`;
+    if (p.t === 'chk') return `<label class="pm chk"><input type="checkbox" ${at} ${v ? 'checked' : ''}> ${esc(p.label)}</label>`;
+    if (p.t === 'sel') return `<label class="pm">${esc(p.label)}<select ${at}>${p.options.map(([k, l]) => `<option value="${esc(k)}" ${String(k) === String(v ?? '') ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>${hint}</label>`;
+    if (p.t === 'area') return `<label class="pm" style="flex:1 1 100%">${esc(p.label)}<textarea ${at} rows="4" placeholder='${esc(p.placeholder || '')}'>${esc(v ?? '')}</textarea>${hint}</label>`;
+    if (p.t === 'txt') return `<label class="pm">${esc(p.label)}<input ${at} value="${esc(v ?? '')}" placeholder="${esc(p.placeholder || '')}">${hint}</label>`;
+    return `<label class="pm">${esc(p.label)}<input type="number" step="any" ${at} value="${esc(v ?? '')}" placeholder="${esc(p.placeholder || '')}">${hint}</label>`;
 };
 function drawFx(i) {
-    $('s' + i + '_fxlist').innerHTML = fx[i].length ? fx[i].map((x, j) => {
-        const d = FX[x.type];
-        return `<div class="fx-card ${isSelfDmg(x) ? 'self-dmg' : ''}">
-            <div class="fx-head"><b>${d.icon} ${d.label}</b>
-                <span><button type="button" class="ghost" data-mv="${i}:${j}:-1" title="Subir">↑</button><button type="button" class="ghost" data-mv="${i}:${j}:1" title="Descer">↓</button><button type="button" class="del" data-del="${i}:${j}" title="Remover">✕</button></span></div>
-            ${d.hint ? `<div class="fx-form-banner">${esc(d.hint)}</div>` : ''}
-            ${d.p.length ? `<div class="fx-params">${d.p.map(p => paramHtml(i, j, p, x.vals[p.key])).join('')}</div>` : ''}
-            <div class="fx-desc" id="d_${i}_${j}">${esc(descOf(x))}</div>
-        </div>`;
-    }).join('') : `<p class="fx-empty">Nenhum efeito ainda. Escolha um na lista e clique em "+ Adicionar efeito".</p>`;
+    const box = $('s' + i + '_fxlist');
+    if (!box) return;
+    box.innerHTML = fx[i].length
+        ? fx[i].map((x, j) => fxCardHtml(i, x, String(j), 0)).join('')
+        : `<p class="fx-empty">Nenhum efeito ainda. Escolha um na lista e clique em "+ Adicionar efeito".</p>`;
+}
+
+function refreshAllOwnerPreviews() {
+    const owner = ownerSkillsFromForm();
+    for (let i = 0; i < 3; i++) {
+        const box = $(`s${i}_fxlist`);
+        if (!box) continue;
+        box.querySelectorAll('[data-fxpreview]').forEach(el => {
+            const card = resolveFxCard(fx[i], el.dataset.fxpreview);
+            if (card && card.type === 'invoke') el.innerHTML = invokePreviewHtml(card.vals || {}, owner);
+        });
+    }
+}
+
+function refreshFxUi(i) {
+    const box = $('s' + i + '_fxlist');
+    if (!box) return;
+    box.querySelectorAll('[data-fxsummary]').forEach(el => {
+        const card = resolveFxCard(fx[i], el.dataset.fxsummary);
+        if (card?.isSkill) el.textContent = skillSummary(card);
+    });
+    box.querySelectorAll('[data-fxdesc]').forEach(el => {
+        const card = resolveFxCard(fx[i], el.dataset.fxdesc);
+        if (!card || card.isSkill) return;
+        el.textContent = descOf(card);
+        const cardEl = el.closest('.fx-card');
+        if (cardEl) cardEl.classList.toggle('self-dmg', isSelfDmg(card));
+    });
+    const owner = ownerSkillsFromForm();
+    box.querySelectorAll('[data-fxpreview]').forEach(el => {
+        const card = resolveFxCard(fx[i], el.dataset.fxpreview);
+        if (card && card.type === 'invoke') el.innerHTML = invokePreviewHtml(card.vals || {}, owner);
+    });
+}
+
+// Custo da habilidade que recebe o efeito: dentro de um cartão de habilidade da invocação
+// vale o custo dessa habilidade própria; nos demais casos, o custo da habilidade da ficha.
+function fxListCost(i, listPath) {
+    const segs = String(listPath || '').split('/');
+    if (segs.length >= 2) {
+        const key = segs[segs.length - 1];
+        const parent = resolveFxCard(fx[i], segs.slice(0, -1).join('/'));
+        if (parent?.isSkill && key === 'effects') return Number(parent.vals?.cost) || 0;
+    }
+    return parseInt($(`s${i}_custo`).value) || 0;
 }
 
 // ================= MONTAGEM DA TELA =================
@@ -622,7 +687,7 @@ $('skills').innerHTML = SK_TITLES.map((t, i) => `
             <textarea id="s${i}_desc" placeholder="Texto que aparece na ficha do personagem"></textarea>
         </div>
 
-        <div class="fx-box">
+        <div class="fx-box" data-skill="${i}">
             <div class="fx-bar">
                 <select id="s${i}_fxsel">${FX_OPTIONS}</select>
                 <button type="button" data-add="${i}">+ Adicionar efeito</button>
@@ -698,85 +763,88 @@ $('skills').addEventListener('click', (ev) => {
         drawFx(i);
         return;
     }
-    // ---- efeitos aninhados (fxlist): efeitos da hab trocada / efeitos periódicos da forma ----
-    const nb = ev.target.closest('button[data-nxadd],button[data-nxdel],button[data-nxmv]');
-    if (nb) {
-        if (nb.dataset.nxadd !== undefined) {
-            const [si, sj, key] = nb.dataset.nxadd.split(':');
-            const i = +si, j = +sj;
-            const eff = fx[i]?.[j]; if (!eff) return;
-            const arr = Array.isArray(eff.vals[key]) ? eff.vals[key] : (eff.vals[key] = []);
-            const sel = document.getElementById(`fxsel_${i}_${j}_${key}`);
-            if (sel) arr.push(newFx(sel.value));
-            drawFx(i);
-            return;
-        }
-        if (nb.dataset.nxdel !== undefined) {
-            const [si, sj, key, sn] = nb.dataset.nxdel.split(':');
-            const i = +si, j = +sj, n = +sn;
-            const eff = fx[i]?.[j]; if (!eff) return;
-            const arr = Array.isArray(eff.vals[key]) ? eff.vals[key] : [];
-            arr.splice(n, 1);
-            drawFx(i);
-            return;
-        }
-        const [si, sj, key, sn, sdir] = nb.dataset.nxmv.split(':');
-        const i = +si, j = +sj, n = +sn, k = n + +sdir;
-        const eff = fx[i]?.[j]; if (!eff) return;
-        const arr = Array.isArray(eff.vals[key]) ? eff.vals[key] : [];
-        if (k < 0 || k >= arr.length) return;
-        [arr[n], arr[k]] = [arr[k], arr[n]];
-        drawFx(i);
-        return;
-    }
-    // ---- efeitos normais da habilidade ----
-    const b = ev.target.closest('button[data-add],button[data-del],button[data-mv]');
-    if (!b) return;
-    if (b.dataset.add !== undefined) {
-        const i = +b.dataset.add;
-        const type = $(`s${i}_fxsel`).value;
+    const skillBox = ev.target.closest('.fx-box');
+    const i = Number(skillBox?.dataset.skill);
+    if (!Number.isInteger(i)) return;
+
+    // ---- adicionar efeito na lista raiz da habilidade (barra própria de cada cartão) ----
+    const rootAdd = ev.target.closest('button[data-add]');
+    if (rootAdd) {
+        const type = $(`s${i}_fxsel`)?.value || 'vulnerable';
         const minCost = FX[type]?.minCost;
-        // respeita o custo mínimo: Congelar só cabe em skills de 50+E
-        if (minCost && (+$(`s${i}_custo`).value || 0) < minCost) {
+        if (minCost && fxListCost(i, '') < minCost) {
             alert(`Efeito "${FX[type].label}" exige habilidade de custo ≥ ${minCost}E. Ajuste o custo da habilidade para 50+ primeiro.`);
             return;
         }
         fx[i].push(newFx(type));
         drawFx(i);
-    } else if (b.dataset.del !== undefined) {
-        const [i, j] = b.dataset.del.split(':').map(Number);
-        fx[i].splice(j, 1);
-        drawFx(i);
-    } else {
-        const [i, j, dir] = b.dataset.mv.split(':').map(Number), k = j + dir;
-        if (k < 0 || k >= fx[i].length) return;
-        [fx[i][j], fx[i][k]] = [fx[i][k], fx[i][j]];
-        drawFx(i);
-    }
-});
-$('skills').addEventListener('input', (ev) => {
-    // ---- edição de um parâmetro de efeito aninhado ----
-    const nx = ev.target.dataset.nx;
-    if (nx) {
-        const [si, sj, key, sn, pKey] = nx.split(':');
-        const i = +si, j = +sj, n = +sn;
-        const eff = fx[i]?.[j]; if (!eff) return;
-        const arr = Array.isArray(eff.vals[key]) ? eff.vals[key] : [];
-        const item = arr[n]; if (!item) return;
-        item.vals[pKey] = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value;
-        const d = document.getElementById(`desc_${i}_${j}_${key}_${n}`);
-        if (d) d.textContent = descOf(item);
-        if (pKey === 'target') drawFx(i);                    // troca a cor do cartão (dano em si)
         return;
     }
-    // ---- edição de um parâmetro de efeito normal ----
-    const k = ev.target.dataset.fx;
-    if (!k) return;
-    const [i, j, key] = k.split(':');
-    fx[i][j].vals[key] = ev.target.type === 'checkbox' ? ev.target.checked : ev.target.value;
-    $(`d_${i}_${j}`).textContent = descOf(fx[i][j]);
-    if (key === 'target') drawFx(i);                      // troca a cor do cartão (dano em si)
+    // ---- adicionar habilidade própria em um cartão invoke ----
+    const addSkillBtn = ev.target.closest('[data-fxaddskill]');
+    if (addSkillBtn) {
+        const list = resolveFxList(fx[i], addSkillBtn.dataset.fxaddskill || '');
+        list.push(newSkillCard());
+        drawFx(i);
+        return;
+    }
+    // ---- adicionar efeito em qualquer lista (raiz ou aninhada) ----
+    const addBtn = ev.target.closest('[data-fxadd]');
+    if (addBtn) {
+        const listPath = addBtn.dataset.fxadd || '';
+        const sel = addBtn.closest('.fx-addbar')?.querySelector('.fx-add-sel');
+        const type = sel?.value || 'vulnerable';
+        const minCost = FX[type]?.minCost;
+        // respeita o custo mínimo: Congelar só cabe em skills de 50+E
+        if (minCost && fxListCost(i, listPath) < minCost) {
+            alert(`Efeito "${FX[type].label}" exige habilidade de custo ≥ ${minCost}E. Ajuste o custo da habilidade para 50+ primeiro.`);
+            return;
+        }
+        const list = resolveFxList(fx[i], listPath);
+        list.push(newFx(type));
+        drawFx(i);
+        return;
+    }
+    // ---- remover ou reordenar cartões (efeitos ou habilidades próprias) ----
+    const rmBtn = ev.target.closest('[data-fxrm]');
+    if (rmBtn) {
+        const target = resolveFxParent(fx[i], rmBtn.dataset.fxrm);
+        if (target) target.list.splice(target.index, 1);
+        drawFx(i);
+        return;
+    }
+    const mvBtn = ev.target.closest('[data-fxmv]');
+    if (mvBtn) {
+        const [path, dir] = mvBtn.dataset.fxmv.split(':');
+        const target = resolveFxParent(fx[i], path);
+        if (!target) return;
+        const k = target.index + Number(dir);
+        if (k < 0 || k >= target.list.length) return;
+        [target.list[target.index], target.list[k]] = [target.list[k], target.list[target.index]];
+        drawFx(i);
+    }
 });
+
+function onFxParamEdit(ev) {
+    const el = ev.target.closest?.('[data-fxpath][data-fxkey]');
+    if (el) {
+        const i = Number(el.closest('.fx-box')?.dataset.skill);
+        if (!Number.isInteger(i)) return;
+        const card = resolveFxCard(fx[i], el.dataset.fxpath);
+        if (!card) return;
+        if (!card.vals) card.vals = {};
+        card.vals[el.dataset.fxkey] = el.type === 'checkbox' ? el.checked : el.value;
+        // Selects e checkboxes mudam a visibilidade dos campos e o resumo; texto/número só
+        // atualizam descrições e prévias (sem perder o foco do campo).
+        if (el.tagName === 'SELECT' || el.type === 'checkbox') drawFx(i);
+        else refreshFxUi(i);
+        return;
+    }
+    // Campos da habilidade do dono alimentam a prévia de "Iguais às habilidades do dono".
+    if (ev.target.closest?.('#skills')) refreshAllOwnerPreviews();
+}
+$('skills').addEventListener('input', onFxParamEdit);
+$('skills').addEventListener('change', onFxParamEdit);
 
 // ---------- cálculo ----------
 const num = (id) => parseInt($(id).value) || 0;
@@ -1169,6 +1237,14 @@ function fxFromEffectRaw(raw) {
     const vals = {};
     for (const p of d.p) {
         if (p.group) continue;                                              // grupos de layout não têm dado
+        if (p.t === 'fxlist') {
+            vals[p.key] = (Array.isArray(n[p.key]) ? n[p.key] : []).map(fxFromEffectRaw).filter(Boolean);
+            continue;
+        }
+        if (p.t === 'skills') {
+            vals[p.key] = (Array.isArray(n[p.key]) ? n[p.key] : []).map(skillCardFromRaw).filter(Boolean);
+            continue;
+        }
         if (p.t === 'chk') vals[p.key] = !!n[p.key];
         else if (n[p.key] !== undefined) vals[p.key] = n[p.key];
         else vals[p.key] = p.def ?? '';
@@ -1183,8 +1259,9 @@ function fxFromEffectRaw(raw) {
         const cr = n.criteria && typeof n.criteria === 'object' ? n.criteria : {};
         for (const k of ['assist', 'retaliate', 'autonomous', 'support'])
             vals[k] = n[k] !== undefined ? !!n[k] : !!cr[k];
-        vals.skillsJson = n.skills ? JSON.stringify(n.skills, null, 2) : '';
-        if (!n.skillsMode) vals.skillsMode = Array.isArray(n.skills) && n.skills.length ? 'custom' : 'clone';
+        vals.skillsMode = ['clone', 'custom', 'basic'].includes(n.skillsMode)
+            ? n.skillsMode
+            : (Array.isArray(n.skills) && n.skills.length ? 'custom' : 'clone');
     }
     return { type: n.type, vals };
 }

@@ -164,7 +164,20 @@ case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades do
             const en = e.energyMode === 'owner' ? 'energia do dono'
                 : e.energyMode === 'free' ? 'sem custo de energia'
                 : `energia própria (${e.energyMax ?? 100}, +${e.energyRegen ?? 6}/s)`;
-            const skills = e.skillsMode === 'custom' ? 'skills próprias' : 'clone das habilidades padrão do dono';
+            const mode = e.skillsMode === 'custom' || e.skillsMode === 'basic' ? e.skillsMode : 'clone';
+            let skills;
+            if (mode === 'basic') skills = 'usa só o golpe básico';
+            else if (mode === 'custom') {
+                const names = (Array.isArray(e.skills) ? e.skills : []).map(s => s?.name).filter(Boolean);
+                skills = names.length
+                    ? `habilidades próprias (${names.join(', ')})`
+                    : 'habilidades próprias (nenhuma definida: usa o golpe básico)';
+            } else {
+                const mul = Math.round((Number.isFinite(Number(e.cloneMult)) ? Number(e.cloneMult) : 0.6) * 100);
+                const uses = Number(e.cloneUses);
+                const usesTxt = uses === 0 ? 'usos ilimitados' : `${Number.isFinite(uses) && uses > 0 ? Math.floor(uses) : 1} uso(s) por habilidade`;
+                skills = `clone das habilidades padrão do dono (${mul}% do multiplicador, ${usesTxt})`;
+            }
             return `✨ Invocação completa: ${e.name || 'um aliado'} (${e.hp ?? 60} HP, ${e.atkPercent ?? 60}% do ATK, ${e.duration ?? 20}s) — ${crits.join('; ')}. ${en}; ${skills}. Não é alvo de golpe único, mas leva dano em área.`;
         }
         case 'box':          return `🎁 Faz surgir ${e.count || 1} Caixa(s) Surpresa`;
