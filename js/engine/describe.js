@@ -152,6 +152,21 @@ case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades do
             const corrupt = corruptTypes ? ` TIPO CORROMPIDO: ${corruptTypes.join(', ')}.` : '';
             return `🪆 Invoca ${e.name || 'um boneco'}: ${mode}${attacks} por ${e.duration || 15}s.${corrupt}`;
         }
+        case 'invoke': {
+            const c = e.criteria && typeof e.criteria === 'object' ? e.criteria : {};
+            const on = (k) => (e[k] !== undefined ? !!e[k] : !!c[k]);
+            const crits = [];
+            if (on('assist')) crits.push('ataca junto após sua habilidade ofensiva');
+            if (on('retaliate')) crits.push('revida quando o dono leva dano');
+            if (on('autonomous')) crits.push(`age sozinha a cada ${e.every || 4}s`);
+            if (on('support')) crits.push(`dá suporte a cada ${e.every || 4}s`);
+            if (!crits.length) crits.push('ataca junto após sua habilidade ofensiva');
+            const en = e.energyMode === 'owner' ? 'energia do dono'
+                : e.energyMode === 'free' ? 'sem custo de energia'
+                : `energia própria (${e.energyMax ?? 100}, +${e.energyRegen ?? 6}/s)`;
+            const skills = e.skillsMode === 'custom' ? 'skills próprias' : 'clone das habilidades padrão do dono';
+            return `✨ Invocação completa: ${e.name || 'um aliado'} (${e.hp ?? 60} HP, ${e.atkPercent ?? 60}% do ATK, ${e.duration ?? 20}s) — ${crits.join('; ')}. ${en}; ${skills}. Não é alvo de golpe único, mas leva dano em área.`;
+        }
         case 'box':          return `🎁 Faz surgir ${e.count || 1} Caixa(s) Surpresa`;
         case 'wound': {
             const pct = e.percent ?? e.value ?? 5;

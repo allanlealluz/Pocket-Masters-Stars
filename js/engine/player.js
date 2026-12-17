@@ -95,9 +95,12 @@ export class Player {
         return m;
     }
     removeMods(pred) {
-        const before = this.mods.length;
-        this.mods = this.mods.filter(m => !pred(m));
-        return before - this.mods.length;
+        const keep = [], gone = [];
+        for (const m of this.mods) (pred(m) ? gone : keep).push(m);
+        if (!gone.length) return 0;
+        this.mods = keep;
+        for (const m of gone) { try { m.onRemove?.(m, this); } catch (e) { console.warn('[removeMods onRemove]', e); } }
+        return gone.length;
     }
     tickMods(dt, battle) {
         for (const m of [...this.mods]) { m.onTick?.(dt, m, this, battle); if (typeof m.tick === 'function') m.tick(dt); else m.left -= dt; }
@@ -130,7 +133,10 @@ export class Player {
         const fallen = this.active;   // lido ANTES da troca: é o índice que acabou de cair
         // Modos pessoais da RESERVA continuam (muralha/protetor/marca de renascimento no banco);
         // só os pessoais de quem cai é que se vão.
-        this.mods = this.mods.filter(m => m.persist || m.team || (m.owner != null && m.owner !== fallen));
+        const keep = [], gone = [];
+        for (const m of this.mods) (m.persist || m.team || (m.owner != null && m.owner !== fallen) ? keep : gone).push(m);
+        this.mods = keep;
+        for (const m of gone) { try { m.onRemove?.(m, this); } catch (e) { console.warn('[onFighterDown onRemove]', e); } }
         this.energy = 0; this.cast = null; this.charges = 0; this.skillCd = {};
     }
 }

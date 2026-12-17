@@ -22,6 +22,8 @@ const A = {
     auxOn:  (e) => ({ side: e.side, title: `${e.icon} ${e.name}`, tags: ['AUXILIAR ATIVADO'], kind: 'aux' }),
     auxUse: (e) => ({ side: e.side, title: `${e.icon} ${e.name}`, tags: ['AUXILIAR USADO'], kind: 'aux' }),
     summon: (e) => ({ side: e.side, title: `${e.icon} ${e.name}`, tags: ['🪆 INVOCADO', e.mode === 'assist' ? 'ATACA JUNTO' : 'REVIDA'], kind: 'buff' }),
+    invoke: (e) => ({ side: e.side, title: `${e.icon || '✨'} ${e.name}`, tags: ['✨ INVOCAÇÃO', `${e.hp} HP`], kind: 'buff' }),
+    invokeAct: (e) => ({ side: e.side, title: e.skill, tags: [`${e.icon || '✨'} ${e.name}`], kind: 'buff' }),
     dodge:   (e) => ({ side: e.side, pop: '💨 ESQUIVOU', color: '#a29bfe' }),
     graze:   (e) => ({ side: e.side, pop: `💥 ${e.amount}`, color: '#f1c40f' }),   // golpe bruto: esquivou, mas o impacto chegou
     critReact: (e) => ({ side: e.side, pop: '💢 REAÇÃO!', color: '#f6b93b' }),

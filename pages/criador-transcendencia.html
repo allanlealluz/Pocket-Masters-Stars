@@ -38,7 +38,7 @@
         .block { min-width: 0; }
         .actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 8px; }
         .actions.small { margin: 7px 0 0; }
-        .actions button, .btn-ghost, .add-fx, .up-item .rm, .fx-rm { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px;
+        .actions button, .btn-ghost, .add-fx, .up-item .rm, .fx-rm, .fx-mv { padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px;
             background: var(--surface2); color: var(--text); font: inherit; font-weight: 800; font-size: .78rem; cursor: pointer; }
         .actions button.primary { background: #6c5ce7; color: #fff; border-color: #6c5ce7; }
         .actions button.danger, .up-item .rm { background: transparent; color: #ff7675; border-color: rgba(255,118,117,.35); }
@@ -85,12 +85,40 @@
         .skill-orig { font-size: .72rem; color: var(--dim); margin: 6px 0 8px; line-height: 1.4; }
         .skill-orig b { color: var(--text); }
         .check { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding-bottom: 8px; color: var(--text); font-size: .78rem; font-weight: 700; }
-        .fx-row { display: flex; gap: 6px; align-items: end; margin-top: 6px; padding: 7px; border: 1px dashed var(--border); border-radius: 9px; flex-wrap: wrap; }
-        .fx-row .fx-type { flex: 1 1 140px; width: auto; padding: 6px 8px; font-size: .76rem; }
-        .fx-fields { display: flex; gap: 6px; flex-wrap: wrap; flex: 2 1 240px; }
-        .fx-fields label.mini { flex: 1 1 78px; }
-        .fx-row .fx-rm { padding: 6px 10px; }
-        .add-fx { padding: 6px 10px; font-size: .73rem; }
+        /* editor de efeitos (catálogo completo, com listas aninhadas) */
+        .fx-list { margin-top: 8px; }
+        .fx-row.fx-card { display: block; margin-top: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 10px;
+            background: rgba(255,255,255,.025); }
+        .fx-row.fx-card.self-dmg { border-color: rgba(255,118,117,.45); background: rgba(255,118,117,.05); }
+        .fx-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+        .fx-head b { color: var(--text); font-size: .78rem; line-height: 1.35; }
+        .fx-card-btns { display: inline-flex; gap: 4px; flex: 0 0 auto; }
+        .fx-mv, .fx-rm { padding: 4px 8px; font-size: .72rem; line-height: 1.2; min-width: 28px; }
+        .fx-hint { margin-top: 5px; font-size: .68rem; line-height: 1.45; color: var(--dim); font-weight: 400; }
+        .fx-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; align-items: start; margin-top: 8px; }
+        .fx-fields label.mini { margin: 0; min-width: 0; }
+        .fx-fields label.mini select, .fx-fields label.mini input, .fx-fields label.mini textarea { margin-top: 3px; }
+        .fx-fields label.mini input, .fx-fields label.mini select { padding: 7px 8px; font-size: .8rem; }
+        .fx-fields label.mini textarea { min-height: 62px; font-size: .72rem; }
+        .fx-fields .pm-hint { display: block; font-weight: 400; color: var(--dim); font-size: .64rem; line-height: 1.35; margin-top: 2px; }
+        .fx-wide { grid-column: 1 / -1; }
+        .chk-fx { display: flex; align-items: center; gap: 6px; padding: 7px 8px; margin-top: 18px !important; border: 1px solid var(--border);
+            border-radius: 8px; background: rgba(0,0,0,.14); color: var(--text) !important; font-size: .74rem !important; }
+        .chk-fx input { margin: 0 !important; padding: 0; }
+        .fx-group { grid-column: 1 / -1; margin-top: 4px; padding-top: 7px; border-top: 1px dashed var(--border); }
+        .fx-group:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+        .fx-group-title { font-size: .68rem; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--cyan); }
+        .fx-sublist-wrap { grid-column: 1 / -1; padding: 8px; border: 1px dashed var(--border); border-radius: 9px; background: rgba(0,0,0,.16); }
+        .fx-sublist-title { display: block; font-size: .7rem; font-weight: 800; color: var(--dim); }
+        .fx-sublist { margin-top: 4px; }
+        .fx-sublist .fx-row.fx-card { background: rgba(108,92,231,.06); border-color: rgba(108,92,231,.24); }
+        .fx-sublist .fx-addbar { margin-top: 6px; }
+        .fx-empty { margin: 6px 0 0; font-size: .7rem; color: var(--dim); }
+        .fx-addbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+        .fx-add-sel { flex: 1 1 190px; width: auto; min-width: 0; padding: 7px 8px; font-size: .76rem; }
+        .fx-addbar .add-fx { flex: 0 0 auto; padding: 7px 10px; font-size: .73rem; }
+        .fx-desc { margin-top: 7px; padding-top: 6px; border-top: 1px dashed var(--border); font-size: .7rem; line-height: 1.45;
+            color: var(--dim); overflow-wrap: anywhere; }
 
         /* despertar */
         .space-card { background: radial-gradient(circle at 50% 20%, #131b3d 0%, #090d21 48%, #04060f 100%);

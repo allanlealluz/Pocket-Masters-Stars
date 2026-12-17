@@ -37,7 +37,7 @@ const IMMUNE_FLAG = { stun: 'stunned', shock: 'shocked', nobuffs: 'noBuffs', nos
 // duração padrão do motor quando a ficha não informa (effects.js)
 const DEF_DUR = { stun: 1, weak: 1, counter: 1, regen: 10, bulwark: 8, shock: 5, intangible: 5, protector: 6, protector_inverse: 5, crit_resist: 6, limbo: 4, focus: 4, efficiency: 6, immortal: 10 };
 // efeitos que o motor guarda com chave própria (renovar não empilha: só estende a duração)
-const KEYED = new Set(['stun', 'curse', 'vulnerable', 'weak', 'nobuffs', 'noswitch', 'haste', 'shield', 'guard', 'crit_resist', 'counter', 'bulwark', 'regen', 'shock', 'summon', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency']);
+const KEYED = new Set(['stun', 'curse', 'vulnerable', 'weak', 'nobuffs', 'noswitch', 'haste', 'shield', 'guard', 'crit_resist', 'counter', 'bulwark', 'regen', 'shock', 'summon', 'invoke', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency']);
 const BUFF_FX = new Set(['haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency']);const IDLE = 0.5;            // abaixo disto (em HP equivalente) a melhor jogada não compensa: espera
 const REPEAT_KEEP = 0.4;     // cada repetição seguida da mesma skill de efeito multiplica a nota por isto
 const REPEAT_WINDOW = 12000; // ms
@@ -582,6 +582,20 @@ export class AI {
                 const strikes = ef.mode === 'retaliate' ? this.foeAttacksIn(d, S) : (S.myRate * d) / Math.max(10, S.avgCost);
                 return per * Math.min(cap, Math.max(0.5, strikes)) * alive * (1 + smarts * 0.2);
             }
+            case 'invoke': {                                                       // aliado à parte: estima o dano por ação
+                const alive = this.freshTag(P, 'invoke', d);
+                const per = Math.max(1, Math.floor(P.stat('atk') * (Number(ef.atkPercent ?? 60) / 100)));
+                const crit = ef.criteria && typeof ef.criteria === 'object' ? ef.criteria : ef;
+                const has = (k) => (ef[k] !== undefined ? !!ef[k] : !!crit[k]);
+                const assist = has('assist') ? (S.myRate * d) / Math.max(10, S.avgCost) : 0;
+                const retal = has('retaliate') ? this.foeAttacksIn(d, S) : 0;
+                const every = Math.max(1, Number(ef.every) || 4);
+                const ticks = d / every;
+                const auto = has('autonomous') ? ticks : 0;
+                const support = has('support') ? ticks * (c.hp / c.maxHp < 0.75 ? 2.5 : 0.8) : 0;
+                const acts = clamp(Math.max(0.5, assist + retal + auto), 0.5, d);
+                return (per * acts + support) * alive * (1 + (this.L.smartSummon || 0) * 0.25);
+            }
             case 'drain': case 'lifesteal': return (c.hp < c.maxHp ? 0.35 : 0.1) * S.avgDmg;
             case 'damage': {
                 if (!self) return 6;
@@ -608,7 +622,9 @@ export class AI {
         if (BUFF_FX.has(ef.type) && self && P.has('noBuffs')) return true;
         if (KEYED.has(ef.type)) {
             const q = self ? P : F, key = ef.type === 'summon' ? 'summon' : ef.type;
-            const fresh = ef.type === 'summon' ? this.freshTag(q, 'summon', Number(ef.duration) || DEF_DUR[ef.type] || 5)
+            const tagged = ef.type === 'summon' || ef.type === 'invoke';
+            const fallback = ef.type === 'invoke' ? 20 : 5;
+            const fresh = tagged ? this.freshTag(q, ef.type, Number(ef.duration) || DEF_DUR[ef.type] || fallback)
                 : this.fresh(q, key, Number(ef.duration) || DEF_DUR[ef.type] || 5);
             return fresh < 0.3;
         }

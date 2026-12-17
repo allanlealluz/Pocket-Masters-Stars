@@ -17,14 +17,35 @@ function rosterHtml(p, key, mine) {
         const wound = woundPct(c.name);
         const hpPct = Math.max(0, Math.min(100, c.maxHp > 0 ? (c.hp / c.maxHp) * 100 : 0)) * (1 - wound);
         const cl = `team-icon ${i === p.activeIdx ? 'active' : ''} ${c.hp <= 0 ? 'dead' : ''} ${limbo ? 'limbo' : ''}`;
-        const click = canSwitch ? `onmousedown="switchChar('${key}', ${i})" ontouchstart="switchChar('${key}', ${i})" oncontextmenu="showInfo('${key}', ${i}); return false;"`
+        const click = canSwitch ? `onpointerdown="switchChar('${key}', ${i})" oncontextmenu="showInfo('${key}', ${i}); return false;"`
             : !mine ? `onclick="showInfo('${key}', ${i})"` : '';   // reserva do inimigo: toque para ver quem é
         const style = limbo ? 'filter:grayscale(1) brightness(.35); cursor:not-allowed;' : cooling ? 'filter:brightness(.4); cursor:wait;' : canSwitch ? 'cursor:pointer;' : '';
         const title = `${c.name} · ${Math.ceil(c.hp)}/${c.maxHp} HP${wound ? ` · 🩸 máx -${Math.round(wound * 100)}%` : ''}${limbo ? ' · 🌑 LIMBO (fora da luta)' : ''}`;
         const mini = `hp-mini${wound ? ' wounded' : ''}`;
         const miniStyle = wound ? ` style="--wound:${(wound * 100).toFixed(1)}%"` : '';
         return `<span class="team-slot"><img src="${esc(imgSrc(c))}" class="${cl}" style="${style}" ${click} title="${esc(title)}"><i class="${mini}"${miniStyle}><b style="width:${hpPct}%"></b></i></span>`;
-    }).join('');
+    }).join('') + invocationSlotHtml(p);
+}
+
+// Slot da invocação completa: quadradinho à parte, com ícone/borda próprios e barra de HP.
+function invocationSlotHtml(p) {
+    const inv = p.invocation || (p.invocations && p.invocations[0]);
+    if (!inv) return '';
+    const maxHp = Number(inv.maxHp) || 0;
+    const hp = Math.max(0, Math.min(maxHp || 0, Number(inv.hp) || 0));
+    const hpPct = maxHp > 0 ? (hp / maxHp) * 100 : 0;
+    const secs = Math.max(0, Math.ceil((Number(inv.timeLeft) || 0) / 1000));
+    const energy = inv.energyMode === 'free' ? 'LIVRE'
+        : inv.energyMode === 'owner' ? 'ENERGIA DO DONO'
+        : `${Math.floor(Number(inv.energy) || 0)}/${Math.floor(Number(inv.energyMax) || 100)} E`;
+    const skills = (inv.skills || []).map(s => s.name).filter(Boolean).join(', ');
+    const title = `${inv.name}${inv.ownerName ? ` (de ${inv.ownerName})` : ''} · ${Math.ceil(hp)}/${maxHp} HP · ${secs}s · ${energy}${skills ? ` · ${skills}` : ''}`;
+    const icon = String(inv.icon || '✨');
+    const glyph = icon.length > 2 ? icon.slice(0, 2) : icon;
+    return `<span class="team-slot invoke-slot" title="${esc(title)}">
+        <span class="invoke-icon" aria-label="${esc(inv.name || 'Invocação')}">${esc(glyph)}</span>
+        <i class="hp-mini invoke-hp"><b style="width:${hpPct}%"></b></i>
+    </span>`;
 }
 
 function statusTags(p, c) {

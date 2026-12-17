@@ -349,7 +349,7 @@ export class Battle {
     // damageFighter — golpe comum, bruto, dreno e dano de efeito.
     // Dano em si mesmo/recuo não tem `skill`/`attacker` de golpe, então não dispara.
     reap(P, victim, skill) {
-        if (!P?.team || P.team.includes(victim) || !skill) return;
+        if (!P?.team || P.isInvocation || P.team.includes(victim) || !skill) return;
         const energy = Math.max(0, Number(skill.reaperEnergy) || 0);
         const extra = Math.max(0, Number(skill.reaperDuration) || 0) * 1000;
         const heal = Math.max(0, Number(skill.reaperHeal) || 0);
@@ -401,7 +401,8 @@ export class Battle {
             left = this.teamDamage(P, {
                 amount: left, defender: P, target: f, attacker: info.attacker || null,
                 skill: info.skill || null, aoe: !!info.aoe || !!info.skill?.aoe,
-                redirected: !!info.redirected, source: info.source || null
+                redirected: !!info.redirected, source: info.source || null,
+                batch: info.batch || null
             });
         }
         if (left <= 0) return 0;
@@ -443,9 +444,10 @@ export class Battle {
         const targets = o.aoe ? D.team.filter(f => f.alive && !D.isInLimbo?.(f)) : (D.fighter.alive && !D.isInLimbo?.(D.fighter) ? [D.fighter] : []);
         if (!targets.length) return 0;
         const amount = Math.max(o.min ?? 1, Math.floor(raw * (o.dealt === false ? 1 : A.mult('dealt')) * D.mult('taken')));
+        const batch = o.aoe ? {} : null;          // um golpe em área: o invocável leva o dano UMA vez, não por alvo
         let total = 0;
         for (const t of targets) {
-            const hit = { amount, crit: false, blocked: false, attacker: A, defender: D, target: t, direct: true, pierce: !!o.pierce, source: o.source, skill: o.skill, aoe: !!o.aoe };
+            const hit = { amount, crit: false, blocked: false, attacker: A, defender: D, target: t, direct: true, pierce: !!o.pierce, source: o.source, skill: o.skill, aoe: !!o.aoe, batch };
             total += this.deliver(hit);
             if (hit.blocked) break;                                  // escudo bloqueia a rajada inteira
         }
@@ -552,6 +554,7 @@ export class Battle {
 
     checkDeaths(P) {
         if (this.winner) return;
+        if (P?.isInvocation) return;                             // mini-lutador da invocação: quem decide o fim é o efeito invoke
         this.checkRevives(P, P.active);                           // retaguarda marcada renasce antes de qualquer decisão
         if (P.fighter.alive) return;
         if (P.fighter.form) leaveForm(this, P, P.fighter, { silent: true, sync: false, dead: true });

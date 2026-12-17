@@ -32,10 +32,11 @@ export function skillsGrid(p, c, key) {
             : chooseStealActive ? `chooseSteal('${key}', ${i})`
             : `clickSkill('${key}', ${i})`;
         // NÃO usar onclick aqui: o HUD é recriado a cada tique de energia, então o nó do mousedown
-        // some antes do mouseup e o click nunca dispara. mousedown/touchstart abre na hora.
+        // some antes do mouseup e o click nunca dispara. Um único pointerdown abre na hora em PC,
+        // celular e notebook com toque — sem disparar duas vezes (mousedown + touchstart).
         const evts = (chooseTransformActive || chooseStealActive)
-            ? `onmousedown="${act}" ontouchstart="event.preventDefault(); ${act}"`
-            : `onmousedown="${act}" ontouchstart="${act}"`;
+            ? `onpointerdown="event.preventDefault(); ${act}"`
+            : `onpointerdown="${act}"`;
 
         let extra = '';
         if (s.chargeRequired) {
@@ -84,7 +85,7 @@ export function auxPanel(p, key, mine) {
     const label = a.active ? `ATIVO ${Math.ceil(pct)}%` : ready ? (mine ? 'TOQUE PARA USAR' : 'PRONTO') : `${Math.floor(pct)}%`;
 
     return `<div class="aux ${a.active ? 'active' : ready ? 'ready' : ''}" title="${esc(a.desc || '')}"
-                 ${canUse ? `onmousedown="useAux('${key}')" ontouchstart="useAux('${key}')"` : ''}>
+                 ${canUse ? `onpointerdown="useAux('${key}')"` : ''}>
         <div class="aux-icon">${esc(a.icon || '🔧')}</div>
         <div class="aux-body">
             <div class="aux-row"><span>${esc(a.name)}</span><span>${label}</span></div>

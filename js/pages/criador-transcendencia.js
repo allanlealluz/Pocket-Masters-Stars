@@ -10,6 +10,8 @@ import { requireAdmin } from '../data/cloud.js';
 import { uploadToImgbb, IMGBB_LIMIT } from '../data/imgbb.js';
 import { saveTranscendence } from '../data/db.js';
 import { getTranscendenceDef, loadTranscendenceDefsFromDb } from '../data/transcendence-data.js';
+import { normalize } from '../engine/effects.js';
+import { FX, FX_OPTIONS, toEffect, fxFromEffectRaw, newFx, descOf, isSelfDmg } from './fx-catalog.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX_UPS = 10;
@@ -21,49 +23,9 @@ const BUFF_FIELDS = [
     ['eva', 'ESQ +']
 ];
 
-// Efeitos que aparecem no editor amigável de habilidades.
-const FX_TYPES = {
-    bleed: {
-        label: '🩸 Sangramento',
-        fields: [
-            { key: 'value', label: 'Dano/pulso', def: 3 },
-            { key: 'duration', label: 'Duração (s)', def: 5 },
-            { key: 'selfPct', label: '% acumulado', def: 20 }
-        ],
-        make: (v) => ({ type: 'bleed', target: 'enemy', value: v.value, duration: v.duration, selfPct: v.selfPct })
-    },
-    efficiency: {
-        label: '⚡ Eficiência',
-        fields: [
-            { key: 'value', label: '% menos custo', def: 25 },
-            { key: 'duration', label: 'Duração (s)', def: 6 }
-        ],
-        make: (v) => ({ type: 'efficiency', target: 'self', value: v.value, duration: v.duration })
-    },
-    atk_boost: {
-        label: '💪 Bônus de ATQ',
-        fields: [
-            { key: 'value', label: '+ ATQ', def: 4 },
-            { key: 'duration', label: 'Duração (s)', def: 4 }
-        ],
-        make: (v) => ({ type: 'atk_boost', target: 'self', value: v.value, duration: v.duration })
-    },
-    toxic: {
-        label: '🦠 Tóxico',
-        fields: [
-            { key: 'value', label: 'Dano/pulso', def: 3 },
-            { key: 'duration', label: 'Duração (s)', def: 5 }
-        ],
-        make: (v) => ({ type: 'toxic', target: 'enemy', value: v.value, duration: v.duration })
-    },
-    vulnerable: {
-        label: '💥 Vulnerável',
-        fields: [
-            { key: 'duration', label: 'Duração (s)', def: 5 }
-        ],
-        make: (v) => ({ type: 'vulnerable', target: 'enemy', duration: v.duration })
-    }
-};
+// Todos os efeitos do criador principal (catálogo compartilhado em fx-catalog.js), inclusive
+// os aninhados (`fxlist`), sem limite artificial de efeitos por habilidade.
+const FX_TYPES = FX;
 
 // Estrelas do Despertar: posições em % do mapa e valor padrão.
 const STAR_BUFFS = [
@@ -199,12 +161,12 @@ function addUpgrade() {
                 <label class="check"><input class="s-aoe" type="checkbox"> Em área (AOE)</label>
             </div>
             <div class="fx-list"></div>
-            <div class="actions small"><button type="button" class="add-fx">+ Adicionar efeito</button></div>
         </div>
         <label>Descrição (opcional)</label>
         <input class="u-desc" placeholder="Ex.: +5% de ataque.">
     `;
     box.appendChild(el);
+    el.__fx = [];
     // A linha nova nasce depois da escolha do personagem: precisa das habilidades reais
     // já no seletor, senão "Mudar habilidade" fica sem opções.
     if (currentChar) el.querySelector('.s-skill').innerHTML = skillOptionsHtml();
@@ -247,8 +209,9 @@ function fillSkillRow(row) {
     const idx = raw === '' ? NaN : Number(raw);
     const sk = Number.isInteger(idx) ? skills[idx] : null;
     const orig = row.querySelector('.skill-orig');
-    row.querySelector('.fx-list').innerHTML = '';
+    row.__fx = [];
     if (!sk) {
+        row.querySelector('.fx-list').innerHTML = '';
         row.querySelector('.s-cost').value = 0;
         row.querySelector('.s-mult').value = 0;
         row.querySelector('.s-hits').value = 0;
@@ -273,39 +236,141 @@ function fillSkillRow(row) {
     const origFx = (sk.effects || []).map(e => e?.type).filter(Boolean);
     if (origFx.length) parts.push(`efeitos: ${origFx.join(', ')}`);
     orig.innerHTML = `Original: <b>${esc(sk.name)}</b> · ${esc(parts.join(' · '))}`;
+    renderRowFx(row);
 }
 
-function renderFxFields(fxRow, type) {
-    const def = FX_TYPES[type] || FX_TYPES.bleed;
-    fxRow.querySelector('.fx-fields').innerHTML = def.fields.map(f =>
-        `<label class="mini">${esc(f.label)}<input class="fx-${f.key}" type="number" step="1" value="${f.def}"></label>`
-    ).join('');
-}
-
-function addFxRow(skillRow, type = 'bleed') {
-    if (!skillRow) return;
-    const list = skillRow.querySelector('.fx-list');
-    const fx = document.createElement('div');
-    fx.className = 'fx-row';
-    const options = Object.entries(FX_TYPES).map(([k, v]) =>
-        `<option value="${k}"${k === type ? ' selected' : ''}>${esc(v.label)}</option>`
-    ).join('');
-    fx.innerHTML = `<select class="fx-type">${options}</select><div class="fx-fields"></div>`
-        + '<button type="button" class="fx-rm" title="Remover efeito">×</button>';
-    list.appendChild(fx);
-    renderFxFields(fx, type);
-}
-
-function buildFx(fxRow) {
-    const type = fxRow.querySelector('.fx-type').value;
-    const def = FX_TYPES[type] || FX_TYPES.bleed;
-    const v = {};
-    for (const f of def.fields) {
-        const raw = fxRow.querySelector(`.fx-${f.key}`)?.value;
-        const n = Number(raw);
-        v[f.key] = raw === '' || !Number.isFinite(n) ? f.def : n;
+// ---------- editor de efeitos (catálogo completo, com fxlist aninhado) ----------
+// Cada melhoria de habilidade guarda a lista de cartões em `row.__fx`:
+//   { type: 'vulnerable', vals: { duration: '5', ... } }   (e `vals.tick_effects` = mesma estrutura)
+// O caminho de um cartão é "0" na raiz ou "0/tick_effects/1" dentro de uma lista aninhada.
+function resolveFxCard(root, path) {
+    if (!Array.isArray(root) || path == null || path === '') return null;
+    const segs = String(path).split('/');
+    let list = root;
+    let card = list[Number(segs[0])] || null;
+    for (let i = 1; i + 1 < segs.length && card; i += 2) {
+        const key = segs[i], idx = Number(segs[i + 1]);
+        const arr = card.vals && card.vals[key];
+        list = Array.isArray(arr) ? arr : [];
+        card = list[idx] || null;
     }
-    return def.make(v);
+    return card;
+}
+
+function resolveFxList(root, listPath) {
+    if (!listPath) return root;
+    const segs = String(listPath).split('/');
+    const key = segs[segs.length - 1];
+    const cardPath = segs.slice(0, -1).join('/');
+    const card = resolveFxCard(root, cardPath);
+    if (!card) return [];
+    if (!card.vals) card.vals = {};
+    if (!Array.isArray(card.vals[key])) card.vals[key] = [];
+    return card.vals[key];
+}
+
+function resolveFxParent(root, path) {
+    const segs = String(path).split('/');
+    if (segs.length === 1) return { list: root, index: Number(segs[0]) };
+    const idx = Number(segs[segs.length - 1]);
+    const key = segs[segs.length - 2];
+    const parentCard = resolveFxCard(root, segs.slice(0, -2).join('/'));
+    if (!parentCard) return null;
+    if (!parentCard.vals) parentCard.vals = {};
+    if (!Array.isArray(parentCard.vals[key])) parentCard.vals[key] = [];
+    return { list: parentCard.vals[key], index: idx };
+}
+
+function fxParamHtml(row, p, v, cardPath) {
+    if (p.group) return `<div class="fx-group"><span class="fx-group-title">${esc(p.label)}</span></div>`;
+    const at = `data-fxpath="${esc(cardPath)}" data-fxkey="${esc(p.key)}"`;
+    const hint = p.placeholder ? `<small class="pm-hint">${esc(p.placeholder)}</small>` : '';
+    const req = p.req ? ' <span class="req">*</span>' : '';
+    if (p.t === 'fxlist') {
+        return `<div class="fx-sublist-wrap">
+            <span class="fx-sublist-title">${esc(p.label)}${req}</span>
+            <div class="fxlist fx-sublist">${fxListHtml(row, `${cardPath}/${p.key}`)}</div>
+        </div>`;
+    }
+    if (p.t === 'chk') return `<label class="mini chk-fx"><input type="checkbox" ${at} ${v ? 'checked' : ''}> ${esc(p.label)}</label>`;
+    if (p.t === 'sel') {
+        const options = (p.options || []).map(([k, l]) =>
+            `<option value="${esc(k)}"${String(k) === String(v ?? '') ? ' selected' : ''}>${esc(l)}</option>`
+        ).join('');
+        return `<label class="mini">${esc(p.label)}${req}<select ${at}>${options}</select>${hint}</label>`;
+    }
+    if (p.t === 'area') {
+        const text = v == null ? '' : (typeof v === 'string' ? v : JSON.stringify(v, null, 2));
+        return `<label class="mini fx-wide">${esc(p.label)}${req}<textarea ${at} rows="3" placeholder="${esc(p.placeholder || '')}">${esc(text)}</textarea>${hint}</label>`;
+    }
+    if (p.t === 'txt') {
+        return `<label class="mini">${esc(p.label)}${req}<input ${at} value="${esc(v ?? '')}" placeholder="${esc(p.placeholder || '')}">${hint}</label>`;
+    }
+    return `<label class="mini">${esc(p.label)}${req}<input type="number" step="any" ${at} value="${esc(v ?? '')}" placeholder="${esc(p.placeholder || '')}">${hint}</label>`;
+}
+
+function fxCardHtml(row, card, cardPath) {
+    const d = FX_TYPES[card.type] || { icon: '❓', label: card.type || 'desconhecido', p: [] };
+    const params = (d.p || []).map(p => fxParamHtml(row, p, card.vals?.[p.key], cardPath)).join('');
+    return `<div class="fx-row fx-card ${isSelfDmg(card) ? 'self-dmg' : ''}" data-fxrow="${esc(cardPath)}">
+        <div class="fx-head">
+            <b>${d.icon || ''} ${esc(d.label || card.type)}</b>
+            <span class="fx-card-btns">
+                <button type="button" class="fx-mv" data-fxmv="${esc(cardPath)}:-1" title="Subir">↑</button>
+                <button type="button" class="fx-mv" data-fxmv="${esc(cardPath)}:1" title="Descer">↓</button>
+                <button type="button" class="fx-rm" data-fxrm="${esc(cardPath)}" title="Remover">×</button>
+            </span>
+        </div>
+        ${d.hint ? `<div class="fx-hint">${esc(d.hint)}</div>` : ''}
+        ${params ? `<div class="fx-fields">${params}</div>` : ''}
+        <div class="fx-desc" data-fxdesc="${esc(cardPath)}">${esc(descOf(card))}</div>
+    </div>`;
+}
+
+function fxListHtml(row, listPath) {
+    const list = resolveFxList(row.__fx || (row.__fx = []), listPath);
+    const cards = list.length
+        ? list.map((card, i) => fxCardHtml(row, card, listPath ? `${listPath}/${i}` : `${i}`)).join('')
+        : '<p class="fx-empty">Nenhum efeito ainda. Escolha um acima e clique em "+ Adicionar efeito".</p>';
+    return cards + `<div class="fx-addbar">
+        <select class="fx-add-sel" aria-label="Tipo de efeito">${FX_OPTIONS}</select>
+        <button type="button" class="add-fx" data-fxadd="${esc(listPath)}">+ Adicionar efeito</button>
+    </div>`;
+}
+
+function renderRowFx(row) {
+    const box = row?.querySelector('.fx-list');
+    if (!box) return;
+    if (!Array.isArray(row.__fx)) row.__fx = [];
+    box.innerHTML = fxListHtml(row, '');
+}
+
+function updateFxDesc(row, cardPath) {
+    const card = resolveFxCard(row.__fx, cardPath);
+    if (!card) return;
+    const d = row.querySelector('.fx-list');
+    if (!d) return;
+    for (const el of d.querySelectorAll('.fx-desc')) {
+        if (el.dataset.fxdesc === String(cardPath)) el.textContent = descOf(card);
+    }
+    for (const el of d.querySelectorAll('.fx-row')) {
+        if (el.dataset.fxrow === String(cardPath)) el.classList.toggle('self-dmg', isSelfDmg(card));
+    }
+}
+
+function onFxFieldChange(ev) {
+    const el = ev.target.closest?.('[data-fxpath][data-fxkey]');
+    if (!el) return false;
+    const row = el.closest('.up-item');
+    if (!row) return false;
+    const card = resolveFxCard(row.__fx, el.dataset.fxpath);
+    if (!card) return false;
+    if (!card.vals) card.vals = {};
+    const key = el.dataset.fxkey;
+    card.vals[key] = el.type === 'checkbox' ? el.checked : el.value;
+    updateFxDesc(row, el.dataset.fxpath);
+    updateSummary();
+    return true;
 }
 
 function readSimpleBuffs(row) {
@@ -353,7 +418,7 @@ function updateSummary() {
                 const newName = row.querySelector('.s-name')?.value.trim() || '';
                 parts.push(newName && newName !== sk.name ? `✏️ ${sk.name} → ${newName}` : `✏️ ${sk.name}`);
             }
-            const fx = row.querySelectorAll('.fx-row').length;
+            const fx = Array.isArray(row.__fx) ? row.__fx.length : 0;
             if (fx) parts.push(`${fx} efeito(s)`);
         }
         row.querySelector('.up-summary').textContent = parts.join(' · ');
@@ -395,6 +460,7 @@ function updateSummary() {
 $('addUp').addEventListener('click', addUpgrade);
 
 $('upgrades').addEventListener('change', (ev) => {
+    if (onFxFieldChange(ev)) return;
     if (ev.target.matches('.u-type')) {
         const row = ev.target.closest('.up-item');
         if (ev.target.value === 'skill') fillSkillRow(row);
@@ -403,13 +469,13 @@ $('upgrades').addEventListener('change', (ev) => {
     } else if (ev.target.matches('.s-skill')) {
         fillSkillRow(ev.target.closest('.up-item'));
         updateSummary();
-    } else if (ev.target.matches('.fx-type')) {
-        renderFxFields(ev.target.closest('.fx-row'), ev.target.value);
-        updateSummary();
     }
 });
 
-$('upgrades').addEventListener('input', updateSummary);
+$('upgrades').addEventListener('input', (ev) => {
+    if (onFxFieldChange(ev)) return;
+    updateSummary();
+});
 
 $('upgrades').addEventListener('click', (ev) => {
     const rm = ev.target.closest('.rm');
@@ -419,16 +485,49 @@ $('upgrades').addEventListener('click', (ev) => {
         updateSummary();
         return;
     }
-    const addFx = ev.target.closest('.add-fx');
-    if (addFx) {
-        addFxRow(addFx.closest('.up-item'));
+    const addBtn = ev.target.closest('[data-fxadd]');
+    if (addBtn) {
+        const row = addBtn.closest('.up-item');
+        if (!row) return;
+        const listPath = addBtn.dataset.fxadd || '';
+        const list = resolveFxList(row.__fx || (row.__fx = []), listPath);
+        const sel = addBtn.closest('.fx-addbar')?.querySelector('.fx-add-sel');
+        const type = sel?.value || 'vulnerable';
+        const def = FX_TYPES[type];
+        // Mesma regra do criador principal: efeito com custo mínimo só entra em skill que paga.
+        const cost = numOf(row.querySelector('.s-cost'));
+        if (def?.minCost && cost < def.minCost) {
+            setStatus(`Efeito "${def.label}" exige habilidade de custo ≥ ${def.minCost}E. Ajuste o custo da habilidade primeiro.`, 'bad');
+            return;
+        }
+        list.push(newFx(type));
+        renderRowFx(row);
         updateSummary();
         return;
     }
-    const fxRm = ev.target.closest('.fx-rm');
+    const fxRm = ev.target.closest('[data-fxrm]');
     if (fxRm) {
-        fxRm.closest('.fx-row')?.remove();
+        const row = fxRm.closest('.up-item');
+        if (!row) return;
+        const target = resolveFxParent(row.__fx || [], fxRm.dataset.fxrm);
+        if (target) target.list.splice(target.index, 1);
+        renderRowFx(row);
         updateSummary();
+        return;
+    }
+    const fxMv = ev.target.closest('[data-fxmv]');
+    if (fxMv) {
+        const row = fxMv.closest('.up-item');
+        if (!row) return;
+        const [path, dir] = fxMv.dataset.fxmv.split(':');
+        const target = resolveFxParent(row.__fx || [], path);
+        if (!target) return;
+        const k = target.index + Number(dir);
+        if (k < 0 || k >= target.list.length) return;
+        [target.list[target.index], target.list[k]] = [target.list[k], target.list[target.index]];
+        renderRowFx(row);
+        updateSummary();
+        return;
     }
 });
 
@@ -522,14 +621,16 @@ $('awFile').addEventListener('change', async (ev) => {
 });
 
 // ---------- ficha salva (Firestore) ----------
-function addFxFromData(skillRow, fx) {
-    const type = fx && FX_TYPES[fx.type] ? fx.type : null;
-    if (!type) return;                       // efeito fora dos presets: preservado no banco, não editável aqui
-    addFxRow(skillRow, type);
-    const fxRow = skillRow.querySelector('.fx-list .fx-row:last-child');
-    for (const f of FX_TYPES[type].fields) {
-        const input = fxRow?.querySelector(`.fx-${f.key}`);
-        if (input && fx[f.key] !== undefined) input.value = fx[f.key];
+function addFxFromData(skillRow, rawFx) {
+    try {
+        const card = fxFromEffectRaw(rawFx);
+        if (!card) return false;
+        if (!Array.isArray(skillRow.__fx)) skillRow.__fx = [];
+        skillRow.__fx.push(card);
+        return true;
+    } catch (err) {
+        console.warn('[criador-transcendencia] efeito salvo não reconhecido', rawFx, err);
+        return false;
     }
 }
 
@@ -566,6 +667,7 @@ function fillUpgradeRow(row, up) {
             if (typeof skill.set.name === 'string') row.querySelector('.s-name').value = skill.set.name;
         }
         for (const fx of Array.isArray(skill.addEffects) ? skill.addEffects : []) addFxFromData(row, fx);
+        renderRowFx(row);
     }
     syncUps();
 }
@@ -734,14 +836,38 @@ function montar() {
                 const newName = row.querySelector('.s-name')?.value.trim() || '';
                 const renamed = !!newName && newName !== sk.name;
                 if (renamed) set.name = newName;
-                const addEffects = [...row.querySelectorAll('.fx-list .fx-row')].map(buildFx);
+                const addEffects = [];
+                const cards = Array.isArray(row.__fx) ? row.__fx : [];
+                cards.forEach((card, fxIdx) => {
+                    const def = FX_TYPES[card.type];
+                    const lbl = def?.label || card.type || 'efeito';
+                    if (!def) {
+                        errs.push(`Melhoria ${idx + 1}, efeito ${fxIdx + 1}: efeito desconhecido "${card.type}".`);
+                        return;
+                    }
+                    if (def.minCost && set.cost < def.minCost) {
+                        errs.push(`Melhoria ${idx + 1}, efeito ${fxIdx + 1} (${lbl}): exige custo de habilidade ≥ ${def.minCost}E.`);
+                        return;
+                    }
+                    if (def.dmgOnly && sk.type !== 'dmg') {
+                        errs.push(`Melhoria ${idx + 1}, efeito ${fxIdx + 1} (${lbl}): só funciona em habilidade de Dano.`);
+                        return;
+                    }
+                    try {
+                        const e = toEffect(card.type, card.vals || {});
+                        normalize(e);                 // o motor valida o efeito antes de salvar
+                        addEffects.push(e);
+                    } catch (err) {
+                        errs.push(`Melhoria ${idx + 1}, efeito ${fxIdx + 1} (${lbl}): ${err.message}`);
+                    }
+                });
                 const changed = renamed
                     || set.cost !== (Number(sk.cost) || 0)
                     || set.mult !== (Number(sk.mult) || 0)
                     || set.hits !== (Number(sk.hits) || 0)
                     || set.critBonus !== (Number(sk.critBonus) || 0)
                     || set.aoe !== !!sk.aoe;
-                if (!changed && !addEffects.length) {
+                if (!changed && !cards.length) {
                     errs.push(`Melhoria ${idx + 1}: altere algum campo da habilidade ou adicione um efeito.`);
                 }
                 const skill = { match: { name: sk.name }, set };

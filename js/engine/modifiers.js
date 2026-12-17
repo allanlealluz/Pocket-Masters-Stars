@@ -21,11 +21,11 @@
 //
 // NOTA: não ponha maxHp em stats/mult. A vida máxima é guardada no Fighter (a transformação TOTAL cuida dela).
 export class Modifier {
-    constructor({ key, tag = '', replace = false, durationMs = Infinity, stats = {}, mult = {}, flags = [], data = {}, onExpire = null, onTick = null, onIncoming = null, onTeamIncoming = null, onTeamDamage = null, onOutgoing = null, onAttack = null, onAttacked = null, onCrit = null, afterSkill = null, persist = false, order = 0, team = false } = {}) {
+    constructor({ key, tag = '', replace = false, durationMs = Infinity, stats = {}, mult = {}, flags = [], data = {}, onExpire = null, onTick = null, onIncoming = null, onTeamIncoming = null, onTeamDamage = null, onOutgoing = null, onAttack = null, onAttacked = null, onCrit = null, afterSkill = null, onRemove = null, persist = false, order = 0, team = false } = {}) {
         this.key = key || null;
         // team: fica com owner == null (vale para todos). Simplesmente funciona em onFighterDown (persist) e activeMods.
         this.team = !!team;
-        Object.assign(this, { tag, replace, stats, mult, flags, data, onExpire, onTick, onIncoming, onTeamIncoming, onTeamDamage, onOutgoing, onAttack, onAttacked, onCrit, afterSkill, persist, order });
+        Object.assign(this, { tag, replace, stats, mult, flags, data, onExpire, onTick, onIncoming, onTeamIncoming, onTeamDamage, onOutgoing, onAttack, onAttacked, onCrit, afterSkill, onRemove, persist, order });
         this.total = durationMs;
         this.remaining = durationMs;
         this.owner = null;               // índice do lutador na equipe (preenchido pelo Player.addMod)

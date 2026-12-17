@@ -47,6 +47,24 @@ function side(S, statics) {
         hp: m.data?.hp || 0, maxHp: m.data?.maxHp || 0
     }));
     const sm = summons[0] || null;
+    // Invocação completa: um slot à parte (não entra em `team`), com HP, energia e skills próprias.
+    const invocations = S.mods.filter(m => m.tag === 'invoke').map(m => {
+        const dd = m.data || {};
+        const oi = m.owner == null ? S.active : m.owner;
+        return {
+            name: dd.name || 'Invocação', icon: dd.icon || '✨', image: dd.image || '',
+            hp: Number(dd.hp) || 0, maxHp: Number(dd.maxHp) || 0,
+            timeLeft: Number.isFinite(m.left) ? m.left : 0,
+            energy: Number(dd.energy) || 0, energyMax: Number(dd.energyMax) || 100,
+            energyMode: dd.energyMode || 'own', energyRegen: Number.isFinite(Number(dd.energyRegen)) ? Number(dd.energyRegen) : 6,
+            owner: oi, ownerName: statics.team?.[oi]?.name || '',
+            atkPercent: dd.atkPercent ?? 60,
+            criteria: dd.criteria || null,
+            skills: Array.isArray(dd.skills) ? dd.skills : [],
+            usesLeft: Array.isArray(dd.usesLeft) ? dd.usesLeft : null
+        };
+    });
+    const invocation = invocations[0] || null;
     const lock = find('energyLock');
     const bw = find('bulwark');
     const prot = find('protector');
@@ -110,7 +128,9 @@ function side(S, statics) {
         struct: S.struct || null,
         structs: S.structs || (S.struct ? [S.struct] : []),
         summon: sm,
-        summons
+        summons,
+        invocation,
+        invocations
     };
 }
 

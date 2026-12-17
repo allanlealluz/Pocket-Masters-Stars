@@ -111,7 +111,7 @@ function command(cmd, arg) {
         publish(true);
     } else if (ctx.conn?.open) ctx.conn.send({ type: 'CMD', cmd, arg });
 }
-// a UI chama estes nomes nos onmousedown/ontouchstart (o 1º argumento, a chave do jogador, não importa mais)
+// a UI chama estes nomes nos onpointerdown / onclick (o 1º argumento, a chave do jogador, não importa mais)
 window.clickSkill = (_k, i, arg) => command('skill', (arg && typeof arg === 'object') ? { idx: i, ...arg } : i);
 window.switchChar = (_k, i) => command('switch', i);
 window.useAux = () => command('aux');

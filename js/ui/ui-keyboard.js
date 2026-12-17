@@ -1,6 +1,6 @@
 // js/ui-keyboard.js — teclas 1..3 (ou o que o jogador configurou) acionam as habilidades,
 // J/K/L alternam os lutadores da frente e U usa o Artefato. Tudo pela MESMA porta dos cliques
-// (o mousedown dos botões), então vale para habilidade normal, coringa, roubo e cópia — inclusive o
+// (o pointerdown dos botões), então vale para habilidade normal, coringa, roubo e cópia — inclusive o
 // caso em que o roubo/cópia abre a lista de escolha.
 //
 // As teclas podem ser reconfiguradas na página ⌨️ Controles (pages/controles.html),
@@ -22,7 +22,7 @@ if (typeof document !== 'undefined' && !document.getElementById('ui-keyboard')) 
         if (!el) return;
         el.classList.add('kb-press');
         setTimeout(() => el.classList.remove('kb-press'), 140);
-        el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+        el.dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true }));
     };
 
     document.addEventListener('keydown', (e) => {

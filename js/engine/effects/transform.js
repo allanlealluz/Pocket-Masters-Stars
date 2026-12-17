@@ -3,6 +3,8 @@ import { defineEffect } from './registry.js';
 import { ms, give, frac, grant, scaleDuration, dur } from './helpers.js';
 import { enterForm, leaveForm, applyFormSkillBonus } from '../form.js';
 import { normalize, runEffects } from '../effects.js';
+import { Player } from '../player.js';
+import { resolveSkill } from '../skill.js';
 
 // Skills que vêm da própria ficha (formas parciais e transformação total) precisam passar pelo mesmo
 // normalize dos efeitos do Fighter. Ficha antiga pode trazer efeito vazio/inválido (ex.: {}) — é lixo,
@@ -199,6 +201,279 @@ defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
     b.emit('summon', { side: src.side, name: d.name, icon: d.icon, mode: d.mode, hp: d.hp,
         types: d.types, world: d.world });
 } });
+
+// Invocação completa: um aliado à parte (slot próprio no HUD, com HP e energia), que NÃO é alvo
+// de habilidade de alvo único, mas leva dano inteiro em ataques em área (uma vez por golpe em área).
+// Critérios configuráveis e combináveis: assist (após skill ofensiva do dono), retaliate (após o dono
+// levar dano), autonomous (tick a cada `every`s) e support (tick escolhendo skill de cura/buff/suporte).
+// Energia: own (barra própria: energyMax/energyRegen/energyStart), owner (a do dono) ou free (sem custo).
+// As skills podem ser um clone das habilidades PADRÃO do dono (sem Despertar/Transcendência e sem efeitos
+// `invoke`) ou skills próprias; sem lista, usa um golpe básico.
+const DEFAULT_INVOKE_HP = 60;
+const DEFAULT_INVOKE_ATK = 60;
+const DEFAULT_INVOKE_DURATION = 20;
+const DEFAULT_INVOKE_EVERY = 4;
+const BASIC_INVOKE_SKILL = { name: 'Golpe básico', cost: 0, type: 'dmg', mult: 1, hits: 1, critBonus: 0, critMult: 1, effects: [] };
+
+function invokeCriteria(ef) {
+    const c = ef.criteria && typeof ef.criteria === 'object' ? ef.criteria : {};
+    const pick = (k) => (ef[k] !== undefined ? !!ef[k] : !!c[k]);
+    const out = { assist: pick('assist'), retaliate: pick('retaliate'), autonomous: pick('autonomous'), support: pick('support') };
+    if (!out.assist && !out.retaliate && !out.autonomous && !out.support) out.assist = true;
+    return out;
+}
+// Skills de suporte: cura/buff/alvo em si-aliado-time; ou skills sem dano que não sejam debuff/controle.
+function invokeIsSupport(s) {
+    const t = String(s?.type || '').toLowerCase();
+    if (['self', 'ally', 'team'].includes(String(s?.target || '').toLowerCase())) return true;
+    if (t === 'heal' || t === 'buff') return true;
+    if (t === 'debuff') return false;
+    return !(Number(s?.mult) > 0);
+}
+function stripInvokeEffects(list) {
+    return (list || []).filter(e => e && typeof e === 'object' && e.type !== 'invoke').map(e => {
+        if (Array.isArray(e.tickEffects)) return { ...e, tickEffects: stripInvokeEffects(e.tickEffects) };
+        return e;
+    });
+}
+let invokeSeq = 0;
+defineEffect('invoke', {
+    target: 'self',
+    prep(ef) {
+        if (Array.isArray(ef.skills)) ef.skills = normalizeSkillEntries(ef.skills);
+    },
+    apply({ b, src, ef }) {
+        const ownerIdx = src.active;
+        const ownerStart = src.team[ownerIdx];
+        if (!ownerStart?.alive) return;
+
+        // 1 invocação completa por lado: a nova substitui a existente.
+        for (const old of [...src.mods]) {
+            if (old.tag !== 'invoke') continue;
+            if (typeof old._invokeEnd === 'function') old._invokeEnd('replaced');
+            else src.removeMods(x => x === old);
+        }
+
+        const criteria = invokeCriteria(ef);
+        const hp = Math.max(1, Math.floor(Number(ef.hp) > 0 ? Number(ef.hp) : DEFAULT_INVOKE_HP));
+        const atkPercent = Number.isFinite(Number(ef.atkPercent)) ? Math.max(0, Number(ef.atkPercent)) : DEFAULT_INVOKE_ATK;
+        const durMs = (Number(ef.duration) > 0 ? Number(ef.duration) : DEFAULT_INVOKE_DURATION) * 1000;
+        const everyMs = Math.max(100, (Number(ef.every) > 0 ? Number(ef.every) : DEFAULT_INVOKE_EVERY) * 1000);
+        const energyMode = ['own', 'owner', 'free'].includes(ef.energyMode) ? ef.energyMode : 'own';
+        const energyMax = Math.max(1, Math.floor(Number(ef.energyMax) > 0 ? Number(ef.energyMax) : 100));
+        const energyRegen = Math.max(0, Number.isFinite(Number(ef.energyRegen)) ? Number(ef.energyRegen) : 6);
+        const energyStart = Math.max(0, Math.min(energyMax, Number.isFinite(Number(ef.energyStart)) ? Number(ef.energyStart) : 0));
+        const cloneMult = Math.max(0, Number.isFinite(Number(ef.cloneMult)) ? Number(ef.cloneMult) : 0.6);
+        const cloneUsesRaw = Number(ef.cloneUses);
+        const cloneUses = Number.isFinite(cloneUsesRaw) && cloneUsesRaw > 0 ? Math.floor(cloneUsesRaw)
+            : (ef.cloneUses === 0 ? null : 1);
+        const name = ef.name || 'Invocação';
+        const icon = ef.icon || '✨';
+
+        // ---- skills (clone das padrão do dono, próprias ou golpe básico) ----
+        const skillsMode = ef.skillsMode === 'custom' ? 'custom'
+            : ef.skillsMode === 'basic' ? 'basic'
+            : ef.skillsMode === 'clone' ? 'clone'
+            : (Array.isArray(ef.skills) && ef.skills.length ? 'custom' : 'clone');
+        let rawSkills = [];
+        if (skillsMode === 'custom') {
+            rawSkills = JSON.parse(JSON.stringify(Array.isArray(ef.skills) ? ef.skills : []));
+        } else if (skillsMode === 'clone') {
+            const base = Array.isArray(ownerStart._baseSkills) ? ownerStart._baseSkills : (ownerStart.skills || []);
+            rawSkills = base.map(s => {
+                if (!s || typeof s !== 'object') return null;
+                const sk = JSON.parse(JSON.stringify(s));
+                const hadEffects = (sk.effects || []).length > 0;
+                sk.effects = stripInvokeEffects(sk.effects);
+                if (hadEffects && !sk.effects.length && !(Number(sk.mult) > 0)) return null;
+                if (Number(sk.mult) > 0) sk.mult = Number(sk.mult) * cloneMult;
+                return sk;
+            }).filter(Boolean);
+        }
+        if (!rawSkills.length) rawSkills = [JSON.parse(JSON.stringify(BASIC_INVOKE_SKILL))];
+
+        const miniData = {
+            name, icon, image: ef.image || '', role: 'Invocação',
+            types: Array.isArray(ef.types) && ef.types.length ? [...ef.types] : [...(ownerStart.types || [])],
+            hp, maxHp: hp, atk: 1, crit: 0, eva: 0,
+            skills: rawSkills
+        };
+        const mini = new Player([miniData], src.side);
+        mini.active = 0;
+        mini.isInvocation = true;
+        const mf = mini.fighter;
+        mf.isInvocation = true;
+        const skills = mf.skills;
+        const usesLeft = skills.map(s => {
+            if (skillsMode === 'clone') return cloneUses;
+            const u = Number(s.uses);
+            return Number.isFinite(u) && u > 0 ? Math.floor(u) : null;
+        });
+
+        const d = {
+            name, icon, image: ef.image || '',
+            hp, maxHp: hp, atkPercent,
+            duration: durMs / 1000, every: everyMs / 1000,
+            criteria, energyMode,
+            energy: energyMode === 'own' ? energyStart : energyMode === 'free' ? energyMax : 0,
+            energyMax, energyRegen, energyStart,
+            skillsMode, cloneMult, cloneUses,
+            skills: skills.map(s => ({
+                name: s.name || 'Habilidade', cost: Math.max(0, Number(s.cost) || 0), type: s.type || 'dmg',
+                mult: Number(s.mult) || 0, hits: s.hits || 1, when: String(s.when || 'always').toLowerCase(),
+                support: invokeIsSupport(s)
+            })),
+            usesLeft: usesLeft.slice()
+        };
+
+        let m = null, ended = false, acc = 0, pendingRetaliate = false;
+        const seenAoe = new WeakSet();
+        const ownerFighter = () => src.team[ownerIdx] || null;
+
+        const finish = (reason = 'end') => {
+            if (ended) return;
+            ended = true;
+            if (m && src.mods.includes(m)) src.removeMods(x => x === m);
+            b.emit('invokeEnd', { side: src.side, name: d.name, icon: d.icon, reason, hp: d.hp, maxHp: d.maxHp });
+        };
+
+        const costOf = (s) => Math.max(0, Number(s.cost) || 0);
+        const canPay = (s) => {
+            const cost = costOf(s);
+            if (energyMode === 'free') return true;
+            if (energyMode === 'owner') return src.energy >= cost * (src.mult?.('cost') ?? 1);
+            return d.energy >= cost;
+        };
+        const pay = (s) => {
+            const cost = costOf(s);
+            if (energyMode === 'free') return;
+            if (energyMode === 'owner') {
+                src.energy = Math.max(0, src.energy - cost * (src.mult?.('cost') ?? 1));
+                d.energy = src.energy;
+                return;
+            }
+            d.energy = Math.max(0, d.energy - cost);
+        };
+        const syncMiniStats = () => {
+            const f = mini.fighter;
+            f.atk = Math.max(0, (src.stat('atk') || 0) * (src.mult('atk') ?? 1) * atkPercent / 100);
+            f.crit = Math.max(0, (src.stat('crit') || 0) * (src.mult('crit') ?? 1));
+            f.eva = Math.max(0, (src.stat('eva') || 0) * (src.mult('eva') ?? 1));
+            f.maxHp = d.maxHp;
+            f.hp = d.hp;
+            f.types = [...(Array.isArray(ef.types) && ef.types.length ? ef.types : (src.fighter?.types || ownerStart.types || []))];
+        };
+        const eligible = (why) => {
+            const out = [];
+            for (let i = 0; i < skills.length; i++) {
+                const s = skills[i];
+                if (usesLeft[i] !== null && usesLeft[i] <= 0) continue;
+                if (!canPay(s)) continue;
+                const w = String(s.when || 'always').toLowerCase();
+                const sup = invokeIsSupport(s);
+                if (why === 'support') {
+                    if (!(sup || w === 'support')) continue;
+                    if (w !== 'always' && w !== 'support') continue;
+                } else {
+                    if (w === 'support') continue;
+                    if (w !== 'always' && w !== why) continue;
+                }
+                out.push({ idx: i, skill: s, support: sup });
+            }
+            if (why === 'support') return out.filter(x => x.support || String(x.skill.when || '').toLowerCase() === 'support');
+            const non = out.filter(x => !x.support);
+            return non.length ? non : out;
+        };
+        const act = (why) => {
+            if (ended || b.winner) return false;
+            const of = ownerFighter();
+            if (!of?.alive || d.hp <= 0) { finish('broken'); return false; }
+            const list = eligible(why);
+            if (!list.length) return false;
+            const pick = list[0];
+            const idx = pick.idx;
+            const skill = mini.fighter.skills[idx];
+            if (!skill) return false;
+            pay(skill);
+            if (usesLeft[idx] !== null) {
+                usesLeft[idx] = Math.max(0, usesLeft[idx] - 1);
+                d.usesLeft = usesLeft.slice();
+            }
+            syncMiniStats();
+            b.emit('invokeAct', { side: src.side, name: d.name, icon: d.icon, skill: skill.name, why, owner: of.name, support: pick.support });
+            if (pick.support) {
+                // Cura/buff/suporte saem pelo Player do dono (o efeito usa os aliados certos).
+                resolveSkill(b, src.side, skill);
+            } else {
+                // Ofensiva/controle: mini-lutador temporário no lugar do lado do dono.
+                const prev = b.players[src.side];
+                b.players[src.side] = mini;
+                try { resolveSkill(b, src.side, skill); }
+                finally { b.players[src.side] = prev; }
+                d.hp = Math.max(0, Math.floor(mini.fighter.hp));
+            }
+            if (b.winner) return true;
+            if (d.hp <= 0) { finish('broken'); return true; }
+            if (!ownerFighter()?.alive) { finish('ownerDown'); return true; }
+            return true;
+        };
+
+        const seq = ++invokeSeq;
+        m = give(src, {
+            key: `invoke:${seq}`, durationMs: durMs, tag: 'invoke', persist: false, replace: false, team: false,
+            flags: ['invoke'], data: d,
+            onTick(dt, mod, P, battle) {
+                if (ended || battle.winner) return;
+                const of = P.team[mod.owner ?? ownerIdx];
+                if (!of?.alive) { finish('ownerDown'); return; }
+                if (energyMode === 'own') d.energy = Math.min(d.energyMax, d.energy + d.energyRegen * dt / 1000);
+                else if (energyMode === 'owner') d.energy = P.energy;
+                else if (energyMode === 'free') d.energy = d.energyMax;
+                if (pendingRetaliate) {
+                    pendingRetaliate = false;
+                    if (criteria.retaliate) act('retaliate');
+                    if (ended || battle.winner) return;
+                }
+                acc += dt;
+                let guard = 0;
+                while (acc >= everyMs && !ended && !battle.winner && guard++ < 60) {
+                    acc -= everyMs;
+                    if (criteria.support) { act('support'); if (ended || battle.winner) return; }
+                    if (criteria.autonomous) { act('autonomous'); if (ended || battle.winner) return; }
+                }
+            },
+            onTeamDamage(hit, mod, P, battle) {
+                if (ended || battle.winner) return;
+                const of = P.team[mod.owner ?? ownerIdx];
+                if (criteria.retaliate && hit.amount > 0 && of && hit.target === of) pendingRetaliate = true;
+                if (!hit.aoe || hit.amount <= 0 || d.hp <= 0) return;
+                const token = hit.batch || hit.ctx || null;
+                if (token) {
+                    if (seenAoe.has(token)) return;
+                    seenAoe.add(token);
+                }
+                const dmg = Math.max(0, Math.floor(hit.amount));
+                if (dmg <= 0) return;
+                d.hp = Math.max(0, d.hp - dmg);
+                battle.emit('invokeHit', { side: P.side, name: d.name, icon: d.icon, amount: dmg, hp: d.hp, maxHp: d.maxHp, area: true });
+                if (d.hp <= 0) finish('broken');
+            },
+            afterSkill(ctx, mod, P, battle) {
+                if (ended || battle.winner || !criteria.assist) return;
+                if (ctx.attacker !== P) return;
+                act('assist');
+            },
+            onExpire() { finish('expire'); }
+        });
+        if (!m) return;
+        m.onRemove = () => finish((src.team[ownerIdx]?.hp ?? 1) <= 0 ? 'ownerDown' : 'removed');
+        m._invokeEnd = (reason) => finish(reason || 'end');
+        b.emit('invoke', {
+            side: src.side, name: d.name, icon: d.icon, hp: d.hp, maxHp: d.maxHp,
+            criteria, energyMode, owner: ownerStart.name
+        });
+    }
+});
 
 // Renascimento (marca pessoal): quando o lutador marcado cai — front ou reserva, mesmo num golpe que
 // zere o time — ele volta com `value`% da vida máxima. Uma vez por batalha (a marca é consumida).

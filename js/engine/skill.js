@@ -35,7 +35,7 @@ export function resolveSkill(b, side, skill) {
     }
 
     // ---- dano ----
-    const ctx = { skill, attacker: A, defender: hostile, dealt: 0, firstDealt: 0, crit: false, crits: 0, recoil: 0, backlashList: [],
+    const ctx = { skill, attacker: A, defender: hostile, dealt: 0, firstDealt: 0, crit: false, crits: 0, recoil: 0, backlashList: [], batch: {},
         backlash(amount, source) { if (amount > 0) this.backlashList.push({ amount, source }); } };
     const attackerFront = A.fighter, front = hostile.fighter;
     const targets = charmed ? (skill.aoe ? A.team.filter(f => f.alive && !A.isInLimbo?.(f)) : [A.fighter])
@@ -73,7 +73,7 @@ export function resolveSkill(b, side, skill) {
         for (const m of [...A.mods]) m.onAttack?.(ctx, m, A, b);      // roubo de vida do auxiliar
         for (const m of [...D.mods]) m.onAttacked?.(ctx, m, D, b);    // eventos/reflexo/contra-ataque do auxiliar
     }
-    b.rollDrops(side, ctx.crits, !!skill.bruto);   // bruto não gera caixa: nem por crítico, nem pela chance normal
+    if (!A.isInvocation) b.rollDrops(side, ctx.crits, !!skill.bruto);   // bruto não gera caixa: nem por crítico, nem pela chance normal
 
     b.checkDeaths(D);
     if (b.winner) return;
@@ -126,7 +126,7 @@ function strike(b, ctx, target, nTargets) {
         // O bruto não liga para acertar o "ponto fraco": a massa do golpe ainda alcança o alvo.
         const grazeRaw = brutoAtk * A.mult('dealt') * tm * D.mult('taken') * (nTargets > 1 ? 0.5 : 1);
         const graze = { amount: Math.max(1, Math.floor(grazeRaw)), crit: false, graze: true,
-            attacker: A, defender: D, target, skill, ctx, typeMult: tm };
+            attacker: A, defender: D, target, skill, ctx, batch: ctx.batch, typeMult: tm };
         b.deliver(graze);
         if (graze.dealt > 0) {
             ctx.dealt += graze.dealt;
@@ -155,7 +155,7 @@ function strike(b, ctx, target, nTargets) {
     const raw = base * A.mult('dealt') * tm * D.mult('taken')
         * (nTargets > 1 ? 0.5 : 1) * (crit ? (b.arena?.critMult ?? CRIT_MULT) : 1)
         + A.sum('stats', 'atk') / hits;                       // buff/nerf de ataque dividido entre os golpes
-    const hit = { amount: Math.max(1, Math.floor(raw)), crit, graze: false, blocked: false, attacker: A, defender: D, target, skill, ctx, typeMult: tm };
+    const hit = { amount: Math.max(1, Math.floor(raw)), crit, graze: false, blocked: false, attacker: A, defender: D, target, skill, ctx, batch: ctx.batch, typeMult: tm };
     if (crit) { ctx.crit = true; ctx.crits++; }
 
     // 3) entrega (interrupção, defesas dos modificadores do alvo, aplicação)

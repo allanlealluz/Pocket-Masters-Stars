@@ -51,7 +51,7 @@
         .result-card small { display: block; font-size: .7rem; }
         @keyframes pop { from { transform: scale(.6) rotate(-4deg); opacity: 0; } to { transform: none; opacity: 1; } }
         .panel.reveal { animation: pop .35s ease-out; }
-        @media (hover: none) { .chest:hover { transform: none; } .chest:hover .ico { transform: none; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); } }
+        @media (hover: none) and (pointer: coarse) { .chest:hover { transform: none; } .chest:hover .ico { transform: none; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); } }
         @media (max-width: 430px) {
             .chests { grid-template-columns: 1fr; gap: 10px; }
             .chest { padding: 14px 12px; }

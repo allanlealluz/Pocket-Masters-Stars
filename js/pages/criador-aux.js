@@ -161,6 +161,22 @@ const FX = {
                          N('buff_value', 'Valor do atributo (diferente de 0)', ''),
                          N('buff_dealt', 'Multiplicador de dano causado', ''), N('buff_taken', 'Multiplicador de dano recebido', ''),
                          N('buff_regen', 'Multiplicador de regeneração', '')] },
+    invoke:       { g: 'Especiais', icon: '✨', label: 'Invocação completa (aliado à parte com HP)', target: 'self',
+                     hint: 'No artefato a invocação vive no máximo até o artefato acabar. Cria um aliado em slot próprio, com HP e energia: não é alvo de golpe único, mas leva dano em área (uma vez por golpe). Critérios combináveis: ataca junto, revida, age sozinha e/ou dá suporte. O clone usa as habilidades padrão do dono.',
+                     p: [S('skillsMode', 'Skills', [['clone', 'Clone das habilidades padrão do dono'], ['custom', 'Skills próprias (JSON)'], ['basic', 'Golpe básico']], 'clone'),
+                         { key: 'skillsJson', label: 'Skills próprias (JSON)', t: 'area', def: '', placeholder: '[{"name":"Golpe","cost":10,"type":"dmg","mult":1,"hits":1,"effects":[]}]' },
+                         X('name', 'Nome', 'Invocação'), X('icon', 'Ícone', '✨'),
+                         N('hp', 'Vida da invocação', 60, { req: true }),
+                         N('atkPercent', '% do ATK do dono', 60, { req: true }),
+                         DUR(20),
+                         N('every', 'Age sozinha/suporte a cada (s)', 4),
+                         C('assist', 'Ataca junto após skill ofensiva do dono'),
+                         C('retaliate', 'Revida quando o dono leva dano'),
+                         C('autonomous', 'Age sozinha a cada X s'),
+                         C('support', 'Dá suporte (cura/buff) a cada X s'),
+                         S('energyMode', 'Energia', [['own', 'Própria (máx./regen)'], ['owner', 'Energia do dono'], ['free', 'Sem custo']], 'own'),
+                         N('energyMax', 'Energia máxima', 100), N('energyRegen', 'Regeneração por s', 6), N('energyStart', 'Energia inicial', 0),
+                         N('cloneMult', 'Multiplicador do clone (0,6 = 60%)', 0.6), N('cloneUses', 'Usos por skill clonada (0 = ilimitado)', 1)] },
     revive:       { g: 'Especiais', icon: '🔥', label: 'Renascimento (volta ao cair)', target: 'self',
                      hint: 'Na ficha a marca dura a batalha inteira. No artefato ela só vale enquanto ele estiver ativo: se expirar antes da queda, o renascimento não acontece. Volta com a barra de energia zerada e sem forma. Dispel inimigo remove a marca.',
                      p: [N('value', 'Vida ao voltar (% da vida máxima)', 30, { req: true, nz: true }), C('team', 'Vale para o time todo (cada lutador tem sua marca)')] },
@@ -271,6 +287,45 @@ function toEffect(type, vals) {
         return e;
     }
     if (type === 'revert') return { type: 'revert', target: 'self' };
+    if (type === 'invoke') {
+        const num = (key, label, def, req = false) => {
+            const raw = vals[key];
+            if (raw === '' || raw == null) { if (req) throw new Error(`preencha "${label}".`); return def; }
+            const v = Number(raw);
+            if (!Number.isFinite(v)) throw new Error(`"${label}" precisa ser um número.`);
+            return v;
+        };
+        const mode = ['clone', 'custom', 'basic'].includes(vals.skillsMode) ? vals.skillsMode : 'clone';
+        const e = {
+            type: 'invoke', target: 'self', skillsMode: mode,
+            name: String(vals.name || 'Invocação').trim() || 'Invocação',
+            icon: String(vals.icon || '✨') || '✨',
+            hp: Math.max(1, Math.floor(num('hp', 'Vida da invocação', 60, true))),
+            atkPercent: Math.max(0, num('atkPercent', '% do ATK do dono', 60, true)),
+            duration: Math.max(1, num('duration', 'Duração (s)', 20, true)),
+            every: Math.max(0.1, num('every', 'Age sozinha/suporte a cada (s)', 4)),
+            criteria: { assist: !!vals.assist, retaliate: !!vals.retaliate, autonomous: !!vals.autonomous, support: !!vals.support },
+            energyMode: ['own', 'owner', 'free'].includes(vals.energyMode) ? vals.energyMode : 'own',
+            energyMax: Math.max(1, Math.floor(num('energyMax', 'Energia máxima', 100))),
+            energyRegen: Math.max(0, num('energyRegen', 'Regeneração por s', 6)),
+            energyStart: 0,
+            cloneMult: Math.max(0, num('cloneMult', 'Multiplicador do clone', 0.6)),
+            cloneUses: 0
+        };
+        e.energyStart = Math.max(0, Math.min(e.energyMax, num('energyStart', 'Energia inicial', 0)));
+        const cu = num('cloneUses', 'Usos por skill clonada', 1);
+        e.cloneUses = cu > 0 ? Math.floor(cu) : 0;
+        if (mode === 'custom') {
+            const raw = String(vals.skillsJson || '').trim();
+            if (raw) {
+                let parsed;
+                try { parsed = JSON.parse(raw); } catch { throw new Error('"Skills próprias" precisa ser um JSON válido.'); }
+                if (!Array.isArray(parsed)) throw new Error('"Skills próprias" precisa ser uma lista JSON de habilidades.');
+                if (parsed.length) e.skills = parsed;
+            }
+        }
+        return e;
+    }
     if (type === 'summon') {
         const num = (key) => { const v = vals[key]; return (v === '' || v == null) ? undefined : Number(v); };
         const needNum = (v, label) => { if (!Number.isFinite(v)) throw new Error('"' + label + '" precisa ser um número.'); return v; };
@@ -703,6 +758,13 @@ function lerEfeitos(list, arr, pulados) {
                 vals[p.key] = v;
             }
             if (n.type === 'lifesteal') { lists[list].push({ type: 'lifesteal', vals: { percent: n.percent ?? 25 }, nth: '', event: 'owner_attacked', critTarget: 'critter', when: 'any' }); continue; }
+            if (n.type === 'invoke') {
+                const cr = n.criteria && typeof n.criteria === 'object' ? n.criteria : {};
+                for (const k of ['assist', 'retaliate', 'autonomous', 'support'])
+                    vals[k] = n[k] !== undefined ? !!n[k] : !!cr[k];
+                vals.skillsJson = n.skills ? JSON.stringify(n.skills, null, 2) : '';
+                if (!n.skillsMode) vals.skillsMode = Array.isArray(n.skills) && n.skills.length ? 'custom' : 'clone';
+            }
             lists[list].push({ type: tipoCartao, vals, nth: raw.nth ?? '', event: raw.event || 'owner_attacked',
                  critTarget: raw.critTarget || 'critter', when: raw.when || 'any' });
         } catch { pulados.push(`${NOMES[list]}: ${raw.type}${raw.status ? ':' + raw.status : ''}`); }

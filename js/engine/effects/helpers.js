@@ -10,14 +10,15 @@ export const ms = (ef, fallbackSec = 5) => (ef.duration || fallbackSec) * 1000;
 //   bulwark/protector/protector_inverse -> defesas de quem usou (o protetor absorve pelos aliados);
 //   limbo -> tira um lutador específico de campo;
 //   toxic/bleed/flames/shock -> dano contínuo em quem recebeu (a trava do choque é de equipe).
-// `team:false` explícito também é respeitado. O boneco (`summon:`) é de quem o invocou; o
-// buff que ele concede (`summonBuff:`) entra na regra normal e passa a ser de equipe.
+// `team:false` explícito também é respeitado. O boneco (`summon:`) e a invocação completa
+// (`invoke:`) são de quem os invocou; o buff que o boneco concede (`summonBuff:`) entra na
+// regra normal e passa a ser de equipe.
 const PERSONAL_KEYS = new Set([
     'revive', 'immortal', 'intangible',
     'bulwark', 'protector', 'protector_inverse', 'limbo',
     'toxic', 'bleed', 'flames', 'shock'
 ]);
-const PERSONAL_PREFIX = ['summon:'];
+const PERSONAL_PREFIX = ['summon:', 'invoke:'];
 function teamScope(o) {
     if (o.team !== undefined) return o;
     const key = String(o.key || '');

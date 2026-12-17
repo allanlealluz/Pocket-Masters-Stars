@@ -80,6 +80,9 @@ export function applyProgress(char, entry) {
         spent: { ...sp },
         base: { maxHp: c.maxHp ?? c.hp, atk: c.atk, crit: c.crit, eva: c.eva }
     };
+    // Habilidades PADRÃO da ficha (antes de Despertar/Transcendência): a invocação completa
+    // clona só estas, nunca os efeitos ganhos por Despertar ou Transcendência.
+    fighter._baseSkills = JSON.parse(JSON.stringify(c.skills || []));
     // Despertar do Treinador: aplica nas habilidades ANTES da Transcendência, para o
     // pool ser o mesmo que o jogador viu ao escolher o despertar.
     applyAwake(entry, fighter);

@@ -189,6 +189,28 @@ const FX = {
                         N('buff_dealt', 'Multiplicador de dano causado (ex.: 1.1)', '', { placeholder: 'Ex.: 1.1' }),
                         N('buff_taken', 'Multiplicador de dano recebido (ex.: 0.9)', '', { placeholder: 'Ex.: 0.9' }),
                         N('buff_regen', 'Multiplicador de regeneração de energia (ex.: 1.25)', '', { placeholder: 'Ex.: 1.25' })] },
+    invoke:       { g: 'Especiais', icon: '✨', label: 'Invocação completa (aliado à parte com HP)', target: 'self',
+                    hint: 'Cria um aliado em slot próprio, com HP e energia. Não é alvo de golpe único, mas leva dano em área (uma vez por golpe). Marque um ou mais critérios: ataca junto após a sua habilidade ofensiva, revida quando você leva dano, e/ou age sozinha a cada X segundos. O clone usa as habilidades padrão do dono (sem Despertar/Transcendência).',
+                    p: [S('skillsMode', 'Skills', [['clone', 'Clone das habilidades padrão do dono'], ['custom', 'Skills próprias (JSON)'], ['basic', 'Golpe básico']], 'clone'),
+                        A('skillsJson', 'Skills próprias (JSON)', '', { placeholder: '[{"name":"Golpe","cost":10,"type":"dmg","mult":1,"hits":1,"effects":[]}]' }),
+                        X('name', 'Nome', 'Invocação'), X('icon', 'Ícone', '✨'),
+                        N('hp', 'Vida da invocação', 60, { req: true }),
+                        N('atkPercent', '% do ATK do dono', 60, { req: true }),
+                        DUR(20),
+                        N('every', 'Age sozinha/suporte a cada (s)', 4),
+                        { key: '__group_criteria', label: 'Critérios de ação (combináveis)', group: true },
+                        C('assist', 'Ataca junto após skill ofensiva do dono'),
+                        C('retaliate', 'Revida quando o dono leva dano'),
+                        C('autonomous', 'Age sozinha a cada X s'),
+                        C('support', 'Dá suporte (cura/buff) a cada X s'),
+                        { key: '__group_energy', label: 'Energia', group: true },
+                        S('energyMode', 'Energia', [['own', 'Própria (máx./regen)'], ['owner', 'Energia do dono'], ['free', 'Sem custo']], 'own'),
+                        N('energyMax', 'Energia máxima', 100),
+                        N('energyRegen', 'Regeneração por s', 6),
+                        N('energyStart', 'Energia inicial', 0),
+                        { key: '__group_clone', label: 'Clone', group: true },
+                        N('cloneMult', 'Multiplicador do clone (0,6 = 60%)', 0.6),
+                        N('cloneUses', 'Usos por skill clonada (0 = ilimitado)', 1)] },
     revive:       { g: 'Especiais', icon: '🔥', label: 'Renascimento (volta ao cair)', target: 'self',
                      hint: 'Marca para cada lutador do time: quando ele cair, volta com a vida (uma vez por batalha, por lutador). Vale para a retaguarda e para golpes que zerem o time. É um buff — o Dispel inimigo remove a marca antes da morte. Quem volta entra com a barra zerada e sem a forma.',
                      p: [N('value', 'Vida ao voltar (% da vida máxima)', 30, { req: true, nz: true })] },
@@ -309,6 +331,52 @@ function toEffect(type, vals) {
         return e;
     }
     if (type === 'revert') return { type: 'revert', target: 'self' };
+
+    if (type === 'invoke') {
+        const num = (key, label, def, req = false) => {
+            const raw = vals[key];
+            if (raw === '' || raw == null) {
+                if (req) throw new Error(`preencha "${label}".`);
+                return def;
+            }
+            const v = Number(raw);
+            if (!Number.isFinite(v)) throw new Error(`"${label}" precisa ser um número.`);
+            return v;
+        };
+        const mode = ['clone', 'custom', 'basic'].includes(vals.skillsMode) ? vals.skillsMode : 'clone';
+        const e = {
+            type: 'invoke', target: 'self', skillsMode: mode,
+            name: String(vals.name || 'Invocação').trim() || 'Invocação',
+            icon: String(vals.icon || '✨') || '✨',
+            hp: Math.max(1, Math.floor(num('hp', 'Vida da invocação', 60, true))),
+            atkPercent: Math.max(0, num('atkPercent', '% do ATK do dono', 60, true)),
+            duration: Math.max(1, num('duration', 'Duração (s)', 20, true)),
+            every: Math.max(0.1, num('every', 'Age sozinha/suporte a cada (s)', 4)),
+            criteria: {
+                assist: !!vals.assist, retaliate: !!vals.retaliate,
+                autonomous: !!vals.autonomous, support: !!vals.support
+            },
+            energyMode: ['own', 'owner', 'free'].includes(vals.energyMode) ? vals.energyMode : 'own',
+            energyMax: Math.max(1, Math.floor(num('energyMax', 'Energia máxima', 100))),
+            energyRegen: Math.max(0, num('energyRegen', 'Regeneração por s', 6)),
+            energyStart: 0,
+            cloneMult: Math.max(0, num('cloneMult', 'Multiplicador do clone', 0.6)),
+            cloneUses: 0
+        };
+        e.energyStart = Math.max(0, Math.min(e.energyMax, num('energyStart', 'Energia inicial', 0)));
+        const cu = num('cloneUses', 'Usos por skill clonada', 1);
+        e.cloneUses = cu > 0 ? Math.floor(cu) : 0;
+        if (mode === 'custom') {
+            const raw = String(vals.skillsJson || '').trim();
+            if (raw) {
+                let parsed;
+                try { parsed = JSON.parse(raw); } catch { throw new Error('"Skills próprias" precisa ser um JSON válido.'); }
+                if (!Array.isArray(parsed)) throw new Error('"Skills próprias" precisa ser uma lista JSON de habilidades.');
+                if (parsed.length) e.skills = parsed;
+            }
+        }
+        return e;
+    }
 
     if (type === 'summon') {
         const num = (key) => { const v = vals[key]; return (v === '' || v == null) ? undefined : Number(v); };
@@ -1110,6 +1178,13 @@ function fxFromEffectRaw(raw) {
         vals.intoMode = n.intoMode || 'fixed';
         vals.into = n.into || '';
         vals.duration = n.duration ?? 10;
+    }
+    if (n.type === 'invoke') {
+        const cr = n.criteria && typeof n.criteria === 'object' ? n.criteria : {};
+        for (const k of ['assist', 'retaliate', 'autonomous', 'support'])
+            vals[k] = n[k] !== undefined ? !!n[k] : !!cr[k];
+        vals.skillsJson = n.skills ? JSON.stringify(n.skills, null, 2) : '';
+        if (!n.skillsMode) vals.skillsMode = Array.isArray(n.skills) && n.skills.length ? 'custom' : 'clone';
     }
     return { type: n.type, vals };
 }
