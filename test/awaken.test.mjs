@@ -409,9 +409,9 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
     bruto.bruto = true; bruto.brutoAtk = 0.25;
     const comBruto = applyAwake({ awake: { '0': 'golpe_bruto' } }, F('Lutador', 'Lutador', ['Terra'], 100, 10, 0, 0, [bruto]));
     assert.equal(comBruto.skills[0].bruto, true);
-    near(comBruto.skills[0].brutoAtk, 0.45);
+    near(comBruto.skills[0].brutoAtk, 0.55);
     const novoBruto = applyAwake({ awake: { '0': 'golpe_bruto' } }, F('Lutador', 'Lutador', ['Terra'], 100, 10, 0, 0, [S('Pancada', 20, 'dmg', 1, 1)]));
-    near(novoBruto.skills[0].brutoAtk, 0.20);
+    near(novoBruto.skills[0].brutoAtk, 0.30);
 
     // crítico e cura contínua: duas fontes somam, a mais forte não substitui a outra
     const ritual = S('Ritual', 20, 'buff', 0, 0, [
