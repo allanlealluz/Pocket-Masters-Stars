@@ -64,7 +64,7 @@ const emptyBase = () => ({
     carry: [], vaultAux: [], defenseAux: null, auxLost: [], exposed: [], auxSeeded: false,
     fortressDefenses: [],
     raidLog: [], raids: { won: 0, lost: 0, coinsLoot: 0 },
-    lastNpcRaidAt: 0, pendingNpcRaid: null
+    lastNpcRaidAt: 0, pendingNpcRaid: null, lastCatchup: null
 });
 const normalizeBase = (b) => ({
     guards: strList(b?.guards).slice(0, GUARD_MAX),
@@ -84,7 +84,20 @@ const normalizeBase = (b) => ({
         coinsLoot: Math.max(0, Math.floor(Number(b?.raids?.coinsLoot) || 0))
     },
     lastNpcRaidAt: Math.max(0, Math.floor(Number(b?.lastNpcRaidAt) || 0)),
-    pendingNpcRaid: (b?.pendingNpcRaid && typeof b.pendingNpcRaid === 'object') ? b.pendingNpcRaid : null
+    pendingNpcRaid: (b?.pendingNpcRaid && typeof b.pendingNpcRaid === 'object') ? b.pendingNpcRaid : null,
+    // Resumo de invasões NPC simuladas em lote (catch-up offline): consumido por um aviso único.
+    lastCatchup: (() => {
+        const c = b?.lastCatchup;
+        if (!c || typeof c !== 'object') return null;
+        const at = Math.max(0, Math.floor(Number(c.at) || 0));
+        if (!at) return null;
+        return {
+            at,
+            raids: Math.max(0, Math.floor(Number(c.raids) || 0)),
+            coins: Math.max(0, Math.floor(Number(c.coins) || 0)),
+            damage: Math.max(0, Math.floor(Number(c.damage) || 0))
+        };
+    })()
 });
 
 // moedas do cofre rendem 20% ao dia (mínimo 10) quando passam os dias fora da Fortaleza
@@ -422,11 +435,15 @@ export function setDefenseAux(id) {
 
 // Perde artefatos (roubados numa invasão). O `auxLost` impede que drops antigos os tragam de volta.
 // Pode receber um perfil já lido (para salvar tudo junto). Devolve os ids realmente perdidos.
-export function loseAuxFromProfile(ids, p = getProfile()) {
+// opts.onlyLoose: nunca tira da mochila nem do cofre de artefatos (que são protegidos).
+export function loseAuxFromProfile(ids, p = getProfile(), opts = {}) {
+    const onlyLoose = !!opts.onlyLoose;
     const list = [...new Set((Array.isArray(ids) ? ids : [ids]).filter(Boolean))];
     const b = p.base, owned = new Set(ownedFrom(p)), removed = [];
+    const protectedIds = onlyLoose ? new Set([...b.carry, ...b.vaultAux]) : null;
     for (const id of list) {
         if (!owned.has(id)) continue;
+        if (protectedIds && protectedIds.has(id)) continue;
         if (!b.auxLost.includes(id)) b.auxLost.push(id);
         b.carry = b.carry.filter(x => x !== id);
         b.vaultAux = b.vaultAux.filter(x => x !== id);

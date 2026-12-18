@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node test/arena-bg.test.mjs && node test/engine.test.mjs && node test/view-state.test.mjs && node test/wild.test.mjs && node test/steal.test.mjs && node test/boss-hunt.test.mjs && node test/coliseu.test.mjs && node test/abismo.test.mjs && node test/synergy.test.mjs",
+    "test": "node test/arena-bg.test.mjs && node test/engine.test.mjs && node test/view-state.test.mjs && node test/wild.test.mjs && node test/steal.test.mjs && node test/boss-hunt.test.mjs && node test/coliseu.test.mjs && node test/abismo.test.mjs && node test/synergy.test.mjs && node test/fortaleza-claims.test.mjs && node test/raid.test.mjs && node test/npc-raid.test.mjs",
     "test:security": "node test/img-src.test.mjs && node test/rules-static.test.mjs",
     "audit:secrets": "node tools/audit-secrets.mjs",
     "firebase:login": "npx --yes firebase-tools login",

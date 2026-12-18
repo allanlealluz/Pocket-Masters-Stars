@@ -70,7 +70,7 @@ service cloud.firestore {
       function claimKeysOk() {
         return claim().keys().hasOnly([
           'at', 'attackerUid', 'attackerName', 'coins', 'auxId', 'win',
-          'duplicate', 'attempted', 'territoryId', 'kind', 'capture', 'team'
+          'duplicate', 'attempted', 'territoryId', 'kind', 'capture', 'team', 'raidId'
         ]);
       }
       function teamMemberOk(m) {
@@ -107,6 +107,8 @@ service cloud.firestore {
         && (claim().kind == null || claim().kind == 'base' || claim().kind == 'territory')
         && (claim().capture == null || claim().capture is bool)
         && (claim().capture != true || claim().kind == 'territory')
+        && (claim().get('raidId', null) == null
+            || (claim().get('raidId') is string && claim().get('raidId').size() <= 64))
         && teamOk();
     }
 

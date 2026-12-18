@@ -1,6 +1,6 @@
 // js/modes/npc-raid-global.js — verificação global de invasões NPC.
 // Mostra aviso compacto em qualquer página; em batalha não bloqueia. Auto-simula se ignorado/offline catch-up.
-import { getProfile } from '../core/save.js';
+import { getProfile, saveProfile } from '../core/save.js';
 import { getCharacters, getNpcs } from '../data/catalog.js';
 import { imgSrc } from '../ui/img.js';
 import { maybeCreatePendingNpcRaid, simulateNpcRaid, getPendingNpcRaid, NPC_RAID_AUTO_MS } from './npc-raid.js';
@@ -135,6 +135,14 @@ export async function checkNpcRaidGlobal() {
         if (!p?.baseDone) return;
         const cat = await ensureCatalog();
         const raid = maybeCreatePendingNpcRaid(cat);
+        // Aviso único das invasões NPC simuladas em lote (catch-up offline): mostra e consome.
+        const pNow = getProfile();
+        const catchup = pNow.base.lastCatchup;
+        if (catchup) {
+            pNow.base.lastCatchup = null;
+            saveProfile(pNow);
+            toast(`⚔️ ${catchup.raids} invasão(ões) NPC enquanto você estava fora: ${fmt(catchup.coins)} 🪙 saqueado(s)${catchup.damage ? ` · ${catchup.damage} de durabilidade nas defesas` : ''}.`);
+        }
         if (raid) renderBanner(raid);
         else removeBanner();
     } catch (e) { console.warn('[npc-raid-global]', e); }

@@ -29,6 +29,23 @@ export const lootAuxId = (exposed, rand = Math.random) => {
     return ids.length ? ids[Math.floor(rand() * ids.length)] : null;
 };
 
+// Resultado do saque de uma vitória. É a MESMA conta para os dois lados:
+// o atacante aplica agora e a claim leva os mesmos números para a vítima.
+// Se todos os desprotegidos já são do atacante, o item vira 400 🪙 (duplicata).
+export function computeRaidLoot({ vault = 0, exposed = [], ownedAux = [], rand = Math.random } = {}) {
+    const vaultCoins = lootCoins(vault);
+    const ids = (Array.isArray(exposed) ? exposed : []).filter(Boolean);
+    const owned = new Set(Array.isArray(ownedAux) ? ownedAux : []);
+    const fresh = ids.filter(id => !owned.has(id));
+    let auxId = null, duplicate = false;
+    if (fresh.length) auxId = lootAuxId(fresh, rand);
+    else if (ids.length) { auxId = lootAuxId(ids, rand); duplicate = !!auxId; }
+    return { coins: vaultCoins + (duplicate ? 400 : 0), vaultCoins, auxId, duplicate };
+}
+
+// Identificador único do ataque: amarra a claim de tentativa à claim de resultado.
+export const makeRaidId = () => `raid_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+
 // Artefato que a defesa vai usar: o escolhido pelo dono (se ainda estiver desprotegido)
 // ou um sorteado entre os desprotegidos.
 export const pickDefenseAux = (target, rand = Math.random) => {
@@ -110,6 +127,7 @@ export function startRaidRun(target, team = null) {
     const attackerTeam = slimTeam(team);
     setRaidRun({
         at: Date.now(),
+        raidId: makeRaidId(),
         victimUid: target.uid,
         victimName: target.username,
         kind: target.kind === 'territory' ? 'territory' : 'base',
@@ -134,37 +152,39 @@ export async function settleRaid(win) {
     if (run.result) return run.result;                       // já processada
 
     const p = getProfile();
-    const out = { win, coins: 0, auxId: null, victim: target.username, duplicate: false };
+    const out = { win, coins: 0, auxId: null, victim: target.username, duplicate: false, raidId: run.raidId || null };
+
+    // Lê o doc público ATUAL da vítima (quando dá) para o saque ser o mesmo que
+    // ela vai perder ao liquidar a claim: mesma conta dos dois lados.
+    let live = null;
+    if (win && target.uid && target.uid !== 'npc') {
+        try {
+            const { getBase } = await import('../data/base-public.js');
+            live = await getBase(target.uid);
+        } catch (e) { console.warn('[raid] não consegui reler a base da vítima', e); }
+    }
+    const vault = Math.max(0, Math.floor(Number(live?.vault ?? run.vault ?? target.vault) || 0));
+    // Ataque a território não leva artefato da base, mesmo que a base tenha desprotegidos.
+    const exposed = run.kind !== 'territory' && live && Array.isArray(live.exposed)
+        ? live.exposed
+        : (run.exposed || []);
 
     if (win) {
-        const vaultCoins = lootCoins(target.vault);          // a vítima debita só o que sair do cofre dela
-        // Sempre dá para roubar um artefato desprotegido:
-        //   • se houver um que você AINDA NÃO tem, leva ele (normal);
-        //   • se todos que ela tem você já tem, o dela some e vira 400 moedas para você (duplicata).
-        const owned = new Set(ownedAuxIds());
-        const fresh = (run.exposed || []).filter(id => !owned.has(id));
-        let auxId = null, duplicate = false;
-        if (fresh.length) {
-            auxId = lootAuxId(fresh);
-        } else if (run.exposed && run.exposed.length) {
-            auxId = lootAuxId(run.exposed);
-            duplicate = !!auxId;
-        }
-        const coins = vaultCoins + (duplicate ? 400 : 0);     // duplicata vira 400 🪙
-        out.coins = coins;
-        out.auxId = auxId;
-        out.duplicate = duplicate;
-        p.coins += coins;                                    // sem addCoins: o perfil inteiro é salvo de uma vez
+        const loot = computeRaidLoot({ vault, exposed, ownedAux: ownedAuxIds() });
+        out.coins = loot.coins;
+        out.auxId = loot.auxId;
+        out.duplicate = loot.duplicate;
+        p.coins += loot.coins;                               // sem addCoins: o perfil inteiro é salvo de uma vez
         p.base.raids.won += 1;
-        p.base.raids.coinsLoot += coins;
-        if (auxId && !duplicate) adoptAux(p, auxId);         // duplicata: o dela some, o seu fica com você
+        p.base.raids.coinsLoot += loot.coins;
+        if (loot.auxId && !loot.duplicate) adoptAux(p, loot.auxId); // duplicata: o dela some, o seu fica com você
         try {
             const { claimRaidOnVictim } = await import('../data/base-public.js');
-            await claimRaidOnVictim(target, {
-                coins: vaultCoins, auxId, win: true, duplicate,
+            await claimRaidOnVictim({ ...target, vault, exposed }, {
+                coins: loot.vaultCoins, auxId: loot.auxId, win: true, duplicate: loot.duplicate,
                 territoryId: run.territoryId, kind: run.kind, capture: run.capture,
-                team: run.attackerTeam || slimTeam()
-            });     // a vítima debita só o cofre
+                team: run.attackerTeam || slimTeam(), raidId: run.raidId
+            });     // a vítima debita o mesmo cofre/artefato
         } catch (e) { console.warn('[raid] não consegui registrar a fatura na base da vítima', e); }
     } else {
         p.base.raids.lost += 1;
@@ -174,7 +194,7 @@ export async function settleRaid(win) {
             await claimRaidOnVictim(target, {
                 coins: 0, auxId: null, win: false,
                 territoryId: run.territoryId, kind: run.kind, capture: run.capture,
-                team: run.attackerTeam || slimTeam()
+                team: run.attackerTeam || slimTeam(), raidId: run.raidId
             });
         } catch (e) { console.warn('[raid] não consegui registrar a tentativa na base da vítima', e); }
     }

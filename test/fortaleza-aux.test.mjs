@@ -97,6 +97,14 @@ t('drop antigo de chefe não ressuscita artefato roubado', () => {
     assert.ok(!save.ownedAuxIds().includes('calcinha_ork'));   // mesmo com a fase 10 concluída
 });
 
+t('loseAuxFromProfile: onlyLoose protege mochila e cofre', () => {
+    // m1 está no cofre de artefatos; m5 está desprotegido.
+    assert.deepEqual(save.loseAuxFromProfile(['m1', 'm5'], save.getProfile(), { onlyLoose: true }), ['m5']);
+    assert.ok(save.ownedAuxIds().includes('m1'));
+    assert.ok(save.getAuxLocations().vaultAux.includes('m1'));
+    assert.ok(!save.ownedAuxIds().includes('m5'));
+});
+
 t('pickDefenseAux: usa o escolhido pelo dono quando ainda está desprotegido', () => {
     assert.equal(pickDefenseAux({ exposed: ['a', 'b'], defenseAux: 'b' }), 'b');
 });

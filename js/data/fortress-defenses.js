@@ -74,4 +74,31 @@ export function resolveFortressDefenseAuxes(defStates) {
     return list.map(resolveFortressDefenseAux).filter(Boolean).slice(0, 2);
 }
 
-export const FORTRESS_DEFENSE_DAMAGE = { win: 8, loss: 30, npcLoss: 35, territoryLoss: 40 };
+export const FORTRESS_DEFENSE_DAMAGE = Object.freeze({
+    attackerWin: 30,       // invasor (jogador) venceu a defesa
+    attackerLoss: 0,       // defesa segurou o ataque
+    npcWin: 35,            // invasão NPC venceu a defesa (defendida/simulada na hora)
+    catchupNpcWin: 10      // NPC simulado em lote (catch-up offline): desgaste limitado
+});
+
+// Aplica dano nas defesas estruturais INSTALADAS. Só defesas ativas (durabilidade > 0)
+// são afetadas; cada uma perde no máximo o próprio restante. Muta as entradas
+// (que são os objetos do perfil) e devolve o resumo para log/aviso.
+export function damageFortressDefenses(defenses, amount) {
+    const list = Array.isArray(defenses) ? defenses.filter(Boolean) : (defenses ? [defenses] : []);
+    const dmg = Math.max(0, Math.floor(Number(amount) || 0));
+    const summary = { amount: dmg, total: 0, damaged: [], broken: [] };
+    if (!dmg) return summary;
+    for (const d of list) {
+        const max = Math.max(1, Math.floor(Number(d.maxDurability) || 100));
+        const before = Math.max(0, Math.min(max, Math.floor(Number(d.durability) ?? max)));
+        if (before <= 0) continue;                 // já quebrada: não acumula dano
+        const after = Math.max(0, before - dmg);
+        d.durability = after;
+        d.maxDurability = max;
+        summary.total += before - after;
+        summary.damaged.push({ id: d.id, from: before, to: after });
+        if (after <= 0) summary.broken.push(d.id);
+    }
+    return summary;
+}

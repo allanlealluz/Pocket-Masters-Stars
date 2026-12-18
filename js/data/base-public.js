@@ -6,17 +6,19 @@
 //   • Na vitória OU na derrota, o atacante escreve uma CLAIM no doc da vítima:
 //       vitória → { coins: parte do cofre, auxId } (a vítima debita ao abrir a Fortaleza);
 //       derrota → { coins: 0 } (só deixa o rastro de que alguém tentou, sem loot).
-//     O atacante ainda NÃO debita da vítima — o cliente dela, ao abrir a Fortaleza, DEBITA a própria conta
-//     conforme as claims acumuladas (e registra em Invasões as duas coisas: perdidas e vencidas).
+//   • O atacante aplica o saque no próprio perfil e a vítima aplica A MESMA claim quando pode:
+//     a liquidação roda numa TRANSAÇÃO (nunca duas vezes) e só tira artefato ainda desprotegido.
+//     A claim carrega o `raidId` do ataque, então tentativa e resultado são consolidados juntos.
 //
 // As regras do Firestore precisam permitir: ler; criar/editar o próprio doc (com merge); acrescentar UMA claim
 // ao doc de outra pessoa (arrayUnion). Ver docs/firestore-bases.md — precisa ser aplicado manualmente.
-import { collection, getDocs, getDoc, setDoc, doc, arrayUnion, serverTimestamp, query, where, orderBy, limit, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { collection, getDocs, getDoc, setDoc, doc, arrayUnion, serverTimestamp, query, where, orderBy, limit, onSnapshot, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { db, auth } from './firebase.js';
 import { getProfile, setBaseSyncHook, notifyChange, getAuxLocations, loseAuxFromProfile, saveProfile } from '../core/save.js';
 import { dedupeRivalHolds } from '../core/domination.js';
 import { getTerritory } from './domination-data.js';
-import { FORTRESS_DEFENSE_DAMAGE } from './fortress-defenses.js';
+import { FORTRESS_DEFENSE_DAMAGE, damageFortressDefenses } from './fortress-defenses.js';
+import { summarizeRaidClaims } from '../core/raid-claims.js';
 
 const COL = 'bases';
 const KEY_NAME = 'pocketUsername';
@@ -111,6 +113,15 @@ export async function searchBases(term, max = 10) {
     } catch (e) { console.warn('[bases] busca falhou', e); return []; }
 }
 
+// Lê UMA base pelo uid (usado no fim da raid para o saque bater com o doc atual da vítima).
+export async function getBase(uid) {
+    if (!uid) return null;
+    try {
+        const snap = await getDoc(doc(db, COL, uid));
+        return snap.exists() ? snap.data() : null;
+    } catch (e) { console.warn('[bases] não consegui ler a base', e); return null; }
+}
+
 // Lista jogadores que já dominaram territórios em um mundo (para visualizar rivais e atacar a fortaleza/base no mundo).
 export async function listDominationRivals(worldId, n = 20) {
     if (!worldId) return [];
@@ -141,7 +152,7 @@ const slimClaimTeam = (team) => (Array.isArray(team) ? team : []).slice(0, 3).ma
     role: c?.role || ''
 })).filter(c => c.id || c.name !== '???');
 
-export async function claimRaidOnVictim(victim, { coins, auxId, win = true, duplicate = false, attempted = false, territoryId = null, kind = 'base', capture = false, team = [] }) {
+export async function claimRaidOnVictim(victim, { coins, auxId, win = true, duplicate = false, attempted = false, territoryId = null, kind = 'base', capture = false, team = [], raidId = null }) {
     if (!victim?.uid) return false;
     const user = auth.currentUser;
     const attackerName = (localStorage.getItem(KEY_NAME) || '').trim() || (user ? 'Invasor' : 'Sem conta');
@@ -162,7 +173,9 @@ export async function claimRaidOnVictim(victim, { coins, auxId, win = true, dupl
                 // Ataque a território: identifica qual vila/castelo e pede a perda para o dono.
                 territoryId: territoryId || null, kind: safeKind,
                 capture: safeKind === 'territory' && !!capture,
-                team: safeTeam
+                team: safeTeam,
+                // Amarra tentativa + resultado do MESMO ataque (a vítima consolida pelo id).
+                ...(raidId ? { raidId: String(raidId).slice(0, 64) } : {})
             })
         }, { merge: true });
         return true;
@@ -170,112 +183,123 @@ export async function claimRaidOnVictim(victim, { coins, auxId, win = true, dupl
 }
 
 // ---------- cashout: o cliente DA VÍTIMA debita a própria conta ----------
-// Devolve { coins, auxIds, settled } quando havia claims para processar, ou null.
-export async function settleMyBase() {
+// As claims são RESERVADAS numa transação (lidas e removidas de uma vez): duas abas,
+// o onSnapshot e o boot da página nunca aplicam a mesma invasão duas vezes, e uma
+// claim escrita por outro invasor no meio do processo não é perdida.
+async function settleMyBaseOnce() {
     const user = auth.currentUser;
     if (!user) return null;
     const ref = doc(db, COL, user.uid);
-    let snap;
-    try { snap = await getDoc(ref); } catch (e) { console.warn('[bases] não consegui ler o próprio doc', e); return null; }
-    if (!snap.exists()) return null;
-    const data = snap.data();
-    const claims = Array.isArray(data.claims) ? data.claims : [];
-    if (!claims.length) return null;
+
+    let settledGroups = null;
+    try {
+        settledGroups = await runTransaction(db, async (tx) => {
+            const snap = await tx.get(ref);
+            if (!snap.exists()) return null;
+            const claims = Array.isArray(snap.data().claims) ? snap.data().claims : [];
+            if (!claims.length) return null;
+            const { settled, pending } = summarizeRaidClaims(claims);
+            if (!settled.length) return null;
+            tx.set(ref, { claims: pending }, { merge: true });
+            return settled;
+        });
+    } catch (e) { console.warn('[bases] não consegui reservar as claims', e); return null; }
+    if (!settledGroups?.length) return null;
 
     const p = getProfile();
-    let coins = 0; const auxIds = []; const log = [];
-    const lostTerritories = [];
-    const destroyedCamps = [];
-    let wins = 0, fails = 0;
+    const looseNow = new Set(getAuxLocations().loose);
+    let coins = 0, claimedCoins = 0, wins = 0, fails = 0, defenseDamage = 0;
+    const brokenDefenses = [];
+    const auxIds = [], auxKept = [];
+    const log = [], lostTerritories = [], destroyedCamps = [];
 
-    // Ordena pela hora e COLAPSA "tentativa + vitória" do mesmo ataque em uma entrada só
-    // (a claim fake de "cliquei em Atacar" some quando a pessoa ganha). Tentativas isoladas
-    // só viram "fugiu" depois de uma janela grande; tentativas recentes ficam pendentes para
-    // não registrar fuga enquanto a luta ainda está acontecendo.
-    const PENDING_MS = 15 * 60 * 1000;
-    const ordered = [...claims].sort((a, b) => (a.at || 0) - (b.at || 0));
-    const groups = [];
-    for (const c of ordered) {
-        const last = groups[groups.length - 1];
-        if (last && last.attackerUid === (c.attackerUid || '') && (c.at || 0) - (last.at || 0) < 5 * 60 * 1000) {
-            last.items.push(c);                     // mesmo ataque, mesmo invasor (claim de clique + claim de resultado)
-            last.at = c.at || Date.now();           // desliza a janela para agrupar clique → fim da luta numa sessão só
-        } else {
-            groups.push({ attackerUid: c.attackerUid || '', at: c.at || Date.now(), who: c.attackerName || 'Invasor', items: [c] });
-        }
-    }
-    const pendingClaims = [];
-    const settledItems = [];
-    for (const g of groups) {
-        // dentro do grupo, se existir UMA claim de vitória, ela é a verdade
-        const win = g.items.find(x => x.win === true);
-        const loss = g.items.find(x => x.win === false && !x.attempted);
-        const first = g.items[0] || {};
-        const src = win || loss || first;
-        const territoryId = src.territoryId || null;
-        const kind = src.kind === 'territory' ? 'territory' : 'base';
-        const team = slimClaimTeam(src.team || first.team || []);
-        if (win) {
+    for (const g of settledGroups) {
+        const team = slimClaimTeam(g.team);
+        if (g.outcome === 'win') {
             wins++;
-            const cCoins = Math.max(0, Math.floor(Number(win.coins) || 0));
-            coins += cCoins;
-            if (win.auxId) auxIds.push(win.auxId);
+            claimedCoins += g.coins;
+            const take = Math.min(p.base.vault, g.coins);
+            p.base.vault -= take;
+            coins += take;
+
+            // O artefato só sai se ainda estiver DESPROTEGIDO. Mochila e cofre são protegidos.
+            let auxLost = null, auxWasKept = false;
+            if (g.auxId) {
+                if (looseNow.has(g.auxId)) { looseNow.delete(g.auxId); auxLost = g.auxId; auxIds.push(g.auxId); }
+                else { auxWasKept = true; auxKept.push(g.auxId); }
+            }
+
             // Ataque a vila/castelo: o dono perde o território. Se o alvo é o acampamento
             // (território com academia), ele só é destruído — a posse fica com o dono, mas a
             // região perde os soldados reforçados.
             let campDestroyedNow = false;
-            if (kind === 'territory' && territoryId && p.domination?.territories?.[territoryId]) {
-                const territory = getTerritory(p.domination.worldId, territoryId);
+            let groupDamage = 0;
+            if (g.kind === 'territory' && g.territoryId && p.domination?.territories?.[g.territoryId]) {
+                const territory = getTerritory(p.domination.worldId, g.territoryId);
                 if (territory?.facility === 'academy') {
-                    p.domination.territories[territoryId].campDestroyed = true;
-                    destroyedCamps.push(territory.name || territoryId);
+                    p.domination.territories[g.territoryId].campDestroyed = true;
+                    destroyedCamps.push(territory.name || g.territoryId);
                     campDestroyedNow = true;
+                    const dmg = damageFortressDefenses(p.domination.territories[g.territoryId].fortressDefenses, FORTRESS_DEFENSE_DAMAGE.attackerWin);
+                    groupDamage = dmg.total; brokenDefenses.push(...dmg.broken);
                 } else {
-                    delete p.domination.territories[territoryId];
+                    delete p.domination.territories[g.territoryId];
                     // Túmulo: um documento/publicação antigo não pode devolver esta base no sync.
                     p.domination.lostTerritories ??= {};
-                    p.domination.lostTerritories[territoryId] = Date.now();
-                    lostTerritories.push(territory?.name || territoryId);
+                    p.domination.lostTerritories[g.territoryId] = Date.now();
+                    lostTerritories.push(territory?.name || g.territoryId);
                 }
-            } else if (kind === 'base') {
-                for (const fd of (p.base.fortressDefenses || [])) fd.durability = Math.max(0, (fd.durability || 0) - (FORTRESS_DEFENSE_DAMAGE.loss || 30));
+            } else if (g.kind === 'base') {
+                const dmg = damageFortressDefenses(p.base.fortressDefenses, FORTRESS_DEFENSE_DAMAGE.attackerWin);
+                groupDamage = dmg.total; brokenDefenses.push(...dmg.broken);
             }
-            log.push({ at: win.at || Date.now(), who: win.attackerName || 'Invasor', win: true, outcome: campDestroyedNow ? 'camp_destroyed' : 'win', coins: cCoins, auxId: win.auxId || null, duplicate: !!win.duplicate, territoryId, kind, team });
-            settledItems.push(...g.items);
-        } else if (loss) {
+            defenseDamage += groupDamage;
+
+            log.push({ at: g.at || Date.now(), who: g.who, win: true,
+                outcome: campDestroyedNow ? 'camp_destroyed' : 'win',
+                coins: take, claimedCoins: g.coins,
+                auxId: auxLost, auxKept: auxWasKept, duplicate: !!g.duplicate,
+                defenseDamage: groupDamage, territoryId: g.territoryId, kind: g.kind, team });
+        } else if (g.outcome === 'loss') {
             fails++;
-            if (kind === 'territory' && territoryId && p.domination?.territories?.[territoryId]) {
-                for (const fd of (p.domination.territories[territoryId].fortressDefenses || [])) fd.durability = Math.max(0, (fd.durability || 0) - (FORTRESS_DEFENSE_DAMAGE.win || 8));
-            } else if (kind === 'base') {
-                for (const fd of (p.base.fortressDefenses || [])) fd.durability = Math.max(0, (fd.durability || 0) - (FORTRESS_DEFENSE_DAMAGE.win || 8));
-            }
-            log.push({ at: loss.at || g.at, who: loss.attackerName || g.who, win: false, outcome: 'loss', coins: 0, auxId: null, territoryId, kind, team });
-            settledItems.push(...g.items);
+            log.push({ at: g.at, who: g.who, win: false, outcome: 'loss', coins: 0, auxId: null, territoryId: g.territoryId, kind: g.kind, team });
         } else {
-            // Apenas tentativa (clicou em atacar, mas não chegou resultado): espera antes de marcar fuga.
-            if (Date.now() - (g.at || 0) < PENDING_MS) {
-                pendingClaims.push(...g.items);
-            } else {
-                fails++;
-                log.push({ at: g.at, who: g.who, win: false, outcome: 'fled', coins: 0, auxId: null, territoryId, kind, team });
-                settledItems.push(...g.items);
-            }
+            fails++;
+            log.push({ at: g.at, who: g.who, win: false, outcome: 'fled', coins: 0, auxId: null, territoryId: g.territoryId, kind: g.kind, team });
         }
     }
-    if (!settledItems.length) return null;
-    const taken = Math.min(p.base.vault, coins);
-    p.base.vault -= taken;
+
+    // artefatos levados: só os que estavam desprotegidos entram em auxLost (não voltam por drop antigo)
+    const lost = loseAuxFromProfile(auxIds, p, { onlyLoose: true });
     const byAtDesc = (a, b) => (Number(b?.at) || 0) - (Number(a?.at) || 0);
     p.base.raidLog = [...log, ...(p.base.raidLog || [])].sort(byAtDesc).slice(0, 10);   // mais recente primeiro
-    // artefatos levados: saem da mochila/cofre/desprotegidos e entram em auxLost (não voltam por drop antigo)
-    const lost = loseAuxFromProfile(auxIds, p);
     saveProfile(p);
-    // publica de novo a lista de desprotegidos (senão outro invasor tentaria roubar um item que já foi levado)
+
+    // Publica de novo o estado real da base (sem tocar em `claims`): outro invasor não
+    // tenta roubar um item que já foi levado nem enfrenta defesa que já quebrou.
     const loc = getAuxLocations();
-    try { await setDoc(ref, { claims: pendingClaims, exposed: [...loc.loose], defenseAux: loc.defenseAux, fortressDefenses: (p.base.fortressDefenses || []).map(d => ({ ...d })), fortressDefense: (p.base.fortressDefenses || [])[0] || null, domination: buildMine().domination }, { merge: true }); }
-    catch (e) { console.warn('[bases] não consegui limpar as claims', e); }
+    try {
+        await setDoc(ref, {
+            exposed: [...loc.loose], defenseAux: loc.defenseAux, vault: p.base.vault,
+            fortressDefenses: (p.base.fortressDefenses || []).map(d => ({ ...d })),
+            fortressDefense: (p.base.fortressDefenses || [])[0] || null,
+            domination: buildMine().domination
+        }, { merge: true });
+    } catch (e) { console.warn('[bases] não consegui republicar a base', e); }
     notifyChange();
-    return { coins: taken, auxIds: lost, settled: settledItems.length, wins, fails, lostTerritories, destroyedCamps };
+    return {
+        coins, claimedCoins, auxIds: lost, auxKept,
+        settled: settledGroups.length, wins, fails,
+        lostTerritories, destroyedCamps, defenseDamage, brokenDefenses
+    };
+}
+
+// Uma liquidação por vez na aba: o boot e o onSnapshot podem chamar juntos.
+let settleInFlight = null;
+export function settleMyBase() {
+    if (settleInFlight) return settleInFlight;
+    settleInFlight = settleMyBaseOnce().finally(() => { settleInFlight = null; });
+    return settleInFlight;
 }
 
 // ---------- assinatura em tempo real (a Fortaleza usa para pegar invasões na hora) ----------
@@ -284,6 +308,7 @@ export function watchMyBase(onClaims) {
     const user = auth.currentUser;
     if (!user) return () => {};
     return onSnapshot(doc(db, COL, user.uid), (snap) => {
+        if (snap.metadata?.hasPendingWrites) return;   // eco da própria escrita, não uma invasão nova
         const p = snap.data();
         if (!p) return;
         const claims = Array.isArray(p.claims) ? p.claims : [];

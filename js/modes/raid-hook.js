@@ -52,8 +52,8 @@ async function preloadNpcRaid() {
 }
 if (isRaid() && (['npc', 'npc_territory'].includes(getRaidTarget()?.kind) || getRaidTarget()?.npcRaid)) preloadNpcRaid();
 
-function screen(win, btn) {
-    const r = settleRaid(win);
+async function screen(win, btn) {
+    const r = await settleRaid(win);
     if (!r) return '';
     const head = `<p style="margin:0;color:#ccc">🏰 Invasão a ${esc(r.victim || 'uma base rival')}</p>`;
     const body = win
@@ -87,7 +87,7 @@ async function handle(overlay) {
         await preloadNpcRaid();
         html = screenNpc(win, btn);
     } else {
-        html = screen(win, btn);
+        html = await screen(win, btn);
     }
     if (!html) return;
     const title = overlay.querySelector('h1');

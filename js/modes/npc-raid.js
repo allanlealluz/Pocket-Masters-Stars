@@ -5,7 +5,7 @@ import { baseDefenseEntries, lootCoins } from './raid-run.js';
 import { threatLevel } from '../core/threat.js';
 import { getDominationWorld, getTerritory } from '../data/domination-data.js';
 import { hasAgiotaProtection, regionDefenseLevel } from '../core/domination.js';
-import { FORTRESS_DEFENSE_DAMAGE } from '../data/fortress-defenses.js';
+import { FORTRESS_DEFENSE_DAMAGE, damageFortressDefenses } from '../data/fortress-defenses.js';
 
 export const NPC_RAID_MIN_MS = 4 * 60 * 60 * 1000;  // janela mínima entre ataques (era 8h; mais invasões)
 export const NPC_RAID_AUTO_MS = 90 * 1000;          // online e ignorado: auto-simula
@@ -173,6 +173,13 @@ export function applyNpcRaidResult(profile, raid, defenderWon, { simulated = fal
                 campDestroyed = raid.territoryId;
                 entry.outcome = 'npc_camp_destroyed';
                 entry.win = true;
+                // A estrutura do acampamento também leva o dano da invasão que venceu.
+                const dmg = damageFortressDefenses(
+                    p.domination.territories[raid.territoryId].fortressDefenses,
+                    auto ? FORTRESS_DEFENSE_DAMAGE.catchupNpcWin : FORTRESS_DEFENSE_DAMAGE.npcWin
+                );
+                entry.defenseDamage = dmg.total;
+                entry.brokenDefenses = dmg.broken;
             } else {
                 delete p.domination.territories[raid.territoryId];
                 p.domination.lostTerritories ??= {};
@@ -186,9 +193,13 @@ export function applyNpcRaidResult(profile, raid, defenderWon, { simulated = fal
             b.vault -= taken;
             entry.coins = taken;
             entry.outcome = 'npc_loss';
-            for (const fd of (b.fortressDefenses || (b.fortressDefense ? [b.fortressDefense] : []))) {
-                fd.durability = Math.max(0, (fd.durability || 0) - (FORTRESS_DEFENSE_DAMAGE.npcLoss || 35));
-            }
+            // Simulação em lote (catch-up offline) desgasta menos: o jogador não estava lá.
+            const dmg = damageFortressDefenses(
+                b.fortressDefenses || (b.fortressDefense ? [b.fortressDefense] : []),
+                auto ? FORTRESS_DEFENSE_DAMAGE.catchupNpcWin : FORTRESS_DEFENSE_DAMAGE.npcWin
+            );
+            entry.defenseDamage = dmg.total;
+            entry.brokenDefenses = dmg.broken;
         }
     }
 
@@ -198,6 +209,7 @@ export function applyNpcRaidResult(profile, raid, defenderWon, { simulated = fal
     saveProfile(p);
     return {
         defenderWon, coins: entry.coins, entry, campDestroyed,
+        defenseDamage: entry.defenseDamage || 0,
         territoryLost: entry.outcome === 'npc_territory_lost' ? raid.territoryId : null,
     };
 }
@@ -227,7 +239,7 @@ export function maybeCreatePendingNpcRaid(catalog = []) {
     // Catch-up offline: janelas perdidas viram simulações automáticas, com cap.
     const missed = last ? Math.floor((now - last) / NPC_RAID_MIN_MS) : 0;
     if (missed > 0) {
-        let simulated = 0;
+        let simulated = 0, simCoins = 0, simDamage = 0;
         for (let i = 0; i < missed && simulated < NPC_RAID_CATCHUP_MAX; i++) {
             const seed = (now ^ (p.coins || 0) ^ i * 2654435761) >>> 0;
             const r = rand(seed);
@@ -238,10 +250,18 @@ export function maybeCreatePendingNpcRaid(catalog = []) {
             raid.auto = true;
             raid.createdAt = last + (i + 1) * NPC_RAID_MIN_MS;
             raid.at = raid.createdAt;
-            simulateNpcRaid(getProfile(), raid);
+            const res = simulateNpcRaid(getProfile(), raid);
+            simCoins += res?.coins || 0;
+            simDamage += res?.defenseDamage || 0;
             simulated++;
         }
-        if (simulated > 0) return getProfile().base.pendingNpcRaid;
+        if (simulated > 0) {
+            // Cada simulação já regravou o perfil: relê antes de anotar o resumo do catch-up.
+            const fresh = getProfile();
+            fresh.base.lastCatchup = { at: now, raids: simulated, coins: simCoins, damage: simDamage };
+            saveProfile(fresh);
+            return fresh.base.pendingNpcRaid;
+        }
         if (protectedByAgiota) { b.lastNpcRaidAt = now; saveProfile(p); return null; }
     }
 

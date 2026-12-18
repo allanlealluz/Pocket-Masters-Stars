@@ -40,6 +40,7 @@ Para `bases/{uid}`, o que importa:
 - `auxId` só pode apontar um artefato que esteja em `exposed`;
 - `capture` só é aceito com `kind == 'territory'`;
 - `attempted`/derrota exigem `coins == 0`;
+- `raidId` é opcional (string de até 64) e amarra a tentativa ao resultado do mesmo ataque;
 - `team` tem no máximo 3 membros com campos conhecidos.
 
 ### Limitação conhecida (modelo “cliente confiável”)
@@ -63,16 +64,16 @@ equivalente a não abrir a página e não pode ser impedido apenas com regras.
 4. Na vitória, o atacante fica com **30% do cofre** (mínimo 20 se houver ≥ 80) e **um artefato desprotegido** (aleatório).
    - Se ele ainda não tem aquele artefato, ele o leva normalmente.
    - **Se todos os artefatos desprotegidos dela já são dele**, o artefato dela some e **vira 400 moedas** para ele (sem duplicar a coleção).
-5. O atacante **escreve uma `claim` IMEDIATAMENTE ao clicar em Atacar** (antes da luta começar) — é a marcação de tentativa. Se a pessoa ganhar, escreve no fim outra claim de vitória; a vítima colapsa as duas em uma única entrada “venceu…”. Se não ganhar (perdeu, travou, desistiu), só fica o rastro da tentativa = “rebatido”.
-   - clique em Atacar: `{ coins: 0, auxId: null, win: false, attempted: true }`
-   - vitória: `{ coins: parte do cofre, auxId, win: true, duplicate: false|true }`
-   - consolidação numa entrada só por ataque.
+5. O atacante **escreve uma `claim` IMEDIATAMENTE ao clicar em Atacar** (antes da luta começar) — é a marcação de tentativa. Se a pessoa ganhar, escreve no fim outra claim de vitória; a vítima colapsa as duas em uma única entrada “venceu…” pelo **`raidId`** do ataque. Se não ganhar (perdeu, travou, desistiu), só fica o rastro da tentativa = “rebatido”.
+   - clique em Atacar: `{ coins: 0, auxId: null, win: false, attempted: true, raidId }`
+   - vitória: `{ coins: parte do cofre, auxId, win: true, duplicate: false|true, raidId }`
+   - consolidação numa entrada só por ataque (`raidId`; claims antigas sem ele ainda agrupam por invasor + 5 min).
    A defesa usa **1 artefato desprotegido** (o escolhido pelo dono ou um aleatório). Mochila (até 4, usáveis nas lutas) e cofre de artefatos (até 4, seguros e inertes) nunca entram no loot nem na defesa.
 6. A vítima **vê na hora** um toast com o que aconteceu — as invasões do dia, tanto as vencidas quanto as **rebatidas**:
    "⚔️ Sua base foi invadida: X 🪙 e N artefato(s) levado(s) · M invasão(ões) rebatida(s)."
    e o loot é debitado imediatamente (a Fortaleza assina o doc com `onSnapshot` enquanto estiver aberta).
    Se ela estiver offline, descobre isso no próximo acesso à Fortaleza.
-7. As claims são debitadas **uma única vez** e consolidadas (a Fortaleza limpa o array de claims ao processar). As invasões são registradas no histórico dela (“Invasões”, com o nome do invasor, se venceu ou foi rebatido, o que levou e se a duplicata virou 400 🪙).
+7. As claims são debitadas **uma única vez**: a vítima as reserva numa **transação** do Firestore (duas abas, o `onSnapshot` e o boot da página não aplicam a mesma invasão duas vezes; uma claim escrita no meio do processo não é perdida). O mesmo saque vale para os dois lados: o atacante aplica a conta no perfil dele e a claim leva os mesmos números para a vítima. O artefato só sai se ainda estiver **desprotegido** na hora da liquidação (mochila/cofre são protegidos), e as defesas estruturais só perdem durabilidade quando o **invasor vence** a batalha.
 
 ## Ataque a vilas e castelos da Dominação
 
