@@ -126,7 +126,7 @@ for (const file of ['CSS/index.css', 'CSS/arena.css', 'CSS/luta.css', 'CSS/battl
 const battleUx = read('CSS/battle-ux.css');
 check(/#screen-arena\s*\{[^}]*height:\s*100dvh/.test(battleUx), 'arena precisa ocupar exatamente a altura do viewport');
 check(/\.aux\.struct\s*\{[^}]*min-height:\s*24px/.test(battleUx), 'defesas de fortaleza precisam de linha compacta própria');
-check(/\.skill\s*\{[^}]*min-height:\s*54px/.test(battleUx), 'skills precisam manter alvo de clique legível');
+check(/\.skill\s*\{[^}]*min-height:\s*clamp\(46px,\s*7vh,\s*54px\)/.test(battleUx), 'skills precisam manter alvo de clique legível');
 hasNot(battleUx, /zoom\s*:/, 'o HUD não pode emular 80% com zoom');
 
 console.log(`layout-frame: ${checks} verificações de enquadramento OK`);

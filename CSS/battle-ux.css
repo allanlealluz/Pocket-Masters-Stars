@@ -29,8 +29,10 @@ body::after {
     z-index: -1;
     pointer-events: none;
 }
-/* reserva dinâmica para o cluster fixo de botões no topo (✨/⌨️/áudio) */
-:root { --top-cluster-reserve: clamp(30px, 3.8vh, 36px); }
+/* reserva dinâmica para o cluster fixo de botões no topo (✨/⌨️/áudio).
+   O piso acompanha o vh: em janelas baixas (ou com zoom alto) a reserva encolhe
+   sozinha, sem precisar de um breakpoint que trocava a arena inteira pelo layout "mobile". */
+:root { --top-cluster-reserve: clamp(24px, 3.8vh, 36px); }
 
 #kb-link {
     border-radius: 999px !important;
@@ -123,7 +125,7 @@ body::after {
 .e-track { border-radius: 12px !important; }
 
 /* ============ SKILLS / AUX ============ */
-.skill { border-radius: 10px !important; min-height: 54px !important; padding: 4px 3px !important; }
+.skill { border-radius: 10px !important; min-height: clamp(46px, 7vh, 54px) !important; padding: clamp(2px, .6vh, 4px) 3px !important; }
 .skill.ready { box-shadow: 0 0 16px rgba(0, 210, 211, .4), inset 0 0 14px rgba(0, 210, 211, .12) !important; }
 .s-name { font-size: .66rem !important; }
 .s-cost { font-size: .62rem !important; }
@@ -146,7 +148,7 @@ body::after {
 .hud .hp-track { height: 12px !important; margin-bottom: 3px !important; }
 .hud-top { margin-bottom: 3px !important; }
 .energy { margin-top: 4px !important; }
-.e-track { height: 22px !important; }
+.e-track { height: clamp(18px, 3.2vh, 22px) !important; }
 .e-marks { height: 13px !important; margin-top: 1px !important; }
 .e-mark { font-size: .54rem !important; padding: 0 4px !important; line-height: 1.2; }
 .hud.foe .e-val { font-size: .78rem !important; padding-left: 7px !important; }
@@ -168,8 +170,8 @@ body::after {
 .hud.me .skills { margin-top: 4px !important; gap: 4px !important; }
 .skills { margin-top: 4px !important; gap: 4px !important; }
 .status-tags { max-height: 2.5em !important; gap: 2px !important; }
-.f-badges { max-height: 2.2em !important; }
-#stage { min-height: clamp(112px, 18vh, 136px) !important; }
+.f-badges { max-height: clamp(1.6em, 3.4vh, 2.2em) !important; }
+#stage { min-height: clamp(92px, 17vh, 136px) !important; }
 
 /* ============ PLACA DO CHEFE COMPACTA ============ */
 /* Antes o texto integral da descrição ocupava boa parte da arena. Agora vai no máximo 2 linhas;
@@ -191,19 +193,15 @@ body::after {
 .hud.foe .summons { max-height:40px; }
 .summon { padding:3px 6px; font-size:.64rem; }
 
-/* telas baixas (celulares deitados/notebooks curtos): aperta mais ainda sem travar a altura */
-@media (max-height: 640px) {
-    :root { --top-cluster-reserve: 24px; }
-    #stage { min-height: clamp(92px, 15vh, 112px) !important; }
-    .f-badges { max-height: 1.6em !important; }
-    .fighter.foe { bottom: 6%; }
-    .skill { min-height: 48px !important; padding: 3px 2px !important; }
-    .e-track { height: 20px !important; }
-    .team-icon { width: 38px !important; height: 38px !important; }
-    .hud.foe .team-icon { width: 26px !important; height: 26px !important; }
-    .hud { padding-top: 4px !important; padding-bottom: 5px !important; }
-    .hud.foe { padding-top: var(--top-cluster-reserve) !important; }
-}
+/* Ícones do time e padding do HUD escalam com a altura da janela.
+   Antes havia um breakpoint fixo em 640px que encolhia tudo de uma vez: em
+   janelas desktop do Chrome (barra de favoritos, taskbar, zoom) a arena
+   inteira virava o layout "mobile", enquanto o Brave, com alguns pixels a
+   mais, ficava no layout normal. Com clamp() os dois navegadores interpolam
+   igual e o layout só aperta o quanto a altura realmente pede. */
+.hud .team-icon { width: clamp(34px, 6.5vh, 45px) !important; height: clamp(34px, 6.5vh, 45px) !important; }
+.hud.foe .team-icon { width: clamp(24px, 4vh, 34px) !important; height: clamp(24px, 4vh, 34px) !important; }
+.hud.me { padding-top: clamp(4px, 1vh, 7px) !important; padding-bottom: clamp(5px, 1.2vh, 9px) !important; }
 @media (max-width: 620px) {
     #screen-arena {
         padding: max(6px, env(safe-area-inset-top, 0px)) max(6px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px)) !important;
