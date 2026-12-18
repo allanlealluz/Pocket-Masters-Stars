@@ -276,9 +276,11 @@ body { min-height: 100dvh; overflow-x: hidden; }
     .fighter.foe { right: 2%; }
 }
 
-/* Em monitores muito largos a arena não estica além do razoável. */
+/* Em monitores muito largos a arena não estica além do razoável.
+   width:100% é essencial: sem ele, margin-inline:auto num flex item faz a arena
+   encolher ao tamanho do conteúdo (ficava com ~500px no meio da tela). */
 @media (min-width: 1500px) {
-    #screen-arena { max-width: 1320px; margin-inline: auto; }
+    #screen-arena { width: 100%; max-width: 1320px; margin-inline: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
