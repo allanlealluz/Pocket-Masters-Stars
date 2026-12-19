@@ -266,6 +266,8 @@ export class Battle {
             return 0;
         }
         this.interrupt(D, 'atingido');
+        // Artefato "ignora escudo": o golpe atravessa o escudo (hit.pierce) antes das defesas do alvo.
+        if (hit.attacker && !hit.pierce && hit.attacker.has?.('shieldPierce')) hit.pierce = true;
         // Defesas (escudo, guarda, contra-ataque...) são PESSOAIS: só o mod de quem está sendo
         // atingido vale. O golpe pode vir de um redirecionamento para a reserva, então o índice
         // certo é o de hit.target — não o da frente.

@@ -3,35 +3,29 @@
     "id": "reator_turbo",
     "name": "Reator Turbo",
     "icon": "⚡",
-    "desc": "Ativo por 15s: dobra a velocidade de recarga da sua barra de energia, permitindo usar habilidades com muito mais frequ?ncia. Carga: 45s.",
-    "chargeTime": 45,
-    "duration": 15,
-    "passive": {
-      "energyRegenMult": 2
-    }
+    "desc": "Ativo por 10s: dobra a recarga da sua barra de energia e, ao ativar, libera 20 de energia na hora. Carga: 50s.",
+    "chargeTime": 50,
+    "duration": 10,
+    "passive": { "energyRegenMult": 2 },
+    "onUse": [
+      { "type": "energy", "target": "self", "value": 20 }
+    ]
   },
   {
     "id": "pulso_sombrio",
     "name": "Pulso Sombrio",
     "icon": "🕯️",
-    "desc": "Ativo por 20s: a cada 5s dispara um pulso no inimigo que causa dano (25% do ATK) e aplica Maldi??o por 4s. Carga: 60s.",
+    "desc": "Ativo por 20s: a cada 5s dispara um pulso no inimigo que causa dano (25% do ATK) e aplica Maldição por 4s. Carga: 60s.",
     "chargeTime": 60,
     "duration": 20,
+    "onUse": [
+      { "type": "curse", "target": "enemy", "duration": 6 }
+    ],
     "onTick": {
       "every": 5,
       "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "atkPercent": 25,
-          "min": 2
-        },
-        {
-          "type": "status",
-          "target": "enemy",
-          "status": "cursed",
-          "duration": 4
-        }
+        { "type": "damage", "target": "enemy", "atkPercent": 25, "min": 2 },
+        { "type": "curse", "target": "enemy", "duration": 4 }
       ]
     }
   },
@@ -39,46 +33,32 @@
     "id": "fruto_arvore_poder",
     "name": "Fruto da Árvore do Poder",
     "icon": "🍎",
-    "desc": "Ativo por 10s: concede +5 de ATK. Ao ativar, tamb?m ganha +15 de cr?tico por 10s e um Escudo por 5s (bloqueia o pr?ximo golpe). Carga: 65s.",
+    "desc": "Ativo por 10s: concede +5 de ATK. Ao ativar, também ganha +15 de crítico por 10s e um Escudo por 5s. Carga: 65s.",
     "chargeTime": 65,
     "duration": 10,
-    "passive": {
-      "atkBonus": 5
-    },
+    "world": "midgard",
+    "passive": { "atkBonus": 5 },
     "onUse": [
-      {
-        "type": "stat_mod",
-        "stat": "crit",
-        "value": 15,
-        "target": "self",
-        "duration": 10
-      },
-      {
-        "type": "status",
-        "target": "self",
-        "status": "shield",
-        "duration": 5
-      }
+      { "type": "stat", "stat": "crit", "value": 15, "target": "self", "duration": 10 },
+      { "type": "shield", "target": "self", "duration": 5 }
     ]
   },
   {
     "id": "golem_gelo",
     "name": "Golem de Gelo",
     "icon": "🧊",
-    "desc": "Ativo por 20s: a cada 3s drena 12 de energia do inimigo e interrompe a skill roxa dele. Enquanto ativo, voc? tamb?m recebe 10% menos dano. Carga: 60s.",
+    "desc": "Ativo por 20s: você recebe 10% menos dano, congela metade da barra inimiga ao ativar e a cada 4s drena 12 de energia do oponente (interrompendo a skill roxa). Carga: 60s.",
     "chargeTime": 60,
     "duration": 20,
-    "passive": {
-      "damageTakenMult": 0.9
-    },
+    "world": "midgard",
+    "passive": { "damageTakenMult": 0.9 },
+    "onUse": [
+      { "type": "freeze_half", "target": "enemy" }
+    ],
     "onTick": {
-      "every": 3,
+      "every": 4,
       "effects": [
-        {
-          "type": "energy",
-          "target": "enemy",
-          "value": -12
-        }
+        { "type": "energy", "target": "enemy", "value": -12 }
       ]
     }
   },
@@ -89,81 +69,50 @@
     "desc": "Ativo por 20s: reduz o dano recebido em 15%, devolve 30% do dano sofrido ao atacante e ganha 10 de energia sempre que for atacado. Carga: 60s.",
     "chargeTime": 60,
     "duration": 20,
-    "passive": {
-      "damageTakenMult": 0.85,
-      "reflectPercent": 30
-    },
+    "world": "midgard",
+    "passive": { "damageTakenMult": 0.85, "reflectPercent": 30 },
     "onEvent": [
-      {
-        "event": "owner_attacked",
-        "type": "energy",
-        "target": "self",
-        "value": 10
-      }
+      { "event": "owner_attacked", "type": "energy", "target": "self", "value": 10 }
     ]
   },
   {
     "id": "escudo_reserva",
     "name": "Escudo Reserva",
     "icon": "🛡️",
-    "desc": "Uso instant?neo (sem dura??o): cura 10 HP imediatamente e concede um Escudo por 6s, que bloqueia o pr?ximo golpe recebido. Carga: 45s.",
+    "desc": "Uso instantâneo: cura 10 HP e concede um Escudo por 6s, que bloqueia o próximo golpe recebido. Carga: 45s.",
     "chargeTime": 45,
     "onUse": [
-      {
-        "type": "heal",
-        "target": "self",
-        "value": 10
-      },
-      {
-        "type": "status",
-        "target": "self",
-        "status": "shield",
-        "duration": 6
-      }
+      { "type": "heal", "target": "self", "value": 10 },
+      { "type": "shield", "target": "self", "duration": 6 }
     ]
   },
   {
     "id": "espada_renegado",
     "name": "Espada do Renegado",
     "icon": "🗡️",
-    "desc": "Ativo por 20s: reduz o dano recebido em 35% e contra-ataca devolvendo 60% do dano sofrido ao inimigo. Carga: 70s.",
-    "chargeTime": 70,
-    "duration": 20,
-    "passive": {
-      "damageTakenMult": 0.65,
-      "counterPercent": 60
-    }
+    "desc": "Ativo por 15s: leva 15% menos dano e contra-ataca em 35% dos golpes. Ao ativar, entra em postura de contra-ataque por 6s (revida com força extra). Carga: 65s.",
+    "chargeTime": 65,
+    "duration": 15,
+    "world": "azaroth",
+    "passive": { "counterPercent": 35, "damageTakenMult": 0.85 },
+    "onUse": [
+      { "type": "counter", "target": "self", "duration": 6, "value": 12, "reflectAtk": 0.5 }
+    ]
   },
   {
     "id": "diario_de_deus",
     "name": "Diário de Deus",
     "icon": "📖",
-    "desc": "Ativo por 25s: aumenta em 30% o dano causado. A cada 3s, cura 4 HP e remove efeitos negativos (Maldi??o, Atordoamento, Vulner?vel, Fraqueza e Veneno). Carga: 90s.",
+    "desc": "Ativo por 25s: aumenta em 30% o dano causado. A cada 3s, cura 4 HP e remove efeitos negativos (Maldição, Atordoamento, Vulnerável, Fraqueza e Veneno). Carga: 90s.",
     "chargeTime": 90,
     "duration": 25,
-    "passive": {
-      "damageDealtMult": 1.3
-    },
+    "world": "sabath",
+    "passive": { "damageDealtMult": 1.3 },
     "onTick": {
       "every": 3,
       "effects": [
-        {
-          "type": "heal",
-          "target": "self",
-          "value": 4,
-          "log": false
-        },
-        {
-          "type": "cleanse",
-          "target": "self",
-          "statuses": [
-            "cursed",
-            "stunned",
-            "vulnerable",
-            "weak",
-            "toxic"
-          ]
-        }
+        { "type": "heal", "target": "self", "value": 4, "log": false },
+        { "type": "cleanse", "target": "self", "statuses": ["cursed", "stunned", "vulnerable", "weak", "toxic"] }
       ]
     }
   },
@@ -171,39 +120,28 @@
     "id": "sniper_de_hans",
     "name": "Sniper de Hans",
     "icon": "🎯",
-    "desc": "Ativo por 14s: seus ataques n?o erram (acerto garantido), sua chance de cr?tico fica 50% maior e quem te atacar recebe 4 de dano de retorno. Carga: 60s.",
+    "desc": "Ativo por 14s: seus ataques não erram, a chance de crítico fica 50% maior e quem te atacar recebe 4 de dano de retorno. Carga: 60s.",
     "chargeTime": 60,
     "duration": 14,
-    "passive": {
-      "guaranteedHit": true,
-      "critChanceMult": 1.5
-    },
+    "world": "sabath",
+    "passive": { "guaranteedHit": true, "critChanceMult": 1.5 },
     "onEvent": [
-      {
-        "event": "owner_attacked",
-        "type": "damage",
-        "target": "enemy",
-        "value": 4
-      }
+      { "event": "owner_attacked", "type": "damage", "target": "enemy", "value": 4 }
     ]
   },
   {
     "id": "calcinha_ork",
     "name": "Calcinha do Ork General",
     "icon": "🩲",
-    "desc": "Ativo por 25s: a equipe recebe 20% menos dano. A cada 6s, gera uma Caixa Surpresa para ajudar na luta. Carga: 80s.",
+    "desc": "Ativo por 25s: a equipe recebe 20% menos dano e a cada 6s gera uma Caixa Surpresa para ajudar na luta. Carga: 80s.",
     "chargeTime": 80,
     "duration": 25,
-    "passive": {
-      "damageTakenMult": 0.8
-    },
+    "world": "azaroth",
+    "passive": { "damageTakenMult": 0.8 },
     "onTick": {
       "every": 6,
       "effects": [
-        {
-          "type": "box",
-          "target": "self"
-        }
+        { "type": "box", "target": "self" }
       ]
     }
   },
@@ -211,33 +149,31 @@
     "id": "vestes_de_gal",
     "name": "Vestes de Gal",
     "icon": "👘",
-    "desc": "Ativo por 25s: impede o inimigo de receber buffs enquanto durar e reduz em 10% o dano que voc? recebe. Carga: 55s.",
+    "desc": "Ativo por 20s: o inimigo não consegue receber buffs, você recebe 10% menos dano e a cada 3s se limpa de efeitos negativos. Carga: 55s.",
     "chargeTime": 55,
-    "duration": 25,
-    "passive": {
-      "blockEnemyBuffs": 1,
-      "damageTakenMult": 0.9
+    "duration": 20,
+    "world": "sabath",
+    "passive": { "blockEnemyBuffs": 1, "damageTakenMult": 0.9 },
+    "onTick": {
+      "every": 3,
+      "effects": [
+        { "type": "cleanse", "target": "self" }
+      ]
     }
   },
   {
     "id": "espingarda_maximus",
     "name": "Espingarda de Maximus",
     "icon": "🔫",
-    "desc": "Ativo por 16s: sua equipe causa +25% de dano. A cada 4s, dispara um tiro no inimigo causando dano (30% do ATK). Carga: 70s.",
-    "chargeTime": 70,
+    "desc": "Ativo por 16s: sua equipe causa +25% de dano e a cada 4s dispara um tiro no inimigo (30% do ATK). Carga: 60s.",
+    "chargeTime": 60,
     "duration": 16,
-    "passive": {
-      "damageDealtMult": 1.25
-    },
+    "world": "silversword",
+    "passive": { "damageDealtMult": 1.25 },
     "onTick": {
       "every": 4,
       "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "atkPercent": 30,
-          "min": 2
-        }
+        { "type": "damage", "target": "enemy", "atkPercent": 30, "min": 2 }
       ]
     }
   },
@@ -245,39 +181,35 @@
     "id": "chifre_demonio",
     "name": "Chifre do Rei Demônio",
     "icon": "😈",
-    "desc": "Ativo por 15s: fortalece sua equipe com +3 de ATK e enfraquece o inimigo com -3 de ATK ao mesmo tempo. Carga: 60s.",
+    "desc": "Ativo por 20s: +30% de dano causado e rouba 20% do dano como vida, mas o poder do demônio cobra pedágio: a cada 4s você leva dano (20% do ATK). Ao ativar, reduz o ATK do inimigo em 3 por 15s. Carga: 60s.",
     "chargeTime": 60,
-    "duration": 15,
-    "passive": {
-      "atkBonus": 3,
-      "enemyAtkPenalty": 3
+    "duration": 20,
+    "world": "azaroth",
+    "passive": { "damageDealtMult": 1.3, "lifestealPercent": 20 },
+    "onUse": [
+      { "type": "stat", "stat": "atk", "value": -3, "target": "enemy", "duration": 15 }
+    ],
+    "onTick": {
+      "every": 4,
+      "effects": [
+        { "type": "damage", "target": "self", "atkPercent": 20, "min": 2, "pierce": true }
+      ]
     }
   },
   {
     "id": "foice_orc",
     "name": "Foice do Orc Amaldiçoado",
     "icon": "☠️",
-    "desc": "Ativo por 15s: cura sua equipe em 20% do dano que ela causar (roubo de vida). A cada 3s drena o inimigo (25% do ATK); a cada 3? pulso, tamb?m causa dano em ?rea (15% do ATK) a toda a equipe inimiga. Carga: 70s.",
+    "desc": "Ativo por 15s: cura sua equipe em 20% do dano que ela causar. A cada 3s drena o inimigo (25% do ATK); a cada 3º pulso, também causa dano em área (15% do ATK). Carga: 70s.",
     "chargeTime": 70,
     "duration": 15,
-    "passive": {
-      "lifestealPercent": 20
-    },
+    "world": "azaroth",
+    "passive": { "lifestealPercent": 20 },
     "onTick": {
       "every": 3,
       "effects": [
-        {
-          "type": "drain",
-          "target": "enemy",
-          "atkPercent": 25,
-          "percent": 100
-        },
-        {
-          "type": "damage",
-          "aoe": true,
-          "atkPercent": 15,
-          "nth": 3
-        }
+        { "type": "drain", "target": "enemy", "atkPercent": 25, "percent": 100 },
+        { "type": "damage", "target": "enemy", "aoe": true, "atkPercent": 15, "nth": 3 }
       ]
     }
   },
@@ -285,20 +217,17 @@
     "id": "gerador_emp",
     "name": "Gerador EMP",
     "icon": "📡",
-    "desc": "Ativo por 16s: a cada 4s aplica um choque no inimigo que causa dano, trava a barra de energia e interrompe a skill roxa dele por 2s. Carga: 70s.",
+    "desc": "Ativo por 16s: ao ativar trava a energia do inimigo por 3s; a cada 4s aplica um choque que causa dano, trava a barra e interrompe a skill roxa dele. Carga: 70s.",
     "chargeTime": 70,
     "duration": 16,
+    "world": "condor",
+    "onUse": [
+      { "type": "energylock", "target": "enemy", "duration": 3 }
+    ],
     "onTick": {
       "every": 4,
       "effects": [
-        {
-          "type": "shock",
-          "target": "enemy",
-          "duration": 2,
-          "every": 1,
-          "lock": 1,
-          "damage": 1
-        }
+        { "type": "shock", "target": "enemy", "duration": 2, "every": 1, "lock": 1, "damage": 1 }
       ]
     }
   },
@@ -306,23 +235,15 @@
     "id": "excalibur",
     "name": "Excalibur",
     "icon": "⚔️",
-    "desc": "Ativo por 9s: a cada 3s (3 golpes no total) causa dano em ?rea a toda a equipe inimiga (30% do ATK) e remove os buffs do oponente. Carga: 75s.",
+    "desc": "Ativo por 9s: a cada 3s (3 golpes no total) causa dano em área a toda a equipe inimiga (30% do ATK) e remove os buffs do oponente. Carga: 75s.",
     "chargeTime": 75,
     "duration": 9,
+    "world": "silversword",
     "onTick": {
       "every": 3,
       "effects": [
-        {
-          "type": "damage",
-          "target": "enemy",
-          "aoe": true,
-          "atkPercent": 30,
-          "min": 2
-        },
-        {
-          "type": "dispel",
-          "target": "enemy"
-        }
+        { "type": "damage", "target": "enemy", "aoe": true, "atkPercent": 30, "min": 2 },
+        { "type": "dispel", "target": "enemy" }
       ]
     }
   },
@@ -330,55 +251,229 @@
     "id": "lanca_dragao",
     "name": "Lança Perfuradora de Dragão",
     "icon": "🐉",
-    "desc": "Ativo por 15s: concede +5 de ATK e faz seus ataques ignorarem escudos do inimigo. Carga: 60s.",
-    "chargeTime": 60,
+    "desc": "Ativo por 15s: +5 de ATK e seus ataques atravessam escudos. Ao ativar, perfura o inimigo com um golpe de 40% do ATK. Carga: 55s.",
+    "chargeTime": 55,
     "duration": 15,
-    "passive": {
-      "atkBonus": 5,
-      "ignoreShield": true
-    }
+    "world": "sabath",
+    "passive": { "atkBonus": 5, "ignoreShield": true },
+    "onUse": [
+      { "type": "damage", "target": "enemy", "atkPercent": 40, "min": 3, "pierce": true }
+    ]
   },
   {
     "id": "coracao_leviata",
     "name": "Coração do Leviatã",
     "icon": "🫀",
-    "desc": "Ativo por 18s: sempre que o inimigo te atacar, voc? revida drenando a vida dele (35% do ATK, cura 100% do dano causado). Carga: 70s.",
+    "desc": "Ativo por 18s: sempre que o inimigo te atacar, você revida drenando a vida dele (35% do ATK, cura 100% do dano). Ao ativar, ganha Guarda por 8s. Carga: 70s.",
     "chargeTime": 70,
     "duration": 18,
+    "world": "silversword",
+    "onUse": [
+      { "type": "guard", "target": "self", "duration": 8, "value": 0.6 }
+    ],
     "onEvent": [
-      {
-        "event": "owner_attacked",
-        "type": "drain",
-        "target": "enemy",
-        "atkPercent": 35,
-        "percent": 100
-      }
+      { "event": "owner_attacked", "type": "drain", "target": "enemy", "atkPercent": 35, "percent": 100 }
     ]
   },
   {
     "id": "alaude_eric_german",
     "name": "Alaúde de Eric German",
     "icon": "🎼",
-    "desc": "Uso instant?neo: d? Pressa ? sua equipe por 12s (carrega energia mais r?pido) e remove os buffs do inimigo. Em troca, voc? perde 3 de ATK durante esses 12s. Carga: 60s.",
-    "chargeTime": 60,
+    "desc": "Uso instantâneo: dá Pressa à sua equipe por 12s, remove os buffs do inimigo e, em troca, você perde 3 de ATK durante esses 12s. Carga: 55s.",
+    "chargeTime": 55,
+    "duration": 12,
+    "world": "silversword",
     "onUse": [
-      {
-        "type": "status",
-        "target": "self",
-        "status": "haste",
-        "duration": 12
-      },
-      {
-        "type": "dispel",
-        "target": "enemy"
-      },
-      {
-        "type": "stat_mod",
-        "stat": "atk",
-        "value": -3,
-        "target": "self",
-        "duration": 12
-      }
+      { "type": "haste", "target": "self", "duration": 12 },
+      { "type": "dispel", "target": "enemy" },
+      { "type": "stat", "stat": "atk", "value": -3, "target": "self", "duration": 12 }
     ]
+  },
+  {
+    "id": "amuleto_do_tita",
+    "name": "Amuleto do Titã",
+    "icon": "💀",
+    "desc": "Ativo por 20s: +6 de ATK e 20% menos dano recebido. Ao ativar, protege a equipe por 5s; a cada 5s o Titã esmaga toda a equipe inimiga (30% do ATK) e congela metade da barra no 2º pulso. Carga: 100s.",
+    "chargeTime": 100,
+    "duration": 20,
+    "world": "tellus",
+    "passive": { "atkBonus": 6, "damageTakenMult": 0.8 },
+    "onUse": [
+      { "type": "protector", "target": "self", "duration": 5, "share": 0.4, "reduce": 0.2 }
+    ],
+    "onTick": {
+      "every": 5,
+      "effects": [
+        { "type": "damage", "target": "enemy", "aoe": true, "atkPercent": 30, "min": 3 },
+        { "type": "freeze_half", "target": "enemy", "nth": 2 }
+      ]
+    }
+  },
+  {
+    "id": "blaster_metal_hans",
+    "name": "Blaster Metal Hans",
+    "icon": "🦾",
+    "desc": "Ativo por 10s: ao ativar dispara um tiro (70% do ATK + 2) que enfraquece o alvo por 5s; a cada 5s um choque curto trava a barra do oponente. Carga: 40s.",
+    "chargeTime": 40,
+    "duration": 10,
+    "world": "sabath",
+    "onUse": [
+      { "type": "damage", "target": "enemy", "atkPercent": 70, "value": 2, "min": 4 },
+      { "type": "weak", "target": "enemy", "value": 5, "duration": 5 }
+    ],
+    "onTick": {
+      "every": 5,
+      "effects": [
+        { "type": "shock", "target": "enemy", "duration": 3, "every": 1, "lock": 1, "damage": 1 }
+      ]
+    }
+  },
+  {
+    "id": "capacete_do_imparavel",
+    "name": "Capacete do Imparável",
+    "icon": "🪖",
+    "desc": "Ativo por 12s: recebe 25% menos dano; ao ativar, ergue Guarda por 5s e ganha 50% de resistência a crítico por 6s. Carga: 60s.",
+    "chargeTime": 60,
+    "duration": 12,
+    "world": "condor",
+    "passive": { "damageTakenMult": 0.75 },
+    "onUse": [
+      { "type": "guard", "target": "self", "duration": 5, "value": 0.6 },
+      { "type": "crit_resist", "target": "self", "duration": 6, "value": 50 }
+    ]
+  },
+  {
+    "id": "coracao_da_natureza",
+    "name": "Coração da Natureza",
+    "icon": "💚",
+    "desc": "Ativo por 15s: a cada 3s drena toda a equipe inimiga (25% do ATK em cada um) e cura a frente com metade do dano total. Ao ativar, regenera 4 HP a cada 2s por 8s. Carga: 70s.",
+    "chargeTime": 70,
+    "duration": 15,
+    "world": "midgard",
+    "onUse": [
+      { "type": "regen", "target": "self", "value": 4, "every": 2, "duration": 8 }
+    ],
+    "onTick": {
+      "every": 3,
+      "effects": [
+        { "type": "drain", "target": "enemy", "aoe": true, "atkPercent": 25, "percent": 50 }
+      ]
+    }
+  },
+  {
+    "id": "cristal_fantasma",
+    "name": "Cristal Fantasma",
+    "icon": "💠",
+    "desc": "Ativo por 15s: ao ativar fica intangível por 8s (imune a golpes e efeitos hostis, mas regenera menos energia) e a cada 5s invoca um fantasma que revida por 5s. Carga: 75s.",
+    "chargeTime": 75,
+    "duration": 15,
+    "world": "silversword",
+    "onUse": [
+      { "type": "intangible", "target": "self", "duration": 8, "regenMult": 0.5 }
+    ],
+    "onTick": {
+      "every": 5,
+      "effects": [
+        { "type": "summon", "target": "self", "mode": "retaliate", "atkPercent": 50, "duration": 5, "name": "Fantasma", "icon": "👻" }
+      ]
+    }
+  },
+  {
+    "id": "elmo_gladiador",
+    "name": "Elmo Gladiador",
+    "icon": "🏛️",
+    "desc": "Ativo por 20s: +15% de dano causado e, ao ativar, entra em postura de muralha por 12s (cada golpe recebido reduz o dano e cura). A cada 10s, 5s de contra-ataque. Carga: 65s.",
+    "chargeTime": 65,
+    "duration": 20,
+    "passive": { "damageDealtMult": 1.15 },
+    "onUse": [
+      { "type": "bulwark", "target": "self", "duration": 12, "reducePerHit": 8, "maxStacks": 5, "healPerHit": 4 }
+    ],
+    "onTick": {
+      "every": 10,
+      "effects": [
+        { "type": "counter", "target": "self", "duration": 5, "value": 10, "reflectAtk": 0.4 }
+      ]
+    }
+  },
+  {
+    "id": "grimorio_de_allone",
+    "name": "Grimório de Allone",
+    "icon": "🕮",
+    "desc": "Ativo por 15s: aumenta a chance de crítico do time em 40%. Enquanto durar, qualquer crítico envenena a vítima por 8s. Carga: 60s.",
+    "chargeTime": 60,
+    "duration": 15,
+    "world": "tellus",
+    "passive": { "critChanceMult": 1.4 },
+    "onEvent": [
+      { "event": "any_crit", "when": "any", "critTarget": "victim", "type": "toxic", "target": "enemy", "value": 2, "duration": 8 }
+    ]
+  },
+  {
+    "id": "grimorio_de_cyko",
+    "name": "Grimório de Cyko",
+    "icon": "🔧",
+    "desc": "Ativo por 10s: +25% de dano causado e +20% de crítico, mas leva 25% mais dano. Ao ativar, +20% de ATK por 8s. Alto risco, alta recompensa. Carga: 55s.",
+    "chargeTime": 55,
+    "duration": 10,
+    "world": "tellus",
+    "passive": { "damageDealtMult": 1.25, "damageTakenMult": 1.25, "critChanceMult": 1.2 },
+    "onUse": [
+      { "type": "stat_pct", "target": "self", "stat": "atk", "value": 20, "duration": 8 }
+    ]
+  },
+  {
+    "id": "grimorio_maat",
+    "name": "Grimório Maat",
+    "icon": "📔",
+    "desc": "Ativo por 20s: ao ativar remove os buffs do inimigo; a cada 4s purifica você e ergue um Escudo curto. Carga: 70s.",
+    "chargeTime": 70,
+    "duration": 20,
+    "world": "azaroth",
+    "onUse": [
+      { "type": "dispel", "target": "enemy" }
+    ],
+    "onTick": {
+      "every": 4,
+      "effects": [
+        { "type": "cleanse", "target": "self" },
+        { "type": "shield", "target": "self", "duration": 3 }
+      ]
+    }
+  },
+  {
+    "id": "m10",
+    "name": "M10",
+    "icon": "︻┳═一",
+    "desc": "Ativo por 15s: a cada 2s metralha em área (25% do ATK + 2, ignora escudos). Ao ser atacado, responde com um tiro (25% do ATK). Carga: 55s.",
+    "chargeTime": 55,
+    "duration": 15,
+    "world": "condor",
+    "onTick": {
+      "every": 2,
+      "effects": [
+        { "type": "damage", "target": "enemy", "aoe": true, "atkPercent": 25, "value": 2, "pierce": true }
+      ]
+    },
+    "onEvent": [
+      { "event": "owner_attacked", "type": "damage", "target": "enemy", "atkPercent": 25 }
+    ]
+  },
+  {
+    "id": "mini_hans",
+    "name": "Mini Hans",
+    "icon": "🐱",
+    "desc": "Ativo por 20s: a cada 4s o gatinho morde e lambe: você ganha 20 de energia e +5 de ATK por 4s, mas leva um arranhão (30% do ATK + 2). Fofo, porém perigoso. Carga: 70s.",
+    "chargeTime": 70,
+    "duration": 20,
+    "world": "sabath",
+    "onTick": {
+      "every": 4,
+      "effects": [
+        { "type": "energy", "target": "self", "value": 20 },
+        { "type": "stat", "stat": "atk", "value": 5, "target": "self", "duration": 4 },
+        { "type": "damage", "target": "self", "atkPercent": 30, "value": 2, "pierce": true }
+      ]
+    }
   }
 ]

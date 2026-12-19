@@ -35,7 +35,7 @@ const PASSIVOS = [
     ['energyRegenMult', 'Energia ×', 'num'], ['damageDealtMult', 'Dano causado ×', 'num'], ['damageTakenMult', 'Dano sofrido ×', 'num'],
     ['reflectPercent', 'Reflete % do dano', 'num'], ['lifestealPercent', 'Rouba % de vida', 'num'], ['counterPercent', 'Contra-ataca %', 'num'],
     ['atkBonus', 'Bônus de ATK (pode ser negativo)', 'num'], ['enemyAtkPenalty', 'ATK do inimigo −', 'num'], ['critChanceMult', 'Chance de crítico ×', 'num'],
-    ['guaranteedHit', 'Nunca erra', 'chk'], ['blockEnemyBuffs', 'Inimigo não recebe buffs', 'chk'], ['ignoreShield', 'Ignora escudo (precisa de suporte no motor)', 'chk']
+    ['guaranteedHit', 'Nunca erra', 'chk'], ['blockEnemyBuffs', 'Inimigo não recebe buffs', 'chk'], ['ignoreShield', 'Ignora escudo', 'chk']
 ];
 $('passivos').innerHTML = PASSIVOS.map(([k, l, t]) => t === 'num'
     ? `<div class="col"><label>${l}</label><input type="number" step="any" id="p_${k}"></div>`
@@ -657,7 +657,6 @@ function validar(a) {
         else { try { normalize(x); } catch (err) { e.push(`Efeito #${i + 1}: ${err.message}`); } }
         if (x.type === 'damage' && x.target === 'self') w.push('Há dano em quem usa o auxiliar. Ele pode derrubar o lutador da frente (e a equipe, se for em área).');
     });
-    if (a.passive?.ignoreShield) w.push('"Ignora escudo" só funciona se o motor tiver suporte a essa chave.');
     const regulados = new Set(['transform', 'transform_form', 'revert', 'revive', 'controle', 'toxic', 'flames', 'immortal', 'summon', 'regen', 'protector', 'protector_inverse', 'intangible']);
     if (todos.some(x => regulados.has(x.type)) && !a.duration) w.push('Este efeito dura mais que o artefato se ele for de uso instantâneo (duração 0). Defina uma duração para limitá-lo ao artefato.');
     if (todos.some(x => x.type === 'revert') && !todos.some(x => x.type === 'transform')) w.push('"Reverter" só encerra a forma criada por ESTE artefato. Sem uma transformação dele na mesma lista, não faz nada.');

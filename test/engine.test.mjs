@@ -350,6 +350,24 @@ test('auxiliar: Dançarino reflete 30% e dá energia; Sniper nunca erra', () => 
     assert.ok(b.player('b').energy >= 10);
 });
 
+test('auxiliar: ignoreShield atravessa o Escudo do inimigo', () => {
+    const escudo = S('sh', 10, 'buff', 0, 0, [{ type: 'status_set', status: 'shield', val: true, duration: 5000 }]);
+    const perfura = A('perfura', 'Perfura', { duration: 10, passive: { ignoreShield: true } });
+    const b = new Battle([dummy('A', [S('hit', 10, 'dmg', 1, 1)])], [dummy('B', [escudo])], { auxA: perfura });
+    fill(b, 'b'); b.useSkill('b', 0);
+    assert.ok(b.player('b').has('shield'));
+    b.player('a').aux.charge = 100; b.useAux('a'); fill(b, 'a');
+    b.useSkill('a', 0);
+    assert.ok(b.player('b').has('shield'), 'o escudo não é consumido pelo golpe perfurante');
+
+    // Controle: sem o passivo, o escudo bloqueia o golpe e some.
+    const b2 = new Battle([dummy('A', [S('hit', 10, 'dmg', 1, 1)])], [dummy('B', [escudo])], { auxA: A('sem', 'Sem', { duration: 10 }) });
+    fill(b2, 'b'); b2.useSkill('b', 0);
+    b2.player('a').aux.charge = 100; b2.useAux('a'); fill(b2, 'a');
+    b2.useSkill('a', 0);
+    assert.equal(b2.player('b').has('shield'), false, 'sem o passivo o escudo bloqueia e some');
+});
+
 test('caixas: crítico garante drop e o dono consegue pegar', () => {
     const b = new Battle([F('A', 'X', 'Y', 100, 10, 100, 0, [S('hit', 10, 'dmg', .5, 1)])], [dummy('B', [])]);
     fill(b, 'a'); b.useSkill('a', 0);

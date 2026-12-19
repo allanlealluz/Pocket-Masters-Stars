@@ -46,6 +46,7 @@ export class Aux {
         if (has('damageTakenMult')) mult.taken = n('damageTakenMult');
         if (has('critChanceMult')) mult.crit = n('critChanceMult');
         if (n('guaranteedHit')) flags.push('sureHit');
+        if (n('ignoreShield')) flags.push('shieldPierce');   // battle.deliver marca o golpe como pierce
 
         const rp = n('reflectPercent'), cp = n('counterPercent'), lp = n('lifestealPercent');
         const events = this.def.onEvent.filter(e => e.event === 'owner_attacked');
