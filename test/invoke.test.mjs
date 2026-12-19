@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { Battle } from '../js/engine/battle.js';
 import { toLegacyState } from '../js/game/view-state.js';
+import { normalize } from '../js/engine/effects.js';
 
 const S = (name, cost, type, mult, hits, effects = [], extra = {}) =>
     ({ name, cost, type, mult, hits, critBonus: 0, critMult: 1, effects, ...extra });
@@ -300,6 +301,15 @@ const invMods = (P) => P.mods.filter(m => m.tag === 'invoke');
     assert.equal(hits[0].area, true);
     assert.ok(inv.data.hp < 80, 'HP da invocação caiu');
     assert.equal(inv.data.hp, 80 - hits[0].amount, 'dano da invocação é o mesmo do golpe em área');
+}
+
+// 11) Duração longa: acima de 100s continua em segundos (antes virava fração de segundo),
+// mas dado antigo em milissegundos (>= 1000) continua convertendo.
+{
+    const long = normalize({ type: 'invoke', target: 'self', hp: 80, duration: 120, skillsMode: 'basic' });
+    assert.equal(long.duration, 120, '120s de invocação não podem virar 0,12s');
+    assert.equal(normalize({ type: 'shield', target: 'self', duration: 5000 }).duration, 5, '5000 ms legado continua virando 5s');
+    assert.equal(normalize({ type: 'shield', target: 'self', duration: 1000 }).duration, 1, '1000 ms legado continua virando 1s');
 }
 
 console.log('Invoke: tudo ok');

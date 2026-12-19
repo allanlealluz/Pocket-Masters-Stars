@@ -51,7 +51,9 @@ export function normalize(raw) {
         e.team = !!e.team;
         e.target = 'self';                                  // cura sempre sai de quem usa a skill
     }
-    if (e.duration > 100) e.duration /= 1000;               // dado antigo em ms -> segundos
+    // Dado antigo em ms -> segundos. Só a partir de 1000: durações em segundos acima de
+    // 100 (ex.: invocação de 120s) eram divididas por 1000 e viravam fração de segundo.
+    if (e.duration >= 1000) e.duration /= 1000;
     def.prep?.(e, raw);
     return e;
 }
