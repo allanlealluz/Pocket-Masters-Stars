@@ -1,7 +1,7 @@
 // js/ui-hud.js — painel de cada equipe (fica fora da arena): roster, status, HP, energia, skills
 import { state } from '../game/state.js';
-import { energyBar } from './ui-energy.js';
-import { skillsGrid, auxPanel, structPanel, summonPanel } from './ui-skills.js';
+import { energyBar, patchEnergyBar } from './ui-energy.js';
+import { skillsGrid, patchSkillsGrid, patchAuxItem, auxPanel, structPanel, summonPanel } from './ui-skills.js';
 import { ph, tagSpan } from './ui-util.js';
 import { imgSrc } from './img.js';
 import { woundPct } from './ui-wound.js';
@@ -120,6 +120,93 @@ function phaseTags(p) {
     }).join('');
 }
 
+// Seções do HUD na ordem em que aparecem. Cada uma é reconciliada só quando muda;
+// barra de vida, energia e skills são atualizadas no lugar (sem recriar o DOM).
+const HUD_PARTS = ['top', 'syn', 'name', 'hp', 'ward', 'energy', 'skills', 'aux', 'struct', 'summon'];
+
+function htmlNodes(html) {
+    if (!html) return [];
+    const box = document.createElement('div');
+    box.innerHTML = html;
+    return Array.from(box.children);
+}
+
+function nextPartNode(el, h, fromIdx) {
+    for (let j = fromIdx + 1; j < HUD_PARTS.length; j++) {
+        const n = h.nodes[HUD_PARTS[j]]?.[0];
+        if (n && n.parentNode === el) return n;
+    }
+    return null;
+}
+
+function replacePart(el, h, part, html) {
+    const idx = HUD_PARTS.indexOf(part);
+    const old = h.nodes[part] || [];
+    const oldRef = old.find(n => n.parentNode === el) || null;
+    const ref = oldRef || nextPartNode(el, h, idx);
+    const fresh = htmlNodes(html);
+    for (const n of fresh) el.insertBefore(n, ref && ref.parentNode === el ? ref : null);
+    for (const n of old) if (n.parentNode === el) el.removeChild(n);
+    h.nodes[part] = fresh;
+    h.html[part] = html;
+}
+
+function hpSectionHtml(p, c) {
+    const wound = woundPct(c.name);
+    const hpPct = Math.max(0, (c.hp / c.maxHp) * 100) * (1 - wound);
+    const woundTitle = wound ? ` title="🩸 Ferida: vida máxima -${Math.round(wound * 100)}% (trecho hachurado cortado)"` : '';
+    return `<div class="hp-track${wound ? ' wounded' : ''}"${woundTitle}>
+            <div class="hp-fill ${c.isToxic ? 'toxic-bar' : ''}" style="width:${hpPct}%; ${c.isToxic ? ph(2000) : ''}"></div>
+            ${wound ? `<div class="hp-wound" style="left:${(1 - wound) * 100}%"></div>` : ''}
+            <span>${Math.ceil(c.hp)} / ${c.maxHp}</span>
+        </div>`;
+}
+
+function patchHpTrack(root, c) {
+    if (!root) return;
+    const refsOk = root._hpRefs && root._hpRefs.fill?.parentNode && root.contains(root._hpRefs.fill);
+    if (!refsOk) {
+        root._hpRefs = {
+            fill: root.querySelector('.hp-fill'),
+            val: root.querySelector('span'),
+            wound: root.querySelector('.hp-wound')
+        };
+    }
+    const r = root._hpRefs;
+    if (!r.fill) return;
+    const wound = woundPct(c.name);
+    const hpPct = Math.max(0, (c.hp / c.maxHp) * 100) * (1 - wound);
+    const trackCls = `hp-track${wound ? ' wounded' : ''}`;
+    if (root.className !== trackCls) root.className = trackCls;
+    if (wound) {
+        const title = `🩸 Ferida: vida máxima -${Math.round(wound * 100)}% (trecho hachurado cortado)`;
+        if (root.title !== title) root.title = title;
+    } else if (root.hasAttribute('title')) {
+        root.removeAttribute('title');
+    }
+    const fillCls = c.isToxic ? 'hp-fill toxic-bar' : 'hp-fill';
+    if (r.fill.className !== fillCls) {
+        r.fill.className = fillCls;
+        if (c.isToxic) r.fill.style.setProperty('--ph', `-${((Date.now() % 2000) / 1000).toFixed(3)}s`);
+    }
+    const width = `${hpPct}%`;
+    if (r.fill.style.width !== width) r.fill.style.width = width;
+    if (wound > 0) {
+        if (!r.wound || !root.contains(r.wound)) {
+            r.wound = document.createElement('div');
+            r.wound.className = 'hp-wound';
+            root.insertBefore(r.wound, r.val || null);
+        }
+        const left = `${(1 - wound) * 100}%`;
+        if (r.wound.style.left !== left) r.wound.style.left = left;
+    } else if (r.wound) {
+        r.wound.remove();
+        r.wound = null;
+    }
+    const txt = `${Math.ceil(c.hp)} / ${c.maxHp}`;
+    if (r.val && r.val.textContent !== txt) r.val.textContent = txt;
+}
+
 // mine = true  -> painel completo (com skills clicáveis)
 // mine = false -> painel compacto do oponente (sem skills)
 export function renderHud(elId, key, mine) {
@@ -132,34 +219,114 @@ export function renderHud(elId, key, mine) {
     const synUI = (typeof window !== 'undefined' && window._pocketSynergiesUI) ? window._pocketSynergiesUI : null;
     const syn = synUI ? (mine ? synUI.me : synUI.foe) : null;
     const synHtml = syn ? `<div class="hud-synergy" title="${esc(syn.bonus?.label || '')}"><span class="hud-synergy-icon">${syn.icon || '🔗'}</span><span class="hud-synergy-txt">Reforço: <b>${esc(syn.name)}</b> <small>${esc(syn.bonus?.label || '')}</small></span></div>` : '';
-    const wound = woundPct(c.name);
-    // O preenchimento usa o máximo ORIGINAL como referência: o trecho cortado fica hachurado no fim.
-    const hpPct = Math.max(0, (c.hp / c.maxHp) * 100) * (1 - wound);
-    const woundTitle = wound ? ` title="🩸 Ferida: vida máxima -${Math.round(wound * 100)}% (trecho hachurado cortado)"` : '';
 
-    const html = `
-        <div class="hud-top">
+    const parts = {
+        top: `<div class="hud-top">
             <div class="team-roster">${rosterHtml(p, key, mine)}</div>
             <div class="hud-stats">
                 <span>⚔️ <b>${Math.round((c.atk + (p.buffs.atk || 0)) * (p.mult?.atk ?? 1))}</b></span>
                 <span>🎯 <b>${Math.round((c.crit + (p.buffs.crit || 0)) * (p.mult?.crit ?? 1))}</b></span>
                 <span>💨 <b>${Math.round((c.eva + (p.buffs.eva || 0)) * (p.mult?.eva ?? 1))}</b></span>
             </div>
-        </div>
-        ${synHtml}
-        <div class="hud-name"><b>${c.name}</b><button class="info-btn" onclick="showInfo('${key}', ${p.activeIdx})" title="Ver detalhes">ℹ️</button>${p.phases?.length ? '<span class="tag boss">👹 CHEFE</span>' : ''}${phaseTags(p)}${tags}${statusTags(p, c)}</div>
-        <div class="hp-track${wound ? ' wounded' : ''}"${woundTitle}>
-            <div class="hp-fill ${c.isToxic ? 'toxic-bar' : ''}" style="width:${hpPct}%; ${c.isToxic ? ph(2000) : ''}"></div>
-            ${wound ? `<div class="hp-wound" style="left:${(1 - wound) * 100}%"></div>` : ''}
-            <span>${Math.ceil(c.hp)} / ${c.maxHp}</span>
-        </div>
-        ${wardPanel(p)}
-        ${energyBar(p, c)}
-        ${mine ? skillsGrid(p, c, key) : ''}
-        ${auxPanel(p, key, mine)}
-        ${structPanel(p)}
-        ${summonPanel(p)}`;
+        </div>`,
+        syn: synHtml,
+        name: `<div class="hud-name"><b>${c.name}</b><button class="info-btn" onclick="showInfo('${key}', ${p.activeIdx})" title="Ver detalhes">ℹ️</button>${p.phases?.length ? '<span class="tag boss">👹 CHEFE</span>' : ''}${phaseTags(p)}${tags}${statusTags(p, c)}</div>`,
+        hp: hpSectionHtml(p, c),
+        ward: wardPanel(p),
+        aux: auxPanel(p, key, mine),
+        summon: summonPanel(p)
+    };
 
-    // só mexe no DOM se algo mudou
-    if (el._html !== html) { el.innerHTML = html; el._html = html; }
+    let h = el._hud;
+    // Se o HUD ainda não foi montado (ou algo externo mexeu no elemento), cria a estrutura uma vez.
+    if (!h || h.nodes?.top?.[0]?.parentNode !== el) {
+        const full = {
+            ...parts,
+            energy: energyBar(p, c),
+            skills: mine ? skillsGrid(p, c, key) : '',
+            struct: structPanel(p)
+        };
+        el.textContent = '';
+        h = el._hud = { nodes: {}, html: {} };
+        for (const part of HUD_PARTS) {
+            const nodes = htmlNodes(full[part]);
+            for (const n of nodes) el.appendChild(n);
+            h.nodes[part] = nodes;
+            h.html[part] = full[part];
+        }
+        // Inicializa os caches das partes atualizadas no lugar (sem esperar o próximo quadro).
+        const en0 = h.nodes.energy?.[0];
+        if (en0) patchEnergyBar(en0, p, c);
+        const sk0 = h.nodes.skills?.[0];
+        if (sk0 && mine) patchSkillsGrid(sk0, p, c, key);
+        const aux0 = h.nodes.aux?.[0];
+        if (aux0 && p.aux) patchAuxItem(aux0, p.aux, { mine, key });
+        const structList = p.structs?.length ? p.structs : (p.struct ? [p.struct] : []);
+        if (structList.length) structList.forEach((s, i) => patchAuxItem(h.nodes.struct[i], s, { isStruct: true }));
+        return;
+    }
+
+    for (let idx = 0; idx < HUD_PARTS.length; idx++) {
+        const part = HUD_PARTS[idx];
+        if (part === 'hp') {
+            let hpEl = h.nodes.hp?.[0];
+            if (!hpEl || hpEl.parentNode !== el) {
+                replacePart(el, h, 'hp', parts.hp);
+                h.html.hp = parts.hp;
+            } else {
+                patchHpTrack(hpEl, c);
+            }
+            continue;
+        }
+        if (part === 'energy') {
+            let enEl = h.nodes.energy?.[0];
+            if (!enEl || enEl.parentNode !== el) {
+                replacePart(el, h, 'energy', energyBar(p, c));
+                enEl = h.nodes.energy?.[0];
+            }
+            if (enEl) patchEnergyBar(enEl, p, c);
+            continue;
+        }
+        if (part === 'skills') {
+            let skEl = h.nodes.skills?.[0];
+            if (!mine) {
+                if (skEl && skEl.parentNode === el) replacePart(el, h, 'skills', '');
+                continue;
+            }
+            if (!skEl || skEl.parentNode !== el || !patchSkillsGrid(skEl, p, c, key)) {
+                replacePart(el, h, 'skills', skillsGrid(p, c, key));
+                skEl = h.nodes.skills?.[0];
+                if (skEl) patchSkillsGrid(skEl, p, c, key);
+            }
+            continue;
+        }
+        if (part === 'aux') {
+            const root = h.nodes.aux?.[0];
+            if (!p.aux) {
+                if (root && root.parentNode === el) replacePart(el, h, 'aux', '');
+                continue;
+            }
+            if (!root || root.parentNode !== el) {
+                replacePart(el, h, 'aux', auxPanel(p, key, mine));
+                continue;
+            }
+            patchAuxItem(root, p.aux, { mine, key });
+            continue;
+        }
+        if (part === 'struct') {
+            const list = p.structs?.length ? p.structs : (p.struct ? [p.struct] : []);
+            const roots = h.nodes.struct || [];
+            if (!list.length) {
+                if (roots.some(n => n.parentNode === el)) replacePart(el, h, 'struct', '');
+                continue;
+            }
+            if (roots.length !== list.length || roots.some(n => n.parentNode !== el)) {
+                replacePart(el, h, 'struct', structPanel(p));
+                continue;
+            }
+            list.forEach((s, i) => patchAuxItem(roots[i], s, { isStruct: true }));
+            continue;
+        }
+        if (parts[part] !== h.html[part]) replacePart(el, h, part, parts[part]);
+    }
 }

@@ -11,29 +11,21 @@ import { trackWounds, resetWound } from './ui-wound.js';
 export { renderBoxes };
 
 let wasRunning = false;
-const HUD_MS = 100;                 // HUD em ~10 Hz: evita reconstruir o HTML inteiro a cada quadro
-let lastHud = -Infinity;
-let hudDirty = true;
-const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-// Comandos locais (skill, troca, auxiliar) pedem HUD imediato, sem esperar o próximo tique.
-export function markHudDirty() { hudDirty = true; }
+// Comandos locais (skill, troca, auxiliar) já publicam na hora; a HUD acompanha todos os quadros
+// e atualiza os valores no próprio DOM, então não precisa mais de gatilho/throttle externo.
+export function markHudDirty() {}
 
 export function render() {
     if (!state.running) { wasRunning = false; return; }
-    if (!wasRunning) { resetJuice(); resetWound(); wasRunning = true; lastHud = -Infinity; hudDirty = true; }   // nova partida: limpa efeitos da anterior
+    if (!wasRunning) { resetJuice(); resetWound(); wasRunning = true; }   // nova partida: limpa efeitos da anterior
     trackWounds();                                // lê os logs da foto e guarda a ferida de cada lutador
     const me = ctx.myRole === 'host' ? 'p1' : 'p2';
     const foe = me === 'p1' ? 'p2' : 'p1';
 
     renderStage(me, foe);
-    const now = nowMs();
-    if (hudDirty || now - lastHud >= HUD_MS) {
-        renderHud('hud-foe', foe, false);
-        renderHud('hud-me', me, true);
-        lastHud = now;
-        hudDirty = false;
-    }
+    renderHud('hud-foe', foe, false);
+    renderHud('hud-me', me, true);
     renderBoxes();
     renderCues(me);
     renderArena();
