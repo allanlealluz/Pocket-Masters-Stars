@@ -42,9 +42,30 @@ export class Player {
 
     // ---- atributos efetivos (base do lutador + modificadores) ----
     activeMods() { return this.mods.filter(m => m.owner == null || m.owner === this.active); }
-    sum(group, name) { return this.activeMods().reduce((a, m) => a + ((m[group] && m[group][name]) || 0), 0); }
+    // Laços diretos (sem array intermediário): chamados várias vezes por tique e por snapshot.
+    sum(group, name) {
+        let total = 0;
+        const active = this.active;
+        for (const m of this.mods) {
+            if (m.owner != null && m.owner !== active) continue;
+            const g = m[group];
+            if (g) total += g[name] || 0;
+        }
+        return total;
+    }
     stat(name) { return (this.fighter[name] || 0) + this.sum('stats', name); }
-    mult(name) { return this.activeMods().reduce((a, m) => a * ((m.mult && m.mult[name]) ?? 1), 1); }
+    mult(name) {
+        let total = 1;
+        const active = this.active;
+        for (const m of this.mods) {
+            if (m.owner != null && m.owner !== active) continue;
+            const mm = m.mult;
+            if (!mm) continue;
+            const v = mm[name];
+            if (v != null) total *= v;
+        }
+        return total;
+    }
     has(flag) { return this.mods.some(m => (m.owner == null || m.owner === this.active) && ((m.flags instanceof Set ? m.flags.has(flag) : (m.flags || []).includes(flag)) || m.key === flag)); }
 
     // Intangível é um buff PESSOAL: o modificador fica preso ao lutador que o recebeu (owner).

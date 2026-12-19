@@ -78,26 +78,44 @@ function build(stage) {
                 <div class="f-badges"></div>
             </div>
             <div class="f-cues"></div>
-            <div class="f-sprite"><img alt=""></div>
+            <div class="f-sprite"><img alt="" decoding="async"></div>
             <div class="f-shadow"></div>
             <div class="f-summon"></div>
         </div>`;
     stage.insertAdjacentHTML('afterbegin', `<div class="stage-bg"></div><div class="stage-vs">VS</div>${fighter('foe')}${fighter('me')}`);
     stage.dataset.ready = '1';
+    stage._fighterRefs = null;
+    for (const k of Object.keys(mem)) delete mem[k];   // DOM novo: memória de cache recomeça
 }
 
 // Números, shake, explosões e combos agora moram em ui-juice.js (um único lugar para host e convidado).
+
+// Elementos fixos do lutador: buscados uma vez por partida, não a cada quadro.
+function fighterRefs(stage, role) {
+    if (!stage._fighterRefs) stage._fighterRefs = {};
+    let r = stage._fighterRefs[role];
+    if (r && r.f.isConnected) return r;
+    const f = stage.querySelector(`.fighter.${role}`);
+    if (!f) return null;
+    r = stage._fighterRefs[role] = {
+        f, sprite: f.querySelector('.f-sprite'), img: f.querySelector('img'),
+        match: f.querySelector('.f-match'), name: f.querySelector('.f-name span'),
+        hpNum: f.querySelector('.f-name small'), track: f.querySelector('.f-hp'),
+        bar: f.querySelector('.f-hp i'), badges: f.querySelector('.f-badges'),
+        summon: f.querySelector('.f-summon')
+    };
+    return r;
+}
 
 function updateFighter(stage, role, key, otherKey) {
     const p = state[key];
     const c = p.team[p.activeIdx];
     if (!c) return;
-
-    const f = stage.querySelector(`.fighter.${role}`);
-    const sprite = f.querySelector('.f-sprite');
-    const img = f.querySelector('img');
+    const r = fighterRefs(stage, role);
+    if (!r) return;
+    const { f, sprite, img } = r;
     // Chefes (Boss Hunt e boss fights da Crônica) têm sprite maior que um lutador comum.
-    f.classList.toggle('is-boss', c.boss === true || c.tier === 'boss');
+    const bossSig = c.boss === true || c.tier === 'boss' ? '1' : '0';
     const dir = role === 'me' ? -1 : 1;              // para que lado o lutador "sai" da arena
     const m = mem[role] || (mem[role] = { name: null });
 
@@ -115,7 +133,7 @@ function updateFighter(stage, role, key, otherKey) {
     const sig = `${kind}${n}`;
     if (m.match !== sig) {
         m.match = sig;
-        const badge = f.querySelector('.f-match');
+        const badge = r.match;
         badge.className = `f-match ${kind}`;
         badge.textContent = (kind === 'good' ? '👍' : '👎').repeat(n);
         badge.title = kind === 'good' ? (n > 1 ? 'Super efetivo contra o oponente' : 'Vantagem de tipo') : kind === 'bad' ? (n > 1 ? 'Muito pouco efetivo contra o oponente' : 'Desvantagem de tipo') : '';
@@ -129,6 +147,7 @@ function updateFighter(stage, role, key, otherKey) {
     if (m.name !== c.name) {
         const first = m.name === null;
         m.name = c.name; m.hp = c.hp;
+        r.name.textContent = c.name;
         const enter = () => {
             img.src = imgSrc(c);                      // sem imagem (ou imagem que já falhou) = boneco em branco
             play(sprite, [
@@ -151,19 +170,25 @@ function updateFighter(stage, role, key, otherKey) {
     // Os números continuam sendo os reais (hp/maxHp já ferido); só o desenho muda.
     const wound = woundPct(c.name);
     const pct = Math.max(0, c.hp / (c.maxHp || 1));
-    f.querySelector('.f-name span').textContent = c.name;
-    f.querySelector('.f-name small').textContent = `${Math.ceil(c.hp)}/${c.maxHp}`;
-    const track = f.querySelector('.f-hp');
-    const bar = track.querySelector('i');
-    bar.style.width = `${pct * (1 - wound) * 100}%`;
-    bar.classList.toggle('low', pct <= 0.25);
-    track.classList.toggle('wounded', wound > 0);
-    if (wound > 0) {
-        track.style.setProperty('--wound', `${wound * 100}%`);
-        track.title = `🩸 Ferida: vida máxima -${Math.round(wound * 100)}% (trecho hachurado cortado)`;
-    } else {
-        track.style.removeProperty('--wound');
-        track.removeAttribute('title');
+    const hpTxt = `${Math.ceil(c.hp)}/${c.maxHp}`;
+    if (m.hpTxt !== hpTxt) { m.hpTxt = hpTxt; r.hpNum.textContent = hpTxt; }
+    const barW = `${pct * (1 - wound) * 100}%`;
+    if (m.barW !== barW) { m.barW = barW; r.bar.style.width = barW; }
+    const low = pct <= 0.25;
+    if (m.low !== low) { m.low = low; r.bar.classList.toggle('low', low); }
+    const wounded = wound > 0;
+    if (m.wounded !== wounded) {
+        m.wounded = wounded;
+        r.track.classList.toggle('wounded', wounded);
+        if (!wounded) { r.track.style.removeProperty('--wound'); r.track.removeAttribute('title'); m.woundTxt = 0; }
+    }
+    if (wounded) {
+        const wPct = `${wound * 100}%`;
+        if (m.woundTxt !== wPct) {
+            m.woundTxt = wPct;
+            r.track.style.setProperty('--wound', wPct);
+            r.track.title = `🩸 Ferida: vida máxima -${Math.round(wound * 100)}% (trecho hachurado cortado)`;
+        }
     }
 
     // ----- REAÇÕES: ui-juice.js cuida de dano, cura, skills, impactos e combos -----
@@ -172,12 +197,18 @@ function updateFighter(stage, role, key, otherKey) {
 
     // ----- AURAS DE STATUS -----
     const st = p.status || {};
-    STATUS_CLS.forEach(s => f.classList.toggle(`st-${s}`, !!st[s]));
+    let stSig = bossSig + (c.isToxic ? 't' : '') + (st.shock ? 's' : '');
+    for (const s of STATUS_CLS) stSig += st[s] ? '1' : '0';
+    if (m.stSig !== stSig) {
+        m.stSig = stSig;
+        f.classList.toggle('is-boss', bossSig === '1');
+        STATUS_CLS.forEach(s => f.classList.toggle(`st-${s}`, !!st[s]));
+        f.classList.toggle('st-toxic', !!c.isToxic);
+        f.classList.toggle('st-shock', !!st.shock);
+    }
     const html = badgeHtml(st, c);
-    const bd = f.querySelector('.f-badges');
+    const bd = r.badges;
     if (bd._h !== html) { bd.innerHTML = html; bd._h = html; }
-    f.classList.toggle('st-toxic', !!c.isToxic);
-    f.classList.toggle('st-shock', !!st.shock);
     // Vários bonecos (ex.: drones do Aleph) aparecem como contador, não como uma fila de ícones.
     const summonList = p.summons?.length ? p.summons : (p.summon ? [p.summon] : []);
     const icons = new Map();
@@ -190,7 +221,7 @@ function updateFighter(stage, role, key, otherKey) {
     const summonTxt = parts.join(' ');
     if (m.summonTxt !== summonTxt) {
         m.summonTxt = summonTxt;
-        f.querySelector('.f-summon').textContent = summonTxt;
+        r.summon.textContent = summonTxt;
     }
 }
 

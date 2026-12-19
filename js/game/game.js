@@ -5,7 +5,7 @@ import { Battle } from '../engine/battle.js';
 import { AI } from '../engine/ai.js';
 import { attachForms } from '../engine/form.js';
 import { toLegacyState } from './view-state.js';
-import { render, showGameOver } from '../ui/ui.js';
+import { render, showGameOver, markHudDirty } from '../ui/ui.js';
 import { preloadSkins, effectiveList } from '../ui/skin.js';
 import { getCharacters, getAux, resolveTeam, resolveAux } from '../data/catalog.js';
 import { withNpcs } from '../data/npcs.js';
@@ -105,6 +105,7 @@ const CMD = {
 };
 
 function command(cmd, arg) {
+    markHudDirty();
     if (ctx.myRole === 'host') {
         if (!battle) return;
         CMD[cmd](battle, 'a', arg);

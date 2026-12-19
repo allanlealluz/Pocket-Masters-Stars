@@ -12,6 +12,7 @@ const COMBO_MS = 2400;
 const GOLDEN = 2.399963;                 // distribuição em espiral: menos "leque perfeito" que passos fixos
 
 let initialized = false;
+let fxToggleReady = false;
 let cursor = -1;                 // último id de cue já processado
 let seq = 0;                     // semente visual (não é o RNG da partida)
 let reduced = false;
@@ -63,8 +64,9 @@ function applyFxMode() {
 
 function initFxToggle() {
     if (typeof document === 'undefined') return;
-    applyFxMode();
     const btn = document.getElementById('fx-link');
+    if (fxToggleReady && btn?._juiceBound) return;
+    applyFxMode();
     if (!btn || btn._juiceBound) return;
     btn._juiceBound = true;
     btn.addEventListener('click', () => {
@@ -72,6 +74,7 @@ function initFxToggle() {
         applyFxMode();
         if (reduced) clearEffects();
     });
+    fxToggleReady = true;
 }
 
 // ---------- ruído visual determinístico ----------
@@ -377,6 +380,7 @@ export function clearEffects() {
 
 export function resetJuice() {
     initFxToggle();
+    applyFxMode();               // reaplica a preferência atual de efeitos (pode ter mudado no teste/outra aba)
     cursor = Math.max(-1, ...(state.cues || []).map(c => Number(c.id) || 0));
     seq = 0;
     for (const k of Object.keys(mem)) delete mem[k];
@@ -395,7 +399,7 @@ export function resetJuice() {
 }
 
 export function renderJuice(meKey, foeKey) {
-    initFxToggle();
+    if (!fxToggleReady) initFxToggle();
     if (!initialized) resetJuice();
     if (!document.getElementById('stage')) return;
     cueEffects(meKey);

@@ -11,17 +11,29 @@ import { trackWounds, resetWound } from './ui-wound.js';
 export { renderBoxes };
 
 let wasRunning = false;
+const HUD_MS = 100;                 // HUD em ~10 Hz: evita reconstruir o HTML inteiro a cada quadro
+let lastHud = -Infinity;
+let hudDirty = true;
+const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+// Comandos locais (skill, troca, auxiliar) pedem HUD imediato, sem esperar o próximo tique.
+export function markHudDirty() { hudDirty = true; }
 
 export function render() {
     if (!state.running) { wasRunning = false; return; }
-    if (!wasRunning) { resetJuice(); resetWound(); wasRunning = true; }   // nova partida: limpa efeitos da anterior
+    if (!wasRunning) { resetJuice(); resetWound(); wasRunning = true; lastHud = -Infinity; hudDirty = true; }   // nova partida: limpa efeitos da anterior
     trackWounds();                                // lê os logs da foto e guarda a ferida de cada lutador
     const me = ctx.myRole === 'host' ? 'p1' : 'p2';
     const foe = me === 'p1' ? 'p2' : 'p1';
 
     renderStage(me, foe);
-    renderHud('hud-foe', foe, false);
-    renderHud('hud-me', me, true);
+    const now = nowMs();
+    if (hudDirty || now - lastHud >= HUD_MS) {
+        renderHud('hud-foe', foe, false);
+        renderHud('hud-me', me, true);
+        lastHud = now;
+        hudDirty = false;
+    }
     renderBoxes();
     renderCues(me);
     renderArena();
@@ -47,6 +59,9 @@ export function showGameOver(winnerKey) {
             <button onclick="location.replace('index.html')" style="${btn}">Menu</button>
         </div>`;
     document.getElementById('screen-arena').appendChild(overlay);
+    // Avisa os hooks de modo (História, Coliseu, Fortaleza...) antes do confete: eles reescrevem o
+    // conteúdo do overlay e o victoryFlourish anexa a camada visual no resultado final.
+    document.dispatchEvent(new document.defaultView.CustomEvent('pocket:gameover', { detail: { overlay, winnerKey } }));
     victoryFlourish(overlay, isWinner);
 }
 

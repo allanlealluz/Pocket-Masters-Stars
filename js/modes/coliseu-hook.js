@@ -55,7 +55,7 @@ function handle(overlay) {
     overlay.insertAdjacentHTML('beforeend', html);
 }
 
-new MutationObserver(() => {
+document.addEventListener('pocket:gameover', () => {
     const overlay = document.getElementById('gameover');
     if (overlay) handle(overlay);
-}).observe(document.documentElement, { childList: true, subtree: true });
+});

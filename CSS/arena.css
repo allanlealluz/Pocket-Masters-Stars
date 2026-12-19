@@ -22,7 +22,7 @@ body { min-height: 100dvh; overflow-x: hidden; }
 #stage::before { /* feixe de luz que varre a arena */
     content: ''; position: absolute; inset: -20% 0; pointer-events: none; z-index: 1;
     background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.07) 50%, transparent 60%);
-    animation: sweep 7s ease-in-out infinite alternate;
+    will-change: transform; animation: sweep 7s ease-in-out infinite alternate;
 }
 #stage::after { /* vinheta */
     content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 8;
@@ -31,7 +31,7 @@ body { min-height: 100dvh; overflow-x: hidden; }
 @keyframes sweep { from { transform: translateX(-35%); } to { transform: translateX(35%); } }
 
 /* ENGOLIDA (chefe): a arena fica vermelha enquanto a mecânica está ativa */
-#stage.fx-engulf { box-shadow: inset 0 0 140px 55px rgba(255, 18, 18, .72); animation: engulfPulse 1.1s ease-in-out infinite alternate; }
+#stage.fx-engulf { box-shadow: inset 0 0 140px 55px rgba(255, 18, 18, .72); }
 #stage.fx-engulf::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
     background: linear-gradient(180deg, rgba(255,0,0,.32) 0%, rgba(140,0,0,.38) 55%, rgba(60,0,0,.55) 100%);
     mix-blend-mode: multiply; animation: engulfTint 1.1s ease-in-out infinite alternate; }
@@ -73,7 +73,7 @@ body { min-height: 100dvh; overflow-x: hidden; }
 
 .f-sprite { flex: 1; min-height: 20px; width: 100%; display: flex; justify-content: center; align-items: flex-end; position: relative; z-index: 2; }
 .f-sprite img { max-height: 100%; max-width: 100%; object-fit: contain; image-rendering: pixelated;
-    scale: var(--flip) 1; transform-origin: 50% 100%;
+    scale: var(--flip) 1; transform-origin: 50% 100%; will-change: transform;
     filter: drop-shadow(0 6px 6px rgba(0,0,0,.6)); animation: idle 2.2s ease-in-out infinite; }
 /* Chefes ocupam todo o espaço do sprite e ainda ganham escala: não ficam do tamanho dos outros. */
 .fighter.is-boss .f-sprite img { width: 100%; height: 100%; scale: calc(var(--flip) * 1.2) 1.2; }
