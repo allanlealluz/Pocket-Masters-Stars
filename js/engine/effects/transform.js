@@ -227,7 +227,7 @@ function invokeIsSupport(s) {
     const t = String(s?.type || '').toLowerCase();
     if (['self', 'ally', 'team'].includes(String(s?.target || '').toLowerCase())) return true;
     if (t === 'heal' || t === 'buff') return true;
-    if (t === 'debuff') return false;
+    if (t === 'dmg' || t === 'debuff') return false;      // dano via efeito (mult 0) continua sendo ataque
     return !(Number(s?.mult) > 0);
 }
 function stripInvokeEffects(list) {
@@ -235,6 +235,18 @@ function stripInvokeEffects(list) {
         if (Array.isArray(e.tickEffects)) return { ...e, tickEffects: stripInvokeEffects(e.tickEffects) };
         return e;
     });
+}
+// cloneMult também vale para os efeitos que escalam pelo ATK de quem usa (dano direto, dreno, DoT, cura),
+// senão um clone de skill que causa dano só por efeito sairia com 100% do multiplicador do dono.
+const CLONE_SCALE_EFFECTS = new Set(['damage', 'drain', 'flames', 'bleed', 'heal']);
+function scaleCloneEffects(list, mult) {
+    if (list == null || !Number.isFinite(mult) || mult === 1) return;
+    for (const e of list || []) {
+        if (!e || typeof e !== 'object') continue;
+        if (CLONE_SCALE_EFFECTS.has(e.type) && Number(e.atkPercent) > 0) e.atkPercent = Number(e.atkPercent) * mult;
+        else if (e.type === 'heal_scaled' && String(e.base || 'atk') === 'atk' && Number(e.percent) > 0) e.percent = Number(e.percent) * mult;
+        if (Array.isArray(e.tickEffects)) scaleCloneEffects(e.tickEffects, mult);
+    }
 }
 let invokeSeq = 0;
 defineEffect('invoke', {
@@ -264,9 +276,11 @@ defineEffect('invoke', {
         const energyRegen = Math.max(0, Number.isFinite(Number(ef.energyRegen)) ? Number(ef.energyRegen) : 6);
         const energyStart = Math.max(0, Math.min(energyMax, Number.isFinite(Number(ef.energyStart)) ? Number(ef.energyStart) : 0));
         const cloneMult = Math.max(0, Number.isFinite(Number(ef.cloneMult)) ? Number(ef.cloneMult) : 0.6);
-        const cloneUsesRaw = Number(ef.cloneUses);
-        const cloneUses = Number.isFinite(cloneUsesRaw) && cloneUsesRaw > 0 ? Math.floor(cloneUsesRaw)
-            : (ef.cloneUses === 0 ? null : 1);
+        const cloneUsesRaw = ef.cloneUses;
+        const cloneUsesNum = Number(cloneUsesRaw);
+        const cloneUses = cloneUsesRaw === undefined || cloneUsesRaw === null || cloneUsesRaw === '' || !Number.isFinite(cloneUsesNum)
+            ? 1
+            : cloneUsesNum > 0 ? Math.floor(cloneUsesNum) : null;   // 0, '0' ou negativo = usos ilimitados
         const name = ef.name || 'Invocação';
         const icon = ef.icon || '✨';
 
@@ -287,6 +301,7 @@ defineEffect('invoke', {
                 sk.effects = stripInvokeEffects(sk.effects);
                 if (hadEffects && !sk.effects.length && !(Number(sk.mult) > 0)) return null;
                 if (Number(sk.mult) > 0) sk.mult = Number(sk.mult) * cloneMult;
+                scaleCloneEffects(sk.effects, cloneMult);
                 return sk;
             }).filter(Boolean);
         }
@@ -326,7 +341,7 @@ defineEffect('invoke', {
             usesLeft: usesLeft.slice()
         };
 
-        let m = null, ended = false, acc = 0, pendingRetaliate = false;
+        let m = null, ended = false, acc = 0, pendingRetaliate = false, acting = false;
         const seenAoe = new WeakSet();
         const ownerFighter = () => src.team[ownerIdx] || null;
 
@@ -356,12 +371,21 @@ defineEffect('invoke', {
         };
         const syncMiniStats = () => {
             const f = mini.fighter;
-            f.atk = Math.max(0, (src.stat('atk') || 0) * (src.mult('atk') ?? 1) * atkPercent / 100);
-            f.crit = Math.max(0, (src.stat('crit') || 0) * (src.mult('crit') ?? 1));
-            f.eva = Math.max(0, (src.stat('eva') || 0) * (src.mult('eva') ?? 1));
+            const of = ownerFighter();
+            // Lê atributos/mults/tipos do DONO original: se ele for para a reserva, o clone não pode
+            // herdar os atributos nem o tipo de quem entrou na frente.
+            const prevActive = src.active;
+            if (prevActive !== ownerIdx) src.active = ownerIdx;
+            try {
+                f.atk = Math.max(0, (src.stat('atk') || 0) * (src.mult('atk') ?? 1) * atkPercent / 100);
+                f.crit = Math.max(0, (src.stat('crit') || 0) * (src.mult('crit') ?? 1));
+                f.eva = Math.max(0, (src.stat('eva') || 0) * (src.mult('eva') ?? 1));
+                f.types = [...(Array.isArray(ef.types) && ef.types.length ? ef.types : (of?.types || ownerStart.types || []))];
+            } finally {
+                src.active = prevActive;
+            }
             f.maxHp = d.maxHp;
             f.hp = d.hp;
-            f.types = [...(Array.isArray(ef.types) && ef.types.length ? ef.types : (src.fighter?.types || ownerStart.types || []))];
         };
         const eligible = (why) => {
             const out = [];
@@ -421,16 +445,21 @@ defineEffect('invoke', {
             }
             syncMiniStats();
             b.emit('invokeAct', { side: src.side, name: d.name, icon: d.icon, skill: skill.name, why, owner: of.name, support: pick.support });
-            if (pick.support) {
-                // Cura/buff/suporte saem pelo Player do dono (o efeito usa os aliados certos).
-                resolveSkill(b, src.side, skill);
-            } else {
-                // Ofensiva/controle: mini-lutador temporário no lugar do lado do dono.
-                const prev = b.players[src.side];
-                b.players[src.side] = mini;
-                try { resolveSkill(b, src.side, skill); }
-                finally { b.players[src.side] = prev; }
-                d.hp = Math.max(0, Math.floor(mini.fighter.hp));
+            acting = true;                          // a própria ação do clone não dispara outro assist em cascata
+            try {
+                if (pick.support) {
+                    // Cura/buff/suporte saem pelo Player do dono (o efeito usa os aliados certos).
+                    resolveSkill(b, src.side, skill);
+                } else {
+                    // Ofensiva/controle: mini-lutador temporário no lugar do lado do dono.
+                    const prev = b.players[src.side];
+                    b.players[src.side] = mini;
+                    try { resolveSkill(b, src.side, skill); }
+                    finally { b.players[src.side] = prev; }
+                    d.hp = Math.max(0, Math.floor(mini.fighter.hp));
+                }
+            } finally {
+                acting = false;
             }
             if (b.winner) return true;
             if (d.hp <= 0) { finish('broken'); return true; }
@@ -479,8 +508,11 @@ defineEffect('invoke', {
                 if (d.hp <= 0) finish('broken');
             },
             afterSkill(ctx, mod, P, battle) {
-                if (ended || battle.winner || !criteria.assist) return;
+                if (ended || battle.winner || acting || !criteria.assist) return;
                 if (ctx.attacker !== P) return;
+                // "ataca junto após a habilidade ofensiva do dono": com o dono na reserva, a skill
+                // de outro aliado não pode acionar o clone.
+                if (P.fighter !== ownerFighter()) return;
                 act('assist');
             },
             onExpire() { finish('expire'); }

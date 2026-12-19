@@ -174,8 +174,10 @@ case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades do
                     : 'habilidades próprias (nenhuma definida: usa o golpe básico)';
             } else {
                 const mul = Math.round((Number.isFinite(Number(e.cloneMult)) ? Number(e.cloneMult) : 0.6) * 100);
-                const uses = Number(e.cloneUses);
-                const usesTxt = uses === 0 ? 'usos ilimitados' : `${Number.isFinite(uses) && uses > 0 ? Math.floor(uses) : 1} uso(s) por habilidade`;
+                const rawUses = e.cloneUses;
+                const uses = Number(rawUses);
+                const usesTxt = rawUses === '' || rawUses == null || !Number.isFinite(uses) ? '1 uso(s) por habilidade'
+                    : uses > 0 ? `${Math.floor(uses)} uso(s) por habilidade` : 'usos ilimitados';
                 skills = `clone das habilidades padrão do dono (${mul}% do multiplicador, ${usesTxt})`;
             }
             return `✨ Invocação completa: ${e.name || 'um aliado'} (${e.hp ?? 60} HP, ${e.atkPercent ?? 60}% do ATK, ${e.duration ?? 20}s) — ${crits.join('; ')}. ${en}; ${skills}. Não é alvo de golpe único, mas leva dano em área.`;

@@ -353,9 +353,10 @@ export function invokePreviewHtml(vals, ownerSkills) {
     if (mode === 'clone') {
         const list = Array.isArray(ownerSkills) ? ownerSkills.filter(s => s && typeof s === 'object') : null;
         const mult = Math.max(0, Number(vals?.cloneMult ?? 0.6));
-        const cu = Number(vals?.cloneUses);
-        const usesTxt = Number(vals?.cloneUses) === 0 ? 'usos ilimitados'
-            : `${Number.isFinite(cu) && cu > 0 ? Math.floor(cu) : 1} uso(s) por habilidade`;
+        const rawUses = vals?.cloneUses;
+        const cu = Number(rawUses);
+        const usesTxt = rawUses === '' || rawUses == null || !Number.isFinite(cu) ? '1 uso(s) por habilidade'
+            : cu > 0 ? `${Math.floor(cu)} uso(s) por habilidade` : 'usos ilimitados';
         const body = list === null
             ? `<p class="fx-owner-note">Usa as habilidades padrão do personagem que estiver com o efeito (sem Despertar/Transcendência).</p>`
             : list.length

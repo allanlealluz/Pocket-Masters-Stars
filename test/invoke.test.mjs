@@ -353,4 +353,124 @@ const invMods = (P) => P.mods.filter(m => m.tag === 'invoke');
     assert.equal(acts[1], 'Buff', 'com vida cheia, prefere o buff');
 }
 
+// 13) Clone com o dono na reserva: ATK e tipo continuam os do dono (nao os de quem entrou na frente).
+{
+    const A = [
+        F('Dono', 200, 100, [
+            S('Invocar', 0, 'buff', 0, 0, [INV({
+                assist: false, autonomous: true, every: 1, energyMode: 'free',
+                skillsMode: 'clone', cloneMult: 1, cloneUses: 0, atkPercent: 100
+            })]),
+            S('Golpe', 0, 'dmg', 1, 1)
+        ], { types: ['Fogo'] }),
+        F('Aliado', 200, 10, [S('E', 0, 'buff', 0, 0, [])], { types: ['Agua'] })
+    ];
+    const B = [F('Alvo', 5000, 10, [S('Espera', 0, 'buff', 0, 0, [])], { types: ['Planta'] })];
+    const b = setup(A, B);
+    assert.equal(b.useSkill('a', 0), true);
+    b.tick(1000);
+    assert.equal(b.player('b').team[0].hp, 5000 - 150, 'clone usa ATK e tipo de Fogo do dono');
+    assert.equal(b.switchTo('a', 1), true);
+    b.tick(1000);
+    assert.equal(b.player('b').team[0].hp, 5000 - 300, 'dono na reserva: clone mantem ATK/tipo do dono');
+}
+
+// 14) Assist nao dispara pela skill de outro aliado quando o dono esta na reserva.
+{
+    const A = [
+        F('Dono', 200, 100, [
+            S('Invocar', 0, 'buff', 0, 0, [INV({ assist: true, energyMode: 'free', skillsMode: 'clone', cloneMult: 1, cloneUses: 0 })]),
+            S('GolpeDono', 0, 'dmg', 1, 1)
+        ]),
+        F('Aliado', 200, 10, [S('GolpeAliado', 0, 'dmg', 1, 1)])
+    ];
+    const b = setup(A, [F('Alvo', 5000, 10, [S('Espera', 0, 'buff', 0, 0, [])])]);
+    assert.equal(b.useSkill('a', 0), true);
+    assert.equal(b.switchTo('a', 1), true);
+    const acts = [];
+    b.on(e => { if (e.type === 'invokeAct') acts.push(e.skill); });
+    assert.equal(b.useSkill('a', 0), true);
+    assert.deepEqual(acts, [], 'skill do aliado nao aciona o clone do dono');
+    assert.equal(b.player('b').team[0].hp, 5000 - 10, 'so o dano do aliado');
+}
+
+// 15) cloneUses '0' (string) ou negativo tambem significa usos ilimitados.
+{
+    for (const cu of ['0', -2]) {
+        const A = [F('Dono', 100, 20, [
+            S('Invocar', 0, 'buff', 0, 0, [INV({ energyMode: 'free', skillsMode: 'clone', cloneUses: cu })]),
+            S('Golpe', 0, 'dmg', 1, 1)
+        ])];
+        const b = setup(A, [F('Alvo', 5000, 10, [S('Espera', 0, 'buff', 0, 0, [])])]);
+        b.useSkill('a', 0);
+        const inv = invMods(b.player('a'))[0];
+        assert.deepEqual(inv.data.usesLeft, [null], `cloneUses ${cu} = ilimitado`);
+        const acts = [];
+        b.on(e => { if (e.type === 'invokeAct') acts.push(e.skill); });
+        b.useSkill('a', 1);
+        b.useSkill('a', 1);
+        assert.equal(acts.length, 2, 'cloneUses ilimitado age sempre');
+    }
+}
+
+// 16) Skill de dano via efeito (mult 0) nao vira suporte e o cloneMult tambem a escala.
+{
+    const base = [S('Explosao', 0, 'dmg', 0, 1, [{ type: 'damage', target: 'enemy', atkPercent: 100 }])];
+    const A = [F('Dono', 200, 100, [
+        S('Invocar', 0, 'buff', 0, 0, [INV({
+            assist: false, autonomous: true, every: 1, energyMode: 'free',
+            skillsMode: 'clone', cloneMult: 0.5, cloneUses: 1, atkPercent: 100
+        })])
+    ], { _baseSkills: base })];
+    const b = setup(A, [F('Alvo', 5000, 10, [S('Espera', 0, 'buff', 0, 0, [])])]);
+    assert.equal(b.useSkill('a', 0), true);
+    const inv = invMods(b.player('a'))[0];
+    assert.equal(inv.data.skills[0].support, false, 'skill de dano por efeito nao e suporte');
+    b.tick(1000);
+    assert.equal(b.player('b').team[0].hp, 5000 - 50, 'cloneMult vale para o efeito de dano');
+}
+
+// 17) Contra-ataque/reflexao do inimigo machuca o clone, nunca o dono.
+{
+    const A = [F('Dono', 200, 100, [
+        S('Invocar', 0, 'buff', 0, 0, [INV({
+            assist: false, autonomous: true, every: 1, energyMode: 'free',
+            skillsMode: 'clone', cloneMult: 1, cloneUses: 1, atkPercent: 100
+        })]),
+        S('Golpe', 0, 'dmg', 1, 1)
+    ])];
+    const B = [F('Alvo', 5000, 10, [
+        S('Postura', 0, 'buff', 0, 0, [{ type: 'counter', target: 'self', value: 10, duration: 20, reflectAtk: 0.4 }]),
+        S('Espera', 0, 'buff', 0, 0, [])
+    ])];
+    const b = setup(A, B);
+    assert.equal(b.useSkill('b', 0), true);
+    assert.equal(b.useSkill('a', 0), true);
+    const inv = invMods(b.player('a'))[0];
+    assert.equal(inv.data.hp, 80);
+    b.tick(1000);
+    assert.ok(inv.data.hp < 80, 'contra-ataque do inimigo atinge o clone');
+    assert.equal(b.player('a').team[0].hp, 200, 'dono nao leva o contra-ataque do clone');
+}
+
+// 18) Cura clonada tambem escala por cloneMult.
+{
+    const A = [F('Dono', 200, 50, [
+        S('Invocar', 0, 'buff', 0, 0, [INV({
+            assist: false, support: true, every: 1, energyMode: 'free',
+            skillsMode: 'clone', cloneMult: 0.5, cloneUses: 1
+        })]),
+        S('Cura', 0, 'heal', 1, 1)
+    ])];
+    const b = setup(A, [F('Alvo', 5000, 10, [S('Espera', 0, 'buff', 0, 0, [])])]);
+    assert.equal(b.useSkill('a', 0), true);
+    const P = b.player('a');
+    P.team[0].hp = 100;
+    const acts = [];
+    b.on(e => { if (e.type === 'invokeAct') acts.push(e.skill); });
+    b.tick(1000);
+    assert.deepEqual(acts, ['Cura']);
+    assert.equal(P.team[0].hp, 125, 'cura clonada = ATK do dono x cloneMult');
+}
+
 console.log('Invoke: tudo ok');
