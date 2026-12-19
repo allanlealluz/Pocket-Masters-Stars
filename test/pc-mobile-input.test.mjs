@@ -22,7 +22,7 @@ t('habilidades e HUD usam pointerdown único (sem mousedown + touchstart duplica
 });
 
 t('media queries de hover exigem ponteiro grosso além de hover: none', () => {
-    for (const p of ['pages/batalha.html', 'pages/colecao.html', 'pages/conta.html', 'pages/historia.html', 'pages/loja.html', 'CSS/meta.css', 'CSS/eventos.css']) {
+    for (const p of ['pages/colecao.html', 'pages/conta.html', 'pages/historia.html', 'pages/loja.html', 'CSS/meta.css', 'CSS/eventos.css']) {
         const src = read(p);
         assert.match(src, /@media \(hover: none\) and \(pointer: coarse\)/, `${p} deveria exigir pointer:coarse`);
         assert.doesNotMatch(src, /@media \(hover: none\)\s*\{/, `${p} ainda usa hover:none sozinho`);

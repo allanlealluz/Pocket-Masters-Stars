@@ -104,7 +104,7 @@ hasNot(trainer, /\.see-info\s*\{[^}]*white-space:\s*nowrap/, 'ver ficha precisa 
 const meta = read('CSS/meta.css');
 check(/main\s*\{\s*max-width:\s*920px/.test(meta), 'main dos hubs precisa usar os ~914px disponíveis');
 // Os 9 cards de Minha Conta devem continuar em 3x3 (quadrado), por decisão do usuário.
-for (const file of ['pages/conta.html', 'pages/batalha.html']) {
+for (const file of ['pages/conta.html']) {
     check(/minmax\(230px,\s*1fr\)/.test(read(file)), `hub de ${file} precisa manter as colunas de 230px`);
 }
 const creator = read('CSS/criador.css');

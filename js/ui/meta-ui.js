@@ -12,7 +12,7 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp
 const userName = () => { try { return localStorage.getItem('pocketUsername') || ''; } catch { return ''; } };
 
 // Barra de navegação simplificada: início, moedas, nome da conta e sair.
-// Os modos ficam no hub "Minha Conta" (conta.html); a batalha fica no hub "Batalha" (batalha.html).
+// Os modos ficam no hub "Minha Conta" (conta.html); a batalha vai direto para o seletor de equipe.
 export function topbar(active) {
     const name = userName();
     const current = activeSeasonalEvents()[0];
