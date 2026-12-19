@@ -3,7 +3,7 @@ import { state } from '../game/state.js';
 import { energyBar, patchEnergyBar } from './ui-energy.js';
 import { skillsGrid, patchSkillsGrid, patchAuxItem, auxPanel, structPanel, summonPanel } from './ui-skills.js';
 import { ph, tagSpan } from './ui-util.js';
-import { imgSrc } from './img.js';
+import { imgSrc, safeImageUrl } from './img.js';
 import { woundPct } from './ui-wound.js';
 import { secs } from './ui-util.js';
 import { hudTags } from './hud-tags.js';
@@ -38,12 +38,20 @@ function invocationSlotHtml(p) {
     const energy = inv.energyMode === 'free' ? 'LIVRE'
         : inv.energyMode === 'owner' ? 'ENERGIA DO DONO'
         : `${Math.floor(Number(inv.energy) || 0)}/${Math.floor(Number(inv.energyMax) || 100)} E`;
-    const skills = (inv.skills || []).map(s => s.name).filter(Boolean).join(', ');
+    const skills = (inv.skills || []).map((s, i) => {
+        const left = Array.isArray(inv.usesLeft) ? inv.usesLeft[i] : null;
+        if (!s.name) return '';
+        return left === null || left === undefined ? s.name : `${s.name} (${left} uso${left === 1 ? '' : 's'})`;
+    }).filter(Boolean).join(', ');
     const title = `${inv.name}${inv.ownerName ? ` (de ${inv.ownerName})` : ''} · ${Math.ceil(hp)}/${maxHp} HP · ${secs}s · ${energy}${skills ? ` · ${skills}` : ''}`;
     const icon = String(inv.icon || '✨');
     const glyph = icon.length > 2 ? icon.slice(0, 2) : icon;
+    const img = safeImageUrl(inv.image);
+    const face = img
+        ? `<img class="invoke-icon invoke-img" src="${esc(imgSrc(img))}" alt="${esc(inv.name || 'Invocação')}">`
+        : `<span class="invoke-icon" aria-label="${esc(inv.name || 'Invocação')}">${esc(glyph)}</span>`;
     return `<span class="team-slot invoke-slot" title="${esc(title)}">
-        <span class="invoke-icon" aria-label="${esc(inv.name || 'Invocação')}">${esc(glyph)}</span>
+        ${face}
         <i class="hp-mini invoke-hp"><b style="width:${hpPct}%"></b></i>
     </span>`;
 }

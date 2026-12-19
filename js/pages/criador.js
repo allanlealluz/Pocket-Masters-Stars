@@ -199,6 +199,7 @@ const FX = {
                     p: [S('skillsMode', 'Habilidades que a invocação usa', [['clone', 'Iguais às habilidades padrão do dono'], ['custom', 'Escolher habilidades próprias (slots)'], ['basic', 'Só golpe básico']], 'clone'),
                         { key: 'skills', label: 'Habilidades próprias da invocação', t: 'skills', def: [], only: { key: 'skillsMode', in: ['custom'] } },
                         X('name', 'Nome da invocação', 'Invocação'), X('icon', 'Ícone', '✨'),
+                        X('image', 'Imagem (URL ou caminho, opcional)', ''),
                         N('hp', 'Vida da invocação', 60, { req: true }),
                         N('atkPercent', '% do ATK do dono', 60, { req: true }),
                         DUR(20),

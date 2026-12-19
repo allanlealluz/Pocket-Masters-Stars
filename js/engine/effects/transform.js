@@ -384,13 +384,33 @@ defineEffect('invoke', {
             const non = out.filter(x => !x.support);
             return non.length ? non : out;
         };
+        // Escolha da habilidade: em vez de sempre a primeira da lista, pontua as elegíveis.
+        // Suporte prioriza cura quando o lutador ativo está ferido (e evita curar com vida cheia);
+        // no ataque, vale o maior dano esperado (multiplicador × golpes), com efeitos extras de desempate.
+        const activeHurt = () => {
+            const f = src.fighter;
+            return !!f && f.alive && f.hp < f.maxHp;
+        };
+        const scoreOf = ({ skill: s, support }, why) => {
+            const mult = Number(s.mult) || 0;
+            const hits = Math.max(1, Number(s.hits) || 1);
+            const fx = (s.effects || []).length;
+            if (why === 'support') {
+                let v = 10 + mult * hits + fx * 2;
+                if (/heal/i.test(String(s.type))) v += activeHurt() ? 80 : -80;
+                return v;
+            }
+            let v = mult * hits * 10 + fx * 2;
+            if (support) v -= 40;                      // cura não gasta a ação de ataque
+            return v;
+        };
         const act = (why) => {
             if (ended || b.winner) return false;
             const of = ownerFighter();
             if (!of?.alive || d.hp <= 0) { finish('broken'); return false; }
             const list = eligible(why);
             if (!list.length) return false;
-            const pick = list[0];
+            const pick = list.reduce((best, x) => (scoreOf(x, why) > scoreOf(best, why) ? x : best), list[0]);
             const idx = pick.idx;
             const skill = mini.fighter.skills[idx];
             if (!skill) return false;

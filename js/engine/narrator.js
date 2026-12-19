@@ -156,6 +156,12 @@ export function cueOf(e) {
         case 'wound':       return e.cut > 0 ? [tag(e.side, `🩸 FERIDA -${e.totalPct}%`, 'bad')] : [tag(e.side, '🩸 FERIDA MÁXIMA', 'info')];
         case 'summon':      return [tag(e.side, `${e.icon} ${e.name}${e.types?.length ? ' ☠️' : ''}`, 'bad')];
         case 'summonHit':   return [tag(e.side, `${e.icon || '🪆'} ${e.name} -${e.amount}${e.area ? ' 🌪️' : ''}`, 'bad')];
+        case 'invoke':      return [tag(e.side, `${e.icon || '✨'} ${e.name}`, 'good')];
+        case 'invokeAct':   return [{ side: e.side, kind: 'banner', text: e.skill,
+            sub: `${e.icon || '✨'} ${e.name} · ${e.why === 'assist' ? 'JUNTO COM O DONO' : e.why === 'retaliate' ? 'REVIDANDO' : e.why === 'support' ? 'SUPORTE' : 'POR CONTA PRÓPRIA'}`,
+            tone: 'buff' }];
+        case 'invokeHit':   return [tag(e.side, `${e.icon || '✨'} ${e.name} -${e.amount}${e.area ? ' 🌪️' : ''}`, 'bad')];
+        case 'invokeEnd':   return [tag(e.side, `${e.icon || '✨'} ${e.name} ${e.reason === 'ownerDown' ? 'caiu com o dono' : e.reason === 'broken' ? 'foi destruída' : e.reason === 'replaced' ? 'foi substituída' : 'se desfez'}`, 'info')];
         case 'transform':   return [{ side: e.side, kind: 'banner', text: e.name, sub: e.total ? '✨ TRANSFORMAÇÃO!' : '✨ MUDOU DE FORMA!', tone: 'buff' }, tag(e.side, '✨ TRANSFORMADO', 'good')];
         case 'formEnd':     return [tag(e.side, '↩️ FORMA ACABOU', 'info')];
         case 'charging':    return [tag(e.side, `⏳ CARGA ${e.n}/${e.of}`, 'info')];

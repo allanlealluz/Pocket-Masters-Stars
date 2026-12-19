@@ -312,4 +312,45 @@ const invMods = (P) => P.mods.filter(m => m.tag === 'invoke');
     assert.equal(normalize({ type: 'shield', target: 'self', duration: 1000 }).duration, 1, '1000 ms legado continua virando 1s');
 }
 
+// 12) Escolha da skill: não é mais a primeira da lista — pontua as elegíveis.
+{
+    const A = [F('Dono', 100, 20, [
+        S('Invocar', 0, 'buff', 0, 0, [INV({
+            assist: true, energyMode: 'free', skillsMode: 'custom',
+            skills: [
+                { name: 'Fraco', cost: 0, type: 'dmg', mult: 1, hits: 1, effects: [] },
+                { name: 'Forte', cost: 0, type: 'dmg', mult: 3, hits: 1, effects: [] }
+            ]
+        })]),
+        S('Golpe', 0, 'dmg', 1, 1)
+    ])];
+    const b = setup(A, [F('Alvo', 500, 10, [S('Espera', 0, 'buff', 0, 0, [])])]);
+    b.useSkill('a', 0);
+    const acts = [];
+    b.on(e => { if (e.type === 'invokeAct') acts.push(e.skill); });
+    b.useSkill('a', 1);
+    assert.deepEqual(acts, ['Forte'], 'com duas ofensivas, escolhe a de maior dano');
+}
+{
+    const A = [F('Dono', 100, 20, [
+        S('Invocar', 0, 'buff', 0, 0, [INV({
+            support: true, every: 1, energyMode: 'free', skillsMode: 'custom',
+            skills: [
+                { name: 'Cura', cost: 0, type: 'heal', mult: 1, hits: 1, effects: [] },
+                { name: 'Buff', cost: 0, type: 'buff', mult: 0, hits: 1, effects: [] }
+            ]
+        })])
+    ])];
+    const b = setup(A, [F('Alvo', 500, 10, [S('Espera', 0, 'buff', 0, 0, [])])]);
+    b.useSkill('a', 0);
+    const acts = [];
+    b.on(e => { if (e.type === 'invokeAct') acts.push(e.skill); });
+    b.player('a').team[0].hp = 40;      // ferido: cura vale mais
+    b.tick(1000);
+    assert.equal(acts[0], 'Cura', 'ferido, prioriza a cura');
+    b.player('a').team[0].hp = 100;     // vida cheia: não desperdiça a cura
+    b.tick(1000);
+    assert.equal(acts[1], 'Buff', 'com vida cheia, prefere o buff');
+}
+
 console.log('Invoke: tudo ok');
