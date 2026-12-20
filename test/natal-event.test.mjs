@@ -37,6 +37,7 @@ for (const c of extras) {
     assert.equal(buf[25], 6, `${c.id}: PNG precisa ter canal alpha`);
     assert.ok((c.skills || []).length >= 3, `${c.id}: tem pelo menos 3 habilidades`);
     // Tipos e efeitos precisam existir no motor: um "Metal" ou um "poison" só quebra na batalha.
+    assert.equal((c.types || []).length, 1, `${c.id}: um único tipo (nada de "Terra + Neutro")`);
     for (const tp of c.types || []) assert.ok(ELEMENTS.includes(tp), `${c.id}: tipo inválido "${tp}"`);
     for (const s of c.skills) {
         assert.doesNotThrow(() => describeSkill(s, c), `${c.id}/${s.name}: describe não quebra`);

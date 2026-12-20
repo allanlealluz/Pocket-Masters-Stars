@@ -312,19 +312,14 @@ t('fases pagam 20/40/80/200 na primeira vez e 30% na repetição', () => {
     assert.equal(seasonalBalance(), 346);
 });
 
-t('loja de cristais vende só skins; personagens vêm do baú', () => {
+t('loja de cristais vende só skins do banco; personagens vêm do baú', () => {
     localStorage.removeItem(PROFILE_KEY);
     addDimensionalCrystals(200);
     const shop = seasonalShopItems(ev, SHOP_CATALOG);
     assert.equal(shop.chars.length, 0, 'a loja não vende personagens');
-    assert.equal(shop.skins.length, 4);
-
-    const skin = buySeasonalSkin(ev, 'skin_natal_rena_rudolph');
-    assert.equal(skin.ok, true);
-    assert.equal(ownedSkinIds().includes('skin_natal_rena_rudolph'), true);
-    assert.equal(getProfile().dimensionalCrystals, 50);
-    assert.equal(buySeasonalSkin(ev, 'skin_natal_rena_rudolph').reason, 'owned');
-    assert.equal(buySeasonalSkin(ev, 'skin_natal_saco_presentes').reason, 'crystals');
+    assert.equal(shop.skins.length, 0, 'nada de skins embutidas no código: só as cadastradas no Criador');
+    assert.equal(buySeasonalSkin(ev, 'skin_natal_rena_rudolph').reason, 'empty', 'a skin antiga embutida não existe mais');
+    assert.equal(getProfile().dimensionalCrystals, 200);
 });
 
 // Skins criadas no Criador com eventId: saem da loja comum e entram na vitrine do evento.
@@ -347,7 +342,7 @@ t('skins do banco marcadas com eventId entram só na loja daquele evento', () =>
     assert.equal(db.price, 60);
     assert.equal(db.eventId, 'natal');
     assert.equal(db.fromDb, true);
-    assert.equal(shop.skins.filter(s => s.eventId === 'natal').length, 6);  // 4 embutidas + 2 do banco
+    assert.equal(shop.skins.filter(s => s.eventId === 'natal').length, 2);  // só as 2 do banco (nada embutido)
 });
 
 t('compra de skin de evento do banco gasta Cristal e ativa no dono', () => {

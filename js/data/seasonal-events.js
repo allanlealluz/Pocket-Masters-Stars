@@ -56,7 +56,7 @@ const SANTA = {
     name: 'Papai Noel',
     world: 'natal',
     role: 'Heroi',
-    types: ['Luz', 'Neutro'],
+    types: ['Luz'],
     rarity: 'legendary',
     hp: 320, maxHp: 320, atk: 22, crit: 6, eva: 10,
     image: 'img/bosses/boss_papai_noel.png',
@@ -230,7 +230,7 @@ export const SEASONAL_EVENTS = [
         extraChars: [
             {
                 id: 'npc_natal_goblin', name: 'Goblin Natalino', world: 'natal', role: 'Selvagem',
-                types: ['Terra', 'Neutro'], rarity: 'normal', hp: 40, maxHp: 40, atk: 10, crit: 6, eva: 8,
+                types: ['Terra'], rarity: 'normal', hp: 40, maxHp: 40, atk: 10, crit: 6, eva: 8,
                 image: 'img/npcs/npc_natal_goblin.png', npc: true, noReward: true, obtencao: ['evento'], eventId: 'natal',
                 skills: [
                     { name: 'Tacada de Doce', cost: 20, type: 'dmg', mult: 0.9, hits: 1, critBonus: 0, critMult: 1, desc: 'Bate com um bastão de doces.' },
@@ -243,7 +243,7 @@ export const SEASONAL_EVENTS = [
             },
             {
                 id: 'npc_natal_elfo_miro', name: 'Miro, o Elfo Gestor', world: 'natal', role: 'Fofo',
-                types: ['Agua', 'Luz'], rarity: 'rare', hp: 55, maxHp: 55, atk: 12, crit: 5, eva: 10,
+                types: ['Luz'], rarity: 'rare', hp: 55, maxHp: 55, atk: 12, crit: 5, eva: 10,
                 image: 'img/npcs/npc_natal_elfo_miro.png', npc: true, noReward: true, obtencao: ['evento'], eventId: 'natal',
                 skills: [
                     { name: 'Ordem de Oficina', cost: 20, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
@@ -258,7 +258,7 @@ export const SEASONAL_EVENTS = [
             },
             {
                 id: 'npc_natal_maquina_brinquedos', name: 'Máquina de Brinquedo', world: 'natal', role: 'Mecânico',
-                types: ['Terra', 'Neutro'], rarity: 'rare', hp: 60, maxHp: 60, atk: 12, crit: 4, eva: 4,
+                types: ['Terra'], rarity: 'rare', hp: 60, maxHp: 60, atk: 12, crit: 4, eva: 4,
                 image: 'img/npcs/npc_natal_maquina_brinquedos.png', npc: true, noReward: true, obtencao: ['evento'], eventId: 'natal',
                 skills: [
                     { name: 'Corte de Engrenagem', cost: 20, type: 'dmg', mult: 0.9, hits: 1, critBonus: 0, critMult: 1, desc: 'Golpe mecânico cortante.' },
@@ -272,7 +272,7 @@ export const SEASONAL_EVENTS = [
             },
             {
                 id: 'npc_natal_rena', name: 'Rena Natalina', world: 'natal', role: 'Selvagem',
-                types: ['Vento', 'Neutro'], rarity: 'normal', hp: 42, maxHp: 42, atk: 11, crit: 8, eva: 12,
+                types: ['Vento'], rarity: 'normal', hp: 42, maxHp: 42, atk: 11, crit: 8, eva: 12,
                 image: 'img/npcs/npc_natal_rena.png', npc: true, noReward: true, obtencao: ['evento'], eventId: 'natal',
                 skills: [
                     { name: 'Investida de Chifres', cost: 20, type: 'dmg', mult: 0.95, hits: 1, critBonus: 0, critMult: 1, desc: 'Avança com os chifres.' },
@@ -294,20 +294,10 @@ export const SEASONAL_EVENTS = [
             odds: { rare: 30, epic: 15, legendary: 5, coins: 30, coal: 20 },
             coinAmount: 50
         },
-        // Loja de Natal: SÓ skins exclusivas. Personagens (inclusive o Papai Noel) vêm do baú
-        // do evento e do prêmio dos chefes. Tudo é pago com Cristal Dimensional, a moeda do baú.
-        shop: {
-            skins: [
-                { id: 'skin_natal_rena_rudolph', name: 'Rudolph Reluzente', charId: 'lalatina_rena',
-                  price: 150, image: 'https://i.ibb.co/1fQmZ7CX/1845df4e7dd1.png', desc: 'O nariz vermelho brilha mesmo na neve.' },
-                { id: 'skin_natal_kuai_derretido', name: 'Boneco Derretido', charId: 'kuai_liang_boneco_de_neve',
-                  price: 150, image: '', desc: 'O inverno não dura para sempre.' },
-                { id: 'skin_natal_saco_presentes', name: 'Saco de Presentes', charId: 'o_homem_do_saco',
-                  price: 220, image: 'https://i.ibb.co/5bWV1dy/d240da0b03e8.png', desc: 'Ele não vem só para assustar as crianças.' },
-                { id: 'skin_natal_coisa_assustada', name: 'A Coisa de Presente', charId: 'testr',
-                  price: 220, image: 'https://i.ibb.co/Wv21x2R0/fc541b8772b0.png', desc: 'Surpresa embrulhada, mas não é presente.' }
-            ]
-        }
+        // Loja de Natal: SÓ skins exclusivas, e todas vêm do Criador (banco) marcadas com
+        // `eventId: 'natal'` — nada de skins embutidas aqui. Personagens (inclusive o Papai
+        // Noel) vêm do baú do evento e do prêmio dos chefes, pagos com Cristal Dimensional.
+        shop: {}
         // Os personagens comuns do evento continuam vindo do Criador ( Firestore ):
         // basta a ficha ter `eventId: 'natal'` e `obtencao: ['evento']`.
     }

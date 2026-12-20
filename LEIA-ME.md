@@ -454,8 +454,8 @@ No **Criador de Skins**, o campo **Evento específico** grava `eventId` na skin.
 ela sai da página Skins (onde só aparece depois de comprada, para ativar/desativar) e passa
 a ser vendida apenas na loja daquele evento, pelo mesmo preço agora em 💎. `getSkins()`
 carrega essas skins em `pages/eventos.html`, e `seasonalShopItems(ev, catalog, skinCatalog)`
-junta as do banco às skins embutidas do evento; `buySeasonalSkin(ev, id, skinCatalog)`
-compra qualquer uma das duas com Cristal Dimensional.
+monta a vitrine só com as skins do banco marcadas para o evento (nada embutido no código);
+`buySeasonalSkin(ev, id, skinCatalog)` compra com Cristal Dimensional.
 
 A capa do Natal fica em `img/eventos/natal.jpg` (640×260) e o fundo da arena em
 `img/eventos/natal-bg.png` (960×540), registrado como `evento-natal` em `js/data/arena-bg.js`.
