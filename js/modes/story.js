@@ -534,7 +534,7 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
     // ----- evento sazonal (Natal etc.): mapa, chefes e baú próprios -----
     if (seasonal) {
         const html = seasonalOver({ win: isWinner, event: seasonal, stage, ids, trained,
-            btn: btnStyle || undefined, catalog: LAST_CHAR_CATALOG });
+            btn: btnStyle || undefined });
         given = { key, html };
         return html;
     }

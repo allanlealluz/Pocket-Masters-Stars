@@ -4,9 +4,9 @@
 //
 // Personagens do evento NÃO ficam hardcoded aqui: vêm do catálogo com `eventId === ev.id`
 // e `obtencao: ['evento']` — exatamente o que o Criador grava. A moeda é só o Cristal Dimensional.
-// A loja vende esses mesmos personagens e skins exclusivas pelo mesmo Cristal.
+// A loja vende só skins exclusivas; personagens saem do baú do evento.
 import { NOW_KEY } from './events.js';
-import { addXp, addDimensionalCrystals, spendDimensionalCrystals, buyChest, grantChar, grantSkin,
+import { addXp, addDimensionalCrystals, spendDimensionalCrystals, buyChest, grantSkin,
          activateSkin, owns, ownedSkinIds, getProfile } from '../core/save.js';
 import { coinsFor, xpFor, REPLAY_FACTOR } from '../core/progression.js';
 import { availableOdds } from '../core/chests.js';
@@ -29,7 +29,7 @@ const explicitEvent = (c) => Array.isArray(c?.obtencao)
     : !!(c?.obtencao && typeof c.obtencao === 'object' && c.obtencao.evento === true);
 
 // `noReward` marca inimigos/NPCs do evento (ex.: goblin natalino): eles entram nas fases
-// como lutadores, mas nunca viram prêmio de baú/chefe nem vão para a coleção.
+// como lutadores, mas nunca viram prêmio de baú nem vão para a coleção.
 export function seasonalPool(ev, catalog = []) {
     const id = ev?.id;
     return (Array.isArray(catalog) ? catalog : [])
@@ -49,7 +49,7 @@ export function buySeasonalChest(ev, catalog = [], rand = Math.random) {
 }
 
 // Loja do evento: só skins. A skin entra em `profile.skins` e já é ativada no dono.
-// Personagens (inclusive o Papai Noel) vêm do baú do evento e do prêmio dos chefes.
+// Personagens (inclusive o Papai Noel) vêm do baú do evento.
 export function buySeasonalSkin(ev, id, skinCatalog = []) {
     if (!ev?.shop) return { ok: false, reason: 'empty' };
     const skin = seasonalShopItems(ev, [], skinCatalog).skins.find(s => s.id === id);
@@ -65,27 +65,10 @@ export function buySeasonalSkin(ev, id, skinCatalog = []) {
 // Saldo usado pela vitrine da loja (o mesmo Cristal do baú e das fases).
 export const seasonalBalance = () => Number(getProfile().dimensionalCrystals) || 0;
 
-// Prêmio de chefe: primeiro personagem do evento ainda não obtido. Repetido vira Cristal Dimensional.
-function bossReward(ev, pool, bonus = 0) {
-    const next = pool.find(c => !owns(c.id));
-    if (!next) {
-        return {
-            html: `<p style="margin:0;color:#ffeaa7;font-size:1.05rem">🎁 Nenhum personagem deste evento foi cadastrado no Criador ainda.</p>`,
-            bonus: bonus + 1
-        };
-    }
-    const isNew = grantChar(next);
-    return {
-        html: `<p style="margin:0;color:#55efc4;font-size:1.1rem">🌟 ${esc(next.name)} se juntou a você!</p>`
-            + (isNew ? '' : `<p style="margin:0;color:#a29bfe">✨ Já era seu: +1 Cristal Dimensional.</p>`),
-        bonus: bonus + (isNew ? 0 : 1)
-    };
-}
-
 // Fim da luta de um evento sazonal. Devolve o HTML da tela final (o story.js guarda em cache).
-export function seasonalOver({ win, event: ev, stage, ids = [], trained = [], btn = DEF_BTN, catalog = [] }) {
+// As fases pagam só Cristal Dimensional e XP: personagem NÃO cai de fase (só do baú).
+export function seasonalOver({ win, event: ev, stage, ids = [], trained = [], btn = DEF_BTN }) {
     if (!ev) return '';
-    const pool = seasonalPool(ev, catalog);
     let body = '';
 
     if (win) {
@@ -104,11 +87,7 @@ export function seasonalOver({ win, event: ev, stage, ids = [], trained = [], bt
             + ups.map(u => `<p style="margin:0;color:#55efc4">⬆️ ${esc(u.id)} subiu para o nível ${u.to}</p>`).join('');
 
         if (stage.boss && !replay && markSeasonalBoss(ev.id, stage.n)) {
-            const r = bossReward(ev, pool, Number(stage.crystals) || 0);
-            if (r.bonus) addDimensionalCrystals(r.bonus);
-            body += `<p style="margin:0;color:#ffeaa7;font-size:1.05rem">👑 ${esc(stage.name)} derrotado!</p>`
-                + r.html
-                + (r.bonus ? `<p style="margin:0;color:#a29bfe">✨ +${r.bonus} Cristal Dimensional de bônus!</p>` : '');
+            body += `<p style="margin:0;color:#ffeaa7;font-size:1.05rem">👑 ${esc(stage.name)} derrotado!</p>`;
         }
         if (trained.length) body += `<p style="margin:0;color:#74b9ff">🏋️ Um treino terminou! Busque no Treinador.</p>`;
     } else {

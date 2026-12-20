@@ -267,17 +267,17 @@ t('baú do evento cobra só Cristal Dimensional e devolve cristal no repetido', 
     assert.equal(getProfile().stardust || 0, 0);
 });
 
-t('chefe do evento dá o próximo personagem do Criador dentro do prêmio da fase', () => {
+t('chefe do evento não dá personagem: só cristais (personagens vêm do baú)', () => {
     const before = getProfile().dimensionalCrystals;
     const prize = buildSeasonalStages(ev, MIXED).find(s => s.n === 10).crystalReward;
     setSeasonalStage(ev, 10);
     getStageSetup([], [...NPCS, ...MIXED]);          // preenche o catálogo usado no storyGameOver
     const html = storyGameOver(true, [], 'btn');
-    assert.match(html, new RegExp(EVENT_CHARS[1].name));
-    assert.doesNotMatch(html, /Cristal Dimensional de bônus/);   // prêmio já embutido em crystalReward
-    assert.equal(seasonalBossPaid('natal', 10), true);
+    assert.doesNotMatch(html, /se juntou a você/);
+    assert.doesNotMatch(html, new RegExp(EVENT_CHARS[1].name));
+    assert.equal(seasonalBossPaid('natal', 10), true);   // chefe continua marcado como vencido
     assert.equal(seasonalCleared('natal'), 10);
-    assert.equal(owns(EVENT_IDS[1]), true);
+    assert.equal(owns(EVENT_IDS[1]), false);
     assert.equal(getProfile().dimensionalCrystals, before + prize);
 });
 

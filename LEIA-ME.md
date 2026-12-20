@@ -439,7 +439,7 @@ próprio evento. O baú e os prêmios de chefe leem esse pool dinamicamente — 
 lista fixa no evento, e o banco continua sendo a fonte principal do catálogo (o JSON local
 só entra se o banco falhar por completo). Fichas com `shopOnly: true` ficam fora do baú
 e dos prêmios: só a loja entrega. Hoje a Loja de Natal vende SÓ skins — os personagens
-(inclusive o Papai Noel) saem do Baú de Presentes e do prêmio dos chefes.
+(inclusive o Papai Noel) saem do Baú de Presentes.
 
 Toda a economia do evento usa **Cristal Dimensional** (`💎`, `dimensionalCrystals` no
 perfil): fases, chefes, repetidos, Baú de Presentes e a nova **Loja de Natal**. Cada

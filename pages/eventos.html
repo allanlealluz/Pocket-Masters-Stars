@@ -239,7 +239,7 @@
             ${stageHtml(ev, stages, cleared)}
             <div class="event-section">
                 <h3>🎁 ${esc(ev.chest.name)} — personagens exclusivos</h3>
-                <p style="margin:0;color:#c9c9d3;font-size:.88rem">Só saem aqui e nos chefes deste evento. Não aparecem na loja, no time inicial nem nos baús normais.</p>
+                <p style="margin:0;color:#c9c9d3;font-size:.88rem">Só saem do baú deste evento. Não aparecem na loja, no time inicial nem nos baús normais.</p>
                 ${rewardHtml(ev)}
                 ${odds.length ? `<ul class="odds">${full.map(o => `<li><b>${SPECIAL_LABEL[o.rarity] || RARITY_LABEL[o.rarity] || o.rarity}</b><span>${o.pct.toFixed(o.pct % 1 ? 1 : 0)}%</span></li>`).join('')}</ul>`
                     : `<p class="msg">Personagens do evento ainda não estão no catálogo. Crie as fichas no Criador, marque <b>Evento</b> e selecione <b>${esc(ev.name)}</b> em “Evento específico”.</p>`}
