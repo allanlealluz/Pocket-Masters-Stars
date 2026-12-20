@@ -597,42 +597,178 @@ CD(3, 'boss', 'condor', 'O Condor', 'Selvagem', 'Trevas', [80, 20, 13, 13], [
 
 // ======================= CAMPEÕES DA ARENA (Modo Coliseu) =======================
 // Vão para json/campeoes.json. A vida real é multiplicada no jogo (ver championHpMult em js/coliseu.js) e o nível sobe com o seu time.
-//   mech = mecânica própria (MECH em js/engine/arena.js)    rule = dinâmica de arena fixa dele (RULES no mesmo arquivo)
+//   mechanics = mecânicas próprias do chefe (MECHANICS em js/engine/mechanics.js)    rule = dinâmica de arena fixa dele (RULES em arena.js)
 const CAMPEOES = [];
-const champ = (key, name, icon, role, elem, [hp, at, cr, ev], mech, rule, desc, skills) => CAMPEOES.push({
-    id: `camp_${key}`, name, npc: true, champion: true, tier: 'champion', rarity: 'legendary', level: 1, role, types: [elem],
-    image: `img/npcs/camp_${key}.svg`, icon, mech, rule, desc, hp, maxHp: hp, atk: at, crit: cr, eva: ev, skills
+const champ = (key, name, icon, role, elem, [hp, at, cr, ev], rule, mechanics, desc, skills) => CAMPEOES.push({
+    id: `camp_${key}`, order: CAMPEOES.length + 1, name, npc: true, champion: true, tier: 'champion', rarity: 'legendary', level: 1,
+    role, types: [elem], image: `img/npcs/camp_${key}.svg`, icon, rule, desc, mechanics,
+    hp, maxHp: hp, atk: at, crit: cr, eva: ev, skills
 });
 
-champ('colosso', 'Colosso de Pedra', '🗿', 'Lutador', 'Terra', [40, 12, 1, 1], 'colosso', 'fury',
-    'Imune a atordoamento. A cada 15s assume postura de contra-ataque.', [
-    D('Punho de Granito', 25, 0.6, 1, [weak(5, 5)]),
-    B('Pele de Pedra', 35, [guard(6, 0.4), cleanse()]),
-    D('Terremoto', 40, 1.5, 1, { aoe: true, charge: 3 }, [stun(2)])
+// ----- CICLO 1 (1–10): da fundação do Coliseu a Espártaco -----
+champ('adriano', 'Adriano', '🗿', 'Lutador', 'Terra', [38, 13, 2, 2], 'fury', [
+    { type: 'opening', every: 16, first: 8, openS: 5, keep: 0.45, openMult: 1.6, regenMult: 0.75,
+      banner: '🗿 GUARDA ABERTA', closeBanner: '🗿 GUARDA FECHADA' }
+], 'Gladiador colossal: aguenta o dano e tem janelas de guarda aberta. Ataca devagar e pesado.', [
+    D('Punho de Granito', 25, 0.7, 1, { cb: 5 }, [vuln(3)]),
+    B('Pele de Mármore', 35, [guard(5, 0.35), counter(8, 4), cleanse()]),
+    D('Golpe do Colosso', 65, 1.8, 1, { cm: 2, cb: 15, charge: 2 }, [weak(5, 4)])
 ]);
-champ('ceifador', 'Ceifador', '💀', 'Selvagem', 'Trevas', [32, 13, 9, 9], 'ceifador', 'crit',
-    'Rouba 15% do dano que causa. Abaixo de 50% de vida entra em frenesi.', [
-    D('Foice Giratória', 20, 0.35, 2, { cb: 10 }),
-    X('Marca da Morte', 35, [vuln(5), curse(5)]),
-    D('Colheita de Almas', 70, 1.8, 1, { channel: 3, cb: 15 }, [leech(50)])
+champ('cesar', 'Júlio César', '🦅', 'Herói', 'Luz', [34, 12, 7, 7], 'tide', [
+    { type: 'legion', every: 18, first: 10, duration: 12, attacks: 3, atkPercent: 35, buff: { stats: { atk: 2 } },
+      summonName: 'Legionário de César', summonIcon: '🛡️', banner: '🦅 LEGIÃO DE CÉSAR',
+      sub: 'a legião marcha ao lado do imperador' }
+], 'General que nunca luta sozinho: a Legião ataca por ele e o fortalece enquanto está de pé.', [
+    D('Gládio da Gália', 25, 0.55, 2, { cb: 10 }, [leech(15)]),
+    B('Ordem de Marcha', 40, [atk(4, 6), haste(5)]),
+    D('Cerco de Alésia', 75, 1.7, 1, { aoe: true, charge: 3, cb: 10 }, [vuln(4), weak(4, 4)])
 ]);
-champ('hidra', 'Hidra', '🐍', 'Selvagem', 'Agua', [38, 11, 3, 3], 'hidra', 'chests',
-    'A cada 20s nasce uma cabeça que revida 3 golpes. Veneno em área.', [
-    D('Mordida Tripla', 25, 0.35, 3, [toxic(4)]),
-    B('Regeneração', 40, [heal(14), haste(6)]),
-    D('Sopro Venenoso', 50, 0.5, 2, { aoe: true }, [toxic(5, 2), weak(4, 5)])
+champ('augusto', 'Augusto', '👑', 'Herói', 'Neutro', [36, 13, 5, 5], 'silence', [
+    { type: 'warmup', until: 0.66, atk: 3, dealt: 0.35, afterS: 24,
+      banner: '👑 PRIMEIRO CIDADÃO', sub: 'só reina quando a luta aperta' }
+], 'Começa contido e acorda abaixo de 66% de vida: o primeiro cidadão só mostra o poder quando é pressionado.', [
+    D('Cetro de Otaviano', 25, 0.55, 1, { cb: 10 }, [critDn(15, 4)]),
+    B('Pax Romana', 40, [guard(4, 0.4), heal(10)]),
+    D('Muralha do Império', 70, 1.6, 1, { aoe: true, charge: 2 }, [atkDn(4, 5)])
 ]);
-champ('oraculo', 'Oráculo', '🔮', 'Magico', 'Luz', [30, 14, 9, 7], 'oraculo', 'glass',
-    'A cada 10s remove os seus buffs; a cada 30s sela os seus buffs por 8s.', [
-    D('Raio Profético', 20, 0.45, 1, { cb: 5 }),
-    X('Visão do Fim', 40, [evaDn(20, 6), critDn(15, 6), curse(4)]),
-    D('Sentença do Oráculo', 80, 2.0, 1, { channel: 4, cb: 10 }, [vuln(4)])
+champ('nero', 'Nero', '🔥', 'Mágico', 'Fogo', [31, 14, 6, 6], 'embers', [
+    { type: 'wildfire', every: 14, duration: 15, tick: 1, atkPercent: 12, atkStep: 6, maxLevel: 4,
+      banner: '🔥 CHAMAS DE NERO', spreadBanner: '🔥 INCÊNDIO DE ROMA' }
+], 'Incendeia quem está na frente; se o alvo já queima, espalha o fogo e as chamas ficam mais fortes.', [
+    D('Lira Incendiária', 22, 0.45, 2, { cb: 10 }, [toxic(4)]),
+    B('Vestes de Púrpura', 35, [eva(20, 5), haste(5)]),
+    D('Grande Incêndio de Roma', 75, 1.4, 1, { aoe: true, channel: 3, cb: 5 }, [vuln(4)])
 ]);
-champ('tempestade', 'Tempestade Viva', '⚡', 'Magico', 'Eletrico', [34, 12, 5, 9], 'tempestade', 'tide',
-    'A cada 12s um choque cai em quem está na frente e trava a energia.', [
-    D('Relâmpago', 20, 0.4, 1, { cb: 10 }),
-    B('Olho da Tempestade', 40, [eva(25, 5), haste(6), shield(4)]),
-    D('Cadeia de Raios', 45, 1.3, 1, { aoe: true, charge: 3 }, [shock(6, 2, 1, 1)])
+champ('vespasiano', 'Vespasiano', '🧱', 'Mecânico', 'Terra', [44, 14, 2, 2], 'chests', [
+    { type: 'ward', every: 20, count: 2, hits: 5, window: 10, atkPerAliveBar: 2, regenMult: 1.3, atkPerBar: 2,
+      breakVulnerable: 4, banner: '🧱 MUROS DO ANFITEATRO', sub: 'cada golpe derruba um tijolo' }
+], 'Ergue os muros do Anfiteatro: barras de 5 golpes que dão força enquanto estão de pé.', [
+    D('Espada de Campanha', 25, 0.6, 1, [weak(4, 4)]),
+    B('Obras do Anfiteatro', 45, [shield(5), haste(5)]),
+    D('Investida da Legião', 60, 1.2, 2, { cb: 5 }, [stun(2)])
+]);
+champ('tito', 'Tito', '🐏', 'Herói', 'Fogo', [39, 14, 4, 3], 'glass', [
+    { type: 'charge', every: 20, first: 8, windup: 2.5, atkPercent: 180, vulnMult: 2.25, vulnS: 5,
+      banner: '🐏 ARÍETE DE JERUSALÉM', dodgeBanner: '💥 O ARÍETE EMPACA' }
+], 'Prepara investidas de aríete: se você defender na hora certa, ele fica exposto e leva o dobro.', [
+    D('Chama do Templo', 25, 0.5, 2, { cb: 10 }, [toxic(4)]),
+    B('Bênção do General', 35, [crit(20, 5), haste(4)]),
+    D('Aríete de Jerusalém', 75, 2.0, 1, { aoe: true, charge: 3, cb: 10 }, [stun(2), vuln(3)])
+]);
+champ('trajano', 'Trajano', '🏆', 'Lutador', 'Terra', [42, 14, 4, 4], 'fury', [
+    { type: 'enrage', afterS: 45, everyS: 8, atk: 1, max: 8,
+      banner: '🏆 DÁCIA CONQUISTADA', sub: '+1 ATK acumulativo' }
+], 'Ganha ATK aos poucos depois de 45s de luta: quanto mais demora, mais forte ele fica.', [
+    D('Gládio de Dácia', 25, 0.6, 1, { cb: 10 }, [weak(4, 4)]),
+    B('Forja de Campanha', 35, [atk(4, 6), counter(8, 4)]),
+    D('Coluna de Trajano', 70, 1.7, 1, { aoe: true, charge: 2 }, [vuln(4)])
+]);
+champ('marco_aurelio', 'Marco Aurélio', '📜', 'Mágico', 'Luz', [42, 14, 5, 5], 'crit', [
+    { type: 'crit_react', when: 'taken', reflect: 0.35, max: 5, effectsTarget: 'self',
+      effects: [{ type: 'heal', target: 'self', value: 6 }],
+      banner: '📜 MEDITAÇÕES', sub: 'crítico recebido vira reflexo e cura' }
+], 'Filosofia estoica: ao levar um crítico, reflete 35% do dano e se cura em 6 HP (até 5 vezes).', [
+    D('Bastão Estoico', 22, 0.5, 1, { cb: 15 }),
+    B('Meditações', 35, [crit(20, 5), cleanse()]),
+    D('Lança da Fronteira', 70, 1.5, 1, { aoe: true, channel: 3, cb: 10 }, [shock(5, 2, 1, 2)])
+]);
+champ('comodo', 'Cômodo', '🦁', 'Lutador', 'Trevas', [45, 15, 4, 3], 'bloodthirst', [
+    { type: 'rage', atk: 1, max: 8,
+      banner: '🦁 FÚRIA DO IMPERADOR', sub: 'cada golpe recebido aumenta o ATK' }
+], 'Cada golpe recebido o enfurece: acumula +1 ATK permanente, até +8. Bater nele o fortalece.', [
+    D('Tridente de Hércules', 25, 0.55, 2, { cb: 10 }, [leech(20)]),
+    B('Fúria do Imperador', 35, [atk(5, 5), crit(15, 5)]),
+    D('Golpe do Leão', 60, 1.5, 1, { cm: 2, cb: 20 }, [vuln(3)])
+]);
+champ('espartaco', 'Espártaco', '⛓️', 'Lutador', 'Vento', [38, 15, 8, 8], 'lockdown', [
+    { type: 'uprising', thresholds: [0.66, 0.33], duration: 10, attacks: 3, atkPercent: 38, hasteS: 5,
+      summonName: 'Gladiador Rebelde', summonIcon: '⚔️', banner: '⛓️ LEVANTE DOS GLADIADORES' }
+], 'Ao cair abaixo de 66% e 33% de vida, convoca gladiadores rebeldes e ganha pressa. Nunca o subestime.', [
+    D('Foice do Gladiador', 22, 0.5, 2, { cb: 15 }),
+    B('Grito de Liberdade', 40, [haste(6), atk(4, 5), cleanse()]),
+    D('Rebelião de Capua', 65, 1.5, 1, { aoe: true, charge: 2 }, [stun(2), weak(4, 4)])
+]);
+
+// ----- CICLO 2 (11–20): grandes generais e o rei final -----
+champ('anibal', 'Aníbal Barca', '🐘', 'Selvagem', 'Terra', [44, 15, 5, 5], 'storm', [
+    { type: 'stampede', every: 18, first: 10, atkPercent: 55, weak: 3, weakDuration: 4,
+      banner: '🐘 CARGA DE ELEFANTES', source: '🐘 Carga de Elefantes' }
+], 'A cada 18s os elefantes atropelam o time inteiro, ignorando escudo, e deixam todos mais fracos.', [
+    D('Lança Cartaginesa', 22, 0.5, 2, { cb: 10 }, [leech(15)]),
+    X('Tática da Tenaz', 40, [weak(5, 5), atkDn(4, 5)]),
+    D('Travessia dos Alpes', 70, 1.7, 1, { aoe: true, charge: 2, cb: 10 }, [vuln(4)])
+]);
+champ('scipiao', 'Cipião Africano', '🎯', 'Herói', 'Vento', [46, 15, 7, 6], 'crit', [
+    { type: 'tactician', every: 15, first: 8, atkPerBuff: 1, max: 6, weak: 3, weakDuration: 4,
+      banner: '🎯 PLANO DE CIPIÃO', sub: 'dispelar buffs vira ATK permanente' }
+], 'Estrategista: a cada 15s dispela seus buffs, aplica fraqueza e transforma cada buff removido em ATK permanente.', [
+    D('Espada de Cipião', 24, 0.55, 1, { cb: 15 }, [vuln(3)]),
+    B('Disciplina Romana', 35, [crit(20, 5), haste(5)]),
+    D('Cerco de Cartago', 70, 1.6, 2, { cb: 10 }, [weak(5, 4)])
+]);
+champ('cleopatra', 'Cleópatra VII', '🐍', 'Mágico', 'Agua', [42, 15, 9, 8], 'tide', [
+    { type: 'charm', every: 16, first: 9, stunS: 2, drainEnergy: 18, heal: 8,
+      banner: '🐍 BEIJO DE CLEÓPATRA' }
+], 'A cada 16s o beijo da rainha atordoa quem está na frente, drena energia e a cura.', [
+    D('Mordida do Nilo', 22, 0.45, 2, { cb: 10 }, [toxic(4)]),
+    X('Sussurro da Rainha', 40, [nobuffs(5), atkDn(4, 5)]),
+    D('Fúria de Ísis', 75, 1.5, 1, { aoe: true, channel: 3, cb: 10 }, [stun(2)])
+]);
+champ('pompeu', 'Pompeu Magno', '🏛️', 'Herói', 'Agua', [45, 16, 5, 5], 'glass', [
+    { type: 'aura', foeFlags: ['noSwitch'], foeStats: { atk: -2, crit: -10 },
+      banner: '🏛️ ORDEM DO TRIUNFO', sub: 'ninguém troca de lutador e todos atacam mais fraco' }
+], 'Sua aura prende o inimigo na frente e reduz o ataque e o crítico de todo o time adversário.', [
+    D('Gládio do Triunfo', 24, 0.55, 2, { cb: 10 }, [weak(3, 4)]),
+    B('Triunfo de Roma', 35, [eva(20, 5), haste(5)]),
+    D('Fúria do Mediterrâneo', 70, 1.6, 1, { aoe: true, charge: 2 }, [stun(2)])
+]);
+champ('vercingetorix', 'Vercingetórix', '🌿', 'Selvagem', 'Planta', [45, 16, 7, 6], 'fury', [
+    { type: 'guerrilla', every: 15, first: 8, bleedDuration: 6, atkPercent: 10, selfPct: 20, hasteS: 3,
+      banner: '🌿 EMBOSCADA GAULESA' }
+], 'Emboscada gaulesa: aplica sangramento em quem está na frente e desaparece com pressa.', [
+    D('Lança Gaulesa', 22, 0.5, 2, { cb: 15 }, [leech(15)]),
+    B('Brasão dos Arvernos', 35, [eva(15, 4), atk(4, 5)]),
+    D('Cerco de Gergóvia', 65, 1.6, 1, { aoe: true, charge: 2, cb: 10 }, [weak(4, 4)])
+]);
+champ('zenobia', 'Zenóbia', '🌪️', 'Mágico', 'Vento', [43, 16, 9, 9], 'glass', [
+    { type: 'mirage', every: 15, first: 8, eva: 35, evaS: 4, counterS: 3.5, counterValue: 10,
+      banner: '🌪️ MIRAGEM DO DESERTO' }
+], 'Miragem do deserto: fica quase intocável com esquiva e contra-ataque periódicos.', [
+    D('Lâmina de Palmira', 22, 0.45, 2, { cb: 15 }, [critDn(15, 4)]),
+    B('Miragem da Rainha', 35, [eva(25, 4), cleanse()]),
+    D('Vendaval do Deserto', 70, 1.5, 1, { aoe: true, channel: 3, cb: 10 }, [vuln(4)])
+]);
+champ('atila', 'Átila', '☠️', 'Selvagem', 'Trevas', [47, 17, 6, 5], 'bloodthirst', [
+    { type: 'scourge', bleedDuration: 5, atkPercent: 10, selfPct: 20,
+      banner: '☠️ FLAGELO DOS HUNOS', sub: 'sem cura — e cada golpe faz sangrar' }
+], 'Enquanto vive, a cura inimiga é bloqueada; cada golpe seu faz o alvo sangrar.', [
+    D('Flagelo Huno', 24, 0.55, 2, { cb: 10 }, [leech(20)]),
+    X('Muralha de Crânios', 35, [vuln(4), atkDn(3, 5)]),
+    D('Cavalgada dos Hunos', 70, 1.7, 1, { aoe: true, charge: 2, cb: 10 }, [weak(4, 4)])
+]);
+champ('belisario', 'Belisário', '🛡️', 'Lutador', 'Terra', [47, 18, 4, 4], 'tide', [
+    { type: 'testudo', every: 16, first: 9, window: 4, keep: 0.45, atkPercent: 35, maxHits: 5,
+      banner: '🛡️ TESTUDO', endBanner: '🛡️ TESTUDO — REVIDE', source: '🛡️ Testudo' }
+], 'Fecha a guarda em testudo, absorve os golpes e devolve tudo em dano em área ao abrir.', [
+    D('Espada do Estrategista', 24, 0.6, 1, { cb: 10 }, [weak(4, 4)]),
+    B('Formação em Fogo', 40, [guard(5, 0.4), cleanse()]),
+    D('Contra-ataque de Daras', 65, 1.5, 2, { cb: 10 }, [vuln(3)])
+]);
+champ('constantino', 'Constantino', '✝️', 'Herói', 'Luz', [43, 18, 8, 7], 'crit', [
+    { type: 'phase', hpBelow: 0.5, atkBonus: 4, critBonus: 15, regenMult: 2, heal: 14,
+      immune: ['stunned'], banner: '✝️ IN HOC SIGNO VINCES', sub: 'metade da vida: +4 ATK, +15 crítico, cura e ímpeto' }
+], 'Ao chegar à metade da vida, recebe a visão da cruz: mais ataque, crítico, regeneração de energia e imunidade a atordoamento.', [
+    D('Lança da Cruz', 24, 0.5, 2, { cb: 15 }),
+    B('Edito de Milão', 40, [haste(6), heal(12), cleanse()]),
+    D('Golpe de Ponte Mílvia', 70, 1.6, 1, { aoe: true, charge: 2, cb: 10 }, [stun(2)])
+]);
+champ('alexandre', 'Alexandre Magno', '⚔️', 'Herói', 'Eletrico', [43, 18, 9, 8], 'fury', [
+    { type: 'conquest', hpBelow: 0.5, max: 3, atk: 2, heal: 6, hasteS: 4,
+      banner: '⚔️ CONQUISTA', sub: 'cada inimigo humilhado ou derrotado fortalece o rei' }
+], 'Chefe final: cada inimigo que cai a 50% de vida ou morre dá cura, pressa e +2 ATK permanente (até 3x).', [
+    D('Espada de Anfípoli', 24, 0.55, 2, { cb: 15 }, [leech(20)]),
+    B('Falange Macedônica', 40, [atk(5, 6), crit(20, 5), haste(5)]),
+    D('Carga de Gaugamela', 80, 1.9, 1, { aoe: true, charge: 3, cb: 15 }, [stun(2), vuln(4)])
 ]);
 
 // ======================= VALIDAÇÃO =======================
@@ -680,14 +816,16 @@ try {
     if (sobra.length) warns.push(`${sobra.length} NPC(s) com ficha mas sem fase: ${sobra.slice(0, 8).join(', ')}${sobra.length > 8 ? '...' : ''}`);
 } catch { warns.push('story-data.js não encontrado: não conferi os ids das fases'); }
 
-// campeões: regra e mecânica precisam existir em js/engine/arena.js
+// campeões: regra (arena.js) e mecânicas (mechanics.js) precisam existir, uma mecânica-assinatura por chefe
 try {
-    const { RULES, MECH } = await import('../js/engine/arena.js');
+    const { RULES } = await import('../js/engine/arena.js');
+    const { MECHANICS } = await import('../js/engine/mechanics.js');
     for (const c of CAMPEOES) {
         if (!RULES[c.rule]) bad(c, null, `dinâmica de arena "${c.rule}" não existe em arena.js`);
-        if (!MECH[c.mech]) bad(c, null, `mecânica "${c.mech}" não existe em arena.js`);
+        if (!Array.isArray(c.mechanics) || !c.mechanics.length) bad(c, null, 'campeão precisa de mechanics[]');
+        else for (const m of c.mechanics) if (!MECHANICS[m.type]) bad(c, null, `mecânica "${m.type}" não existe em mechanics.js`);
     }
-} catch { warns.push('arena.js não encontrado: não conferi regra/mecânica dos campeões'); }
+} catch { warns.push('arena.js/mechanics.js não encontrado: não conferi regra/mecânica dos campeões'); }
 
 // motor de verdade (só roda dentro do projeto)
 let engine = null;
@@ -707,7 +845,13 @@ console.log(`json/npcs.json gerado: ${NPCS.length} NPCs (${NPCS.filter(n => n.ti
 fs.writeFileSync(new URL('../json/campeoes.json', import.meta.url), JSON.stringify(CAMPEOES, null, 2) + '\n');
 console.log(`json/campeoes.json gerado: ${CAMPEOES.length} campeões`);
 // retrato provisório (.svg) só para quem ainda não tem arte: nunca sobrescreve um arquivo existente
-const GRAD = { colosso: ['#8d6e63', '#3e2723'], ceifador: ['#6a1b9a', '#12001f'], hidra: ['#00897b', '#00251f'], oraculo: ['#f9a825', '#3b2a00'], tempestade: ['#29b6f6', '#01263a'] };
+const GRAD = {
+    adriano: ['#a1887f', '#3e2723'], cesar: ['#c62828', '#4a0e0e'], augusto: ['#fbc02d', '#4e342e'], nero: ['#ff6f00', '#3e0a00'],
+    vespasiano: ['#bfa46f', '#4e342e'], tito: ['#d84315', '#4a1c00'], trajano: ['#8d6e63', '#2e1a0f'], marco_aurelio: ['#ffe082', '#5d4037'],
+    comodo: ['#6a1b9a', '#1a001f'], espartaco: ['#26a69a', '#00332e'], anibal: ['#795548', '#1b0f0a'], scipiao: ['#42a5f5', '#0d2b4a'],
+    cleopatra: ['#26c6da', '#00363a'], pompeu: ['#0288d1', '#012a4a'], vercingetorix: ['#43a047', '#0d2b12'], zenobia: ['#ab47bc', '#2a0033'],
+    atila: ['#455a64', '#0a0f12'], belisario: ['#a1887f', '#3e2723'], constantino: ['#ffd54f', '#5d4037'], alexandre: ['#7e57c2', '#1a0b2e']
+};
 for (const c of CAMPEOES) {
     const f = new URL('../' + c.image, import.meta.url);
     if (fs.existsSync(f)) continue;

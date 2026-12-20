@@ -10,12 +10,25 @@
 //   charge     avisa, carrega um golpe pesado; se evitado com intangível/escudo, ele fica vulnerável
 //   rift       drena vida/energia passivamente e abre rupturas: invoca corrompidos de outros mundos (Trevas)
 //   armor      reduz X% do dano recebido; "suspendedBy" desliga a redução enquanto outra mecânica estiver ativa
+//   opening    reduz o dano recebido normalmente e abre a guarda em janelas periódicas (leva mais dano)
+//   legion     invoca legionários que atacam junto e buffam o ATK enquanto vivos
+//   wildfire   incendeia quem está na frente; se já estiver em chamas, espalha e sobe de nível
+//   rage       acumula +ATK permanente a cada golpe recebido (ignora dano direto/bloqueado)
+//   uprising   ao cruzar limiares de vida, invoca gladiadores rebeldes e ganha pressa
+//   stampede   carga em área que ignora escudo e aplica fraqueza em área
+//   tactician  dispela os buffs do alvo, aplica fraqueza e ganha +ATK permanente por buff removido
+//   charm      atordoa quem está na frente, drena energia e cura o próprio chefe
+//   guerrilla  aplica sangramento no alvo da frente e ganha pressa (emboscada)
+//   mirage     ganha esquiva e postura de contra-ataque periodicamente
+//   scourge    bloqueia a cura inimiga enquanto vive; seus golpes aplicam sangramento
+//   testudo    reduz dano recebido por alguns segundos, acumula golpes e devolve dano em área
+//   conquest   conquistas (inimigos a ≤50% ou mortos) dão cura, pressa e +ATK permanente ao chefe
 //
 // Imunidade: "immune": ["stunned"] bloqueia qualquer modificador que carregue essa flag.
 // Chefes (`boss: true`) também recebem `immune:stunned` automaticamente desde o início da luta,
 // sem precisar esperar uma fase. Flags úteis: stunned, shocked, energyLock, noSwitch, noBuffs.
 import { Modifier } from './modifiers.js';
-import { normalize, runEffects } from './effects.js';
+import { EFFECTS, normalize, runEffects } from './effects.js';
 import { describeEffect, typeLabel } from './describe.js';
 import { typesOf } from './types.js';
 
@@ -535,6 +548,456 @@ defineMechanic('acidSpit', { build(d, i, f) {
     return { self };
 } });
 
+// ---------- GUARDA ABERTA (Adriano): tanque normal + janelas de vulnerabilidade ----------
+defineMechanic('opening', { build(d, i, f) {
+    const every = sec(d.every, 16);
+    const first = Number(d.first) > 0 ? Number(d.first) : 0;
+    const openMs = sec(d.openS ?? d.open, 5);
+    const keep = Math.max(0.05, Math.min(1, Number(d.keep ?? 0.45)));
+    const openMult = Math.max(1, Number(d.openMult ?? 1.6));
+    const regenMult = Number(d.regenMult) > 0 ? Number(d.regenMult) : 1;
+    const data = { mech: 'opening', open: false, left: 0 };
+    let acc = first > 0 ? Math.max(0, every - first * 1000) : 0;
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data,
+        mult: regenMult !== 1 ? { regen: regenMult } : {},
+        onTick(dt, m, owner, b) {
+            if (b.winner || !f.alive || owner.fighter !== f) return;
+            acc += dt;
+            if (data.open) {
+                data.left -= dt;
+                if (data.left <= 0) {
+                    data.open = false; data.left = 0;
+                    b.emit('mech', { side: owner.side, name: f.name, title: d.closeBanner || '🗿 GUARDA FECHADA',
+                        sub: d.closeSub || `volta a reduzir o dano recebido em ${Math.round((1 - keep) * 100)}%`, tone: 'good' });
+                    b.emit('opening', { side: owner.side, name: f.name, open: false, left: 0 });
+                }
+            }
+            if (!data.open && acc >= every) {
+                acc -= every;
+                data.open = true; data.left = openMs;
+                announce(b, owner, d, '🗿 GUARDA ABERTA');
+                b.emit('opening', { side: owner.side, name: f.name, open: true, left: openMs });
+            }
+        },
+        onIncoming(hit, m, owner, b) {
+            if (b.winner || !f.alive || owner.fighter !== f || hit.target !== f) return;
+            if (hit.blocked || hit.amount <= 0 || hit.opening) return;
+            hit.amount = Math.max(1, Math.floor(hit.amount * (data.open ? openMult : keep)));
+            hit.opening = true;
+        } });
+    return { self };
+} });
+
+// ---------- LEGIÃO: invoca um legionário que ataca junto e buffa o ATK enquanto vive ----------
+defineMechanic('legion', { build(d, i, f) {
+    const every = sec(d.every, 18);
+    const first = Number(d.first) > 0 ? Number(d.first) : 0;
+    let acc = first > 0 ? Math.max(0, every - first * 1000) : 0;
+    const duration = Math.max(1, Number(d.duration ?? 12));
+    const attacks = Math.max(1, Number(d.attacks ?? 3));
+    const atkPercent = Number(d.atkPercent ?? 35);
+    const buffAtk = Number(d.buff?.stats?.atk ?? d.buffAtk ?? 2);
+    const ef = { type: 'summon', target: 'self', mode: 'assist',
+        name: d.summonName || 'Legionário de César', icon: d.summonIcon || '🛡️',
+        atkPercent, duration, attacks, buff: { stats: { atk: buffAtk } } };
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data: { mech: 'legion' },
+        onTick(dt, m, owner, b) {
+            if (b.winner || !f.alive || owner.fighter !== f) return;
+            if (owner.has('warmup')) return;
+            acc += dt;
+            if (acc < every) return;
+            acc -= every;
+            announce(b, owner, d, '🦅 LEGIÃO DE CÉSAR');
+            EFFECTS.summon.apply({ b, src: owner, ef });
+            b.emit('legion', { side: owner.side, name: f.name, summon: ef.name, duration, attacks, atkPercent, buffAtk });
+        } });
+    return { self };
+} });
+
+// ---------- INCÊNDIO: chamas no alvo da frente; se já queima, espalha e sobe de nível ----------
+defineMechanic('wildfire', { build(d, i, f) {
+    const every = sec(d.every, 14);
+    const first = Number(d.first) > 0 ? Number(d.first) : 0;
+    let acc = first > 0 ? Math.max(0, every - first * 1000) : 0;
+    const duration = Math.max(1, Number(d.duration ?? (every / 1000 + 1)));
+    const tickS = Math.max(0.5, Number(d.tick ?? 1));
+    const maxLevel = Math.max(1, Number(d.maxLevel ?? 4));
+    const startPct = Number(d.atkPercent ?? 12);
+    const stepPct = Number(d.atkStep ?? 6);
+    let level = 0;
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data: { mech: 'wildfire', level: 0, maxLevel },
+        onTick(dt, m, owner, b) {
+            if (b.winner || !f.alive || owner.fighter !== f) return;
+            if (owner.has('warmup')) return;
+            acc += dt;
+            if (acc < every) return;
+            acc -= every;
+            const Q = b.foe(owner.side);
+            if (!Q.fighter?.alive) return;
+            const burning = (player, index) => player.mods.some(x => x.key === 'flames'
+                && (x.owner == null || x.owner === index));
+            const frontBurning = burning(Q, Q.active);
+            if (frontBurning) level = Math.min(maxLevel, Math.max(1, level) + 1);
+            else if (level < 1) level = 1;
+            const pct = startPct + (level - 1) * stepPct;
+            const list = frontBurning
+                ? Q.team.map((t, j) => ({ t, j })).filter(x => x.t.alive)
+                : [{ t: Q.fighter, j: Q.active }];
+            let any = false;
+            const prev = Q.active;
+            try {
+                for (const { t, j } of list) {
+                    if (!t.alive || Q.isIntangible?.(t) || Q.isInLimbo?.(t)) continue;
+                    Q.active = j;
+                    EFFECTS.flames.apply({ b, src: owner, dst: Q,
+                        ef: { type: 'flames', target: 'enemy', atkPercent: pct, value: 0, duration, every: tickS } });
+                    any = true;
+                }
+            } finally { Q.active = prev; }
+            if (!any) return;
+            b.interrupt(Q, 'incêndio');
+            m.data.level = level;
+            b.emit('mech', { side: owner.side, name: f.name,
+                title: frontBurning ? (d.spreadBanner || d.banner || '🔥 INCÊNDIO GERAL') : (d.banner || '🔥 CHAMAS DE NERO'),
+                sub: `${frontBurning ? 'espalha' : 'incendeia a frente'} · nível ${level} (${pct}% do ATK/s)`, tone: 'dmg' });
+            b.emit('wildfire', { side: owner.side, name: f.name, level, pct, spread: frontBurning,
+                targets: list.length, duration });
+        } });
+    return { self };
+} });
+
+// ---------- FÚRIA RECEBIDA: cada golpe recebido acumula ATK permanente ----------
+defineMechanic('rage', { build(d, i, f) {
+    const step = Number(d.atk) > 0 ? Number(d.atk) : 1;
+    const max = Math.max(1, Number(d.max ?? 8));
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', stats: { atk: 0 },
+        data: { mech: 'rage', stacks: 0, max },
+        onIncoming(hit, m, owner, b) {
+            if (b.winner || !f.alive || owner.fighter !== f) return;
+            if (hit.target !== f || hit.direct || hit.blocked || hit.amount <= 0) return;
+            const stacks = Number(m.data.stacks) || 0;
+            if (stacks >= max) return;
+            m.data.stacks = stacks + 1;
+            m.stats.atk = (Number(m.stats.atk) || 0) + step;
+            b.emit('rage', { side: owner.side, name: f.name, stacks: m.data.stacks, atk: m.stats.atk, max });
+            if (m.data.stacks === max) announce(b, owner, d, '🦁 FÚRIA MÁXIMA');
+        } });
+    return { self };
+} });
+
+// ---------- LEVANTE: ao cruzar limiares de vida, invoca gladiadores e dá pressa ----------
+defineMechanic('uprising', { build(d, i, f) {
+    const raw = Array.isArray(d.thresholds) && d.thresholds.length ? d.thresholds : [d.hpBelow ?? 0.66, 0.33];
+    const thresholds = raw.map(Number).filter(v => v > 0 && v < 1).sort((a, b) => b - a);
+    let next = 0;
+    const duration = Math.max(1, Number(d.duration ?? 10));
+    const attacks = Math.max(1, Number(d.attacks ?? 3));
+    const atkPercent = Number(d.atkPercent ?? 38);
+    const hasteS = Math.max(1, Number(d.hasteS ?? 5));
+    const summonEf = normalize({ type: 'summon', target: 'self', mode: 'assist',
+        name: d.summonName || 'Gladiador Rebelde', icon: d.summonIcon || '⚔️',
+        atkPercent, duration, attacks });
+    const hasteEf = normalize({ type: 'haste', target: 'self', duration: hasteS });
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data: { mech: 'uprising', triggered: 0 },
+        onTick(dt, m, owner, b) {
+            if (b.winner || !f.alive || owner.fighter !== f) return;
+            while (next < thresholds.length && !b.winner) {
+                const th = thresholds[next];
+                if (f.maxHp <= 0 || f.hp / f.maxHp > th) break;
+                next++;
+                m.data.triggered = next;
+                b.emit('mech', { side: owner.side, name: f.name, title: d.banner || '⛓️ REVOLTA DOS GLADIADORES',
+                    sub: `abaixo de ${Math.round(th * 100)}%: ${summonEf.name} + pressa`, tone: 'dmg' });
+                runEffects(b, owner, b.foe(owner.side), [summonEf, hasteEf]);
+                b.emit('uprising', { side: owner.side, name: f.name, threshold: th, summon: summonEf.name,
+                    duration, attacks, atkPercent, haste: hasteS });
+            }
+        } });
+    return { self };
+} });
+
+// ---------- CARGA EM ÁREA: atropela o time inimigo e aplica fraqueza ----------
+defineMechanic('stampede', { build(d, i, f) {
+    const every = sec(d.every, 18);
+    const first = Number(d.first) > 0 ? Number(d.first) : 0;
+    let acc = first > 0 ? Math.max(0, every - first * 1000) : 0;
+    const atkPercent = Number(d.atkPercent ?? 55);
+    const weakValue = Math.max(1, Math.abs(Number(d.weak ?? 3)));
+    const weakS = Math.max(1, Number(d.weakDuration ?? 4));
+    const weakEf = normalize({ type: 'weak', target: 'enemy', value: weakValue, duration: weakS, aoe: true });
+    const source = d.source || '🐘 CARGA DE ELEFANTES';
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data: { mech: 'stampede' },
+        onTick(dt, m, owner, b) {
+            if (b.winner || !f.alive || owner.fighter !== f) return;
+            if (owner.has('warmup')) return;
+            acc += dt;
+            if (acc < every) return;
+            acc -= every;
+            const Q = b.foe(owner.side);
+            if (!Q.fighter?.alive) return;
+            announce(b, owner, d, '🐘 CARGA DE ELEFANTES');
+            const raw = Math.max(1, Math.floor(owner.stat('atk') * atkPercent / 100));
+            const total = b.direct(owner, Q, raw, { aoe: true, pierce: true, source });
+            if (!b.winner) runEffects(b, owner, Q, [weakEf]);
+            b.emit('stampede', { side: owner.side, name: f.name, amount: total, weak: weakValue, duration: weakS });
+        } });
+    return { self };
+} });
+
+// ---------- ESTRATEGA: dispela buffs, aplica fraqueza e converte buffs removidos em ATK ----------
+defineMechanic('tactician', { build(d, i, f) {
+    const every = sec(d.every, 15);
+    const first = Number(d.first) > 0 ? Number(d.first) : 0;
+    let acc = first > 0 ? Math.max(0, every - first * 1000) : 0;
+    const atkPerBuff = Math.max(1, Number(d.atkPerBuff ?? 1));
+    const maxGain = Math.max(1, Number(d.max ?? 6));
+    const weakValue = Math.max(1, Math.abs(Number(d.weak ?? 3)));
+    const weakS = Math.max(1, Number(d.weakDuration ?? 4));
+    const dispelEf = normalize({ type: 'dispel', target: 'enemy' });
+    const weakEf = normalize({ type: 'weak', target: 'enemy', value: weakValue, duration: weakS });
+    const countBuffs = (Q) => Q.mods.filter(x => x.tag === 'buff' && (x.owner == null || x.owner === Q.active)).length;
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', stats: { atk: 0 }, data: { mech: 'tactician', gained: 0 },
+        onTick(dt, m, owner, b) {
+            if (b.winner || !f.alive || owner.fighter !== f) return;
+            if (owner.has('warmup')) return;
+            acc += dt;
+            if (acc < every) return;
+            acc -= every;
+            const Q = b.foe(owner.side);
+            if (!Q.fighter?.alive || Q.isInLimbo?.(Q.fighter)) return;
+            const before = countBuffs(Q);
+            runEffects(b, owner, Q, [dispelEf, weakEf]);
+            const removed = Math.max(0, before - countBuffs(Q));
+            const gained = Number(m.data.gained) || 0;
+            let added = 0;
+            if (removed > 0 && gained < maxGain) {
+                added = Math.min(removed * atkPerBuff, maxGain - gained);
+                m.data.gained = gained + added;
+                m.stats.atk = (Number(m.stats.atk) || 0) + added;
+            }
+            b.emit('mech', { side: owner.side, name: f.name, title: d.banner || '🎯 PLANO DE CIPIÃO',
+                sub: removed ? `${removed} buff(s) removido(s) · +${added} ATK permanente` : 'nenhum buff para remover', tone: 'dmg' });
+            b.emit('tactician', { side: owner.side, name: f.name, removed, added,
+                totalAtk: m.data.gained, weak: weakValue, duration: weakS });
+        } });
+    return { self };
+} });
+
+// ---------- BEIJO: atordoa a frente, drena energia e cura o próprio chefe ----------
+defineMechanic('charm', { build(d, i, f) {
+    const every = sec(d.every, 16);
+    const first = Number(d.first) > 0 ? Number(d.first) : 0;
+    let acc = first > 0 ? Math.max(0, every - first * 1000) : 0;
+    const stunS = Math.max(0.5, Number(d.stunS ?? 2));
+    const drain = Math.max(0, Math.floor(Number(d.drainEnergy ?? 18)));
+    const heal = Math.max(0, Number(d.heal ?? 8));
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data: { mech: 'charm' },
+        onTick(dt, m, owner, b) {
+            if (b.winner || !f.alive || owner.fighter !== f) return;
+            if (owner.has('warmup')) return;
+            acc += dt;
+            if (acc < every) return;
+            acc -= every;
+            const Q = b.foe(owner.side);
+            const target = Q.fighter;
+            if (!target?.alive) return;
+            if (Q.isIntangible?.(target) || Q.isInLimbo?.(target)) return;
+            // Atordoamento PESSOAL (o efeito stun comum é de equipe): só quem está na frente.
+            const stun = new Modifier({ key: 'stun', tag: 'debuff', durationMs: stunS * 1000,
+                flags: ['stunned'], team: false, data: { mech: 'charm' } });
+            const stunned = !!Q.addMod(stun);
+            if (stunned) {
+                b.interrupt(Q, 'charme');
+                b.emit('status', { side: Q.side, name: target.name, kind: 'stun', duration: stunS });
+            }
+            let drained = 0;
+            if (drain > 0) {
+                const before = Number(Q.energy) || 0;
+                Q.energy = Math.max(0, before - drain);
+                drained = Math.max(0, before - Q.energy);
+            }
+            const healed = heal > 0 ? b.heal(owner, f, heal, '🐍 Beijo de Cleópatra') : 0;
+            b.emit('mech', { side: owner.side, name: f.name, title: d.banner || '🐍 BEIJO DE CLEÓPATRA',
+                sub: `${stunned ? `atordoa ${stunS}s` : 'atordoamento resistido'} · −${drained} energia · +${healed} HP`, tone: 'dmg' });
+            b.emit('charm', { side: owner.side, name: f.name, target: target.name, stunned,
+                stun: stunS, drained, heal: healed });
+        } });
+    return { self };
+} });
+
+// ---------- EMBOSCADA: sangramento na frente + pressa curta ----------
+defineMechanic('guerrilla', { build(d, i, f) {
+    const every = sec(d.every, 15);
+    const first = Number(d.first) > 0 ? Number(d.first) : 0;
+    let acc = first > 0 ? Math.max(0, every - first * 1000) : 0;
+    const bleedS = Math.max(1, Number(d.bleedDuration ?? 6));
+    const atkPercent = Number(d.atkPercent ?? 10);
+    const selfPct = Math.max(0, Math.min(100, Number(d.selfPct ?? 20)));
+    const hasteS = Math.max(1, Number(d.hasteS ?? 3));
+    const bleedEf = normalize({ type: 'bleed', target: 'enemy', duration: bleedS, every: 1,
+        atkPercent, selfPct });
+    const hasteEf = normalize({ type: 'haste', target: 'self', duration: hasteS });
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data: { mech: 'guerrilla' },
+        onTick(dt, m, owner, b) {
+            if (b.winner || !f.alive || owner.fighter !== f) return;
+            if (owner.has('warmup')) return;
+            acc += dt;
+            if (acc < every) return;
+            acc -= every;
+            const Q = b.foe(owner.side);
+            if (!Q.fighter?.alive) return;
+            b.emit('mech', { side: owner.side, name: f.name, title: d.banner || '🌿 EMBOSCADA GAULESA',
+                sub: `sangramento ${bleedS}s · pressa ${hasteS}s`, tone: 'dmg' });
+            runEffects(b, owner, Q, [bleedEf, hasteEf]);
+            b.emit('guerrilla', { side: owner.side, name: f.name, bleed: bleedS, selfPct,
+                atkPercent, haste: hasteS });
+        } });
+    return { self };
+} });
+
+// ---------- MIRAGEM: esquiva e postura de contra-ataque periódicas ----------
+defineMechanic('mirage', { build(d, i, f) {
+    const every = sec(d.every, 15);
+    const first = Number(d.first) > 0 ? Number(d.first) : 0;
+    let acc = first > 0 ? Math.max(0, every - first * 1000) : 0;
+    const evaBonus = Number(d.eva ?? 35);
+    const evaS = Math.max(1, Number(d.evaS ?? 4));
+    const counterS = Math.max(1, Number(d.counterS ?? 3.5));
+    const counterValue = Number(d.counterValue ?? 10);
+    const effects = [
+        normalize({ type: 'stat', stat: 'eva', value: evaBonus, target: 'self', duration: evaS }),
+        normalize({ type: 'counter', target: 'self', value: counterValue, duration: counterS })
+    ];
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data: { mech: 'mirage' },
+        onTick(dt, m, owner, b) {
+            if (b.winner || !f.alive || owner.fighter !== f) return;
+            if (owner.has('warmup')) return;
+            acc += dt;
+            if (acc < every) return;
+            acc -= every;
+            b.emit('mech', { side: owner.side, name: f.name, title: d.banner || '🌪️ MIRAGEM DO DESERTO',
+                sub: `+${evaBonus} esquiva (${evaS}s) · contra-ataque (${counterS}s)`, tone: 'buff' });
+            runEffects(b, owner, b.foe(owner.side), effects);
+            b.emit('mirage', { side: owner.side, name: f.name, eva: evaBonus, evaS, counterS });
+        } });
+    return { self };
+} });
+
+// ---------- FLAGELO: bloqueia cura inimiga e aplica sangramento em cada golpe ----------
+defineMechanic('scourge', { build(d, i, f, P) {
+    const bleedS = Math.max(1, Number(d.bleedDuration ?? 5));
+    const atkPercent = Number(d.atkPercent ?? 10);
+    const selfPct = Math.max(0, Math.min(100, Number(d.selfPct ?? 20)));
+    const bleedEf = normalize({ type: 'bleed', target: 'enemy', duration: bleedS, every: 1,
+        atkPercent, selfPct });
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data: { mech: 'scourge' },
+        onOutgoing(hit, m, owner, battle) {
+            if (battle.winner || !f.alive || owner.fighter !== f) return;
+            if (hit.amount <= 0 || hit.blocked) return;
+            const D = hit.defender, T = hit.target;
+            if (!D || !T || T === f || !T.alive) return;
+            const idx = D.team.indexOf(T);
+            if (idx < 0) return;
+            const prev = D.active;
+            try {
+                D.active = idx;
+                EFFECTS.bleed.apply({ b: battle, src: owner, dst: D, ef: bleedEf });
+            } finally { D.active = prev; }
+        } });
+    const foe = new Modifier({ key: `mechfoe:${P.side}:${i}`, tag: 'mech', team: true, persist: true,
+        flags: ['noHeal'], data: { mech: 'scourge' } });
+    return { self, foe };
+} });
+
+// ---------- TESTUDO: reduz dano, acumula golpes e devolve dano em área ao fechar ----------
+defineMechanic('testudo', { build(d, i, f) {
+    const every = sec(d.every, 16);
+    const first = Number(d.first) > 0 ? Number(d.first) : 0;
+    let acc = first > 0 ? Math.max(0, every - first * 1000) : 0;
+    const windowMs = sec(d.window ?? d.duration, 4);
+    const keep = Math.max(0.05, Math.min(1, Number(d.keep ?? 0.45)));
+    const perHitPct = Number(d.atkPercent ?? 35);
+    const maxHits = Math.max(1, Number(d.maxHits ?? 5));
+    const data = { mech: 'testudo', active: false, left: 0, hits: 0 };
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data,
+        onTick(dt, m, owner, b) {
+            if (b.winner || !f.alive || owner.fighter !== f) return;
+            acc += dt;
+            if (data.active) {
+                data.left -= dt;
+                if (data.left <= 0) {
+                    const hits = data.hits;
+                    data.active = false; data.left = 0; data.hits = 0;
+                    if (hits > 0 && !b.winner) {
+                        const Q = b.foe(owner.side);
+                        if (Q.fighter?.alive) {
+                            const n = Math.min(hits, maxHits);
+                            const raw = Math.max(1, Math.floor(owner.stat('atk') * perHitPct / 100 * n));
+                            const total = b.direct(owner, Q, raw, { aoe: true, source: d.source || '🛡️ TESTUDO' });
+                            b.emit('mech', { side: owner.side, name: f.name, title: d.endBanner || '🛡️ TESTUDO — REVIDE',
+                                sub: `${hits} golpe(s) absorvido(s) · ${raw} de dano em área`, tone: 'dmg' });
+                            b.emit('testudo', { side: owner.side, name: f.name, active: false, hits,
+                                amount: raw, dealt: total });
+                        }
+                    }
+                }
+            }
+            if (!data.active && acc >= every) {
+                acc -= every;
+                data.active = true; data.left = windowMs; data.hits = 0;
+                announce(b, owner, d, '🛡️ TESTUDO');
+                b.emit('testudo', { side: owner.side, name: f.name, active: true, hits: 0, left: windowMs });
+            }
+        },
+        onIncoming(hit, m, owner, b) {
+            if (b.winner || !f.alive || owner.fighter !== f) return;
+            if (hit.target !== f || !data.active || hit.blocked || hit.amount <= 0 || hit.testudo) return;
+            data.hits++;
+            hit.amount = Math.max(1, Math.floor(hit.amount * keep));
+            hit.testudo = true;
+        } });
+    return { self };
+} });
+
+// ---------- CONQUISTA: inimigos humilhados ou derrotados fortalecem Alexandre ----------
+defineMechanic('conquest', { build(d, i, f, P, b) {
+    const hpBelow = d.hpBelow != null ? Number(d.hpBelow) : 0.5;
+    const max = Math.max(1, Number(d.max ?? 3));
+    const atkGain = Math.max(1, Number(d.atk ?? 2));
+    const heal = Math.max(0, Number(d.heal ?? 6));
+    const hasteS = Math.max(1, Number(d.hasteS ?? 4));
+    const hasteEf = normalize({ type: 'haste', target: 'self', duration: hasteS });
+    const seen = new Set();
+    const Q0 = b?.foe?.(P.side);
+    if (Q0) for (const t of Q0.team) {
+        if (!t || !t.alive || t.maxHp <= 0 || t.hp / t.maxHp <= hpBelow) seen.add(t);
+    }
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', stats: { atk: 0 },
+        data: { mech: 'conquest', count: 0, max },
+        onTick(dt, m, owner, battle) {
+            if (battle.winner || !f.alive || owner.fighter !== f) return;
+            if ((Number(m.data.count) || 0) >= max) return;
+            const Q = battle.foe(owner.side);
+            for (const t of Q.team) {
+                if (!t || seen.has(t)) continue;
+                const fallen = !t.alive;
+                const low = t.alive && t.maxHp > 0 && t.hp / t.maxHp <= hpBelow;
+                if (!fallen && !low) continue;
+                seen.add(t);
+                if ((Number(m.data.count) || 0) >= max) break;
+                m.data.count = (Number(m.data.count) || 0) + 1;
+                m.stats.atk = (Number(m.stats.atk) || 0) + atkGain;
+                const healed = heal > 0 ? battle.heal(owner, f, heal, '⚔️ Conquista') : 0;
+                if (!battle.winner) runEffects(battle, owner, Q, [hasteEf]);
+                battle.emit('mech', { side: owner.side, name: f.name, title: d.banner || '⚔️ CONQUISTA',
+                    sub: `${t.name} dominado (${m.data.count}/${max}) · +${atkGain} ATK · cura ${healed} · pressa ${hasteS}s`, tone: 'good' });
+                battle.emit('conquest', { side: owner.side, name: f.name, target: t.name,
+                    count: m.data.count, atk: atkGain, healed, haste: hasteS });
+            }
+        } });
+    return { self };
+} });
+
 // ---------- instalação ----------
 // Chame sempre que o lutador da frente de P mudar (início, troca, queda).
 export function syncMechanics(b, P) {
@@ -590,8 +1053,17 @@ export function describeMechanic(d) {
         }
         case 'aura': {
             const bits = [];
-            if ((d.foeFlags || []).includes('noBuffs')) bits.push('você não consegue receber buffs');
-            if (d.foeStats?.atk) bits.push(`${d.foeStats.atk > 0 ? '+' : ''}${d.foeStats.atk} ATK para você`);
+            if ((d.foeFlags || []).includes('noBuffs')) bits.push('você não pode receber buffs');
+            if ((d.foeFlags || []).includes('noHeal')) bits.push('você não pode ser curado');
+            if ((d.foeFlags || []).includes('noSwitch')) bits.push('você não pode trocar de lutador');
+            for (const [stat, label] of [['atk', 'ATK'], ['crit', 'crítico'], ['eva', 'esquiva']]) {
+                const v = Number(d.foeStats?.[stat]) || 0;
+                if (v) bits.push(`${v > 0 ? '+' : ''}${v} ${label} para você`);
+            }
+            for (const [stat, label] of [['atk', 'ATK'], ['crit', 'crítico'], ['eva', 'esquiva'], ['heal', 'cura'], ['regen', 'energia']]) {
+                const m = d.foeMult?.[stat];
+                if (m != null && Number(m) !== 1) bits.push(`${label} ${Number(m) > 1 ? '×' : '÷'}${Math.round((Number(m) > 1 ? Number(m) : 1 / Number(m)) * 100) / 100} para você`);
+            }
             return `${d.banner || '☠️ Aura'}: enquanto ele estiver em campo, ${bits.join(', ') || 'algo muda em você'}`;
         }
         case 'warmup': {
@@ -650,6 +1122,98 @@ export function describeMechanic(d) {
                 ? ` Drena ${hp} HP${pct ? ` + ${pct}% da vida máxima` : ''}${energy ? ` e ${energy} energia` : ''} a cada ${d.drainEvery || 2}s.`
                 : '';
             return `${d.banner || '🕳️ Ruptura'}:${drain} A cada ${d.every || 24}s invoca um personagem de outro mundo corrompido para Trevas por ${d.duration || 14}s.`;
+        }
+        case 'opening': {
+            const every = Number(d.every) || 16;
+            const first = Number(d.first) > 0 ? Number(d.first) : 0;
+            const openS = Number(d.openS ?? d.open ?? 5);
+            const keep = Math.round((Number(d.keep ?? 0.45)) * 100);
+            const openMult = Number(d.openMult ?? 1.6);
+            const regen = Number(d.regenMult) > 0 && Number(d.regenMult) !== 1 ? ` Energia ×${d.regenMult}.` : '';
+            const when = first > 0 ? `Aos ${first}s e depois a cada ${every}s` : `A cada ${every}s`;
+            return `${d.banner || '🗿 Guarda aberta'}: recebe ${100 - keep}% menos dano normalmente, mas ${when} abre a guarda por ${openS}s e leva ${openMult}x de dano.${regen}`;
+        }
+        case 'legion': {
+            const dur = Number(d.duration ?? 12);
+            const atkPct = Number(d.atkPercent ?? 35);
+            const attacks = Number(d.attacks ?? 3);
+            const buff = Number(d.buff?.stats?.atk ?? d.buffAtk ?? 2);
+            return `${d.banner || '🦅 Legião'}: a cada ${d.every || 18}s invoca ${attacks} ${d.summonName || 'legionário(s)'} (cada golpe ${atkPct}% do ATK) por ${dur}s. Enquanto algum estiver vivo, ganha +${buff} ATK.`;
+        }
+        case 'wildfire': {
+            const every = Number(d.every) || 14;
+            const pct = Number(d.atkPercent ?? 12);
+            const step = Number(d.atkStep ?? 6);
+            const maxLevel = Number(d.maxLevel ?? 4);
+            const tick = Number(d.tick ?? 1);
+            return `${d.banner || '🔥 Incêndio'}: a cada ${every}s incendeia quem está na frente (${pct}% do ATK/s por ${tick}s). Se o alvo já estiver em chamas, espalha para o time todo e sobe de nível (+${step}% do ATK/s, até ${maxLevel} níveis).`;
+        }
+        case 'rage': {
+            const step = Number(d.atk) > 0 ? Number(d.atk) : 1;
+            const max = Math.max(1, Number(d.max ?? 8));
+            return `${d.banner || '🦁 Fúria'}: cada golpe recebido (não-direto) acumula +${step} ATK permanente, até +${step * max} (${max} acúmulos).`;
+        }
+        case 'uprising': {
+            const ths = (Array.isArray(d.thresholds) && d.thresholds.length ? d.thresholds : [d.hpBelow ?? 0.66, 0.33])
+                .map(Number).filter(v => v > 0 && v < 1).sort((a, b) => b - a);
+            const dur = Number(d.duration ?? 10);
+            const attacks = Number(d.attacks ?? 3);
+            const atkPct = Number(d.atkPercent ?? 38);
+            const hasteS = Number(d.hasteS ?? 5);
+            return `${d.banner || '⛓️ Levante'}: ao cair abaixo de ${ths.map(t => `${Math.round(t * 100)}%`).join(' e ')} de vida, invoca ${attacks} ${d.summonName || 'gladiador(es) rebelde(s)'} (${atkPct}% do ATK cada, por ${dur}s) e ganha pressa por ${hasteS}s.`;
+        }
+        case 'stampede': {
+            const atkPct = Number(d.atkPercent ?? 55);
+            const weak = Math.max(1, Math.abs(Number(d.weak ?? 3)));
+            const weakS = Number(d.weakDuration ?? 4);
+            return `${d.banner || '🐘 Carga'}: a cada ${d.every || 18}s atropela o time inimigo em área com ${atkPct}% do ATK, ignorando escudo, e aplica −${weak} ATK por ${weakS}s.`;
+        }
+        case 'tactician': {
+            const per = Number(d.atkPerBuff ?? 1);
+            const max = Number(d.max ?? 6);
+            const weak = Math.max(1, Math.abs(Number(d.weak ?? 3)));
+            const weakS = Number(d.weakDuration ?? 4);
+            return `${d.banner || '🎯 Estratega'}: a cada ${d.every || 15}s dispela os buffs de quem está na frente, aplica −${weak} ATK por ${weakS}s e ganha +${per} ATK permanente por buff removido (até +${per * max}).`;
+        }
+        case 'charm': {
+            const stunS = Number(d.stunS ?? 2);
+            const drain = Number(d.drainEnergy ?? 18);
+            const heal = Number(d.heal ?? 8);
+            return `${d.banner || '🐍 Beijo'}: a cada ${d.every || 16}s atordoa quem está na frente por ${stunS}s, drena ${drain} de energia${heal > 0 ? ` e cura ${heal} HP` : ''}.`;
+        }
+        case 'guerrilla': {
+            const bleedS = Number(d.bleedDuration ?? 6);
+            const atkPct = Number(d.atkPercent ?? 10);
+            const selfPct = Number(d.selfPct ?? 20);
+            const hasteS = Number(d.hasteS ?? 3);
+            return `${d.banner || '🌿 Emboscada'}: a cada ${d.every || 15}s causa sangramento de ${bleedS}s em quem está na frente (${atkPct}% do ATK/s + ${selfPct}% do dano sofrido nele) e ganha pressa por ${hasteS}s.`;
+        }
+        case 'mirage': {
+            const eva = Number(d.eva ?? 35);
+            const evaS = Number(d.evaS ?? 4);
+            const counterS = Number(d.counterS ?? 3.5);
+            return `${d.banner || '🌪️ Miragem'}: a cada ${d.every || 15}s ganha +${eva} de esquiva por ${evaS}s e postura de contra-ataque por ${counterS}s.`;
+        }
+        case 'scourge': {
+            const bleedS = Number(d.bleedDuration ?? 5);
+            const atkPct = Number(d.atkPercent ?? 10);
+            const selfPct = Number(d.selfPct ?? 20);
+            return `${d.banner || '☠️ Flagelo'}: enquanto ele estiver em campo, você NÃO pode ser curado. Os golpes dele aplicam sangramento por ${bleedS}s (${atkPct}% do ATK/s + ${selfPct}% do dano sofrido nele).`;
+        }
+        case 'testudo': {
+            const windowS = Number(d.window ?? d.duration ?? 4);
+            const keep = Math.round((Number(d.keep ?? 0.45)) * 100);
+            const per = Number(d.atkPercent ?? 35);
+            const maxHits = Number(d.maxHits ?? 5);
+            return `${d.banner || '🛡️ Testudo'}: a cada ${d.every || 16}s fecha a guarda por ${windowS}s (recebe ${100 - keep}% menos dano) e acumula os golpes recebidos (até ${maxHits}). Ao abrir, devolve em área ${per}% do ATK por golpe acumulado.`;
+        }
+        case 'conquest': {
+            const hpBelow = Math.round((d.hpBelow != null ? Number(d.hpBelow) : 0.5) * 100);
+            const max = Number(d.max ?? 3);
+            const atk = Number(d.atk ?? 2);
+            const heal = Number(d.heal ?? 6);
+            const hasteS = Number(d.hasteS ?? 4);
+            return `${d.banner || '⚔️ Conquista'}: cada inimigo que cair a ≤${hpBelow}% de vida ou for derrotado (até ${max}x) dá +${atk} ATK permanente, cura ${heal} HP e pressa por ${hasteS}s.`;
         }
         default: return `Mecânica: ${d.type}`;
     }

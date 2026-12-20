@@ -1,352 +1,1943 @@
 [
   {
-    "id": "camp_colosso", "name": "Colosso de Pedra", "npc": true, "champion": true, "tier": "champion", "order": 1,
-    "rarity": "legendary", "level": 1, "role": "Lutador", "types": ["Terra"],
-    "image": "img/npcs/camp_colosso.svg", "icon": "🗿", "mech": "colosso", "rule": "fury",
-    "desc": "Imune a atordoamento. A cada 15s assume postura de contra-ataque.",
-    "hp": 40, "maxHp": 40, "atk": 12, "crit": 1, "eva": 1,
-    "skills": [
-      { "name": "Punho de Granito", "cost": 25, "type": "dmg", "mult": 0.6, "hits": 1, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "weak", "target": "enemy", "value": 5, "duration": 5 }] },
-      { "name": "Pele de Pedra", "cost": 35, "type": "buff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "guard", "target": "self", "duration": 6, "value": 0.4 }, { "type": "cleanse", "target": "self" }] },
-      { "name": "Terremoto", "cost": 40, "type": "dmg", "mult": 1.5, "hits": 1, "critBonus": 0, "critMult": 1, "aoe": true, "chargeRequired": 3,
-        "effects": [{ "type": "stun", "target": "enemy", "duration": 2 }] }
-    ]
-  },
-  {
-    "id": "camp_ceifador", "name": "Ceifador", "npc": true, "champion": true, "tier": "champion", "order": 2,
-    "rarity": "legendary", "level": 1, "role": "Selvagem", "types": ["Trevas"],
-    "image": "img/npcs/camp_ceifador.svg", "icon": "💀", "mech": "ceifador", "rule": "crit",
-    "desc": "Rouba 30% do dano que causa. Abaixo de 50% de vida entra em frenesi.",
-    "hp": 32, "maxHp": 32, "atk": 13, "crit": 9, "eva": 9,
-    "skills": [
-      { "name": "Foice Giratória", "cost": 20, "type": "dmg", "mult": 0.30, "hits": 1, "critBonus": 10, "critMult": 1, "effects": [] },
-      { "name": "Marca da Morte", "cost": 35, "type": "debuff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "vulnerable", "target": "enemy", "duration": 5 }, { "type": "curse", "target": "enemy", "duration": 5 }] },
-      { "name": "Colheita de Almas", "cost": 70, "type": "dmg", "mult": 1.5, "hits": 1, "critBonus": 15, "critMult": 1, "channel": true, "channelMult": 3,
-        "effects": [{ "type": "lifesteal", "target": "self", "percent": 50, "floor1": true }] }
-    ]
-  },
-  {
-    "id": "camp_hidra", "name": "Hidra", "npc": true, "champion": true, "tier": "champion", "order": 3,
-    "rarity": "legendary", "level": 1, "role": "Selvagem", "types": ["Agua"],
-    "image": "img/npcs/camp_hidra.svg", "icon": "🐍", "mech": "hidra", "rule": "chests",
-    "desc": "A cada 30s nasce uma cabeça que revida golpes. Veneno em área.",
-    "hp": 38, "maxHp": 38, "atk": 11, "crit": 3, "eva": 3,
-    "skills": [
-      { "name": "Mordida Tripla", "cost": 25, "type": "dmg", "mult": 0.35, "hits": 3, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "toxic", "target": "enemy", "duration": 4 }] },
-      { "name": "Regeneração", "cost": 40, "type": "buff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "heal", "target": "self", "value": 14 }, { "type": "haste", "target": "self", "duration": 6 }] },
-      { "name": "Sopro Venenoso", "cost": 50, "type": "dmg", "mult": 0.5, "hits": 2, "critBonus": 0, "critMult": 1, "aoe": true,
-        "effects": [{ "type": "toxic", "target": "enemy", "duration": 5, "value": 2 }, { "type": "weak", "target": "enemy", "value": 4, "duration": 5 }] }
-    ]
-  },
-  {
-    "id": "camp_oraculo", "name": "Oráculo", "npc": true, "champion": true, "tier": "champion", "order": 4,
-    "rarity": "legendary", "level": 1, "role": "Magico", "types": ["Luz"],
-    "image": "img/npcs/camp_oraculo.svg", "icon": "🔮", "mech": "oraculo", "rule": "glass",
-    "desc": "A cada 10s remove os seus buffs; a cada 30s sela os seus buffs por 8s.",
-    "hp": 30, "maxHp": 30, "atk": 14, "crit": 9, "eva": 7,
-    "skills": [
-      { "name": "Raio Profético", "cost": 20, "type": "dmg", "mult": 0.45, "hits": 1, "critBonus": 5, "critMult": 1, "effects": [] },
-      { "name": "Visão do Fim", "cost": 40, "type": "debuff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "stat", "stat": "eva", "value": -20, "target": "enemy", "duration": 6 }, { "type": "stat", "stat": "crit", "value": -15, "target": "enemy", "duration": 6 }, { "type": "curse", "target": "enemy", "duration": 4 }] },
-      { "name": "Sentença do Oráculo", "cost": 80, "type": "dmg", "mult": 2, "hits": 1, "critBonus": 10, "critMult": 1, "channel": true, "channelMult": 4,
-        "effects": [{ "type": "vulnerable", "target": "enemy", "duration": 4 }] }
-    ]
-  },
-  {
-    "id": "camp_tempestade", "name": "Tempestade Viva", "npc": true, "champion": true, "tier": "champion", "order": 5,
-    "rarity": "legendary", "level": 1, "role": "Magico", "types": ["Eletrico"],
-    "image": "img/npcs/camp_tempestade.svg", "icon": "⚡", "mech": "tempestade", "rule": "tide",
-    "desc": "A cada 12s um choque cai em quem está na frente e trava a energia.",
-    "hp": 34, "maxHp": 34, "atk": 12, "crit": 5, "eva": 9,
-    "skills": [
-      { "name": "Relâmpago", "cost": 20, "type": "dmg", "mult": 0.4, "hits": 1, "critBonus": 10, "critMult": 1, "effects": [] },
-      { "name": "Olho da Tempestade", "cost": 40, "type": "buff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "stat", "stat": "eva", "value": 25, "target": "self", "duration": 5 }, { "type": "haste", "target": "self", "duration": 6 }, { "type": "shield", "target": "self", "duration": 4 }] },
-      { "name": "Cadeia de Raios", "cost": 45, "type": "dmg", "mult": 1.3, "hits": 1, "critBonus": 0, "critMult": 1, "aoe": true, "chargeRequired": 3,
-        "effects": [{ "type": "shock", "target": "enemy", "duration": 6, "every": 2, "lock": 1, "damage": 1 }] }
-    ]
-  },
-
-  {
-    "id": "camp_golem_magma", "name": "Golem de Magma", "npc": true, "champion": true, "tier": "champion", "order": 6,
-    "rarity": "legendary", "level": 1, "role": "Lutador", "types": ["Fogo"],
-    "image": "img/npcs/camp_golem_magma.svg", "icon": "🌋", "rule": "embers",
-    "desc": "Cria um escudo a cada 18s. Abaixo de 50% de vida fica imune a atordoamento e muito mais forte.",
-    "hp": 42, "maxHp": 42, "atk": 13, "crit": 1, "eva": 1,
-    "skills": [
-      { "name": "Punho Incandescente", "cost": 25, "type": "dmg", "mult": 0.55, "hits": 1, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "toxic", "target": "enemy", "duration": 3, "value": 2 }] },
-      { "name": "Carapaça Vulcânica", "cost": 40, "type": "buff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "guard", "target": "self", "duration": 6, "value": 0.5 }, { "type": "cleanse", "target": "self" }] },
-      { "name": "Erupção", "cost": 40, "type": "dmg", "mult": 1.4, "hits": 1, "critBonus": 0, "critMult": 1, "aoe": true, "chargeRequired": 3,
-        "effects": [{ "type": "vulnerable", "target": "enemy", "duration": 3 }] }
+    "id": "camp_adriano",
+    "order": 1,
+    "name": "Adriano",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Terra"
     ],
+    "image": "img/npcs/camp_adriano.svg",
+    "icon": "🗿",
+    "rule": "fury",
+    "desc": "Gladiador colossal: aguenta o dano e tem janelas de guarda aberta. Ataca devagar e pesado.",
     "mechanics": [
-      { "type": "phase", "hpBelow": 0.5, "atkBonus": 4, "regenMult": 1.5, "immune": ["stunned"], "banner": "🌋 NÚCLEO EM FÚRIA", "sub": "imune a atordoamento" },
-      { "type": "pulse", "every": 18, "first": 10, "banner": "🪨 CARAPAÇA DE MAGMA", "effects": [{ "type": "shield", "target": "self", "duration": 6 }] }
+      {
+        "type": "opening",
+        "every": 16,
+        "first": 8,
+        "openS": 5,
+        "keep": 0.45,
+        "openMult": 1.6,
+        "regenMult": 0.75,
+        "banner": "🗿 GUARDA ABERTA",
+        "closeBanner": "🗿 GUARDA FECHADA"
+      }
+    ],
+    "hp": 38,
+    "maxHp": 38,
+    "atk": 13,
+    "crit": 2,
+    "eva": 2,
+    "skills": [
+      {
+        "name": "Punho de Granito",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.7,
+        "hits": 1,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Pele de Mármore",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "guard",
+            "target": "self",
+            "duration": 5,
+            "value": 0.35
+          },
+          {
+            "type": "counter",
+            "target": "self",
+            "value": 8,
+            "duration": 4
+          },
+          {
+            "type": "cleanse",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Golpe do Colosso",
+        "cost": 65,
+        "type": "dmg",
+        "mult": 1.8,
+        "hits": 1,
+        "critBonus": 15,
+        "critMult": 2,
+        "effects": [
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 5,
+            "duration": 4
+          }
+        ],
+        "chargeRequired": 2
+      }
     ]
   },
   {
-    "id": "camp_banshee", "name": "Banshee Uivante", "npc": true, "champion": true, "tier": "champion", "order": 7,
-    "rarity": "legendary", "level": 1, "role": "Selvagem", "types": ["Vento"],
-    "image": "img/npcs/camp_banshee.svg", "icon": "😱", "rule": "storm",
-    "desc": "A cada 18s um lamento drena 20 de energia de quem está na frente.",
-    "hp": 34, "maxHp": 34, "atk": 14, "crit": 9, "eva": 13,
-    "skills": [
-      { "name": "Garras Etéreas", "cost": 20, "type": "dmg", "mult": 0.3, "hits": 2, "critBonus": 10, "critMult": 1, "effects": [] },
-      { "name": "Lamento Gélido", "cost": 35, "type": "debuff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "stat", "stat": "eva", "value": -20, "target": "enemy", "duration": 6 }, { "type": "curse", "target": "enemy", "duration": 5 }] },
-      { "name": "Grito Mortal", "cost": 70, "type": "dmg", "mult": 1.6, "hits": 1, "critBonus": 0, "critMult": 1, "channel": true, "channelMult": 4,
-        "effects": [{ "type": "stun", "target": "enemy", "duration": 2 }] }
+    "id": "camp_cesar",
+    "order": 2,
+    "name": "Júlio César",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Herói",
+    "types": [
+      "Luz"
     ],
+    "image": "img/npcs/camp_cesar.svg",
+    "icon": "🦅",
+    "rule": "tide",
+    "desc": "General que nunca luta sozinho: a Legião ataca por ele e o fortalece enquanto está de pé.",
     "mechanics": [
-      { "type": "pulse", "every": 18, "first": 10, "banner": "😱 LAMENTO", "sub": "−20 de energia", "effects": [{ "type": "energy", "target": "enemy", "value": -20 }] }
+      {
+        "type": "legion",
+        "every": 18,
+        "first": 10,
+        "duration": 12,
+        "attacks": 3,
+        "atkPercent": 35,
+        "buff": {
+          "stats": {
+            "atk": 2
+          }
+        },
+        "summonName": "Legionário de César",
+        "summonIcon": "🛡️",
+        "banner": "🦅 LEGIÃO DE CÉSAR",
+        "sub": "a legião marcha ao lado do imperador"
+      }
+    ],
+    "hp": 34,
+    "maxHp": 34,
+    "atk": 12,
+    "crit": 7,
+    "eva": 7,
+    "skills": [
+      {
+        "name": "Gládio da Gália",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.55,
+        "hits": 2,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 15,
+            "floor1": true
+          }
+        ]
+      },
+      {
+        "name": "Ordem de Marcha",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 4,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Cerco de Alésia",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 1.7,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          },
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 4,
+            "duration": 4
+          }
+        ],
+        "aoe": true,
+        "chargeRequired": 3
+      }
     ]
   },
   {
-    "id": "camp_conde_carmesim", "name": "Conde Carmesim", "npc": true, "champion": true, "tier": "champion", "order": 8,
-    "rarity": "legendary", "level": 1, "role": "Magico", "types": ["Trevas"],
-    "image": "img/npcs/camp_conde_carmesim.svg", "icon": "🦇", "rule": "bloodthirst",
-    "desc": "A cada 20s drena um pouco da vida de quem está na frente. Abaixo de 40% de vida fica mais letal.",
-    "hp": 38, "maxHp": 38, "atk": 15, "crit": 7, "eva": 7,
-    "skills": [
-      { "name": "Mordida Carmesim", "cost": 25, "type": "dmg", "mult": 0.5, "hits": 1, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "lifesteal", "target": "self", "percent": 50, "floor1": true }] },
-      { "name": "Névoa de Sangue", "cost": 40, "type": "debuff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "weak", "target": "enemy", "value": 5, "duration": 6 }, { "type": "vulnerable", "target": "enemy", "duration": 4 }] },
-      { "name": "Banquete Sombrio", "cost": 75, "type": "dmg", "mult": 0.45, "hits": 3, "critBonus": 5, "critMult": 1,
-        "effects": [{ "type": "lifesteal", "target": "self", "percent": 40, "floor1": true }] }
+    "id": "camp_augusto",
+    "order": 3,
+    "name": "Augusto",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Herói",
+    "types": [
+      "Neutro"
     ],
+    "image": "img/npcs/camp_augusto.svg",
+    "icon": "👑",
+    "rule": "silence",
+    "desc": "Começa contido e acorda abaixo de 66% de vida: o primeiro cidadão só mostra o poder quando é pressionado.",
     "mechanics": [
-      { "type": "pulse", "every": 20, "first": 11, "banner": "🦇 SEDE DE SANGUE", "effects": [{ "type": "drain", "target": "enemy", "atkPercent": 20, "percent": 100 }] },
-      { "type": "phase", "hpBelow": 0.4, "atkBonus": 3, "critBonus": 10, "banner": "🩸 FRENESI CARMESIM" }
+      {
+        "type": "warmup",
+        "until": 0.66,
+        "atk": 3,
+        "dealt": 0.35,
+        "afterS": 24,
+        "banner": "👑 PRIMEIRO CIDADÃO",
+        "sub": "só reina quando a luta aperta"
+      }
+    ],
+    "hp": 36,
+    "maxHp": 36,
+    "atk": 13,
+    "crit": 5,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Cetro de Otaviano",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.55,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "crit",
+            "value": -15,
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Pax Romana",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "guard",
+            "target": "self",
+            "duration": 4,
+            "value": 0.4
+          },
+          {
+            "type": "heal",
+            "target": "self",
+            "value": 10
+          }
+        ]
+      },
+      {
+        "name": "Muralha do Império",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.6,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": -4,
+            "target": "enemy",
+            "duration": 5
+          }
+        ],
+        "aoe": true,
+        "chargeRequired": 2
+      }
     ]
   },
   {
-    "id": "camp_colosso_glacial", "name": "Colosso Glacial", "npc": true, "champion": true, "tier": "champion", "order": 9,
-    "rarity": "legendary", "level": 1, "role": "Lutador", "types": ["Agua"],
-    "image": "img/npcs/camp_colosso_glacial.svg", "icon": "🧊", "rule": "silence",
-    "desc": "A sua energia regenera 10% mais devagar. A cada 28s a tempestade de gelo tira 20 de energia; a Era Glacial também congela 20 e tem recarga.",
-    "hp": 42, "maxHp": 42, "atk": 12, "crit": 1, "eva": 1,
-    "skills": [
-      { "name": "Martelo de Gelo", "cost": 25, "type": "dmg", "mult": 0.6, "hits": 1, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "weak", "target": "enemy", "value": 4, "duration": 5 }] },
-      { "name": "Muralha de Gelo", "cost": 40, "type": "buff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "shield", "target": "self", "duration": 6 }, { "type": "guard", "target": "self", "duration": 5, "value": 0.6 }] },
-      { "name": "Era Glacial", "cost": 70, "cooldown": 18, "type": "dmg", "mult": 0.9, "hits": 1, "critBonus": 0, "critMult": 1, "aoe": true,
-        "effects": [{ "type": "freeze_half", "target": "enemy", "value": 20 }] }
+    "id": "camp_nero",
+    "order": 4,
+    "name": "Nero",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Mágico",
+    "types": [
+      "Fogo"
     ],
+    "image": "img/npcs/camp_nero.svg",
+    "icon": "🔥",
+    "rule": "embers",
+    "desc": "Incendeia quem está na frente; se o alvo já queima, espalha o fogo e as chamas ficam mais fortes.",
     "mechanics": [
-      { "type": "aura", "foeMult": { "regen": 0.9 }, "banner": "❄️ FRIO ETERNO", "sub": "sua energia regenera mais devagar", "desc": "❄️ Frio Eterno: enquanto ele estiver em campo, sua energia regenera 10% mais devagar" },
-      { "type": "pulse", "every": 28, "first": 16, "banner": "🧊 TEMPESTADE DE GELO", "effects": [{ "type": "freeze_half", "target": "enemy", "value": 20 }] }
+      {
+        "type": "wildfire",
+        "every": 14,
+        "duration": 15,
+        "tick": 1,
+        "atkPercent": 12,
+        "atkStep": 6,
+        "maxLevel": 4,
+        "banner": "🔥 CHAMAS DE NERO",
+        "spreadBanner": "🔥 INCÊNDIO DE ROMA"
+      }
+    ],
+    "hp": 31,
+    "maxHp": 31,
+    "atk": 14,
+    "crit": 6,
+    "eva": 6,
+    "skills": [
+      {
+        "name": "Lira Incendiária",
+        "cost": 22,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 2,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Vestes de Púrpura",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": 20,
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Grande Incêndio de Roma",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 1.4,
+        "hits": 1,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ],
+        "aoe": true,
+        "channel": true,
+        "channelMult": 3
+      }
     ]
   },
   {
-    "id": "camp_dragao_ancestral", "name": "Dragão Ancestral", "npc": true, "champion": true, "tier": "champion", "order": 10,
-    "rarity": "legendary", "level": 1, "role": "Selvagem", "types": ["Fogo"],
-    "image": "img/npcs/camp_dragao_ancestral.svg", "icon": "🐲", "rule": "fury",
-    "desc": "Chefe do ciclo. A cada 20s chove meteoro em toda a equipe. Abaixo de 50% de vida enlouquece; depois de 45s a fúria cresce.",
-    "hp": 50, "maxHp": 50, "atk": 16, "crit": 7, "eva": 5,
-    "skills": [
-      { "name": "Garra Ancestral", "cost": 25, "type": "dmg", "mult": 0.5, "hits": 2, "critBonus": 10, "critMult": 1, "effects": [] },
-      { "name": "Rugido Dracônico", "cost": 40, "type": "buff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "stat", "stat": "atk", "value": 5, "target": "self", "duration": 6 }, { "type": "haste", "target": "self", "duration": 6 }] },
-      { "name": "Sopro de Fogo", "cost": 45, "type": "dmg", "mult": 1.5, "hits": 1, "critBonus": 0, "critMult": 1, "aoe": true, "chargeRequired": 3,
-        "effects": [{ "type": "toxic", "target": "enemy", "duration": 4, "value": 2 }] }
+    "id": "camp_vespasiano",
+    "order": 5,
+    "name": "Vespasiano",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Mecânico",
+    "types": [
+      "Terra"
     ],
+    "image": "img/npcs/camp_vespasiano.svg",
+    "icon": "🧱",
+    "rule": "chests",
+    "desc": "Ergue os muros do Anfiteatro: barras de 5 golpes que dão força enquanto estão de pé.",
     "mechanics": [
-      { "type": "pulse", "every": 20, "first": 12, "banner": "☄️ METEORO", "sub": "dano em toda a equipe", "effects": [{ "type": "damage", "target": "enemy", "aoe": true, "atkPercent": 40, "min": 3 }] },
-      { "type": "phase", "hpBelow": 0.5, "atkBonus": 5, "regenMult": 1.5, "immune": ["stunned"], "banner": "🐲 FÚRIA ANCESTRAL", "sub": "imune a atordoamento" },
-      { "type": "enrage", "afterS": 45, "everyS": 8, "atk": 1, "max": 8 }
-    ]
-  },
-
-  {
-    "id": "camp_samurai_fantasma", "name": "Samurai Fantasma", "npc": true, "champion": true, "tier": "champion", "order": 11,
-    "rarity": "legendary", "level": 1, "role": "Lutador", "types": ["Trevas"],
-    "image": "img/npcs/camp_samurai_fantasma.svg", "icon": "👻", "rule": "crit",
-    "desc": "A cada 17s assume postura de riposta. Abaixo de 50% de vida vira espectro (crítico e esquiva altos).",
-    "hp": 40, "maxHp": 40, "atk": 15, "crit": 13, "eva": 13,
-    "skills": [
-      { "name": "Iaijutsu Espectral", "cost": 20, "type": "dmg", "mult": 0.4, "hits": 1, "critBonus": 15, "critMult": 1, "effects": [] },
-      { "name": "Postura de Contragolpe", "cost": 35, "type": "buff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "counter", "target": "self", "duration": 3, "value": 10 }] },
-      { "name": "Corte Sem Sombra", "cost": 70, "type": "dmg", "mult": 1.9, "hits": 1, "critBonus": 25, "critMult": 1, "channel": true, "channelMult": 4, "effects": [] }
+      {
+        "type": "ward",
+        "every": 20,
+        "count": 2,
+        "hits": 5,
+        "window": 10,
+        "atkPerAliveBar": 2,
+        "regenMult": 1.3,
+        "atkPerBar": 2,
+        "breakVulnerable": 4,
+        "banner": "🧱 MUROS DO ANFITEATRO",
+        "sub": "cada golpe derruba um tijolo"
+      }
     ],
-    "mechanics": [
-      { "type": "phase", "hpBelow": 0.5, "critBonus": 20, "evaBonus": 15, "banner": "👻 FORMA ESPECTRAL" },
-      { "type": "pulse", "every": 17, "first": 8, "banner": "⚔️ RIPOSTA", "effects": [{ "type": "counter", "target": "self", "duration": 2, "value": 10 }] }
-    ]
-  },
-  {
-    "id": "camp_necromante", "name": "Necromante", "npc": true, "champion": true, "tier": "champion", "order": 12,
-    "rarity": "legendary", "level": 1, "role": "Magico", "types": ["Trevas"],
-    "image": "img/npcs/camp_necromante.svg", "icon": "☠️", "rule": "nohealing",
-    "desc": "A cada 20s levanta zumbis que atacam junto. Abaixo de 35% de vida fica imune a atordoamento.",
-    "hp": 36, "maxHp": 36, "atk": 15, "crit": 5, "eva": 5,
+    "hp": 44,
+    "maxHp": 44,
+    "atk": 14,
+    "crit": 2,
+    "eva": 2,
     "skills": [
-      { "name": "Raio Necrótico", "cost": 20, "type": "dmg", "mult": 0.45, "hits": 1, "critBonus": 0, "critMult": 1, "effects": [] },
-      { "name": "Levante dos Mortos", "cost": 40, "type": "buff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "summon", "target": "self", "mode": "retaliate", "name": "Esqueleto", "icon": "💀", "atkPercent": 60, "duration": 15, "attacks": 3 }] },
-      { "name": "Toque da Morte", "cost": 60, "type": "dmg", "mult": 1.2, "hits": 1, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "curse", "target": "enemy", "duration": 5 }, { "type": "weak", "target": "enemy", "value": 5, "duration": 5 }] }
-    ],
-    "mechanics": [
-      { "type": "pulse", "every": 20, "first": 6, "banner": "💀 EXÉRCITO DOS MORTOS", "effects": [{ "type": "summon", "target": "self", "mode": "assist", "name": "Zumbi", "icon": "🧟", "atkPercent": 40, "duration": 8, "attacks": 3 }] },
-      { "type": "phase", "hpBelow": 0.35, "atkBonus": 4, "immune": ["stunned"], "banner": "☠️ ALÉM DA MORTE", "sub": "imune a atordoamento" }
-    ]
-  },
-  {
-    "id": "camp_kraken", "name": "Kraken", "npc": true, "champion": true, "tier": "champion", "order": 13,
-    "rarity": "legendary", "level": 1, "role": "Selvagem", "types": ["Agua"],
-    "image": "img/npcs/camp_kraken.svg", "icon": "🦑", "rule": "storm",
-    "desc": "A cada 16s um maremoto causa dano e drena 15 de energia de quem está na frente.",
-    "hp": 48, "maxHp": 48, "atk": 14, "crit": 3, "eva": 3,
-    "skills": [
-      { "name": "Tentáculo", "cost": 25, "type": "dmg", "mult": 0.4, "hits": 2, "critBonus": 0, "critMult": 1, "effects": [] },
-      { "name": "Tinta Negra", "cost": 35, "type": "debuff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "stat", "stat": "eva", "value": -25, "target": "enemy", "duration": 6 }, { "type": "stat", "stat": "crit", "value": -20, "target": "enemy", "duration": 6 }] },
-      { "name": "Maré Devastadora", "cost": 55, "type": "dmg", "mult": 0.7, "hits": 1, "critBonus": 0, "critMult": 1, "aoe": true,
-        "effects": [{ "type": "shock", "target": "enemy", "duration": 6, "every": 2, "lock": 1, "damage": 1 }] }
-    ],
-    "mechanics": [
-      { "type": "pulse", "every": 16, "first": 7, "banner": "🌊 MAREMOTO", "effects": [{ "type": "damage", "target": "enemy", "atkPercent": 35, "min": 3 }, { "type": "energy", "target": "enemy", "value": -15 }] }
-    ]
-  },
-  {
-    "id": "camp_arcanjo_caido", "name": "Arcanjo Caído", "npc": true, "champion": true, "tier": "champion", "order": 14,
-    "rarity": "legendary", "level": 1, "role": "Heroi", "types": ["Luz"],
-    "image": "img/npcs/camp_arcanjo_caido.svg", "icon": "🪽", "rule": "tide",
-    "desc": "Você não consegue receber buffs enquanto ele está em campo. Abaixo de 40% de vida se cura e fica mais forte.",
-    "hp": 44, "maxHp": 44, "atk": 16, "crit": 9, "eva": 9,
-    "skills": [
-      { "name": "Lança Sagrada", "cost": 25, "type": "dmg", "mult": 0.55, "hits": 1, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "dispel", "target": "enemy" }] },
-      { "name": "Asas Rubras", "cost": 40, "type": "buff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "shield", "target": "self", "duration": 5 }, { "type": "stat", "stat": "atk", "value": 4, "target": "self", "duration": 5 }] },
-      { "name": "Julgamento", "cost": 70, "type": "dmg", "mult": 1.7, "hits": 1, "critBonus": 0, "critMult": 1, "channel": true, "channelMult": 3,
-        "effects": [{ "type": "vulnerable", "target": "enemy", "duration": 4 }] }
-    ],
-    "mechanics": [
-      { "type": "aura", "foeFlags": ["noBuffs"], "banner": "🪽 SELO DIVINO", "sub": "você não recebe buffs" },
-      { "type": "phase", "hpBelow": 0.4, "heal": 15, "atkBonus": 4, "banner": "☄️ QUEDA FINAL", "sub": "cura e fica mais forte" }
-    ]
-  },
-  {
-    "id": "camp_automato_prime", "name": "Autômato Prime", "npc": true, "champion": true, "tier": "champion", "order": 15,
-    "rarity": "legendary", "level": 1, "role": "Mecanico", "types": ["Eletrico"],
-    "image": "img/npcs/camp_automato_prime.svg", "icon": "🤖", "rule": "chests",
-    "desc": "A cada 12s um pulso EMP choca quem está na frente. Depois de 50s a fúria cresce.",
-    "hp": 46, "maxHp": 46, "atk": 15, "crit": 3, "eva": 1,
-    "skills": [
-      { "name": "Soco Hidráulico", "cost": 25, "type": "dmg", "mult": 0.6, "hits": 1, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "stun", "target": "enemy", "duration": 1 }] },
-      { "name": "Sobrecarga", "cost": 40, "type": "buff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "haste", "target": "self", "duration": 6 }, { "type": "stat", "stat": "atk", "value": 4, "target": "self", "duration": 5 }] },
-      { "name": "Pulso EMP", "cost": 50, "type": "dmg", "mult": 0.5, "hits": 1, "critBonus": 0, "critMult": 1, "aoe": true,
-        "effects": [{ "type": "shock", "target": "enemy", "duration": 5, "every": 2, "lock": 1, "damage": 1 }] }
-    ],
-    "mechanics": [
-      { "type": "pulse", "every": 12, "first": 6, "banner": "📡 PULSO EMP", "effects": [{ "type": "shock", "target": "enemy", "duration": 4, "every": 2, "lock": 1, "damage": 1 }] },
-      { "type": "enrage", "afterS": 50, "everyS": 10, "atk": 1, "max": 6 }
+      {
+        "name": "Espada de Campanha",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 4,
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Obras do Anfiteatro",
+        "cost": 45,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "shield",
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Investida da Legião",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 1.2,
+        "hits": 2,
+        "critBonus": 5,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ]
+      }
     ]
   },
   {
-    "id": "camp_fenix", "name": "Fênix Eterna", "npc": true, "champion": true, "tier": "champion", "order": 16,
-    "rarity": "legendary", "level": 1, "role": "Magico", "types": ["Fogo"],
-    "image": "img/npcs/camp_fenix.svg", "icon": "🔥", "rule": "embers",
-    "desc": "Abaixo de 30% de vida renasce: se cura, fica mais forte e a energia dispara.",
-    "hp": 36, "maxHp": 36, "atk": 16, "crit": 9, "eva": 11,
-    "skills": [
-      { "name": "Pena Flamejante", "cost": 20, "type": "dmg", "mult": 0.3, "hits": 2, "critBonus": 5, "critMult": 1, "effects": [] },
-      { "name": "Renascer", "cost": 45, "type": "heal", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "heal", "target": "self", "value": 14 }, { "type": "cleanse", "target": "self" }] },
-      { "name": "Chama Eterna", "cost": 65, "type": "dmg", "mult": 1.4, "hits": 1, "critBonus": 5, "critMult": 1,
-        "effects": [{ "type": "toxic", "target": "enemy", "duration": 5, "value": 3 }] }
+    "id": "camp_tito",
+    "order": 6,
+    "name": "Tito",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Herói",
+    "types": [
+      "Fogo"
     ],
+    "image": "img/npcs/camp_tito.svg",
+    "icon": "🐏",
+    "rule": "glass",
+    "desc": "Prepara investidas de aríete: se você defender na hora certa, ele fica exposto e leva o dobro.",
     "mechanics": [
-      { "type": "phase", "hpBelow": 0.3, "heal": 25, "atkBonus": 5, "regenMult": 1.5, "banner": "🔥 RENASCIMENTO", "sub": "cura e fica mais forte" }
+      {
+        "type": "charge",
+        "every": 20,
+        "first": 8,
+        "windup": 2.5,
+        "atkPercent": 180,
+        "vulnMult": 2.25,
+        "vulnS": 5,
+        "banner": "🐏 ARÍETE DE JERUSALÉM",
+        "dodgeBanner": "💥 O ARÍETE EMPACA"
+      }
+    ],
+    "hp": 39,
+    "maxHp": 39,
+    "atk": 14,
+    "crit": 4,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Chama do Templo",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Bênção do General",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "crit",
+            "value": 20,
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Aríete de Jerusalém",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 2,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ],
+        "aoe": true,
+        "chargeRequired": 3
+      }
     ]
   },
   {
-    "id": "camp_minotauro", "name": "Minotauro do Labirinto", "npc": true, "champion": true, "tier": "champion", "order": 17,
-    "rarity": "legendary", "level": 1, "role": "Lutador", "types": ["Terra"],
-    "image": "img/npcs/camp_minotauro.svg", "icon": "🐂", "rule": "bloodthirst",
-    "desc": "Você não pode trocar de lutador enquanto ele está em campo. Depois de 40s a fúria cresce.",
-    "hp": 52, "maxHp": 52, "atk": 16, "crit": 3, "eva": 1,
-    "skills": [
-      { "name": "Chifrada", "cost": 25, "type": "dmg", "mult": 0.65, "hits": 1, "critBonus": 0, "critMult": 1, "effects": [] },
-      { "name": "Fúria do Labirinto", "cost": 40, "type": "buff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "stat", "stat": "atk", "value": 5, "target": "self", "duration": 6 }, { "type": "guard", "target": "self", "duration": 4 }] },
-      { "name": "Investida Brutal", "cost": 55, "type": "dmg", "mult": 1.1, "hits": 1, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "stun", "target": "enemy", "duration": 2 }, { "type": "noswitch", "target": "enemy", "duration": 6 }] }
+    "id": "camp_trajano",
+    "order": 7,
+    "name": "Trajano",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Terra"
     ],
+    "image": "img/npcs/camp_trajano.svg",
+    "icon": "🏆",
+    "rule": "fury",
+    "desc": "Ganha ATK aos poucos depois de 45s de luta: quanto mais demora, mais forte ele fica.",
     "mechanics": [
-      { "type": "aura", "foeFlags": ["noSwitch"], "banner": "🐂 LABIRINTO", "sub": "você não pode trocar de lutador", "desc": "🐂 Labirinto: enquanto ele estiver em campo, você não consegue trocar de lutador" },
-      { "type": "enrage", "afterS": 40, "everyS": 8, "atk": 1, "max": 8 }
+      {
+        "type": "enrage",
+        "afterS": 45,
+        "everyS": 8,
+        "atk": 1,
+        "max": 8,
+        "banner": "🏆 DÁCIA CONQUISTADA",
+        "sub": "+1 ATK acumulativo"
+      }
+    ],
+    "hp": 42,
+    "maxHp": 42,
+    "atk": 14,
+    "crit": 4,
+    "eva": 4,
+    "skills": [
+      {
+        "name": "Gládio de Dácia",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 4,
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Forja de Campanha",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 4,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "counter",
+            "target": "self",
+            "value": 8,
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Coluna de Trajano",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.7,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ],
+        "aoe": true,
+        "chargeRequired": 2
+      }
     ]
   },
   {
-    "id": "camp_rainha_sombras", "name": "Rainha das Sombras", "npc": true, "champion": true, "tier": "champion", "order": 18,
-    "rarity": "legendary", "level": 1, "role": "Magico", "types": ["Trevas"],
-    "image": "img/npcs/camp_rainha_sombras.svg", "icon": "👑", "rule": "crit",
-    "desc": "Você perde 2 de ATK enquanto ela está em campo. A cada 18s apaga os seus buffs.",
-    "hp": 38, "maxHp": 38, "atk": 17, "crit": 9, "eva": 9,
-    "skills": [
-      { "name": "Lâmina de Sombra", "cost": 20, "type": "dmg", "mult": 0.45, "hits": 1, "critBonus": 0, "critMult": 1, "effects": [] },
-      { "name": "Véu Sombrio", "cost": 40, "type": "debuff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "curse", "target": "enemy", "duration": 6 }, { "type": "stat", "stat": "atk", "value": -5, "target": "enemy", "duration": 6 }, { "type": "nobuffs", "target": "enemy", "duration": 5 }] },
-      { "name": "Eclipse Real", "cost": 85, "type": "dmg", "mult": 0.5, "hits": 3, "critBonus": 0, "critMult": 1, "aoe": true, "channel": true, "channelMult": 4,
-        "effects": [{ "type": "vulnerable", "target": "enemy", "duration": 4 }] }
+    "id": "camp_marco_aurelio",
+    "order": 8,
+    "name": "Marco Aurélio",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Mágico",
+    "types": [
+      "Luz"
     ],
+    "image": "img/npcs/camp_marco_aurelio.svg",
+    "icon": "📜",
+    "rule": "crit",
+    "desc": "Filosofia estoica: ao levar um crítico, reflete 35% do dano e se cura em 6 HP (até 5 vezes).",
     "mechanics": [
-      { "type": "aura", "foeStats": { "atk": -2 }, "banner": "🌑 DOMÍNIO DAS SOMBRAS" },
-      { "type": "pulse", "every": 18, "first": 10, "banner": "🕯️ APAGAR MAGIA", "effects": [{ "type": "dispel", "target": "enemy" }] }
+      {
+        "type": "crit_react",
+        "when": "taken",
+        "reflect": 0.35,
+        "max": 5,
+        "effectsTarget": "self",
+        "effects": [
+          {
+            "type": "heal",
+            "target": "self",
+            "value": 6
+          }
+        ],
+        "banner": "📜 MEDITAÇÕES",
+        "sub": "crítico recebido vira reflexo e cura"
+      }
+    ],
+    "hp": 42,
+    "maxHp": 42,
+    "atk": 14,
+    "crit": 5,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Bastão Estoico",
+        "cost": 22,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 1,
+        "critBonus": 15,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Meditações",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "crit",
+            "value": 20,
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "cleanse",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Lança da Fronteira",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.5,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "shock",
+            "target": "enemy",
+            "duration": 5,
+            "every": 2,
+            "lock": 1,
+            "damage": 2
+          }
+        ],
+        "aoe": true,
+        "channel": true,
+        "channelMult": 3
+      }
     ]
   },
   {
-    "id": "camp_tita_trovao", "name": "Titã do Trovão", "npc": true, "champion": true, "tier": "champion", "order": 19,
-    "rarity": "legendary", "level": 1, "role": "Heroi", "types": ["Eletrico"],
-    "image": "img/npcs/camp_tita_trovao.svg", "icon": "🌩️", "rule": "fury",
-    "desc": "A cada 10s um trovão choca quem está na frente. Abaixo de 50% de vida o crítico dispara.",
-    "hp": 48, "maxHp": 48, "atk": 17, "crit": 7, "eva": 5,
-    "skills": [
-      { "name": "Martelo Trovejante", "cost": 25, "type": "dmg", "mult": 0.55, "hits": 1, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "shock", "target": "enemy", "duration": 4, "every": 2, "lock": 1, "damage": 1 }] },
-      { "name": "Armadura Tempestuosa", "cost": 40, "type": "buff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "shield", "target": "self", "duration": 5 }, { "type": "stat", "stat": "eva", "value": 20, "target": "self", "duration": 5 }] },
-      { "name": "Relâmpago Divino", "cost": 60, "type": "dmg", "mult": 1.8, "hits": 1, "critBonus": 5, "critMult": 1, "channel": true, "channelMult": 3,
-        "effects": [{ "type": "stun", "target": "enemy", "duration": 2 }] }
+    "id": "camp_comodo",
+    "order": 9,
+    "name": "Cômodo",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Trevas"
     ],
+    "image": "img/npcs/camp_comodo.svg",
+    "icon": "🦁",
+    "rule": "bloodthirst",
+    "desc": "Cada golpe recebido o enfurece: acumula +1 ATK permanente, até +8. Bater nele o fortalece.",
     "mechanics": [
-      { "type": "pulse", "every": 10, "first": 5, "banner": "⚡ TROVÃO", "effects": [{ "type": "shock", "target": "enemy", "duration": 4, "every": 2, "lock": 1, "damage": 2 }] },
-      { "type": "phase", "hpBelow": 0.5, "critBonus": 20, "atkBonus": 3, "banner": "🌩️ OLHO DA TEMPESTADE" }
+      {
+        "type": "rage",
+        "atk": 1,
+        "max": 8,
+        "banner": "🦁 FÚRIA DO IMPERADOR",
+        "sub": "cada golpe recebido aumenta o ATK"
+      }
+    ],
+    "hp": 45,
+    "maxHp": 45,
+    "atk": 15,
+    "crit": 4,
+    "eva": 3,
+    "skills": [
+      {
+        "name": "Tridente de Hércules",
+        "cost": 25,
+        "type": "dmg",
+        "mult": 0.55,
+        "hits": 2,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 20,
+            "floor1": true
+          }
+        ]
+      },
+      {
+        "name": "Fúria do Imperador",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 5,
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "stat",
+            "stat": "crit",
+            "value": 15,
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Golpe do Leão",
+        "cost": 60,
+        "type": "dmg",
+        "mult": 1.5,
+        "hits": 1,
+        "critBonus": 20,
+        "critMult": 2,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
     ]
   },
   {
-    "id": "camp_devorador_mundos", "name": "Devorador de Mundos", "npc": true, "champion": true, "tier": "champion", "order": 20,
-    "rarity": "legendary", "level": 1, "role": "Selvagem", "types": ["Neutro"],
-    "image": "img/npcs/camp_devorador_mundos.svg", "icon": "🕳️", "rule": "glass",
-    "desc": "Chefe do ciclo. Duas fases (60% e 30% de vida), engole a equipe a cada 18s e depois de 40s a fúria cresce.",
-    "hp": 56, "maxHp": 56, "atk": 18, "crit": 7, "eva": 5,
-    "skills": [
-      { "name": "Mordida Dimensional", "cost": 25, "type": "dmg", "mult": 0.5, "hits": 2, "critBonus": 5, "critMult": 1,
-        "effects": [{ "type": "lifesteal", "target": "self", "percent": 40, "floor1": true }] },
-      { "name": "Fome Infinita", "cost": 40, "type": "buff", "mult": 0, "hits": 0, "critBonus": 0, "critMult": 1,
-        "effects": [{ "type": "stat", "stat": "atk", "value": 6, "target": "self", "duration": 6 }, { "type": "haste", "target": "self", "duration": 6 }] },
-      { "name": "Singularidade", "cost": 90, "type": "dmg", "mult": 0.55, "hits": 3, "critBonus": 0, "critMult": 1, "aoe": true, "channel": true, "channelMult": 4,
-        "effects": [{ "type": "vulnerable", "target": "enemy", "duration": 4 }, { "type": "dispel", "target": "enemy" }] }
+    "id": "camp_espartaco",
+    "order": 10,
+    "name": "Espártaco",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Vento"
     ],
+    "image": "img/npcs/camp_espartaco.svg",
+    "icon": "⛓️",
+    "rule": "lockdown",
+    "desc": "Ao cair abaixo de 66% e 33% de vida, convoca gladiadores rebeldes e ganha pressa. Nunca o subestime.",
     "mechanics": [
-      { "type": "phase", "hpBelow": 0.6, "atkBonus": 3, "regenMult": 1.3, "banner": "🌌 FOME CRESCENTE" },
-      { "type": "phase", "hpBelow": 0.3, "atkBonus": 5, "critBonus": 15, "immune": ["stunned"], "banner": "🕳️ BURACO NEGRO", "sub": "imune a atordoamento" },
-      { "type": "pulse", "every": 18, "first": 10, "banner": "🌌 ENGOLIR", "sub": "dano em área e −20 de energia", "effects": [{ "type": "damage", "target": "enemy", "aoe": true, "atkPercent": 35, "min": 3 }, { "type": "energy", "target": "enemy", "value": -20 }] },
-      { "type": "enrage", "afterS": 40, "everyS": 8, "atk": 1, "max": 8 }
+      {
+        "type": "uprising",
+        "thresholds": [
+          0.66,
+          0.33
+        ],
+        "duration": 10,
+        "attacks": 3,
+        "atkPercent": 38,
+        "hasteS": 5,
+        "summonName": "Gladiador Rebelde",
+        "summonIcon": "⚔️",
+        "banner": "⛓️ LEVANTE DOS GLADIADORES"
+      }
+    ],
+    "hp": 38,
+    "maxHp": 38,
+    "atk": 15,
+    "crit": 8,
+    "eva": 8,
+    "skills": [
+      {
+        "name": "Foice do Gladiador",
+        "cost": 22,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 15,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Grito de Liberdade",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 4,
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "cleanse",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Rebelião de Capua",
+        "cost": 65,
+        "type": "dmg",
+        "mult": 1.5,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          },
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 4,
+            "duration": 4
+          }
+        ],
+        "aoe": true,
+        "chargeRequired": 2
+      }
+    ]
+  },
+  {
+    "id": "camp_anibal",
+    "order": 11,
+    "name": "Aníbal Barca",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/npcs/camp_anibal.svg",
+    "icon": "🐘",
+    "rule": "storm",
+    "desc": "A cada 18s os elefantes atropelam o time inteiro, ignorando escudo, e deixam todos mais fracos.",
+    "mechanics": [
+      {
+        "type": "stampede",
+        "every": 18,
+        "first": 10,
+        "atkPercent": 55,
+        "weak": 3,
+        "weakDuration": 4,
+        "banner": "🐘 CARGA DE ELEFANTES",
+        "source": "🐘 Carga de Elefantes"
+      }
+    ],
+    "hp": 44,
+    "maxHp": 44,
+    "atk": 15,
+    "crit": 5,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Lança Cartaginesa",
+        "cost": 22,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 15,
+            "floor1": true
+          }
+        ]
+      },
+      {
+        "name": "Tática da Tenaz",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 5,
+            "duration": 5
+          },
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": -4,
+            "target": "enemy",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Travessia dos Alpes",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.7,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ],
+        "aoe": true,
+        "chargeRequired": 2
+      }
+    ]
+  },
+  {
+    "id": "camp_scipiao",
+    "order": 12,
+    "name": "Cipião Africano",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Herói",
+    "types": [
+      "Vento"
+    ],
+    "image": "img/npcs/camp_scipiao.svg",
+    "icon": "🎯",
+    "rule": "crit",
+    "desc": "Estrategista: a cada 15s dispela seus buffs, aplica fraqueza e transforma cada buff removido em ATK permanente.",
+    "mechanics": [
+      {
+        "type": "tactician",
+        "every": 15,
+        "first": 8,
+        "atkPerBuff": 1,
+        "max": 6,
+        "weak": 3,
+        "weakDuration": 4,
+        "banner": "🎯 PLANO DE CIPIÃO",
+        "sub": "dispelar buffs vira ATK permanente"
+      }
+    ],
+    "hp": 46,
+    "maxHp": 46,
+    "atk": 15,
+    "crit": 7,
+    "eva": 6,
+    "skills": [
+      {
+        "name": "Espada de Cipião",
+        "cost": 24,
+        "type": "dmg",
+        "mult": 0.55,
+        "hits": 1,
+        "critBonus": 15,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      },
+      {
+        "name": "Disciplina Romana",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "crit",
+            "value": 20,
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Cerco de Cartago",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.6,
+        "hits": 2,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 5,
+            "duration": 4
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "camp_cleopatra",
+    "order": 13,
+    "name": "Cleópatra VII",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Mágico",
+    "types": [
+      "Agua"
+    ],
+    "image": "img/npcs/camp_cleopatra.svg",
+    "icon": "🐍",
+    "rule": "tide",
+    "desc": "A cada 16s o beijo da rainha atordoa quem está na frente, drena energia e a cura.",
+    "mechanics": [
+      {
+        "type": "charm",
+        "every": 16,
+        "first": 9,
+        "stunS": 2,
+        "drainEnergy": 18,
+        "heal": 8,
+        "banner": "🐍 BEIJO DE CLEÓPATRA"
+      }
+    ],
+    "hp": 42,
+    "maxHp": 42,
+    "atk": 15,
+    "crit": 9,
+    "eva": 8,
+    "skills": [
+      {
+        "name": "Mordida do Nilo",
+        "cost": 22,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 2,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "toxic",
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Sussurro da Rainha",
+        "cost": 40,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "nobuffs",
+            "target": "enemy",
+            "duration": 5
+          },
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": -4,
+            "target": "enemy",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Fúria de Ísis",
+        "cost": 75,
+        "type": "dmg",
+        "mult": 1.5,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ],
+        "aoe": true,
+        "channel": true,
+        "channelMult": 3
+      }
+    ]
+  },
+  {
+    "id": "camp_pompeu",
+    "order": 14,
+    "name": "Pompeu Magno",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Herói",
+    "types": [
+      "Agua"
+    ],
+    "image": "img/npcs/camp_pompeu.svg",
+    "icon": "🏛️",
+    "rule": "glass",
+    "desc": "Sua aura prende o inimigo na frente e reduz o ataque e o crítico de todo o time adversário.",
+    "mechanics": [
+      {
+        "type": "aura",
+        "foeFlags": [
+          "noSwitch"
+        ],
+        "foeStats": {
+          "atk": -2,
+          "crit": -10
+        },
+        "banner": "🏛️ ORDEM DO TRIUNFO",
+        "sub": "ninguém troca de lutador e todos atacam mais fraco"
+      }
+    ],
+    "hp": 45,
+    "maxHp": 45,
+    "atk": 16,
+    "crit": 5,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Gládio do Triunfo",
+        "cost": 24,
+        "type": "dmg",
+        "mult": 0.55,
+        "hits": 2,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 3,
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Triunfo de Roma",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": 20,
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Fúria do Mediterrâneo",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.6,
+        "hits": 1,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ],
+        "aoe": true,
+        "chargeRequired": 2
+      }
+    ]
+  },
+  {
+    "id": "camp_vercingetorix",
+    "order": 15,
+    "name": "Vercingetórix",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Planta"
+    ],
+    "image": "img/npcs/camp_vercingetorix.svg",
+    "icon": "🌿",
+    "rule": "fury",
+    "desc": "Emboscada gaulesa: aplica sangramento em quem está na frente e desaparece com pressa.",
+    "mechanics": [
+      {
+        "type": "guerrilla",
+        "every": 15,
+        "first": 8,
+        "bleedDuration": 6,
+        "atkPercent": 10,
+        "selfPct": 20,
+        "hasteS": 3,
+        "banner": "🌿 EMBOSCADA GAULESA"
+      }
+    ],
+    "hp": 45,
+    "maxHp": 45,
+    "atk": 16,
+    "crit": 7,
+    "eva": 6,
+    "skills": [
+      {
+        "name": "Lança Gaulesa",
+        "cost": 22,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 15,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 15,
+            "floor1": true
+          }
+        ]
+      },
+      {
+        "name": "Brasão dos Arvernos",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": 15,
+            "target": "self",
+            "duration": 4
+          },
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 4,
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Cerco de Gergóvia",
+        "cost": 65,
+        "type": "dmg",
+        "mult": 1.6,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 4,
+            "duration": 4
+          }
+        ],
+        "aoe": true,
+        "chargeRequired": 2
+      }
+    ]
+  },
+  {
+    "id": "camp_zenobia",
+    "order": 16,
+    "name": "Zenóbia",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Mágico",
+    "types": [
+      "Vento"
+    ],
+    "image": "img/npcs/camp_zenobia.svg",
+    "icon": "🌪️",
+    "rule": "glass",
+    "desc": "Miragem do deserto: fica quase intocável com esquiva e contra-ataque periódicos.",
+    "mechanics": [
+      {
+        "type": "mirage",
+        "every": 15,
+        "first": 8,
+        "eva": 35,
+        "evaS": 4,
+        "counterS": 3.5,
+        "counterValue": 10,
+        "banner": "🌪️ MIRAGEM DO DESERTO"
+      }
+    ],
+    "hp": 43,
+    "maxHp": 43,
+    "atk": 16,
+    "crit": 9,
+    "eva": 9,
+    "skills": [
+      {
+        "name": "Lâmina de Palmira",
+        "cost": 22,
+        "type": "dmg",
+        "mult": 0.45,
+        "hits": 2,
+        "critBonus": 15,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "crit",
+            "value": -15,
+            "target": "enemy",
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Miragem da Rainha",
+        "cost": 35,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "eva",
+            "value": 25,
+            "target": "self",
+            "duration": 4
+          },
+          {
+            "type": "cleanse",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Vendaval do Deserto",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.5,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ],
+        "aoe": true,
+        "channel": true,
+        "channelMult": 3
+      }
+    ]
+  },
+  {
+    "id": "camp_atila",
+    "order": 17,
+    "name": "Átila",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Selvagem",
+    "types": [
+      "Trevas"
+    ],
+    "image": "img/npcs/camp_atila.svg",
+    "icon": "☠️",
+    "rule": "bloodthirst",
+    "desc": "Enquanto vive, a cura inimiga é bloqueada; cada golpe seu faz o alvo sangrar.",
+    "mechanics": [
+      {
+        "type": "scourge",
+        "bleedDuration": 5,
+        "atkPercent": 10,
+        "selfPct": 20,
+        "banner": "☠️ FLAGELO DOS HUNOS",
+        "sub": "sem cura — e cada golpe faz sangrar"
+      }
+    ],
+    "hp": 47,
+    "maxHp": 47,
+    "atk": 17,
+    "crit": 6,
+    "eva": 5,
+    "skills": [
+      {
+        "name": "Flagelo Huno",
+        "cost": 24,
+        "type": "dmg",
+        "mult": 0.55,
+        "hits": 2,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 20,
+            "floor1": true
+          }
+        ]
+      },
+      {
+        "name": "Muralha de Crânios",
+        "cost": 35,
+        "type": "debuff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          },
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": -3,
+            "target": "enemy",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Cavalgada dos Hunos",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.7,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 4,
+            "duration": 4
+          }
+        ],
+        "aoe": true,
+        "chargeRequired": 2
+      }
+    ]
+  },
+  {
+    "id": "camp_belisario",
+    "order": 18,
+    "name": "Belisário",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Lutador",
+    "types": [
+      "Terra"
+    ],
+    "image": "img/npcs/camp_belisario.svg",
+    "icon": "🛡️",
+    "rule": "tide",
+    "desc": "Fecha a guarda em testudo, absorve os golpes e devolve tudo em dano em área ao abrir.",
+    "mechanics": [
+      {
+        "type": "testudo",
+        "every": 16,
+        "first": 9,
+        "window": 4,
+        "keep": 0.45,
+        "atkPercent": 35,
+        "maxHits": 5,
+        "banner": "🛡️ TESTUDO",
+        "endBanner": "🛡️ TESTUDO — REVIDE",
+        "source": "🛡️ Testudo"
+      }
+    ],
+    "hp": 47,
+    "maxHp": 47,
+    "atk": 18,
+    "crit": 4,
+    "eva": 4,
+    "skills": [
+      {
+        "name": "Espada do Estrategista",
+        "cost": 24,
+        "type": "dmg",
+        "mult": 0.6,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "weak",
+            "target": "enemy",
+            "value": 4,
+            "duration": 4
+          }
+        ]
+      },
+      {
+        "name": "Formação em Fogo",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "guard",
+            "target": "self",
+            "duration": 5,
+            "value": 0.4
+          },
+          {
+            "type": "cleanse",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Contra-ataque de Daras",
+        "cost": 65,
+        "type": "dmg",
+        "mult": 1.5,
+        "hits": 2,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 3
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "camp_constantino",
+    "order": 19,
+    "name": "Constantino",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Herói",
+    "types": [
+      "Luz"
+    ],
+    "image": "img/npcs/camp_constantino.svg",
+    "icon": "✝️",
+    "rule": "crit",
+    "desc": "Ao chegar à metade da vida, recebe a visão da cruz: mais ataque, crítico, regeneração de energia e imunidade a atordoamento.",
+    "mechanics": [
+      {
+        "type": "phase",
+        "hpBelow": 0.5,
+        "atkBonus": 4,
+        "critBonus": 15,
+        "regenMult": 2,
+        "heal": 14,
+        "immune": [
+          "stunned"
+        ],
+        "banner": "✝️ IN HOC SIGNO VINCES",
+        "sub": "metade da vida: +4 ATK, +15 crítico, cura e ímpeto"
+      }
+    ],
+    "hp": 43,
+    "maxHp": 43,
+    "atk": 18,
+    "crit": 8,
+    "eva": 7,
+    "skills": [
+      {
+        "name": "Lança da Cruz",
+        "cost": 24,
+        "type": "dmg",
+        "mult": 0.5,
+        "hits": 2,
+        "critBonus": 15,
+        "critMult": 1,
+        "effects": []
+      },
+      {
+        "name": "Edito de Milão",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "heal",
+            "target": "self",
+            "value": 12
+          },
+          {
+            "type": "cleanse",
+            "target": "self"
+          }
+        ]
+      },
+      {
+        "name": "Golpe de Ponte Mílvia",
+        "cost": 70,
+        "type": "dmg",
+        "mult": 1.6,
+        "hits": 1,
+        "critBonus": 10,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          }
+        ],
+        "aoe": true,
+        "chargeRequired": 2
+      }
+    ]
+  },
+  {
+    "id": "camp_alexandre",
+    "order": 20,
+    "name": "Alexandre Magno",
+    "npc": true,
+    "champion": true,
+    "tier": "champion",
+    "rarity": "legendary",
+    "level": 1,
+    "role": "Herói",
+    "types": [
+      "Eletrico"
+    ],
+    "image": "img/npcs/camp_alexandre.svg",
+    "icon": "⚔️",
+    "rule": "fury",
+    "desc": "Chefe final: cada inimigo que cai a 50% de vida ou morre dá cura, pressa e +2 ATK permanente (até 3x).",
+    "mechanics": [
+      {
+        "type": "conquest",
+        "hpBelow": 0.5,
+        "max": 3,
+        "atk": 2,
+        "heal": 6,
+        "hasteS": 4,
+        "banner": "⚔️ CONQUISTA",
+        "sub": "cada inimigo humilhado ou derrotado fortalece o rei"
+      }
+    ],
+    "hp": 43,
+    "maxHp": 43,
+    "atk": 18,
+    "crit": 9,
+    "eva": 8,
+    "skills": [
+      {
+        "name": "Espada de Anfípoli",
+        "cost": 24,
+        "type": "dmg",
+        "mult": 0.55,
+        "hits": 2,
+        "critBonus": 15,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "lifesteal",
+            "target": "self",
+            "percent": 20,
+            "floor1": true
+          }
+        ]
+      },
+      {
+        "name": "Falange Macedônica",
+        "cost": 40,
+        "type": "buff",
+        "mult": 0,
+        "hits": 0,
+        "critBonus": 0,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stat",
+            "stat": "atk",
+            "value": 5,
+            "target": "self",
+            "duration": 6
+          },
+          {
+            "type": "stat",
+            "stat": "crit",
+            "value": 20,
+            "target": "self",
+            "duration": 5
+          },
+          {
+            "type": "haste",
+            "target": "self",
+            "duration": 5
+          }
+        ]
+      },
+      {
+        "name": "Carga de Gaugamela",
+        "cost": 80,
+        "type": "dmg",
+        "mult": 1.9,
+        "hits": 1,
+        "critBonus": 15,
+        "critMult": 1,
+        "effects": [
+          {
+            "type": "stun",
+            "target": "enemy",
+            "duration": 2
+          },
+          {
+            "type": "vulnerable",
+            "target": "enemy",
+            "duration": 4
+          }
+        ],
+        "aoe": true,
+        "chargeRequired": 3
+      }
     ]
   }
 ]

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Battle } from '../js/engine/battle.js';
 import { AI } from '../js/engine/ai.js';
-import { RULES, MECH } from '../js/engine/arena.js';
+import { RULES } from '../js/engine/arena.js';
+import { MECHANICS, describeMechanic } from '../js/engine/mechanics.js';
 import { EFFECTS } from '../js/engine/effects.js';
 import { describeEffect } from '../js/engine/describe.js';
 import { makeRng } from '../js/engine/rng.js';
@@ -14,6 +15,7 @@ import { rarityKey } from '../js/core/progression.js';
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url), 'utf8'));
 const CHAMPS = read('../json/campeoes.json'), NPCS = read('../json/npcs.json'), CHARS = read('../json/personagens.json');
 const POOL = [...CHARS, ...NPCS];
+const by = (id) => CHAMPS.find(c => c.id === id);
 
 const S = (name, cost, type, mult, hits, effects = [], extra = {}) => ({ name, cost, type, mult, hits, critBonus: 0, critMult: 1, effects, ...extra });
 const F = (name, hp, atk, crit, eva, skills, extra = {}) => ({ id: name, name, rarity: 'normal', level: 1, role: 'X', types: ['Y'], image: '', hp, maxHp: hp, atk, crit, eva, skills, ...extra });
@@ -23,14 +25,26 @@ let n = 0;
 const test = (name, fn) => { try { fn(); n++; console.log('  ✓', name); } catch (e) { console.error('  ✗', name, '\n', e); process.exitCode = 1; } };
 
 // ---------- dados ----------
-test('campeões: regra e mecânica existem, ficha completa', () => {
-    assert.ok(CHAMPS.length >= 5);
+test('campeões: 20 chefes, regra e mecânicas-assinatura existem, ficha completa', () => {
+    assert.equal(CHAMPS.length, 20);
+    assert.deepEqual(CHAMPS.map(c => c.order), Array.from({ length: 20 }, (_, i) => i + 1));
+    assert.equal(new Set(CHAMPS.map(c => c.id)).size, 20);
+    const sigs = new Set();
     for (const c of CHAMPS) {
         assert.ok(RULES[c.rule], `${c.id}: regra ${c.rule}`);
-        assert.ok(MECH[c.mech] || (Array.isArray(c.mechanics) && c.mechanics.length), `${c.id}: mecânica ${c.mech || 'mechanics[]'}`);
+        assert.ok(Array.isArray(c.mechanics) && c.mechanics.length === 1, `${c.id}: mechanics[] com 1 assinatura`);
+        for (const m of c.mechanics) {
+            assert.ok(MECHANICS[m.type], `${c.id}: mecânica ${m.type}`);
+            const d = describeMechanic(m);
+            assert.ok(d && !/^Mecânica: /.test(d), `${c.id}: descrição de ${m.type}`);
+            sigs.add(m.type);
+        }
         assert.ok(c.desc && c.icon && c.image, `${c.id}: desc/icon/image`);
         assert.equal(c.skills.length, 3);
     }
+    assert.equal(sigs.size, 20, 'cada chefe tem uma mecânica-assinatura única');
+    assert.match(describeMechanic(by('camp_pompeu').mechanics[0]), /não pode trocar/);
+    assert.match(describeMechanic(by('camp_pompeu').mechanics[0]), /ATK/);
 });
 
 // ---------- dinâmicas de arena ----------
@@ -116,41 +130,271 @@ const champBattle = (champ, team = [F('A', 200, 5, 0, 0, [])]) => {
     const m = coliseuMatch({ team, pool: POOL, champions: [champ], fight: CHAMPION_EVERY, rng: makeRng(1) });
     return { m, b: new Battle(m.teamA, m.teamB, { seed: 1, arena: m.arena }) };
 };
-const by = (id) => CHAMPS.find(c => c.id === id);
+const hitFoe = (b, { amount = 20, from = 'a', direct = false, crit = false } = {}) => {
+    const A = b.player(from), D = b.player(from === 'a' ? 'b' : 'a');
+    return b.deliver({ amount, crit, blocked: false, attacker: A, defender: D, target: D.fighter, direct, source: 'teste' });
+};
 
-test('colosso: imune a stun e entra em postura de contra-ataque a cada 15s', () => {
-    const stun = S('s', 10, 'debuff', 0, 0, [{ type: 'stun', target: 'enemy', duration: 5 }]);
-    const { b } = champBattle(by('camp_colosso'), [F('A', 200, 5, 0, 0, [stun])]);
-    fill(b, 'a'); b.useSkill('a', 0); b.tick(40);
-    assert.equal(b.player('b').has('stunned'), false);
-    run(b, 15100); assert.ok(b.player('b').has('counterStance') || b.cues.some(c => /PEDRA/.test(c.text || '')));
+test('Adriano: guarda reduz o dano normalmente e abre janelas em que ele leva mais dano', () => {
+    const { b } = champBattle(by('camp_adriano'), [F('A', 400, 5, 0, 0, [])]);
+    const P = b.player('b');
+    assert.equal(P.mult('regen'), 0.75);
+    assert.equal(hitFoe(b, { amount: 20, direct: true }), 9);          // 20 × 0.45 (guarda fechada)
+    const opened = [];
+    b.on(e => { if (e.type === 'opening' && e.open) opened.push(e); });
+    run(b, 8200);
+    assert.equal(opened.length, 1, 'janela de guarda aberta aos 8s');
+    assert.equal(hitFoe(b, { amount: 20, direct: true }), 32);        // 20 × 1.6 (guarda aberta)
+    run(b, 5200);
+    assert.equal(hitFoe(b, { amount: 20, direct: true }), 9);         // fechou de novo
 });
 
-test('ceifador: frenesi abaixo de 50% de vida; rouba vida', () => {
-    const { b } = champBattle(by('camp_ceifador'));
-    const f = b.player('b').fighter; f.hp = Math.floor(f.maxHp * 0.4);
-    run(b, 100); assert.ok(b.player('b').mods.some(m => m.key === 'champ:frenzy'));
-    assert.ok(b.player('b').stat('atk') >= f.atk + 4);
+test('César: a Legião invoca legionários que atacam e dão +2 ATK enquanto vivos', () => {
+    const { b } = champBattle(by('camp_cesar'), [F('A', 500, 3, 0, 0, [])]);
+    const P = b.player('b');
+    const atk0 = P.stat('atk');
+    let ev = null;
+    b.on(e => { if (e.type === 'legion') ev = e; });
+    run(b, 10500);
+    assert.ok(ev, 'legião invocada aos 10s');
+    const summons = P.mods.filter(m => m.tag === 'summon');
+    assert.ok(summons.length >= 1, 'legionário em campo');
+    assert.equal(summons[0].data.mode, 'assist');
+    assert.ok(P.mods.some(m => m.key.startsWith('summonBuff:') && m.stats?.atk === 2), '+2 ATK da legião');
+    assert.equal(P.stat('atk'), atk0 + 2);
 });
 
-test('hidra: nasce uma cabeça que revida', () => {
-    const { b } = champBattle(by('camp_hidra'));
-    run(b, 11000); // a mecânica nasce a primeira cabeça aos 10s
-    const sm = b.player('b').mods.find(m => m.tag === 'summon');
-    assert.ok(sm && sm.data.mode === 'retaliate');
+test('Nero: incendeia a frente e, se o alvo já queima, espalha e sobe de nível', () => {
+    const team = [F('A1', 300, 2, 0, 0, []), F('A2', 300, 2, 0, 0, []), F('A3', 300, 2, 0, 0, [])];
+    const { b } = champBattle(by('camp_nero'), team);
+    const A = b.player('a');
+    const flames = (i) => A.mods.find(m => m.key === 'flames' && (m.owner == null || m.owner === i));
+    let spreads = 0;
+    b.on(e => { if (e.type === 'wildfire' && e.spread) spreads++; });
+    run(b, 14300);
+    assert.ok(flames(0), 'frente em chamas');
+    assert.equal(flames(0).data.pct, 12);
+    assert.ok(!flames(1) && !flames(2), 'só a frente queima no primeiro disparo');
+    run(b, 14100);
+    assert.equal(spreads, 1);
+    for (let i = 0; i < 3; i++) {
+        const m = flames(i);
+        assert.ok(m, `alvo ${i} em chamas`);
+        assert.equal(m.data.pct, 18, 'nível 2: 12% + 6%');
+    }
 });
 
-test('oráculo: remove os buffs do jogador; sela buffs aos 20s', () => {
-    const buff = S('b', 10, 'buff', 0, 0, [{ type: 'atk_boost', value: 5, target: 'self', duration: 60 }]);
-    const { b } = champBattle(by('camp_oraculo'), [F('A', 400, 5, 0, 0, [buff])]);
-    fill(b, 'a'); b.useSkill('a', 0); assert.equal(b.player('a').stat('atk'), 10);
-    run(b, 10100); assert.equal(b.player('a').stat('atk'), 5);
-    run(b, 10000); assert.ok(b.player('a').has('noBuffs'));
+test('Vespasiano: muros de 5 golpes cada dão +2 ATK por barra de pé', () => {
+    const { b } = champBattle(by('camp_vespasiano'), [F('A', 400, 1, 0, 0, [])]);
+    const P = b.player('b');
+    const atk0 = P.stat('atk');
+    let ward = null;
+    b.on(e => { if (e.type === 'ward' && e.bars.length) ward = e; });
+    run(b, 20100);
+    assert.ok(ward, 'muros erguidos aos 20s');
+    assert.equal(ward.bars.length, 2);
+    assert.equal(ward.max, 5);
+    assert.equal(P.stat('atk'), atk0 + 4, '+2 ATK por barra viva');
 });
 
-test('tempestade viva: choque no jogador aos 6s', () => {
-    const { b } = champBattle(by('camp_tempestade'));
-    run(b, 6100); assert.ok(b.player('a').mods.some(m => m.key === 'shock'));
+test('Tito: avisa, carrega e desfere o aríete; se bloqueado com escudo, fica exposto', () => {
+    const { b } = champBattle(by('camp_tito'), [F('A', 500, 1, 0, 0, [])]);
+    const A = b.player('a'), B = b.player('b');
+    let warned = 0;
+    b.on(e => { if (e.type === 'mech' && /ARÍETE/.test(e.title || '')) warned++; });
+    run(b, 8300);
+    assert.ok(warned >= 1, 'avisou a investida aos 8s');
+    EFFECTS.shield.apply({ b, src: A, dst: A, ef: { type: 'shield', target: 'self', duration: 5 } });
+    assert.ok(A.mods.some(m => m.key === 'shield'));
+    run(b, 2700);
+    assert.ok(B.mods.some(m => m.key === 'chargeStun' && m.data?.exposed), 'exposto após o escudo');
+});
+
+test('Trajano: só ganha ATK acumulativo depois de 45s de luta', () => {
+    const { b } = champBattle(by('camp_trajano'), [F('A', 500, 1, 0, 0, [])]);
+    const P = b.player('b');
+    const atk0 = P.stat('atk');
+    run(b, 44800);
+    assert.equal(P.stat('atk'), atk0);
+    run(b, 8400);
+    assert.equal(P.stat('atk'), atk0 + 1);
+});
+
+test('Marco Aurélio: ao levar um crítico, reflete 35% do dano e se cura 6', () => {
+    const { b } = champBattle(by('camp_marco_aurelio'), [F('A', 400, 10, 0, 0, [])]);
+    const A = b.player('a'), P = b.player('b');
+    P.fighter.hp = P.fighter.maxHp - 40;
+    let reacted = 0;
+    b.on(e => { if (e.type === 'critReact') reacted++; });
+    hitFoe(b, { amount: 20, from: 'a', direct: false, crit: true });
+    assert.equal(reacted, 1);
+    assert.equal(A.fighter.hp, 400 - 7, 'reflete 35% de 20');
+    assert.equal(P.fighter.hp, P.fighter.maxHp - 40 - 20 + 6, 'cura 6 depois do golpe');
+    hitFoe(b, { amount: 20, from: 'a', direct: true, crit: true });
+    assert.equal(reacted, 1, 'dano direto não dispara a reação');
+});
+
+test('Cômodo: cada golpe recebido acumula +1 ATK permanente (até 8), dano direto não conta', () => {
+    const { b } = champBattle(by('camp_comodo'), [F('A', 500, 5, 0, 0, [])]);
+    const P = b.player('b');
+    const atk0 = P.stat('atk');
+    for (let i = 0; i < 3; i++) hitFoe(b, { amount: 1, from: 'a', direct: false });
+    assert.equal(P.stat('atk'), atk0 + 3);
+    hitFoe(b, { amount: 1, from: 'a', direct: true });
+    assert.equal(P.stat('atk'), atk0 + 3);
+    for (let i = 0; i < 8; i++) hitFoe(b, { amount: 1, from: 'a', direct: false });
+    assert.equal(P.stat('atk'), atk0 + 8, 'teto de 8 acúmulos');
+});
+
+test('Espártaco: ao cair abaixo de 66% e 33% convoca gladiadores e ganha pressa', () => {
+    const { b } = champBattle(by('camp_espartaco'), [F('A', 500, 1, 0, 0, [])]);
+    const P = b.player('b'), f = P.fighter;
+    const ups = [];
+    b.on(e => { if (e.type === 'uprising') ups.push(e); });
+    run(b, 100);
+    assert.equal(ups.length, 0);
+    f.hp = Math.floor(f.maxHp * 0.6);
+    run(b, 100);
+    assert.equal(ups.length, 1);
+    assert.ok(P.mods.some(m => m.tag === 'summon'), 'gladiador rebelde em campo');
+    assert.ok(P.mods.some(m => m.key === 'haste'), 'pressa');
+    f.hp = Math.floor(f.maxHp * 0.3);
+    run(b, 100);
+    assert.equal(ups.length, 2);
+    assert.ok(P.mods.filter(m => m.tag === 'summon').length >= 2, 'segundo levante');
+});
+
+test('Aníbal: a carga de elefantes atinge o time inteiro e aplica fraqueza', () => {
+    const team = [F('A1', 400, 2, 0, 0, []), F('A2', 400, 2, 0, 0, []), F('A3', 400, 2, 0, 0, [])];
+    const { b } = champBattle(by('camp_anibal'), team);
+    const A = b.player('a');
+    let stampede = null;
+    b.on(e => { if (e.type === 'stampede') stampede = e; });
+    run(b, 10100);
+    assert.ok(stampede, 'carga disparada aos 10s');
+    assert.ok(stampede.amount > 0);
+    for (const f of A.team) assert.ok(f.hp < f.maxHp, `${f.name} levou dano em área`);
+    assert.ok(A.mods.some(m => m.type === 'weak' || (m.data && m.data.mech !== undefined) || m.key === 'weak' || (m.stats && m.stats.atk < 0)), 'fraqueza aplicada');
+    assert.equal(A.team.filter(f => f.alive).length, 3);
+});
+
+test('Cipião: dispela buffs, aplica fraqueza e converte cada buff removido em +1 ATK', () => {
+    const team = [F('A', 400, 5, 0, 0, [S('preparo', 10, 'buff', 0, 0, [
+        { type: 'stat', stat: 'atk', value: 5, target: 'self', duration: 60 },
+        { type: 'stat', stat: 'crit', value: 15, target: 'self', duration: 60 }
+    ])])];
+    const { b } = champBattle(by('camp_scipiao'), team);
+    const A = b.player('a'), P = b.player('b');
+    const atk0 = P.stat('atk');
+    fill(b, 'a'); b.useSkill('a', 0);
+    assert.equal(A.stat('atk'), 10);
+    let tac = null;
+    b.on(e => { if (e.type === 'tactician') tac = e; });
+    run(b, 8300);
+    assert.ok(tac, 'tática disparada aos 8s');
+    assert.equal(tac.removed, 2);
+    assert.equal(tac.added, 2);
+    assert.equal(P.stat('atk'), atk0 + 2);
+    assert.equal(A.stat('atk'), 5 - 3, 'buffs removidos e fraqueza −3 ATK');
+});
+
+test('Cleópatra: o beijo atordoa só quem está na frente, drena energia e a cura', () => {
+    const team = [F('A1', 400, 5, 0, 0, []), F('A2', 400, 5, 0, 0, [])];
+    const { b } = champBattle(by('camp_cleopatra'), team);
+    const A = b.player('a'), P = b.player('b');
+    A.energy = 100;
+    P.fighter.hp = P.fighter.maxHp - 30;
+    let charm = null;
+    b.on(e => { if (e.type === 'charm') charm = e; });
+    run(b, 9200);
+    assert.ok(charm, 'beijo aos 9s');
+    assert.equal(charm.stunned, true);
+    assert.equal(charm.drained, 18);
+    assert.ok(A.has('stunned'), 'frente atordoada');
+    assert.ok(!A.mods.some(m => m.key === 'stun' && m.owner === 1), 'reserva não é atordoada');
+    assert.equal(P.fighter.hp, P.fighter.maxHp - 30 + 8, 'cura 8');
+});
+
+test('Vercingetórix: emboscada aplica sangramento na frente e ganha pressa', () => {
+    const { b } = champBattle(by('camp_vercingetorix'), [F('A', 500, 2, 0, 0, [])]);
+    const A = b.player('a'), P = b.player('b');
+    let emb = null;
+    b.on(e => { if (e.type === 'guerrilla') emb = e; });
+    run(b, 8300);
+    assert.ok(emb, 'emboscada aos 8s');
+    assert.ok(A.mods.some(m => m.key === 'bleed'), 'sangramento na frente');
+    assert.ok(P.mods.some(m => m.key === 'haste'), 'pressa');
+});
+
+test('Zenóbia: miragem dá +35 de esquiva e postura de contra-ataque', () => {
+    const { b } = champBattle(by('camp_zenobia'), [F('A', 500, 2, 0, 0, [])]);
+    const P = b.player('b');
+    const eva0 = P.stat('eva');
+    let mir = null;
+    b.on(e => { if (e.type === 'mirage') mir = e; });
+    run(b, 8300);
+    assert.ok(mir, 'miragem aos 8s');
+    assert.equal(P.stat('eva'), eva0 + 35);
+    assert.ok(P.has('counterStance'), 'postura de contra-ataque');
+});
+
+test('Átila: bloqueia a cura inimiga enquanto vive e seus golpes aplicam sangramento', () => {
+    const { b } = champBattle(by('camp_atila'), [F('A', 500, 2, 0, 0, [])]);
+    const A = b.player('a'), P = b.player('b');
+    assert.ok(A.has('noHeal'), 'cura bloqueada pela aura do Flagelo');
+    assert.equal(b.heal(A, A.fighter, 20), 0);
+    hitFoe(b, { amount: 10, from: 'b', direct: false });
+    assert.ok(A.mods.some(m => m.key === 'bleed'), 'golpe de Átila faz sangrar');
+    assert.ok(P.fighter.hp > 0);
+});
+
+test('Belisário: testudo reduz o dano, acumula golpes e devolve dano em área ao abrir', () => {
+    const { b } = champBattle(by('camp_belisario'), [F('A', 600, 2, 0, 0, [])]);
+    const A = b.player('a');
+    let start = null, end = null;
+    b.on(e => { if (e.type === 'testudo') { if (e.active) start = e; else end = e; } });
+    for (let t = 0; t < 10000 && !start; t += 33) b.tick(33);
+    assert.ok(start, 'testudo aberto aos 9s');
+    assert.equal(hitFoe(b, { amount: 20, from: 'a', direct: true }), 9);   // 20 × 0.45
+    assert.equal(hitFoe(b, { amount: 20, from: 'a', direct: true }), 9);
+    run(b, 4300);
+    assert.ok(end, 'testudo fechou');
+    assert.equal(end.hits, 2);
+    assert.ok(end.amount >= 10, `devolveu dano em área (${end?.amount})`);
+    assert.ok(A.fighter.hp < 600, 'time inimigo levou o revide');
+});
+
+test('Alexandre: inimigos a ≤50% ou derrotados dão cura, pressa e +2 ATK permanente (até 3x)', () => {
+    const team = [F('A1', 400, 1, 0, 0, []), F('A2', 400, 1, 0, 0, []), F('A3', 400, 1, 0, 0, [])];
+    const { b } = champBattle(by('camp_alexandre'), team);
+    const A = b.player('a'), P = b.player('b');
+    const atk0 = P.stat('atk');
+    P.fighter.hp = P.fighter.maxHp - 40;
+    A.team[0].hp = 150;
+    b.tick(33);
+    assert.equal(P.stat('atk'), atk0 + 2, '1º domínio');
+    assert.ok(P.mods.some(m => m.key === 'haste'), 'pressa da conquista');
+    assert.ok(P.fighter.hp > P.fighter.maxHp - 40, 'curou');
+    A.team[1].hp = 0;
+    b.tick(33);
+    assert.equal(P.stat('atk'), atk0 + 4, '2º domínio');
+    A.team[2].hp = 0;
+    b.tick(33);
+    assert.equal(P.stat('atk'), atk0 + 6, '3º domínio');
+    A.team[0].hp = 10;
+    b.tick(33);
+    assert.equal(P.stat('atk'), atk0 + 6, 'teto de 3 conquistas');
+});
+
+test('campeões: partidas terminam sem travar (IA x IA)', () => {
+    for (const c of CHAMPS) {
+        const team = CHARS.slice(0, 3);
+        const m = coliseuMatch({ team, pool: POOL, champions: [c], fight: CHAMPION_EVERY, rng: makeRng(5) });
+        const b = new Battle(m.teamA, m.teamB, { seed: 5, arena: m.arena });
+        const a1 = new AI(b, 'a', { seed: 1 }), a2 = new AI(b, 'b', { seed: 2 });
+        for (let i = 0; i < 30000 && !b.winner; i++) { b.tick(33); a1.update(33); a2.update(33); }
+        assert.ok(b.winner, `${c.id}: não terminou`);
+    }
 });
 
 test('congelar aceita valor configurado (o padrão continua 50)', () => {
@@ -163,51 +407,6 @@ test('congelar aceita valor configurado (o padrão continua 50)', () => {
     EFFECTS.freeze_half.apply({ b, dst: P, ef: { type: 'freeze_half', target: 'enemy', value: 20 } });
     assert.equal(P.energy, 70, 'com valor: congela só o configurado');
     assert.match(describeEffect({ type: 'freeze_half', value: 20 }), /20 de energia/);
-});
-
-test('colosso glacial: dreno fraco, pulso espaçado e Era Glacial com recarga', () => {
-    const c = by('camp_colosso_glacial');
-    const aura = c.mechanics.find(m => m.type === 'aura');
-    const pulse = c.mechanics.find(m => m.type === 'pulse');
-    const era = c.skills.find(s => s.name === 'Era Glacial');
-    assert.equal(aura.foeMult.regen, 0.9);
-    assert.ok(pulse.every >= 28 && pulse.first >= 16, 'a tempestade não chega cedo nem seguida');
-    assert.equal(pulse.effects[0].value, 20, 'a tempestade tira 20, não 50');
-    assert.ok(era.cooldown >= 15 && era.effects[0].value === 20, 'a Era Glacial tem recarga e congela 20');
-
-    const { b } = champBattle(c, [F('A', 5000, 1, 0, 0, [])]);
-    const P = b.player('a');
-    let drained = 0, freezes = 0;
-    b.on(e => { if (e.type === 'freeze') { drained += e.amount; freezes++; } });
-    for (let t = 0; t < 60000 && !b.winner; t += 100) {
-        P.energy = 100;                                  // isola o dreno: a barra sempre começa cheia
-        b.tick(100);
-    }
-    assert.ok(freezes <= 3, `a tempestade não pode virar spam (${freezes} em 60s)`);
-    assert.ok(drained <= 60, `o gelo não pode sugar a barra inteira (${drained} em 60s)`);
-});
-
-test('conde e banshee: menos roubo de vida e dreno de energia', () => {
-    const conde = by('camp_conde_carmesim');
-    const pulse = conde.mechanics.find(m => m.type === 'pulse');
-    const banquete = conde.skills.find(s => s.name === 'Banquete Sombrio');
-    assert.ok(pulse.every >= 20 && pulse.effects[0].atkPercent <= 20, 'o dreno do conde é mais brando');
-    assert.ok(banquete.effects[0].percent <= 40, 'o banquete não rouba tanta vida');
-
-    const banshee = by('camp_banshee');
-    const lamento = banshee.mechanics.find(m => m.type === 'pulse');
-    assert.ok(lamento.every >= 18 && lamento.effects[0].value >= -20, 'o lamento drena menos e mais espaçado');
-});
-
-test('campeões: sobrevivem à queda do lutador e partidas terminam (IA x IA)', () => {
-    for (const c of CHAMPS) {
-        const team = CHARS.slice(0, 3);
-        const m = coliseuMatch({ team, pool: POOL, champions: [c], fight: CHAMPION_EVERY, rng: makeRng(5) });
-        const b = new Battle(m.teamA, m.teamB, { seed: 5, arena: m.arena });
-        const a1 = new AI(b, 'a', { seed: 1 }), a2 = new AI(b, 'b', { seed: 2 });
-        for (let i = 0; i < 30000 && !b.winner; i++) { b.tick(33); a1.update(33); a2.update(33); }
-        assert.ok(b.winner, `${c.id}: não terminou`);
-    }
 });
 
 // ---------- matchmaking e recompensas ----------
@@ -245,6 +444,10 @@ test('luta normal: dinâmica sorteada (sem repetir a anterior); campeão a cada 
         }
     }
     assert.deepEqual([5, 10, 15, 20].map(f => championFor(f, CHAMPS).id), [CHAMPS[0].id, CHAMPS[1].id, CHAMPS[2].id, CHAMPS[3].id]);
+    assert.deepEqual([50, 55, 60, 65, 70, 75].map(f => championFor(f, CHAMPS).id),
+        CHAMPS.slice(9, 15).map(c => c.id));
+    assert.deepEqual([5, 25, 45, 55].map(f => championFor(f, CHAMPS, 1).id),
+        [CHAMPS[10].id, CHAMPS[14].id, CHAMPS[18].id, CHAMPS[0].id]);
 });
 
 test('"Trancados" só sai com 2+ lutadores', () => {
