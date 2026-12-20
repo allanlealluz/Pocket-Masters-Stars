@@ -57,7 +57,7 @@ const SANTA = {
     role: 'Heroi',
     types: ['Luz', 'Neutro'],
     rarity: 'legendary',
-    hp: 320, maxHp: 320, atk: 26, crit: 6, eva: 14,
+    hp: 320, maxHp: 320, atk: 22, crit: 6, eva: 10,
     image: 'img/bosses/boss_papai_noel.png',
     npc: true,
     obtencao: ['evento'],
@@ -67,16 +67,16 @@ const SANTA = {
         { name: 'Saco de Presentes', cost: 20, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
           desc: 'Tira presentes do saco: ganha pressa, escudo e caixas para o time.',
           effects: [{ type: 'haste', target: 'self', duration: 4 },
-                    { type: 'shield', target: 'self', duration: 6 },
+                    { type: 'shield', target: 'self', duration: 5 },
                     { type: 'box', target: 'self', count: 2 }] },
-        { name: 'Chicote das Renas', cost: 40, type: 'dmg', mult: 0.8, hits: 2, critBonus: 0, critMult: 1,
+        { name: 'Chicote das Renas', cost: 40, type: 'dmg', mult: 0.55, hits: 2, critBonus: 0, critMult: 1,
           desc: 'Dois golpes rápidos que esvaziam a barra de energia do alvo.',
           effects: [{ type: 'freeze_total', target: 'enemy' }] },
-        { name: 'Meia-Noite', cost: 70, type: 'dmg', mult: 1.4, hits: 1, aoe: true, critBonus: 10, critMult: 1,
+        { name: 'Meia-Noite', cost: 70, type: 'dmg', mult: 0.9, hits: 1, aoe: true, critBonus: 5, critMult: 1,
           desc: 'Presentes em chamas para todo o time: queima, sangra e rouba vida.',
-          effects: [{ type: 'flames', target: 'enemy', value: 4, every: 1, duration: 5 },
-                    { type: 'bleed', target: 'enemy', value: 3, every: 1, duration: 5, selfPct: 20 },
-                    { type: 'lifesteal', target: 'self', value: 30 }] }
+          effects: [{ type: 'flames', target: 'enemy', value: 3, every: 1, duration: 4 },
+                    { type: 'bleed', target: 'enemy', value: 2, every: 1, duration: 4, selfPct: 15 },
+                    { type: 'lifesteal', target: 'self', value: 20 }] }
     ]
 };
 
@@ -230,50 +230,50 @@ export const SEASONAL_EVENTS = [
         extraChars: [
             {
                 id: 'npc_natal_goblin', name: 'Goblin Natalino', world: 'natal', role: 'Selvagem',
-                types: ['Terra', 'Neutro'], rarity: 'normal', hp: 90, maxHp: 90, atk: 12, crit: 6, eva: 8,
+                types: ['Terra', 'Neutro'], rarity: 'normal', hp: 40, maxHp: 40, atk: 10, crit: 6, eva: 8,
                 image: 'img/npcs/npc_natal_goblin.png', npc: true, noReward: true, obtencao: ['evento'], eventId: 'natal',
                 skills: [
-                    { name: 'Tacada de Doce', cost: 20, type: 'dmg', mult: 1.0, hits: 1, critBonus: 0, critMult: 1, desc: 'Bate com um bastão de doces.' },
-                    { name: 'Armadilha de Presente', cost: 45, type: 'dmg', mult: 0.7, hits: 1, critBonus: 0, critMult: 1,
-                      desc: 'Um presente falso explode e envenena.', effects: [{ type: 'poison', target: 'enemy', value: 2, every: 1, duration: 4 }] },
-                    { name: 'Chuva de Bolas de Neve', cost: 60, type: 'dmg', mult: 0.5, hits: 3, critBonus: 0, critMult: 1, desc: 'Joga várias bolas de neve.' }
+                    { name: 'Tacada de Doce', cost: 20, type: 'dmg', mult: 0.9, hits: 1, critBonus: 0, critMult: 1, desc: 'Bate com um bastão de doces.' },
+                    { name: 'Armadilha de Presente', cost: 45, type: 'dmg', mult: 0.6, hits: 1, critBonus: 0, critMult: 1,
+                      desc: 'Um presente falso explode e envenena.', effects: [{ type: 'toxic', target: 'enemy', value: 2, duration: 4 }] },
+                    { name: 'Chuva de Bolas de Neve', cost: 60, type: 'dmg', mult: 0.4, hits: 3, critBonus: 0, critMult: 1, desc: 'Joga várias bolas de neve.' }
                 ]
             },
             {
                 id: 'npc_natal_elfo_miro', name: 'Miro, o Elfo Gestor', world: 'natal', role: 'Mágico',
-                types: ['Luz', 'Neutro'], rarity: 'rare', hp: 120, maxHp: 120, atk: 14, crit: 5, eva: 10,
+                types: ['Luz', 'Neutro'], rarity: 'rare', hp: 55, maxHp: 55, atk: 12, crit: 5, eva: 8,
                 image: 'img/npcs/npc_natal_elfo_miro.png', npc: true, noReward: true, obtencao: ['evento'], eventId: 'natal',
                 skills: [
                     { name: 'Ordem de Oficina', cost: 20, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
-                      desc: 'Organiza a equipe e concede energia.', effects: [{ type: 'energy', target: 'self', value: 25 }] },
-                    { name: 'Relatório Urgente', cost: 45, type: 'dmg', mult: 1.1, hits: 1, critBonus: 0, critMult: 1,
-                      desc: 'Um golpe preciso que enfraquece o alvo.', effects: [{ type: 'atk_down', target: 'enemy', value: 15, duration: 4 }] },
+                      desc: 'Organiza a equipe e concede energia.', effects: [{ type: 'energy', target: 'self', value: 20 }] },
+                    { name: 'Relatório Urgente', cost: 45, type: 'dmg', mult: 0.9, hits: 1, critBonus: 0, critMult: 1,
+                      desc: 'Um golpe preciso que enfraquece o alvo.', effects: [{ type: 'weak', target: 'enemy', value: 10, duration: 4 }] },
                     { name: 'Plano de Emergência', cost: 65, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
-                      desc: 'Cura e protege com um plano de contingência.', effects: [{ type: 'heal', target: 'self', value: 35 }, { type: 'shield', target: 'self', duration: 5 }] }
+                      desc: 'Cura e protege com um plano de contingência.', effects: [{ type: 'heal', target: 'self', value: 25 }, { type: 'shield', target: 'self', duration: 4 }] }
                 ]
             },
             {
                 id: 'npc_natal_maquina_brinquedos', name: 'Máquina de Brinquedo', world: 'natal', role: 'Mecânico',
-                types: ['Metal', 'Neutro'], rarity: 'rare', hp: 150, maxHp: 150, atk: 16, crit: 4, eva: 5,
+                types: ['Terra', 'Neutro'], rarity: 'rare', hp: 60, maxHp: 60, atk: 12, crit: 4, eva: 4,
                 image: 'img/npcs/npc_natal_maquina_brinquedos.png', npc: true, noReward: true, obtencao: ['evento'], eventId: 'natal',
                 skills: [
-                    { name: 'Corte de Engrenagem', cost: 20, type: 'dmg', mult: 1.1, hits: 1, critBonus: 0, critMult: 1, desc: 'Golpe mecânico cortante.' },
-                    { name: 'Abraço de Caixa', cost: 45, type: 'dmg', mult: 0.9, hits: 1, critBonus: 0, critMult: 1,
+                    { name: 'Corte de Engrenagem', cost: 20, type: 'dmg', mult: 0.9, hits: 1, critBonus: 0, critMult: 1, desc: 'Golpe mecânico cortante.' },
+                    { name: 'Abraço de Caixa', cost: 45, type: 'dmg', mult: 0.7, hits: 1, critBonus: 0, critMult: 1,
                       desc: 'Prende o alvo em uma caixa de brinquedo.', effects: [{ type: 'stun', target: 'enemy', duration: 1 }] },
-                    { name: 'Protocolo Natal Zero', cost: 70, type: 'dmg', mult: 0.6, hits: 3, critBonus: 5, critMult: 1,
+                    { name: 'Protocolo Natal Zero', cost: 70, type: 'dmg', mult: 0.45, hits: 3, critBonus: 5, critMult: 1,
                       desc: 'Rajada de ataques de brinquedo assassino.', effects: [{ type: 'bleed', target: 'enemy', value: 2, every: 1, duration: 3, selfPct: 10 }] }
                 ]
             },
             {
                 id: 'npc_natal_rena', name: 'Rena Natalina', world: 'natal', role: 'Selvagem',
-                types: ['Vento', 'Neutro'], rarity: 'normal', hp: 100, maxHp: 100, atk: 13, crit: 8, eva: 14,
+                types: ['Vento', 'Neutro'], rarity: 'normal', hp: 42, maxHp: 42, atk: 11, crit: 8, eva: 12,
                 image: 'img/npcs/npc_natal_rena.png', npc: true, noReward: true, obtencao: ['evento'], eventId: 'natal',
                 skills: [
-                    { name: 'Investida de Chifres', cost: 20, type: 'dmg', mult: 1.1, hits: 1, critBonus: 0, critMult: 1, desc: 'Avança com os chifres.' },
-                    { name: 'Luzes Cegantes', cost: 40, type: 'dmg', mult: 0.8, hits: 1, critBonus: 0, critMult: 1,
-                      desc: 'Pisca luzes natalinas para confundir.', effects: [{ type: 'blind', target: 'enemy', duration: 3 }] },
+                    { name: 'Investida de Chifres', cost: 20, type: 'dmg', mult: 0.95, hits: 1, critBonus: 0, critMult: 1, desc: 'Avança com os chifres.' },
+                    { name: 'Luzes Cegantes', cost: 40, type: 'dmg', mult: 0.7, hits: 1, critBonus: 0, critMult: 1,
+                      desc: 'Pisca luzes natalinas para confundir.', effects: [{ type: 'weak', target: 'enemy', value: 10, duration: 3 }] },
                     { name: 'Galope de Natal', cost: 60, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
-                      desc: 'Ganha velocidade e energia.', effects: [{ type: 'haste', target: 'self', duration: 4 }, { type: 'energy', target: 'self', value: 20 }] }
+                      desc: 'Ganha velocidade e energia.', effects: [{ type: 'haste', target: 'self', duration: 4 }, { type: 'energy', target: 'self', value: 15 }] }
                 ]
             },
             SANTA

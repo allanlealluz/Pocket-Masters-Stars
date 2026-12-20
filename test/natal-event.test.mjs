@@ -13,6 +13,8 @@ globalThis.localStorage = {
 
 const { getSeasonalEvent, buildSeasonalStages, seasonalExtraCatalog } = await import('../js/data/seasonal-events.js');
 const { describeSkill } = await import('../js/engine/describe.js');
+const { EFFECTS, normalize } = await import('../js/engine/effects.js');
+const { ELEMENTS } = await import('../js/core/elements.js');
 const { hasSeenDialogue, markDialogueSeen, resetDialogueSeen, playDialogue } = await import('../js/ui/dialogue.js');
 const { seasonalPool } = await import('../js/modes/seasonal.js');
 
@@ -33,7 +35,15 @@ for (const c of extras) {
     assert.equal(buf.readUInt32BE(0), 0x89504e47, `${c.id}: PNG inválido`);
     assert.equal(buf[25], 6, `${c.id}: PNG precisa ter canal alpha`);
     assert.ok((c.skills || []).length >= 3, `${c.id}: tem pelo menos 3 habilidades`);
-    for (const s of c.skills) assert.doesNotThrow(() => describeSkill(s, c), `${c.id}/${s.name}: describe não quebra`);
+    // Tipos e efeitos precisam existir no motor: um "Metal" ou um "poison" só quebra na batalha.
+    for (const tp of c.types || []) assert.ok(ELEMENTS.includes(tp), `${c.id}: tipo inválido "${tp}"`);
+    for (const s of c.skills) {
+        assert.doesNotThrow(() => describeSkill(s, c), `${c.id}/${s.name}: describe não quebra`);
+        for (const ef of s.effects || []) {
+            assert.ok(EFFECTS[ef.type], `${c.id}/${s.name}: efeito inexistente "${ef.type}"`);
+            assert.doesNotThrow(() => normalize({ ...ef }), `${c.id}/${s.name}: normalize rejeita "${ef.type}"`);
+        }
+    }
 }
 assert.match(byId.get('papai_noel').image, /^img\/bosses\/boss_papai_noel\.png$/);
 // Inimigos do evento entram nas fases, mas não são prêmio de baú/chefe.
