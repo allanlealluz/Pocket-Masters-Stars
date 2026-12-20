@@ -20,7 +20,7 @@ function rosterHtml(p, key, mine) {
         const click = canSwitch ? `onpointerdown="switchChar('${key}', ${i})" oncontextmenu="showInfo('${key}', ${i}); return false;"`
             : !mine ? `onclick="showInfo('${key}', ${i})"` : '';   // reserva do inimigo: toque para ver quem é
         const style = limbo ? 'filter:grayscale(1) brightness(.35); cursor:not-allowed;' : cooling ? 'filter:brightness(.4); cursor:wait;' : canSwitch ? 'cursor:pointer;' : '';
-        const title = `${c.name} · ${Math.ceil(c.hp)}/${c.maxHp} HP${wound ? ` · 🩸 máx -${Math.round(wound * 100)}%` : ''}${limbo ? ' · 🌑 LIMBO (fora da luta)' : ''}`;
+        const title = `${c.name} · ${Math.ceil(c.hp)}/${c.maxHp} HP${wound ? ` · 🩸 máx -${Math.round(wound * 100)}%` : ''}${limbo ? ' · 🌑 LIMBO (fora da luta, sofre dano)' : ''}`;
         const mini = `hp-mini${wound ? ' wounded' : ''}`;
         const miniStyle = wound ? ` style="--wound:${(wound * 100).toFixed(1)}%"` : '';
         return `<span class="team-slot"><img src="${esc(imgSrc(c))}" class="${cl}" style="${style}" ${click} title="${esc(title)}"><i class="${mini}"${miniStyle}><b style="width:${hpPct}%"></b></i></span>`;
@@ -97,7 +97,7 @@ function statusTags(p, c) {
         [st.protectorInverse, '#8e44ad', `🔁REFLEXÃO${cd('protectorInverse')}`, 'Reflexão: desvia parte do dano recebido ao oponente'],
         [st.intangible, '#74b9ff', `👻INTANGÍVEL${cd('intangible')}`, 'Intangível: golpes e efeitos passam direto'],
         [st.immortal, '#dff9fb', `✨IMORTAL${cd('immortal')}`, 'Imortalidade: não cai abaixo de 1 HP uma vez'],
-        [c.limbo, '#a29bfe', `🌑LIMBO${cd('limbo')}`, 'Limbo: fora da luta'],
+        [c.limbo, '#a29bfe', `🌑LIMBO${cd('limbo')}`, 'Limbo: fora da luta e sofrendo dano'],
         [steals.length > 0, '#1dd1a1', steals.map(s => `${s.mode === 'copy' ? '📋CÓPIA' : '🌀ROUBO'} ${secs(s.left)}s`).join(' · '), 'Habilidade temporária'],
         [st.channel, '#c58cff', '🟣CANALIZANDO', 'Carregando habilidade'],
         [st.buffBlock, '#ff7675', `🚫SEM BUFFS${cd('buffBlock')}`, 'Não pode receber buffs'],

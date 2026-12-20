@@ -1,5 +1,6 @@
 // node test/limbo.test.mjs — LIMBO do Nidere: o lutador sai do jogo por um tempo.
 // Não pode ser selecionado, atacado, curado nem receber efeitos, e não regenera energia.
+// Enquanto está lá dentro, sofre um dano fixo pequeno por pulso (padrão 1 a cada 1s).
 import assert from 'node:assert/strict';
 import { Battle } from '../js/engine/battle.js';
 import { normalize, runEffects } from '../js/engine/effects.js';
@@ -91,10 +92,64 @@ t('limbo: expirado, o lutador volta a ser selecionável', () => {
     assert.equal(b.switchTo('b', 0), true, 'pode voltar para a frente');
 });
 
+t('limbo: quem está nele sofre 1 de dano por segundo (padrão) e o resto do time não', () => {
+    const a = F('a', 'Nidere', 100, 10, LIMBO);
+    const front = F('e1', 'Frente', 60, 10, []);
+    const bench = F('e2', 'Reserva', 60, 10, []);
+    const b = new Battle([a], [front, bench]);
+    fill(b, 'a');
+    b.useSkill('a', 0);
+    b.tick(2100);
+    const Q = b.player('b');
+    assert.equal(Q.team[0].hp, 58, '2 pulsos de 1');
+    assert.equal(Q.team[1].hp, 60, 'quem assumiu não leva o dano do limbo');
+    b.tick(2900);                                       // total 5000 ms: 5 pulsos e a marca expira
+    assert.equal(Q.team[0].hp, 55);
+    assert.equal(Q.isInLimbo(Q.team[0]), false);
+    b.tick(2000);
+    assert.equal(Q.team[0].hp, 55, 'fora do limbo não toma mais dano');
+});
+
+t('limbo: dano por pulso configurável (ex.: 2 a cada 4s)', () => {
+    const skill = [S('Limbo Lento', 10, 'buff', 0, 0, [{ type: 'limbo', target: 'enemy', duration: 9, value: 2, every: 4 }])];
+    const a = F('a', 'Nidere', 100, 10, skill);
+    const front = F('e1', 'Frente', 60, 10, []);
+    const bench = F('e2', 'Reserva', 60, 10, []);
+    const b = new Battle([a], [front, bench]);
+    fill(b, 'a');
+    b.useSkill('a', 0);
+    b.tick(3900);
+    const Q = b.player('b');
+    assert.equal(Q.team[0].hp, 60, 'ainda não deu o primeiro pulso');
+    b.tick(4200);                                       // total 8100 ms: pulsos em 4s e 8s
+    assert.equal(Q.team[0].hp, 56, '2 de dano a cada 4s');
+    b.tick(1000);                                       // 9,1s: expirou sem pulsar de novo em 12s
+    assert.equal(Q.team[0].hp, 56);
+});
+
+t('limbo: o dano do limbo pode derrubar quem está fora e a marca some', () => {
+    const a = F('a', 'Nidere', 100, 10, LIMBO);
+    const front = F('e1', 'Frente', 3, 10, []);
+    const bench = F('e2', 'Reserva', 60, 10, []);
+    const b = new Battle([a], [front, bench]);
+    const ev = collect(b);
+    fill(b, 'a');
+    b.useSkill('a', 0);
+    b.tick(3500);
+    const Q = b.player('b');
+    assert.equal(Q.team[0].alive, false, '3 pulsos de 1 derrubam quem tinha 3 de vida');
+    assert.equal(Q.isInLimbo(Q.team[0]), false, 'a marca do limbo sai com a queda');
+    assert.ok(ev.some(e => e.type === 'down' && e.name === 'Frente'), 'a queda é anunciada');
+    assert.equal(Q.active, 1, 'quem assumiu continua na frente');
+    assert.equal(b.winner, null, 'a luta continua');
+});
+
 t('limbo normaliza e descreve com o nome certo', () => {
     assert.equal(normalize({ type: 'limbo', duration: 4 }).type, 'limbo');
     assert.match(describeEffect({ type: 'limbo', duration: 5 }), /🌑 LIMBO/);
     assert.match(describeEffect({ type: 'limbo', duration: 5 }), /não pode ser selecionado/);
+    assert.match(describeEffect({ type: 'limbo', duration: 5 }), /sofre 1 de dano a cada 1s/);
+    assert.match(describeEffect({ type: 'limbo', duration: 4, value: 2, every: 4 }), /sofre 2 de dano a cada 4s/);
 });
 
 console.log('limbo ok');

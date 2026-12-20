@@ -211,13 +211,33 @@ defineEffect('intangible', { target: 'self', apply({ b, dst, ef }) {
 
 // LIMBO (Nidere): diferente de atordoar/travar troca, o lutador sai do jogo por um tempo.
 // Não pode ser selecionado, atacado, curado nem receber efeitos; outro aliado vivo assume na hora.
+// Enquanto está lá dentro, sofre um dano fixo pequeno por pulso (`value`, padrão 1; `every`, padrão 1s).
 // Nunca manda o último lutador jogável para o limbo — se o time todo estivesse lá, a luta travaria.
 defineEffect('limbo', { target: 'enemy', apply({ b, dst, ef }) {
     const idx = dst.active;
     const jogaveis = dst.team.filter(f => f.alive && !dst.isInLimbo?.(f));
     if (jogaveis.length <= 1) return;
+    const dmg = ef.value === undefined || ef.value === null || ef.value === '' ? 1
+        : Math.max(0, Math.floor(Number(ef.value) || 0));
+    const every = Math.max(0.5, Number(ef.every) || 1) * 1000;
+    let acc = 0;
     const m = give(dst, { key: 'limbo', owner: idx, durationMs: ms(ef, 4), tag: 'debuff',
-        flags: ['limbo'], data: { fighter: idx } });
+        flags: ['limbo'], data: { fighter: idx, dmg, every: every / 1000 },
+        onTick(dt, mod, owner, battle) {
+            if (battle.winner || dmg <= 0) return;
+            acc += dt;
+            while (acc >= every) {
+                acc -= every;
+                const f = owner.team[mod.owner ?? owner.active];   // DoT pessoal: atinge quem está no limbo
+                if (!f?.alive) break;
+                battle.damageFighter(owner, f, dmg, { source: '🌑 Limbo', throughLimbo: true });
+                if (f.hp <= 0) {                                     // morreu no limbo: a marca não segura mais ninguém
+                    owner.removeMods(x => x === mod);
+                    break;
+                }
+                battle.checkDeaths(owner);
+            }
+        } });
     if (!m) return;
     b.emit('limbo', { side: dst.side, name: dst.fighter.name, duration: ef.duration || 4 });
     b.ensureAvailable?.(dst);

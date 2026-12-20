@@ -75,7 +75,13 @@ export function describeEffect(raw, skill = null) {
         case 'stat_pct':     return `${e.value > 0 ? '+' : ''}${e.value}% de ${STAT[e.stat]} ${who}${d || ' por 5s'} (multiplica o atributo base)`;
         case 'weak':         return `📉 WEAK (Fraqueza)${e.aoe ? ' em TODA a equipe inimiga' : ''}${d || ' por 1s'}: ataques do inimigo causam -${Math.abs(e.value ?? 10)} de dano`;
         case 'stun':         return `⛔ Atordoa ${e.aoe ? 'TODA a equipe inimiga' : 'o inimigo'}${dur(e, 1)}: não usa skill, não esquiva e não recupera energia`;
-        case 'limbo':        return `🌑 LIMBO${d || ' por 4s'}: o lutador SAIRÁ DO JOGO — não pode ser selecionado, atacado, curado nem receber efeitos, e não regenera energia. Outro aliado vivo assume na hora. Não manda o último lutador jogável para o limbo`;
+        case 'limbo': {
+            const raw = e.value;
+            const per = raw === undefined || raw === null || raw === '' ? 1 : Math.max(0, Math.floor(Number(raw) || 0));
+            const every = Math.max(0.5, Number(e.every) || 1);
+            const dmgTxt = per > 0 ? ` Enquanto está lá dentro, sofre ${per} de dano a cada ${every}s.` : '';
+            return `🌑 LIMBO${d || ' por 4s'}: o lutador SAIRÁ DO JOGO — não pode ser selecionado, atacado, curado nem receber efeitos, e não regenera energia.${dmgTxt} Outro aliado vivo assume na hora. Não manda o último lutador jogável para o limbo`;
+        }
         case 'curse':        return `☠️ Maldição${d || ' por 5s'}: energia do inimigo regenera pela metade`;
         case 'vulnerable':   return `💔 Vulnerável${d || ' por 5s'}: inimigo recebe +50% de dano`;
         case 'nobuffs':      return `🚫 Inimigo não consegue receber buffs${d}`;

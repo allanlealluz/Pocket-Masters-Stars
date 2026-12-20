@@ -397,7 +397,8 @@ export class Battle {
         // INTANGÍVEL: última linha de defesa do HP. Cobre tudo que não passa por deliver()
         // (veneno, chamas, choque, arena, mecânicas de chefe, dano compartilhado...).
         // Custos/dano em si mesmo seguem valendo (info.selfDamage); só o Dispel remove o buff.
-        if (!info.selfDamage && (P.isIntangible?.(f) || P.isInLimbo?.(f))) return 0;
+        // LIMBO: fora da luta, o dano não encosta — exceto o próprio dano contínuo do Limbo (throughLimbo).
+        if (!info.selfDamage && (P.isIntangible?.(f) || (P.isInLimbo?.(f) && !info.throughLimbo))) return 0;
         let left = amount;
         if (left > 0 && !info.selfDamage && info.applyTeamDamage !== false) {
             left = this.teamDamage(P, {
