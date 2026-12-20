@@ -1,0 +1,69 @@
+// node test/natal-event.test.mjs
+// Evento de Natal: NPCs próprios (com sprite PNG alpha), chefe final, história
+// introdutória (Mr Pocket + Miro) e o sistema de diálogo reutilizável.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+
+globalThis.localStorage = {
+    _d: {},
+    getItem(k) { return this._d[k] ?? null; },
+    setItem(k, v) { this._d[k] = String(v); },
+    removeItem(k) { delete this._d[k]; }
+};
+
+const { getSeasonalEvent, buildSeasonalStages, seasonalExtraCatalog } = await import('../js/data/seasonal-events.js');
+const { describeSkill } = await import('../js/engine/describe.js');
+const { hasSeenDialogue, markDialogueSeen, resetDialogueSeen, playDialogue } = await import('../js/ui/dialogue.js');
+const { seasonalPool } = await import('../js/modes/seasonal.js');
+
+const ev = getSeasonalEvent('natal');
+assert.ok(ev, 'evento natal existe');
+
+// ---------- NPCs e chefe do evento ----------
+const extras = seasonalExtraCatalog(ev);
+const byId = new Map(extras.map(c => [c.id, c]));
+for (const id of ['npc_natal_goblin', 'npc_natal_elfo_miro', 'npc_natal_maquina_brinquedos', 'npc_natal_rena', 'papai_noel']) {
+    assert.ok(byId.has(id), `${id} faz parte do evento`);
+}
+for (const c of extras) {
+    assert.ok(c.image, `${c.id}: tem sprite`);
+    const png = new URL(`../${c.image}`, import.meta.url);
+    assert.ok(fs.existsSync(png), `${c.id}: sprite faltando (${c.image})`);
+    const buf = fs.readFileSync(png);
+    assert.equal(buf.readUInt32BE(0), 0x89504e47, `${c.id}: PNG inválido`);
+    assert.equal(buf[25], 6, `${c.id}: PNG precisa ter canal alpha`);
+    assert.ok((c.skills || []).length >= 3, `${c.id}: tem pelo menos 3 habilidades`);
+    for (const s of c.skills) assert.doesNotThrow(() => describeSkill(s, c), `${c.id}/${s.name}: describe não quebra`);
+}
+assert.match(byId.get('papai_noel').image, /^img\/bosses\/boss_papai_noel\.png$/);
+// Inimigos do evento entram nas fases, mas não são prêmio de baú/chefe.
+assert.equal(seasonalPool(ev, extras).length, 0, 'NPCs do Natal não entram na coleção');
+
+// ---------- fases ----------
+const stages = buildSeasonalStages(ev, []);
+assert.equal(stages.length, 60);
+for (const st of stages) assert.ok(st.enemies.length, `fase ${st.n}: tem inimigos`);
+assert.ok(stages[59].enemies.includes('papai_noel'), 'fase 60 traz o Papai Noel');
+assert.ok(stages.some(st => st.enemies.some(id => id.startsWith('npc_natal_'))), 'os NPCs do evento aparecem nas fases');
+
+// ---------- história de abertura ----------
+assert.ok(Array.isArray(ev.intro) && ev.intro.length >= 4, 'o evento tem história de abertura');
+const speakers = new Set(ev.intro.map(l => l.name));
+assert.ok(speakers.has('Mr Pocket') && speakers.has('Miro'), 'Mr Pocket conversa com Miro');
+for (const l of ev.intro) {
+    assert.ok(l.text && l.image, 'cada fala tem texto e retrato');
+    assert.ok(l.side === 'left' || l.side === 'right', 'cada fala escolhe um lado');
+}
+
+// ---------- sistema de diálogo (base para outros modos) ----------
+const key = 'teste_intro';
+assert.equal(hasSeenDialogue(key), false);
+markDialogueSeen(key);
+assert.equal(hasSeenDialogue(key), true);
+resetDialogueSeen(key);
+assert.equal(hasSeenDialogue(key), false);
+assert.equal(typeof playDialogue, 'function');
+// Sem falas, resolve na hora (não depende de DOM).
+await playDialogue([], { seenKey: key });
+
+console.log('natal-event: OK');

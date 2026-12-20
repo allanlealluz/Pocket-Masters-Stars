@@ -62,6 +62,7 @@ assert.deepEqual(t.unlockedNodes('char_t').map(n => n.id), ['agulhas', 'precisao
 
 const fighter = applyProgress(c, save.getProfile().chars.char_t);
 assert.equal(fighter.maxHp, 120);          // +20% do despertar
+assert.equal(fighter.hp, 120);             // a vida cheia acompanha o novo máximo (batalha começa inteira)
 assert.equal(fighter.atk, 11);             // +5% das agulhas
 assert.equal(fighter.crit, 6);             // 5 + 10% do crítico base = 6 (arredondado)
 assert.equal(fighter.image, 'img/t1.png');

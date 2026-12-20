@@ -157,9 +157,13 @@ export function applyTranscendence(fighter, charId, profile = getProfile()) {
     if (!count) return fighter;
 
     if (total.hpPct) {
-        const hp = Math.max(1, Math.round((fighter.maxHp ?? fighter.hp) * (1 + total.hpPct / 100)));
+        const oldMax = Number(fighter.maxHp ?? fighter.hp) || 0;
+        const hp = Math.max(1, Math.round(oldMax * (1 + total.hpPct / 100)));
         fighter.maxHp = hp;
-        fighter.hp = Math.min(fighter.hp, hp);
+        // Quem estava com a vida cheia continua cheio no novo máximo (o Fighter da batalha
+        // preserva `hp` da ficha: sem isto o transcendido entrava na luta com a barra incompleta).
+        // Quem já estava ferido não ganha cura de graça: só é limitado ao novo teto.
+        fighter.hp = oldMax > 0 && (Number(fighter.hp) || 0) >= oldMax ? hp : Math.min(fighter.hp, hp);
     }
     if (total.atkPct) {
         fighter.atk = Math.max(1, Math.round((Number(fighter.atk) || 0) * (1 + total.atkPct / 100)));

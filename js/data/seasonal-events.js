@@ -58,7 +58,7 @@ const SANTA = {
     types: ['Luz', 'Neutro'],
     rarity: 'legendary',
     hp: 320, maxHp: 320, atk: 26, crit: 6, eva: 14,
-    image: '',
+    image: 'img/bosses/boss_papai_noel.png',
     npc: true,
     obtencao: ['evento'],
     eventId: 'natal',
@@ -171,6 +171,14 @@ export const SEASONAL_EVENTS = [
         color: '#2ecc71',
         image: 'img/eventos/natal.jpg',
         bg: 'evento-natal',
+        intro: [
+            { side: 'left',  name: 'Mr Pocket', image: 'img/logo_pocket_masters_sem_fundo.png', text: 'Miro? O que está acontecendo aqui na Vila do Natal? Está tudo tão... estranho.' },
+            { side: 'right', name: 'Miro',      image: 'img/npcs/npc_natal_elfo_miro.png',     text: 'Mr Pocket! Ainda bem que você chegou. Eu não sei o motivo... mas o Papai Noel perdeu a razão.' },
+            { side: 'right', name: 'Miro',      image: 'img/npcs/npc_natal_elfo_miro.png',     text: 'Ele começou a criar brinquedos assassinos na oficina. As máquinas estão fora de controle!' },
+            { side: 'left',  name: 'Mr Pocket', image: 'img/logo_pocket_masters_sem_fundo.png', text: 'Brinquedos assassinos? Isso é muito pior do que eu imaginava...' },
+            { side: 'right', name: 'Miro',      image: 'img/npcs/npc_natal_elfo_miro.png',     text: 'E tem mais: ele planeja destruir o Natal. Se ninguém detê-lo, a noite de presentes vai virar um desastre.' },
+            { side: 'left',  name: 'Mr Pocket', image: 'img/logo_pocket_masters_sem_fundo.png', text: 'Então não temos tempo a perder. Vamos passar por essas máquinas, descobrir o que houve e salvar o Natal!' }
+        ],
         currency: 'cristal',           // moeda exclusiva do evento (Cristal Dimensional)
         start: '12-20',
         end: '01-06',
@@ -195,10 +203,10 @@ export const SEASONAL_EVENTS = [
             desc: 'Pinheiros, neve, presentes e sessenta fases exclusivas. As duas primeiras dezenas '
                 + 'são acessíveis; a última é nível endgame, culminando na batalha contra o Papai Noel.',
             arcs: [
-                { name: 'Vila Nevada',           mobs: ['npc_mg_pescador', 'npc_mg_arqueiro_fiorde', 'npc_mg_lobo_branco', 'lalatina_rena'] },
-                { name: 'Praça das Luzes',       mobs: ['npc_mg_ronin', 'npc_mg_valkiria_corrompida', 'npc_mg_draugr', 'lalatina_rena'] },
-                { name: 'Bosque dos Presentes',  mobs: ['npc_mg_pescador', 'npc_mg_lobo_branco', 'kuai_liang_boneco_de_neve', 'npc_mg_ronin'] },
-                { name: 'Oficina das Renas',     mobs: ['npc_mg_arqueiro_fiorde', 'npc_mg_draugr', 'kuai_liang_boneco_de_neve', 'npc_mg_valkiria_corrompida'] },
+                { name: 'Vila Nevada',           mobs: ['npc_natal_goblin', 'npc_mg_arqueiro_fiorde', 'npc_natal_rena', 'lalatina_rena'] },
+                { name: 'Praça das Luzes',       mobs: ['npc_natal_goblin', 'npc_mg_valkiria_corrompida', 'npc_natal_maquina_brinquedos', 'lalatina_rena'] },
+                { name: 'Bosque dos Presentes',  mobs: ['npc_natal_rena', 'npc_mg_lobo_branco', 'kuai_liang_boneco_de_neve', 'npc_natal_goblin'] },
+                { name: 'Oficina das Renas',     mobs: ['npc_natal_maquina_brinquedos', 'npc_natal_elfo_miro', 'kuai_liang_boneco_de_neve', 'npc_natal_rena'] },
                 { name: 'Ladeira da Neve',       mobs: ['npc_mg_valkiria_corrompida', 'npc_mg_pescador', 'testr', 'npc_mg_lobo_branco'] },
                 { name: 'Casa dos Doces',        mobs: ['npc_mg_ronin', 'npc_mg_draugr', 'testr', 'npc_mg_arqueiro_fiorde'] },
                 { name: 'Lago Congelado',        mobs: ['npc_mg_lobo_branco', 'npc_mg_valkiria_corrompida', 'o_homem_do_saco', 'npc_mg_pescador'] },
@@ -219,7 +227,57 @@ export const SEASONAL_EVENTS = [
             auxPool: []
         },
         // Ficha própria do chefe final, injetada no catálogo da luta sem escrever no banco.
-        extraChars: [SANTA],
+        extraChars: [
+            {
+                id: 'npc_natal_goblin', name: 'Goblin Natalino', world: 'natal', role: 'Selvagem',
+                types: ['Terra', 'Neutro'], rarity: 'normal', hp: 90, maxHp: 90, atk: 12, crit: 6, eva: 8,
+                image: 'img/npcs/npc_natal_goblin.png', npc: true, noReward: true, obtencao: ['evento'], eventId: 'natal',
+                skills: [
+                    { name: 'Tacada de Doce', cost: 20, type: 'dmg', mult: 1.0, hits: 1, critBonus: 0, critMult: 1, desc: 'Bate com um bastão de doces.' },
+                    { name: 'Armadilha de Presente', cost: 45, type: 'dmg', mult: 0.7, hits: 1, critBonus: 0, critMult: 1,
+                      desc: 'Um presente falso explode e envenena.', effects: [{ type: 'poison', target: 'enemy', value: 2, every: 1, duration: 4 }] },
+                    { name: 'Chuva de Bolas de Neve', cost: 60, type: 'dmg', mult: 0.5, hits: 3, critBonus: 0, critMult: 1, desc: 'Joga várias bolas de neve.' }
+                ]
+            },
+            {
+                id: 'npc_natal_elfo_miro', name: 'Miro, o Elfo Gestor', world: 'natal', role: 'Mágico',
+                types: ['Luz', 'Neutro'], rarity: 'rare', hp: 120, maxHp: 120, atk: 14, crit: 5, eva: 10,
+                image: 'img/npcs/npc_natal_elfo_miro.png', npc: true, noReward: true, obtencao: ['evento'], eventId: 'natal',
+                skills: [
+                    { name: 'Ordem de Oficina', cost: 20, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
+                      desc: 'Organiza a equipe e concede energia.', effects: [{ type: 'energy', target: 'self', value: 25 }] },
+                    { name: 'Relatório Urgente', cost: 45, type: 'dmg', mult: 1.1, hits: 1, critBonus: 0, critMult: 1,
+                      desc: 'Um golpe preciso que enfraquece o alvo.', effects: [{ type: 'atk_down', target: 'enemy', value: 15, duration: 4 }] },
+                    { name: 'Plano de Emergência', cost: 65, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
+                      desc: 'Cura e protege com um plano de contingência.', effects: [{ type: 'heal', target: 'self', value: 35 }, { type: 'shield', target: 'self', duration: 5 }] }
+                ]
+            },
+            {
+                id: 'npc_natal_maquina_brinquedos', name: 'Máquina de Brinquedo', world: 'natal', role: 'Mecânico',
+                types: ['Metal', 'Neutro'], rarity: 'rare', hp: 150, maxHp: 150, atk: 16, crit: 4, eva: 5,
+                image: 'img/npcs/npc_natal_maquina_brinquedos.png', npc: true, noReward: true, obtencao: ['evento'], eventId: 'natal',
+                skills: [
+                    { name: 'Corte de Engrenagem', cost: 20, type: 'dmg', mult: 1.1, hits: 1, critBonus: 0, critMult: 1, desc: 'Golpe mecânico cortante.' },
+                    { name: 'Abraço de Caixa', cost: 45, type: 'dmg', mult: 0.9, hits: 1, critBonus: 0, critMult: 1,
+                      desc: 'Prende o alvo em uma caixa de brinquedo.', effects: [{ type: 'stun', target: 'enemy', duration: 1 }] },
+                    { name: 'Protocolo Natal Zero', cost: 70, type: 'dmg', mult: 0.6, hits: 3, critBonus: 5, critMult: 1,
+                      desc: 'Rajada de ataques de brinquedo assassino.', effects: [{ type: 'bleed', target: 'enemy', value: 2, every: 1, duration: 3, selfPct: 10 }] }
+                ]
+            },
+            {
+                id: 'npc_natal_rena', name: 'Rena Natalina', world: 'natal', role: 'Selvagem',
+                types: ['Vento', 'Neutro'], rarity: 'normal', hp: 100, maxHp: 100, atk: 13, crit: 8, eva: 14,
+                image: 'img/npcs/npc_natal_rena.png', npc: true, noReward: true, obtencao: ['evento'], eventId: 'natal',
+                skills: [
+                    { name: 'Investida de Chifres', cost: 20, type: 'dmg', mult: 1.1, hits: 1, critBonus: 0, critMult: 1, desc: 'Avança com os chifres.' },
+                    { name: 'Luzes Cegantes', cost: 40, type: 'dmg', mult: 0.8, hits: 1, critBonus: 0, critMult: 1,
+                      desc: 'Pisca luzes natalinas para confundir.', effects: [{ type: 'blind', target: 'enemy', duration: 3 }] },
+                    { name: 'Galope de Natal', cost: 60, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
+                      desc: 'Ganha velocidade e energia.', effects: [{ type: 'haste', target: 'self', duration: 4 }, { type: 'energy', target: 'self', value: 20 }] }
+                ]
+            },
+            SANTA
+        ],
         chest: {
             id: 'bau_natal',
             name: 'Baú de Presentes',

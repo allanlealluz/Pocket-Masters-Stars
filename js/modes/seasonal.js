@@ -28,10 +28,12 @@ const explicitEvent = (c) => Array.isArray(c?.obtencao)
     ? c.obtencao.includes('evento')
     : !!(c?.obtencao && typeof c.obtencao === 'object' && c.obtencao.evento === true);
 
+// `noReward` marca inimigos/NPCs do evento (ex.: goblin natalino): eles entram nas fases
+// como lutadores, mas nunca viram prêmio de baú/chefe nem vão para a coleção.
 export function seasonalPool(ev, catalog = []) {
     const id = ev?.id;
     return (Array.isArray(catalog) ? catalog : [])
-        .filter(c => c && c.eventId === id && explicitEvent(c) && !c.shopOnly);
+        .filter(c => c && c.eventId === id && explicitEvent(c) && !c.shopOnly && !c.noReward);
 }
 
 export const seasonalOdds = (ev, catalog = [], origem = 'evento') =>
