@@ -302,7 +302,7 @@ t('loja vende personagens e skins por Cristal Dimensional', () => {
     assert.equal(skin.ok, true);
     assert.equal(ownedSkinIds().includes('skin_natal_rena_rudolph'), true);
     assert.equal(getProfile().activeSkins.lalatina_rena, 'skin_natal_rena_rudolph');
-    assert.equal(getProfile().dimensionalCrystals, 80);
+    assert.equal(getProfile().dimensionalCrystals, 50);
     assert.equal(buySeasonalSkin(ev, 'skin_natal_saco_presentes').reason, 'crystals');
 });
 

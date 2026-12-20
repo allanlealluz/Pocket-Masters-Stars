@@ -282,8 +282,8 @@ export const SEASONAL_EVENTS = [
             id: 'bau_natal',
             name: 'Baú de Presentes',
             icon: '🎁',
-            price: 180,
-            odds: { normal: 55, rare: 35, epic: 10 }
+            price: 200,
+            odds: { coal: 5, normal: 50, rare: 30, epic: 10, coins: 5 }
         },
         // Loja de Natal: personagens do evento (inclusive o Papai Noel) e skins exclusivas.
         // Tudo é pago com Cristal Dimensional, a mesma moeda do baú.
@@ -297,13 +297,13 @@ export const SEASONAL_EVENTS = [
             ],
             skins: [
                 { id: 'skin_natal_rena_rudolph', name: 'Rudolph Reluzente', charId: 'lalatina_rena',
-                  price: 120, image: 'https://i.ibb.co/1fQmZ7CX/1845df4e7dd1.png', desc: 'O nariz vermelho brilha mesmo na neve.' },
+                  price: 150, image: 'https://i.ibb.co/1fQmZ7CX/1845df4e7dd1.png', desc: 'O nariz vermelho brilha mesmo na neve.' },
                 { id: 'skin_natal_kuai_derretido', name: 'Boneco Derretido', charId: 'kuai_liang_boneco_de_neve',
-                  price: 120, image: '', desc: 'O inverno não dura para sempre.' },
+                  price: 150, image: '', desc: 'O inverno não dura para sempre.' },
                 { id: 'skin_natal_saco_presentes', name: 'Saco de Presentes', charId: 'o_homem_do_saco',
-                  price: 180, image: 'https://i.ibb.co/5bWV1dy/d240da0b03e8.png', desc: 'Ele não vem só para assustar as crianças.' },
+                  price: 220, image: 'https://i.ibb.co/5bWV1dy/d240da0b03e8.png', desc: 'Ele não vem só para assustar as crianças.' },
                 { id: 'skin_natal_coisa_assustada', name: 'A Coisa de Presente', charId: 'testr',
-                  price: 180, image: 'https://i.ibb.co/Wv21x2R0/fc541b8772b0.png', desc: 'Surpresa embrulhada, mas não é presente.' }
+                  price: 220, image: 'https://i.ibb.co/Wv21x2R0/fc541b8772b0.png', desc: 'Surpresa embrulhada, mas não é presente.' }
             ]
         }
         // Os personagens comuns do evento continuam vindo do Criador ( Firestore ):

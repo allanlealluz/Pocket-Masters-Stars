@@ -110,6 +110,26 @@
     function rewardHtml(ev) {
         const list = seasonalPool(ev, catalog);
         if (!list.length) return `<p class="msg">Nenhum personagem deste evento foi cadastrado no Criador ainda.</p>`;
+
+        // Verifica se o baú tem carvão/moedas nas odds
+        const hasCoal = (ev.chest.odds && ev.chest.odds.coal > 0);
+        const hasCoins = (ev.chest.odds && ev.chest.odds.coins > 0);
+
+        // Se tem coal/moedas, mostra-os primeiro
+        if (hasCoal || hasCoins) {
+            let items = '';
+            // Adiciona carvão se houver chance
+            if (hasCoal) {
+                items += `<div class="reward"><div style="font-size:2.4rem">🖤</div><div>Carvão</div><small>Não serve para nada por agora</small></div>`;
+            }
+            // Adiciona moedas se houver chance
+            if (hasCoins) {
+                items += `<div class="reward"><div style="font-size:2.4rem">💰</div><div>Moedas</div><small>50 moedas</small></div>`;
+            }
+            return `<div class="reward-row">${items}</div>`;
+        }
+
+        // Fallback para personagens (original)
         return `<div class="reward-row">${list.map(c => `<div class="reward">
             ${c.image ? `<img src="${esc(c.image)}" alt="">` : '<div style="font-size:2.4rem">🎁</div>'}
             <div>${esc(c.name)}<br><small>${RARITY_LABEL[rarityKey(c.rarity)] || ''}</small></div>
