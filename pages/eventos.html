@@ -7,6 +7,7 @@
     <title>Eventos - Pocket Masters</title>
     <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
     <link rel="stylesheet" href="CSS/meta.css">
+    <link rel="stylesheet" href="CSS/info.css">
     <link rel="stylesheet" href="CSS/eventos.css">
 </head>
 <body>
@@ -28,6 +29,7 @@
     import { seasonalCleared, seasonalStageUnlocked, resetSeasonal } from './js/core/seasonal-progress.js';
     import { setSeasonalStage, seasonalPool, seasonalOdds, buySeasonalChest,
              buySeasonalChar, buySeasonalSkin, seasonalBalance } from './js/modes/seasonal.js';
+    import { fullOdds } from './js/core/chests.js';
     import { clearCurrentStage, getCurrentStage, getStageSetup } from './js/modes/story.js';
     import { playDialogue, resetDialogueSeen } from './js/ui/dialogue.js';
     import { showCharInfo } from './js/ui/ui-info.js';
@@ -109,31 +111,55 @@
 
     function rewardHtml(ev) {
         const list = seasonalPool(ev, catalog);
-        if (!list.length) return `<p class="msg">Nenhum personagem deste evento foi cadastrado no Criador ainda.</p>`;
-
-        // Verifica se o baú tem carvão/moedas nas odds
         const hasCoal = (ev.chest.odds && ev.chest.odds.coal > 0);
         const hasCoins = (ev.chest.odds && ev.chest.odds.coins > 0);
-
-        // Se tem coal/moedas, mostra-os primeiro
-        if (hasCoal || hasCoins) {
-            let items = '';
-            // Adiciona carvão se houver chance
-            if (hasCoal) {
-                items += `<div class="reward"><div style="font-size:2.4rem">🖤</div><div>Carvão</div><small>Não serve para nada por agora</small></div>`;
-            }
-            // Adiciona moedas se houver chance
-            if (hasCoins) {
-                items += `<div class="reward"><div style="font-size:2.4rem">💰</div><div>Moedas</div><small>50 moedas</small></div>`;
-            }
-            return `<div class="reward-row">${items}</div>`;
-        }
-
-        // Fallback para personagens (original)
-        return `<div class="reward-row">${list.map(c => `<div class="reward">
+        if (!list.length && !hasCoal && !hasCoins) return `<p class="msg">Nenhum personagem deste evento foi cadastrado no Criador ainda.</p>`;
+        return `<div class="reward-row">
+            ${hasCoal ? `<div class="reward"><div style="font-size:2.4rem">🖤</div><div>Carvão</div><small>Não serve para nada</small></div>` : ''}
+            ${hasCoins ? `<div class="reward"><div style="font-size:2.4rem">💰</div><div>Moedas</div><small>${ev.chest.coinAmount || 50} moedas</small></div>` : ''}
+            ${list.map(c => `<div class="reward">
             ${c.image ? `<img src="${esc(c.image)}" alt="">` : '<div style="font-size:2.4rem">🎁</div>'}
             <div>${esc(c.name)}<br><small>${RARITY_LABEL[rarityKey(c.rarity)] || ''}</small></div>
         </div>`).join('')}</div>`;
+    }
+
+    // Vitrine do baú do evento: a MESMA tela dos baús normais da loja
+    // (pool agrupada por raridade, com o % de cada grupo e carvão/moedas).
+    function showPool() {
+        const pool = seasonalPool(ev, catalog);
+        const full = fullOdds(ev.chest, pool, 'evento');
+        const pctOf = (key) => full.find(o => o.rarity === key)?.pct || 0;
+        const fmt = (v) => v.toFixed(v % 1 ? 1 : 0);
+        const specials = [
+            ['coal', '🖤', 'Carvão', 'não serve para nada por enquanto'],
+            ['coins', '💰', 'Moedas', `${ev.chest.coinAmount || 50} moedas`]
+        ].filter(([k]) => pctOf(k) > 0).map(([k, icon, name, desc]) => `<div class="pool-group">
+            <h3>${name}<span>${fmt(pctOf(k))}%</span></h3>
+            <div class="pool-grid"><div class="pool-item">
+                <div class="ph">${icon}</div><div><b>${name}</b><small>${desc}</small></div>
+            </div></div></div>`).join('');
+        const groups = ['normal', 'rare', 'epic', 'legendary'].map(rk => {
+            const list = pool.filter(c => rarityKey(c.rarity) === rk);
+            const pct = pctOf(rk);
+            if (!list.length || !pct) return '';
+            return `<div class="pool-group">
+                <h3>${RARITY_LABEL[rk] || rk}<span>${fmt(pct)}%</span></h3>
+                <div class="pool-grid">${list.map(c => {
+                    const mine = !!getProfile().chars?.[c.id];
+                    return `<div class="pool-item ${mine ? 'owned' : ''}" title="${esc(c.name)}">
+                        ${c.image ? `<img src="${esc(c.image)}" alt="">` : '<div class="ph">🎴</div>'}
+                        <div><b>${esc(c.name)}</b><small>${mine ? 'você já tem' : esc(c.role || '')}</small></div>
+                    </div>`;
+                }).join('')}</div>
+            </div>`;
+        }).join('');
+        $('panel').className = 'panel pool-panel';
+        $('panel').innerHTML = `<h2>${ev.chest.icon} ${esc(ev.chest.name)}</h2>
+            <p style="color:var(--dim);font-size:.85rem;margin:4px 0 0">${pool.length} personagem(ns) possível(is). Repetidos continuam podendo sair e devolvem parte do Cristal Dimensional.</p>
+            ${specials}${groups || '<p class="msg">Nenhum personagem elegível para este baú.</p>'}
+            <div class="actions"><button class="primary" id="close-pool">Fechar</button></div>`;
+        $('modal').hidden = false;
+        $('close-pool').onclick = () => { $('modal').hidden = true; };
     }
 
     // Vitrine da loja: mesma moeda do baú (Cristal Dimensional). Os personagens
@@ -182,6 +208,7 @@
     }
 
     function purchaseModal(title, line, image) {
+        $('panel').className = 'panel';
         $('panel').innerHTML = `<div style="color:var(--ok);font-weight:800">${esc(title)}</div>
             ${image ? `<img class="big" src="${esc(image)}" alt="">` : '<div style="font-size:4rem">🎅</div>'}
             <h2>${esc(line)}</h2>
@@ -195,6 +222,8 @@
         const stages = buildSeasonalStages(ev, catalog);
         const odds = seasonalOdds(ev, catalog);
         const pool = seasonalPool(ev, catalog);
+        const full = pool.length ? fullOdds(ev.chest, pool, 'evento') : [];
+        const SPECIAL_LABEL = { coal: '🖤 Carvão', coins: '💰 Moedas' };
         const crystals = getProfile().dimensionalCrystals || 0;
         const chestHint = !playable ? ' (fora do período)'
             : !pool.length ? ' (sem personagens)'
@@ -224,11 +253,12 @@
                 <h3>🎁 ${esc(ev.chest.name)} — personagens exclusivos</h3>
                 <p style="margin:0;color:#c9c9d3;font-size:.88rem">Só saem aqui e nos chefes deste evento. Não aparecem na loja, no time inicial nem nos baús normais.</p>
                 ${rewardHtml(ev)}
-                ${odds.length ? `<ul class="odds">${odds.map(o => `<li><b>${RARITY_LABEL[o.rarity] || o.rarity}</b><span>${o.pct.toFixed(o.pct % 1 ? 1 : 0)}%</span></li>`).join('')}</ul>`
+                ${odds.length ? `<ul class="odds">${full.map(o => `<li><b>${SPECIAL_LABEL[o.rarity] || RARITY_LABEL[o.rarity] || o.rarity}</b><span>${o.pct.toFixed(o.pct % 1 ? 1 : 0)}%</span></li>`).join('')}</ul>`
                     : `<p class="msg">Personagens do evento ainda não estão no catálogo. Crie as fichas no Criador, marque <b>Evento</b> e selecione <b>${esc(ev.name)}</b> em “Evento específico”.</p>`}
                 <button class="primary" id="buy" ${playable && pool.length && crystals >= ev.chest.price ? '' : 'disabled'}>
                     Abrir baú · ${DIMENSIONAL_CRYSTAL.icon} ${ev.chest.price}${chestHint}
                 </button>
+                ${pool.length ? `<button class="pool-btn" id="pool-btn">👀 Ver personagens possíveis do baú</button>` : ''}
             </div>
             ${shopHtml(ev, catalog, skins)}`;
 
@@ -274,6 +304,8 @@
                 showCharInfo(enemies, i, { banner: `${ev.icon} ${ev.name} · Fase ${n}: ${stageName}` });
             });
         });
+        const poolBtn = $('pool-btn');
+        if (poolBtn) poolBtn.onclick = showPool;
         $('buy').onclick = () => {
             const r = buySeasonalChest(ev, catalog);
             if (!r.ok) {
@@ -283,6 +315,19 @@
                 return;
             }
             refreshCoins();
+            $('panel').className = 'panel';
+            // Carvão/moedas: o baú pode dar especiais além de personagens.
+            if (r.special) {
+                const coal = r.special === 'coal';
+                $('panel').innerHTML = `<div style="color:var(--ok);font-weight:800">${coal ? '🖤 CARVÃO!' : '💰 MOEDAS!'}</div>
+                    <div style="font-size:4rem">${coal ? '🖤' : '💰'}</div>
+                    <h2>${coal ? 'Carvão' : 'Moedas'}</h2>
+                    <p style="color:var(--gold)">${esc(r.rewardText || '')}</p>
+                    <div class="actions"><button class="primary" id="close">Fechar</button></div>`;
+                $('modal').hidden = false;
+                $('close').onclick = () => { $('modal').hidden = true; renderDetail(); };
+                return;
+            }
             const c = r.char;
             $('panel').innerHTML = `<div style="color:var(--ok);font-weight:800">${r.isNew ? '✨ NOVO PERSONAGEM!' : 'Já era seu'}</div>
                 <img class="big" src="${esc(c.image || '')}" alt="">

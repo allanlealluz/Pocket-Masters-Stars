@@ -283,7 +283,8 @@ export const SEASONAL_EVENTS = [
             name: 'Baú de Presentes',
             icon: '🎁',
             price: 200,
-            odds: { coal: 5, normal: 50, rare: 30, epic: 10, coins: 5 }
+            odds: { coal: 5, normal: 50, rare: 30, epic: 10, coins: 5 },
+            coinAmount: 50
         },
         // Loja de Natal: personagens do evento (inclusive o Papai Noel) e skins exclusivas.
         // Tudo é pago com Cristal Dimensional, a mesma moeda do baú.

@@ -488,6 +488,7 @@ export function spendDimensionalCrystals(n) {
 // `origem` permite baús de evento ('evento') sem deixar esses personagens caírem na loja normal.
 // `currency`: 'coins' (padrão) ou 'cristal' (Cristal Dimensional, dos eventos).
 // Retorna { ok:false, reason:'coins' | 'crystals' | 'empty' } ou { ok:true, char, isNew, refund }
+// (resultados especiais vêm como { ok:true, special:'coal'|'coins', rewardText }).
 export function buyChest(chest, catalog, dupRefund = 0.4, rand = Math.random, origem = 'baul', currency = 'coins') {
     const eligible = personagensPor(catalog, origem);
     if (!eligible.length) return { ok: false, reason: 'empty' };
@@ -495,7 +496,23 @@ export function buyChest(chest, catalog, dupRefund = 0.4, rand = Math.random, or
     const spend = isCrystal ? spendDimensionalCrystals : spendCoins;
     const refundTo = isCrystal ? addDimensionalCrystals : addCoins;
     if (!spend(chest.price)) return { ok: false, reason: isCrystal ? 'crystals' : 'coins' };
-    const char = rollChest(chest, eligible, rand, origem);
+    const result = rollChest(chest, eligible, rand, origem);
+    // Carvão/moedas: não são personagem, então não entram na coleção nem devolvem duplicata.
+    if (result.special) {
+        let rewardText;
+        if (result.special === 'coins') {
+            const amount = Math.max(1, Math.floor(Number(chest.coinAmount) || 50));
+            addCoins(amount);
+            rewardText = `+${amount} moedas`;
+        } else {
+            const p = getProfile();
+            p.coal = Math.max(0, Math.floor(Number(p.coal) || 0)) + 1;
+            save(p);
+            rewardText = 'Carvão guardado... não serve para nada por enquanto.';
+        }
+        return { ok: true, special: result.special, isNew: true, refund: 0, stardust: 0, currency, rewardText };
+    }
+    const char = result;
     const isNew = grantChar(char);
     const refund = isNew ? 0 : Math.round(chest.price * dupRefund);
     if (refund) refundTo(refund);
