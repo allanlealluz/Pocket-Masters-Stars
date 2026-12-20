@@ -12,7 +12,7 @@
     "types": [
       "Terra"
     ],
-    "image": "img/npcs/camp_adriano.svg",
+    "image": "img/npcs/camp_adriano.png",
     "icon": "🗿",
     "rule": "fury",
     "desc": "Gladiador colossal: aguenta o dano e tem janelas de guarda aberta. Ataca devagar e pesado.",
@@ -111,7 +111,7 @@
     "types": [
       "Luz"
     ],
-    "image": "img/npcs/camp_cesar.svg",
+    "image": "img/npcs/camp_cesar.png",
     "icon": "🦅",
     "rule": "tide",
     "desc": "General que nunca luta sozinho: a Legião ataca por ele e o fortalece enquanto está de pé.",
@@ -219,7 +219,7 @@
     "types": [
       "Neutro"
     ],
-    "image": "img/npcs/camp_augusto.svg",
+    "image": "img/npcs/camp_augusto.png",
     "icon": "👑",
     "rule": "silence",
     "desc": "Começa contido e acorda abaixo de 66% de vida: o primeiro cidadão só mostra o poder quando é pressionado.",
@@ -315,7 +315,7 @@
     "types": [
       "Fogo"
     ],
-    "image": "img/npcs/camp_nero.svg",
+    "image": "img/npcs/camp_nero.png",
     "icon": "🔥",
     "rule": "embers",
     "desc": "Incendeia quem está na frente; se o alvo já queima, espalha o fogo e as chamas ficam mais fortes.",
@@ -411,7 +411,7 @@
     "types": [
       "Terra"
     ],
-    "image": "img/npcs/camp_vespasiano.svg",
+    "image": "img/npcs/camp_vespasiano.png",
     "icon": "🧱",
     "rule": "chests",
     "desc": "Ergue os muros do Anfiteatro: barras de 5 golpes que dão força enquanto estão de pé.",
@@ -505,7 +505,7 @@
     "types": [
       "Fogo"
     ],
-    "image": "img/npcs/camp_tito.svg",
+    "image": "img/npcs/camp_tito.png",
     "icon": "🐏",
     "rule": "glass",
     "desc": "Prepara investidas de aríete: se você defender na hora certa, ele fica exposto e leva o dobro.",
@@ -605,7 +605,7 @@
     "types": [
       "Terra"
     ],
-    "image": "img/npcs/camp_trajano.svg",
+    "image": "img/npcs/camp_trajano.png",
     "icon": "🏆",
     "rule": "fury",
     "desc": "Ganha ATK aos poucos depois de 45s de luta: quanto mais demora, mais forte ele fica.",
@@ -700,7 +700,7 @@
     "types": [
       "Luz"
     ],
-    "image": "img/npcs/camp_marco_aurelio.svg",
+    "image": "img/npcs/camp_marco_aurelio.png",
     "icon": "📜",
     "rule": "crit",
     "desc": "Filosofia estoica: ao levar um crítico, reflete 35% do dano e se cura em 6 HP (até 5 vezes).",
@@ -797,7 +797,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/camp_comodo.svg",
+    "image": "img/npcs/camp_comodo.png",
     "icon": "🦁",
     "rule": "bloodthirst",
     "desc": "Cada golpe recebido o enfurece: acumula +1 ATK permanente, até +8. Bater nele o fortalece.",
@@ -889,7 +889,7 @@
     "types": [
       "Vento"
     ],
-    "image": "img/npcs/camp_espartaco.svg",
+    "image": "img/npcs/camp_espartaco.png",
     "icon": "⛓️",
     "rule": "lockdown",
     "desc": "Ao cair abaixo de 66% e 33% de vida, convoca gladiadores rebeldes e ganha pressa. Nunca o subestime.",
@@ -991,7 +991,7 @@
     "types": [
       "Terra"
     ],
-    "image": "img/npcs/camp_anibal.svg",
+    "image": "img/npcs/camp_anibal.png",
     "icon": "🐘",
     "rule": "storm",
     "desc": "A cada 18s os elefantes atropelam o time inteiro, ignorando escudo, e deixam todos mais fracos.",
@@ -1087,7 +1087,7 @@
     "types": [
       "Vento"
     ],
-    "image": "img/npcs/camp_scipiao.svg",
+    "image": "img/npcs/camp_scipiao.png",
     "icon": "🎯",
     "rule": "crit",
     "desc": "Estrategista: a cada 15s dispela seus buffs, aplica fraqueza e transforma cada buff removido em ATK permanente.",
@@ -1181,7 +1181,7 @@
     "types": [
       "Agua"
     ],
-    "image": "img/npcs/camp_cleopatra.svg",
+    "image": "img/npcs/camp_cleopatra.png",
     "icon": "🐍",
     "rule": "tide",
     "desc": "A cada 16s o beijo da rainha atordoa quem está na frente, drena energia e a cura.",
@@ -1275,7 +1275,7 @@
     "types": [
       "Agua"
     ],
-    "image": "img/npcs/camp_pompeu.svg",
+    "image": "img/npcs/camp_pompeu.png",
     "icon": "🏛️",
     "rule": "glass",
     "desc": "Sua aura prende o inimigo na frente e reduz o ataque e o crítico de todo o time adversário.",
@@ -1372,7 +1372,7 @@
     "types": [
       "Planta"
     ],
-    "image": "img/npcs/camp_vercingetorix.svg",
+    "image": "img/npcs/camp_vercingetorix.png",
     "icon": "🌿",
     "rule": "fury",
     "desc": "Emboscada gaulesa: aplica sangramento em quem está na frente e desaparece com pressa.",
@@ -1470,7 +1470,7 @@
     "types": [
       "Vento"
     ],
-    "image": "img/npcs/camp_zenobia.svg",
+    "image": "img/npcs/camp_zenobia.png",
     "icon": "🌪️",
     "rule": "glass",
     "desc": "Miragem do deserto: fica quase intocável com esquiva e contra-ataque periódicos.",
@@ -1566,7 +1566,7 @@
     "types": [
       "Trevas"
     ],
-    "image": "img/npcs/camp_atila.svg",
+    "image": "img/npcs/camp_atila.png",
     "icon": "☠️",
     "rule": "bloodthirst",
     "desc": "Enquanto vive, a cura inimiga é bloqueada; cada golpe seu faz o alvo sangrar.",
@@ -1660,7 +1660,7 @@
     "types": [
       "Terra"
     ],
-    "image": "img/npcs/camp_belisario.svg",
+    "image": "img/npcs/camp_belisario.png",
     "icon": "🛡️",
     "rule": "tide",
     "desc": "Fecha a guarda em testudo, absorve os golpes e devolve tudo em dano em área ao abrir.",
@@ -1753,7 +1753,7 @@
     "types": [
       "Luz"
     ],
-    "image": "img/npcs/camp_constantino.svg",
+    "image": "img/npcs/camp_constantino.png",
     "icon": "✝️",
     "rule": "crit",
     "desc": "Ao chegar à metade da vida, recebe a visão da cruz: mais ataque, crítico, regeneração de energia e imunidade a atordoamento.",
@@ -1846,7 +1846,7 @@
     "types": [
       "Eletrico"
     ],
-    "image": "img/npcs/camp_alexandre.svg",
+    "image": "img/npcs/camp_alexandre.png",
     "icon": "⚔️",
     "rule": "fury",
     "desc": "Chefe final: cada inimigo que cai a 50% de vida ou morre dá cura, pressa e +2 ATK permanente (até 3x).",

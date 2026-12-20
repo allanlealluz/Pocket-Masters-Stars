@@ -40,6 +40,13 @@ test('campeões: 20 chefes, regra e mecânicas-assinatura existem, ficha complet
             sigs.add(m.type);
         }
         assert.ok(c.desc && c.icon && c.image, `${c.id}: desc/icon/image`);
+        assert.match(c.image, /^img\/npcs\/camp_[a-z_]+\.png$/, `${c.id}: imagem PNG`);
+        const pngFile = new URL(`../${c.image}`, import.meta.url);
+        assert.ok(fs.existsSync(pngFile), `${c.id}: sprite faltando (${c.image})`);
+        const png = fs.readFileSync(pngFile);
+        assert.equal(png.readUInt32BE(0), 0x89504e47, `${c.id}: PNG inválido`);
+        assert.equal(png[25], 6, `${c.id}: PNG precisa ter canal alpha`);
+        assert.ok(png.readUInt32BE(16) >= 128 && png.readUInt32BE(20) >= 128, `${c.id}: sprite pequeno demais`);
         assert.equal(c.skills.length, 3);
     }
     assert.equal(sigs.size, 20, 'cada chefe tem uma mecânica-assinatura única');

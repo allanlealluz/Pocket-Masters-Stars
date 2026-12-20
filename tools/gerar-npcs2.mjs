@@ -601,7 +601,7 @@ CD(3, 'boss', 'condor', 'O Condor', 'Selvagem', 'Trevas', [80, 20, 13, 13], [
 const CAMPEOES = [];
 const champ = (key, name, icon, role, elem, [hp, at, cr, ev], rule, mechanics, desc, skills) => CAMPEOES.push({
     id: `camp_${key}`, order: CAMPEOES.length + 1, name, npc: true, champion: true, tier: 'champion', rarity: 'legendary', level: 1,
-    role, types: [elem], image: `img/npcs/camp_${key}.svg`, icon, rule, desc, mechanics,
+    role, types: [elem], image: `img/npcs/camp_${key}.png`, icon, rule, desc, mechanics,
     hp, maxHp: hp, atk: at, crit: cr, eva: ev, skills
 });
 
@@ -844,21 +844,7 @@ fs.writeFileSync(new URL('../json/npcs.json', import.meta.url), JSON.stringify(N
 console.log(`json/npcs.json gerado: ${NPCS.length} NPCs (${NPCS.filter(n => n.tier === 'boss').length} chefes)`);
 fs.writeFileSync(new URL('../json/campeoes.json', import.meta.url), JSON.stringify(CAMPEOES, null, 2) + '\n');
 console.log(`json/campeoes.json gerado: ${CAMPEOES.length} campeões`);
-// retrato provisório (.svg) só para quem ainda não tem arte: nunca sobrescreve um arquivo existente
-const GRAD = {
-    adriano: ['#a1887f', '#3e2723'], cesar: ['#c62828', '#4a0e0e'], augusto: ['#fbc02d', '#4e342e'], nero: ['#ff6f00', '#3e0a00'],
-    vespasiano: ['#bfa46f', '#4e342e'], tito: ['#d84315', '#4a1c00'], trajano: ['#8d6e63', '#2e1a0f'], marco_aurelio: ['#ffe082', '#5d4037'],
-    comodo: ['#6a1b9a', '#1a001f'], espartaco: ['#26a69a', '#00332e'], anibal: ['#795548', '#1b0f0a'], scipiao: ['#42a5f5', '#0d2b4a'],
-    cleopatra: ['#26c6da', '#00363a'], pompeu: ['#0288d1', '#012a4a'], vercingetorix: ['#43a047', '#0d2b12'], zenobia: ['#ab47bc', '#2a0033'],
-    atila: ['#455a64', '#0a0f12'], belisario: ['#a1887f', '#3e2723'], constantino: ['#ffd54f', '#5d4037'], alexandre: ['#7e57c2', '#1a0b2e']
-};
-for (const c of CAMPEOES) {
-    const f = new URL('../' + c.image, import.meta.url);
-    if (fs.existsSync(f)) continue;
-    const [g1, g2] = GRAD[c.id.replace('camp_', '')] || ['#555', '#111'];
-    fs.mkdirSync(new URL('../img/npcs/', import.meta.url), { recursive: true });
-    fs.writeFileSync(f, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><radialGradient id="g" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="${g1}"/><stop offset="1" stop-color="${g2}"/></radialGradient></defs><rect width="128" height="128" rx="14" fill="url(#g)"/><text x="64" y="86" font-size="70" text-anchor="middle">${c.icon}</text></svg>\n`);
-}
+// retratos dos campeões: sprites full body com alpha em img/npcs/camp_<chave>.png (não gerados pelo script)
 
 // simulação IA x IA: cada NPC contra um personagem do catálogo (só avisa, não bloqueia)
 if (engine) {
