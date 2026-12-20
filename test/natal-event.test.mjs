@@ -53,6 +53,9 @@ assert.ok(speakers.has('Mr Pocket') && speakers.has('Miro'), 'Mr Pocket conversa
 for (const l of ev.intro) {
     assert.ok(l.text && l.image, 'cada fala tem texto e retrato');
     assert.ok(l.side === 'left' || l.side === 'right', 'cada fala escolhe um lado');
+    if (/^img\//.test(l.image)) {
+        assert.ok(fs.existsSync(new URL(`../${l.image}`, import.meta.url)), `retrato de ${l.name} existe (${l.image})`);
+    }
 }
 
 // ---------- sistema de diálogo (base para outros modos) ----------

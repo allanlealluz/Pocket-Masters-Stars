@@ -172,12 +172,12 @@ export const SEASONAL_EVENTS = [
         image: 'img/eventos/natal.jpg',
         bg: 'evento-natal',
         intro: [
-            { side: 'left',  name: 'Mr Pocket', image: 'img/logo_pocket_masters_sem_fundo.png', text: 'Miro? O que está acontecendo aqui na Vila do Natal? Está tudo tão... estranho.' },
+            { side: 'left',  name: 'Mr Pocket', image: 'img/npcs/npc_mr_pocket.png', text: 'Miro? O que está acontecendo aqui na Vila do Natal? Está tudo tão... estranho.' },
             { side: 'right', name: 'Miro',      image: 'img/npcs/npc_natal_elfo_miro.png',     text: 'Mr Pocket! Ainda bem que você chegou. Eu não sei o motivo... mas o Papai Noel perdeu a razão.' },
             { side: 'right', name: 'Miro',      image: 'img/npcs/npc_natal_elfo_miro.png',     text: 'Ele começou a criar brinquedos assassinos na oficina. As máquinas estão fora de controle!' },
-            { side: 'left',  name: 'Mr Pocket', image: 'img/logo_pocket_masters_sem_fundo.png', text: 'Brinquedos assassinos? Isso é muito pior do que eu imaginava...' },
+            { side: 'left',  name: 'Mr Pocket', image: 'img/npcs/npc_mr_pocket.png', text: 'Brinquedos assassinos? Isso é muito pior do que eu imaginava...' },
             { side: 'right', name: 'Miro',      image: 'img/npcs/npc_natal_elfo_miro.png',     text: 'E tem mais: ele planeja destruir o Natal. Se ninguém detê-lo, a noite de presentes vai virar um desastre.' },
-            { side: 'left',  name: 'Mr Pocket', image: 'img/logo_pocket_masters_sem_fundo.png', text: 'Então não temos tempo a perder. Vamos passar por essas máquinas, descobrir o que houve e salvar o Natal!' }
+            { side: 'left',  name: 'Mr Pocket', image: 'img/npcs/npc_mr_pocket.png', text: 'Então não temos tempo a perder. Vamos passar por essas máquinas, descobrir o que houve e salvar o Natal!' }
         ],
         currency: 'cristal',           // moeda exclusiva do evento (Cristal Dimensional)
         start: '12-20',

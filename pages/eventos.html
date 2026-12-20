@@ -28,7 +28,7 @@
     import { seasonalCleared, seasonalStageUnlocked, resetSeasonal } from './js/core/seasonal-progress.js';
     import { setSeasonalStage, seasonalPool, seasonalOdds, buySeasonalChest,
              buySeasonalChar, buySeasonalSkin, seasonalBalance } from './js/modes/seasonal.js';
-    import { clearCurrentStage, getStageSetup } from './js/modes/story.js';
+    import { clearCurrentStage, getCurrentStage, getStageSetup } from './js/modes/story.js';
     import { playDialogue, resetDialogueSeen } from './js/ui/dialogue.js';
     import { showCharInfo } from './js/ui/ui-info.js';
     import { describeSkill } from './js/engine/describe.js';
@@ -225,15 +225,20 @@
             // Usa o MESMO caminho da luta: trava a fase do evento e monta o time inimigo
             // pelo getStageSetup do Modo História (pontos da fase, chefe e fichas do evento).
             setSeasonalStage(ev, n);
+            const cur = getCurrentStage();
+            const stage = cur?.stage || {};
+            const stageName = stage.name || ev.name;
             const setup = getStageSetup([], catalog);
             const enemies = setup ? setup.enemyTeam(catalog) : [];
             if (!enemies.length) { location.href = 'pages/seletor.html?modo=historia'; return; }
+            const tier = stage.tierName ? ` · ${stage.tierName}` : '';
             const ov = document.createElement('div');
             ov.className = 'modal stage-preview';
             ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:9000;padding:16px;';
             ov.innerHTML = `<div class="panel" style="max-width:min(680px,96vw);width:100%;max-height:90vh;overflow:auto;background:#141824;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:18px;">
-                <h2 style="margin:0 0 6px">${ev.icon} Fase ${n} · ${esc(setup.stage.name)}</h2>
-                <p style="margin:0;color:#c9c9d3">Inimigos desta fase. Toque numa carta para ver a ficha, como na Coleção.</p>
+                <h2 style="margin:0 0 4px">${ev.icon} Fase ${n} · ${esc(stageName)}</h2>
+                <p style="margin:0 0 3px;color:#c9c9d3;font-size:.86rem">${ev.name}${tier}${stage.boss ? ' · 👑 chefe' : ''} · ${enemies.length} inimigo${enemies.length === 1 ? '' : 's'}</p>
+                <p style="margin:0;color:#8b8b99;font-size:.8rem">Toque numa carta para ver a ficha e a descrição das habilidades.</p>
                 <div class="mgrid">${enemies.map(e => charCardHtml(e)).join('')}</div>
                 <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap">
                     <button class="ghost" id="ev-prev-close">Fechar</button>
@@ -244,8 +249,10 @@
             document.body.appendChild(ov);
             ov.querySelector('#ev-prev-close').onclick = () => ov.remove();
             ov.querySelector('#ev-prev-go').onclick = () => location.href = 'pages/seletor.html?modo=historia';
-            ov.querySelectorAll('.mcard').forEach((card, i) => card.onclick = () =>
-                showCharInfo(enemies, i, { banner: `${ev.icon} ${ev.name} · Fase ${n}: ${setup.stage.name}` }));
+            ov.querySelectorAll('.mcard').forEach((card, i) => card.onclick = () => {
+                if (!enemies[i]) return;
+                showCharInfo(enemies, i, { banner: `${ev.icon} ${ev.name} · Fase ${n}: ${stageName}` });
+            });
         });
         $('buy').onclick = () => {
             const r = buySeasonalChest(ev, catalog);
