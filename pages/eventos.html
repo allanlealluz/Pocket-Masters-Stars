@@ -28,7 +28,7 @@
              buildSeasonalStages, seasonalShopItems } from './js/data/seasonal-events.js';
     import { seasonalCleared, seasonalStageUnlocked, resetSeasonal } from './js/core/seasonal-progress.js';
     import { setSeasonalStage, seasonalPool, seasonalOdds, buySeasonalChest,
-             buySeasonalChar, buySeasonalSkin, seasonalBalance } from './js/modes/seasonal.js';
+             buySeasonalSkin, seasonalBalance } from './js/modes/seasonal.js';
     import { fullOdds } from './js/core/chests.js';
     import { clearCurrentStage, getCurrentStage, getStageSetup,
              storyGauntletKey, storyGauntletTotal, getStoryGauntlet, setStoryGauntlet,
@@ -164,29 +164,16 @@
         $('close-pool').onclick = () => { $('modal').hidden = true; };
     }
 
-    // Vitrine da loja: mesma moeda do baú (Cristal Dimensional). Os personagens
-    // daqui também podem aparecer como inimigos nas fases do evento.
+    // Vitrine da loja: só skins, na mesma moeda do baú (Cristal Dimensional).
+    // Personagens (inclusive o Papai Noel) vêm do baú do evento e do prêmio dos chefes.
     function shopHtml(ev, catalog, skinCatalog) {
         if (!ev.shop) return '';
-        const { chars, skins } = seasonalShopItems(ev, catalog, skinCatalog);
+        const { skins } = seasonalShopItems(ev, catalog, skinCatalog);
         const p = getProfile();
         const bal = seasonalBalance();
         const imgOrEmoji = (image, emoji) => image
             ? `<img src="${esc(image)}" alt="">`
             : `<div class="shop-emoji">${emoji}</div>`;
-        const charCards = chars.map(c => {
-            const owned = !!p.chars[c.id];
-            const disabled = !playable || owned || bal < c.price;
-            const hint = !playable ? ' (fora do período)' : owned ? ' (já é seu)'
-                : bal < c.price ? ` (faltam ${c.price - bal} 💎)` : '';
-            return `<div class="shop-card ${owned ? 'owned' : ''}">
-                ${imgOrEmoji(c.image, c.id === 'papai_noel' ? '🎅' : '🎁')}
-                <h4>${esc(c.name)}</h4>
-                <small>${RARITY_LABEL[rarityKey(c.rarity)] || ''}</small>
-                <div class="price">${owned ? '✔ na coleção' : `💎 ${c.price}`}</div>
-                <button data-buy-char="${esc(c.id)}" ${disabled ? 'disabled' : ''}>${owned ? 'Já é seu' : 'Comprar'}${hint}</button>
-            </div>`;
-        }).join('');
         const skinCards = skins.map(s => {
             const owned = p.skins.includes(s.id);
             const hasChar = !!p.chars[s.charId];
@@ -202,9 +189,8 @@
             </div>`;
         }).join('');
         return `<div class="event-section shop">
-            <h3>🛍️ Loja de ${esc(ev.name)} — personagens e skins</h3>
-            <p style="margin:0;color:#c9c9d3;font-size:.88rem">Gaste os Cristais das fases aqui. Vários desses personagens também aparecem como inimigos no mapa.</p>
-            <h4 class="shop-title">Personagens</h4><div class="shop-grid">${charCards || '<p class="msg">Sem itens cadastrados.</p>'}</div>
+            <h3>🛍️ Loja de ${esc(ev.name)} — skins</h3>
+            <p style="margin:0;color:#c9c9d3;font-size:.88rem">Gaste os Cristais das fases em skins. Os personagens do evento saem do baú e do prêmio dos chefes.</p>
             <h4 class="shop-title">Skins natalinas</h4><div class="shop-grid">${skinCards || '<p class="msg">Sem skins cadastradas.</p>'}</div>
         </div>`;
     }
@@ -369,12 +355,6 @@
             $('modal').hidden = false;
             $('close').onclick = () => { $('modal').hidden = true; renderDetail(); };
         };
-        $('view').querySelectorAll('[data-buy-char]').forEach(b => b.onclick = () => {
-            const r = buySeasonalChar(ev, catalog, b.dataset.buyChar);
-            if (!r.ok) { alert(r.reason === 'crystals' ? `${DIMENSIONAL_CRYSTAL.name} insuficiente(s).` : 'Não foi possível comprar este personagem.'); return; }
-            refreshCoins();
-            purchaseModal('✨ NOVO PERSONAGEM!', r.char.name, r.char.image);
-        });
         $('view').querySelectorAll('[data-buy-skin]').forEach(b => b.onclick = () => {
             const r = buySeasonalSkin(ev, b.dataset.buySkin, skins);
             if (!r.ok) { alert(r.reason === 'crystals' ? `${DIMENSIONAL_CRYSTAL.name} insuficiente(s).` : 'Não foi possível comprar esta skin.'); return; }

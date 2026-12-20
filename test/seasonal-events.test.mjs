@@ -17,10 +17,10 @@ globalThis.location = { replace: () => {}, href: '' };
 
 const { SEASONAL_EVENTS, eventActive, activeSeasonalEvents, upcomingSeasonalEvents,
          buildSeasonalStages, seasonalExtraCatalog, seasonalShopItems } = await import('../js/data/seasonal-events.js');
-const { STORY_KEY, PROFILE_KEY, addCoins, addDimensionalCrystals, getProfile, owns, ownedSkinIds } = await import('../js/core/save.js');
+const { STORY_KEY, PROFILE_KEY, addCoins, addDimensionalCrystals, getProfile, owns, ownedSkinIds, grantChar } = await import('../js/core/save.js');
 const { markSeasonalCleared, seasonalCleared, seasonalBossPaid, resetSeasonal } = await import('../js/core/seasonal-progress.js');
 const { setSeasonalStage, seasonalPool, seasonalOdds, buySeasonalChest, seasonalOver,
-         buySeasonalChar, buySeasonalSkin, seasonalBalance } = await import('../js/modes/seasonal.js');
+         buySeasonalSkin, seasonalBalance } = await import('../js/modes/seasonal.js');
 const { getCurrentStage, getStageSetup, storyGameOver, storyGauntletTotal, buildStoryGauntletWaveTeam } = await import('../js/modes/story.js');
 const { availableOdds, rollChest } = await import('../js/core/chests.js');
 const { personagensDeEventoGenerico } = await import('../js/core/acquisition.js');
@@ -118,7 +118,7 @@ t('personagens do evento entram nas lutas como inimigos', () => {
 
 t('Papai Noel tem ficha própria válida no motor', () => {
     const santa = seasonalExtraCatalog(ev).find(c => c.id === 'papai_noel');
-    assert.ok(santa && santa.shopOnly && santa.skills.length === 3);
+    assert.ok(santa && santa.skills.length === 3);
     for (const sk of santa.skills) for (const ef of sk.effects || []) normalize({ ...ef });
     const dummy = { id: 'dummy', name: 'Dummy', hp: 999, maxHp: 999, atk: 2, crit: 0, eva: 0,
         rarity: 'normal', role: 'lutador', types: ['Neutro'], skills: [] };
@@ -193,7 +193,8 @@ t('pool vem do Criador: nada embutido, nada de baú/time inicial/história/colis
     assert.deepEqual(seasonalPool(ev, MIXED).map(c => c.id), EVENT_IDS);
     assert.deepEqual(seasonalPool(ev, []), []);
     const withSanta = [...MIXED, ...seasonalExtraCatalog(ev)];
-    assert.equal(seasonalPool(ev, withSanta).some(c => c.id === 'papai_noel'), false, 'Papai Noel é só da loja');
+    assert.deepEqual(seasonalPool(ev, withSanta).map(c => c.id), [...EVENT_IDS, 'papai_noel'],
+        'Papai Noel é colecionável; os NPCs com noReward ficam de fora');
 });
 
 t('emboscada/minichefe não rouba personagens exclusivos do evento sazonal', () => {
@@ -223,7 +224,7 @@ t('página de eventos mostra tiers, loja e a moeda exclusiva', () => {
     assert.match(html, /DIMENSIONAL_CRYSTAL/);
     assert.match(html, /seasonalPool\(ev, catalog\)/);
     assert.match(html, /seasonalShopItems/);
-    assert.match(html, /data-buy-char/);
+    assert.doesNotMatch(html, /data-buy-char/);   // loja de cristais: só skins
     assert.match(html, /data-buy-skin/);
     assert.match(html, /ev\.tiers \|\|/);
     assert.match(html, /const playable = !!ev && activeIds\.has\(ev\.id\);/);
@@ -310,31 +311,18 @@ t('fases pagam 20/40/80/200 na primeira vez e 30% na repetição', () => {
     assert.equal(seasonalBalance(), 346);
 });
 
-t('loja vende personagens e skins por Cristal Dimensional', () => {
+t('loja de cristais vende só skins; personagens vêm do baú', () => {
     localStorage.removeItem(PROFILE_KEY);
-    addDimensionalCrystals(1000);
+    addDimensionalCrystals(200);
     const shop = seasonalShopItems(ev, SHOP_CATALOG);
-    assert.equal(shop.chars.length, 5);
+    assert.equal(shop.chars.length, 0, 'a loja não vende personagens');
     assert.equal(shop.skins.length, 4);
-    assert.deepEqual(shop.chars.map(c => c.id), ['lalatina_rena', 'kuai_liang_boneco_de_neve', 'testr', 'o_homem_do_saco', 'papai_noel']);
-    assert.ok(shop.chars.every(c => c.name && c.skills));
-
-    const char = buySeasonalChar(ev, SHOP_CATALOG, 'lalatina_rena');
-    assert.equal(char.ok, true);
-    assert.equal(owns('lalatina_rena'), true);
-    assert.equal(getProfile().dimensionalCrystals, 800);
-    assert.equal(buySeasonalChar(ev, SHOP_CATALOG, 'lalatina_rena').reason, 'owned');
-
-    const santa = buySeasonalChar(ev, SHOP_CATALOG, 'papai_noel');
-    assert.equal(santa.ok, true);
-    assert.equal(owns('papai_noel'), true);
-    assert.equal(getProfile().dimensionalCrystals, 200);
 
     const skin = buySeasonalSkin(ev, 'skin_natal_rena_rudolph');
     assert.equal(skin.ok, true);
     assert.equal(ownedSkinIds().includes('skin_natal_rena_rudolph'), true);
-    assert.equal(getProfile().activeSkins.lalatina_rena, 'skin_natal_rena_rudolph');
     assert.equal(getProfile().dimensionalCrystals, 50);
+    assert.equal(buySeasonalSkin(ev, 'skin_natal_rena_rudolph').reason, 'owned');
     assert.equal(buySeasonalSkin(ev, 'skin_natal_saco_presentes').reason, 'crystals');
 });
 
@@ -364,13 +352,12 @@ t('skins do banco marcadas com eventId entram só na loja daquele evento', () =>
 t('compra de skin de evento do banco gasta Cristal e ativa no dono', () => {
     localStorage.removeItem(PROFILE_KEY);
     addDimensionalCrystals(500);
-    const char = buySeasonalChar(ev, SHOP_CATALOG, 'lalatina_rena');
-    assert.equal(char.ok, true);
+    grantChar(SHOP_CATALOG.find(c => c.id === 'lalatina_rena'));   // dono da skin na coleção
     const bought = buySeasonalSkin(ev, 'skin_db_natal_rena', DB_SKINS);
     assert.equal(bought.ok, true);
     assert.equal(ownedSkinIds().includes('skin_db_natal_rena'), true);
     assert.equal(getProfile().activeSkins.lalatina_rena, 'skin_db_natal_rena');
-    assert.equal(getProfile().dimensionalCrystals, 500 - 200 - 60);
+    assert.equal(getProfile().dimensionalCrystals, 500 - 60);
     assert.equal(buySeasonalSkin(ev, 'skin_db_natal_rena', DB_SKINS).reason, 'owned');
     assert.equal(buySeasonalSkin(ev, 'skin_db_comum', DB_SKINS).reason, 'empty', 'skin comum não é vendida no evento');
 });

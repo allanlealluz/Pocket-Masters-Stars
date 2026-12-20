@@ -437,17 +437,18 @@ minichefe da História usam `personagensDeEventoGenerico()` (`js/core/acquisitio
 que descarta qualquer ficha com `eventId`: o personagem só pode cair no baú/prêmios do
 próprio evento. O baú e os prêmios de chefe leem esse pool dinamicamente — não existe
 lista fixa no evento, e o banco continua sendo a fonte principal do catálogo (o JSON local
-só entra se o banco falhar por completo). Fichas com `shopOnly: true`, como o Papai Noel,
-ficam fora do baú e dos prêmios: só a loja entrega.
+só entra se o banco falhar por completo). Fichas com `shopOnly: true` ficam fora do baú
+e dos prêmios: só a loja entrega. Hoje a Loja de Natal vende SÓ skins — os personagens
+(inclusive o Papai Noel) saem do Baú de Presentes e do prêmio dos chefes.
 
 Toda a economia do evento usa **Cristal Dimensional** (`💎`, `dimensionalCrystals` no
 perfil): fases, chefes, repetidos, Baú de Presentes e a nova **Loja de Natal**. Cada
 vitória primeira vez paga 20 💎 (fácil), 40 💎 (médio), 80 💎 (endgame) ou 200 💎 na fase
-final; vitórias repetidas pagam 30%. A loja (`seasonalShopItems()`, `buySeasonalChar()` e
-`buySeasonalSkin()` em `js/modes/seasonal.js`) vende os personagens do evento e skins
-natalinas pelo mesmo Cristal; a compra chama `grantChar()`/`grantSkin()` e a skin já é
-ativada se o dono estiver na coleção. Moedas e poeira estelar não são gastas nem ganhas
-no evento; o saldo sincroniza junto com a conta, sem nova regra Firestore.
+final; vitórias repetidas pagam 30%. A loja (`seasonalShopItems()` e
+`buySeasonalSkin()` em `js/modes/seasonal.js`) vende SÓ skins natalinas pelo mesmo Cristal
+(a compra chama `grantSkin()` e a skin já é ativada se o dono estiver na coleção);
+personagens vêm do baú e do prêmio dos chefes. Moedas e poeira estelar não são gastas nem
+ganhas no evento; o saldo sincroniza junto com a conta, sem nova regra Firestore.
 
 No **Criador de Skins**, o campo **Evento específico** grava `eventId` na skin. Com ele,
 ela sai da página Skins (onde só aparece depois de comprada, para ativar/desativar) e passa

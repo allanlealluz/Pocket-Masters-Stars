@@ -48,18 +48,8 @@ export function buySeasonalChest(ev, catalog = [], rand = Math.random) {
     return r;
 }
 
-// Loja do evento: compra direta com Cristal Dimensional. O personagem entra na coleção
-// como qualquer outro (`grantChar`); a skin entra em `profile.skins` e já é ativada no dono.
-export function buySeasonalChar(ev, catalog = [], id) {
-    if (!ev?.shop) return { ok: false, reason: 'empty' };
-    const item = seasonalShopItems(ev, catalog).chars.find(c => c.id === id);
-    if (!item) return { ok: false, reason: 'empty' };
-    if (owns(id)) return { ok: false, reason: 'owned' };
-    if (!spendDimensionalCrystals(item.price)) return { ok: false, reason: 'crystals' };
-    grantChar(item);
-    return { ok: true, char: item };
-}
-
+// Loja do evento: só skins. A skin entra em `profile.skins` e já é ativada no dono.
+// Personagens (inclusive o Papai Noel) vêm do baú do evento e do prêmio dos chefes.
 export function buySeasonalSkin(ev, id, skinCatalog = []) {
     if (!ev?.shop) return { ok: false, reason: 'empty' };
     const skin = seasonalShopItems(ev, [], skinCatalog).skins.find(s => s.id === id);

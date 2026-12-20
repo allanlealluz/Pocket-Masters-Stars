@@ -48,7 +48,8 @@ for (const c of extras) {
 }
 assert.match(byId.get('papai_noel').image, /^img\/bosses\/boss_papai_noel\.png$/);
 // Inimigos do evento entram nas fases, mas não são prêmio de baú/chefe.
-assert.equal(seasonalPool(ev, extras).length, 0, 'NPCs do Natal não entram na coleção');
+// Exceção: o Papai Noel é colecionável (baú/prêmio); os demais NPCs têm noReward.
+assert.deepEqual(seasonalPool(ev, extras).map(c => c.id), ['papai_noel'], 'só o Papai Noel entra na coleção');
 
 // ---------- cada habilidade roda de verdade no motor ----------
 // Pega efeitos que existem mas quebram na execução (invocação, controle, inversão, contra-ataque...).

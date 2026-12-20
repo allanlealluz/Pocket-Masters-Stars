@@ -49,7 +49,8 @@ export function getSeasonalEvent(id) {
 }
 
 // Fichas que vivem só no código do evento (não são escritas no Firestore). Hoje: o chefe final.
-// `shopOnly` impede que o Papai Noel caia no baú/prêmio de chefe: ele é exclusivo da loja.
+// O Papai Noel também pode ser obtido: sai do baú do evento (lendário, chance pequena) ou do
+// prêmio de chefe quando os outros personagens do evento já são seus.
 const SANTA = {
     id: 'papai_noel',
     name: 'Papai Noel',
@@ -62,7 +63,6 @@ const SANTA = {
     npc: true,
     obtencao: ['evento'],
     eventId: 'natal',
-    shopOnly: true,
     skills: [
         { name: 'Saco de Presentes', cost: 20, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
           desc: 'Tira presentes do saco: ganha pressa, escudo e caixas para o time.',
@@ -291,19 +291,12 @@ export const SEASONAL_EVENTS = [
             name: 'Baú de Presentes',
             icon: '🎁',
             price: 200,
-            odds: { coal: 5, normal: 50, rare: 30, epic: 10, coins: 5 },
+            odds: { coal: 5, normal: 45, rare: 30, epic: 12, legendary: 3, coins: 5 },
             coinAmount: 50
         },
-        // Loja de Natal: personagens do evento (inclusive o Papai Noel) e skins exclusivas.
-        // Tudo é pago com Cristal Dimensional, a mesma moeda do baú.
+        // Loja de Natal: SÓ skins exclusivas. Personagens (inclusive o Papai Noel) vêm do baú
+        // do evento e do prêmio dos chefes. Tudo é pago com Cristal Dimensional, a moeda do baú.
         shop: {
-            chars: [
-                { id: 'lalatina_rena', price: 200 },
-                { id: 'kuai_liang_boneco_de_neve', price: 200 },
-                { id: 'testr', price: 200 },
-                { id: 'o_homem_do_saco', price: 350 },
-                { id: 'papai_noel', price: 600 }
-            ],
             skins: [
                 { id: 'skin_natal_rena_rudolph', name: 'Rudolph Reluzente', charId: 'lalatina_rena',
                   price: 150, image: 'https://i.ibb.co/1fQmZ7CX/1845df4e7dd1.png', desc: 'O nariz vermelho brilha mesmo na neve.' },
