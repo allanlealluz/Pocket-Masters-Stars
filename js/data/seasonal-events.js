@@ -291,7 +291,7 @@ export const SEASONAL_EVENTS = [
             name: 'Baú de Presentes',
             icon: '🎁',
             price: 200,
-            odds: { coal: 5, normal: 45, rare: 30, epic: 12, legendary: 3, coins: 5 },
+            odds: { rare: 30, epic: 15, legendary: 5, coins: 30, coal: 20 },
             coinAmount: 50
         },
         // Loja de Natal: SÓ skins exclusivas. Personagens (inclusive o Papai Noel) vêm do baú

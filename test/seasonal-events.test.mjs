@@ -214,8 +214,9 @@ t('chances e sorteio usam só a raridade dos personagens do evento', () => {
     const odds = seasonalOdds(ev, MIXED);
     assert.deepEqual(odds.map(o => o.rarity), ['rare', 'epic']);
     assert.deepEqual(availableOdds(ev.chest, pool, 'evento').map(o => o.rarity), odds.map(o => o.rarity));
-    assert.deepEqual(rollChest(ev.chest, pool, () => 0, 'evento'), { special: 'coal' });   // especiais também saem
-    assert.equal(rollChest(ev.chest, pool, () => 0.15, 'evento').id, EVENT_IDS[0]);       // 0.15 cai no raro
+    assert.equal(rollChest(ev.chest, pool, () => 0, 'evento').id, EVENT_IDS[0]);            // 0 cai no raro
+    assert.deepEqual(rollChest(ev.chest, pool, () => 0.99, 'evento'), { special: 'coal' });  // especiais também saem
+    assert.equal(rollChest(ev.chest, pool, () => 0.15, 'evento').id, EVENT_IDS[0]);         // 0.15 também cai no raro
 });
 
 t('página de eventos mostra tiers, loja e a moeda exclusiva', () => {
@@ -283,14 +284,14 @@ t('chefe do evento dá o próximo personagem do Criador dentro do prêmio da fas
 t('baú do evento também sorteia carvão e moedas', () => {
     localStorage.removeItem(PROFILE_KEY);
     addDimensionalCrystals(1000);
-    // Ordem das odds: coal (10%), raro (60%), épico (20%), moedas (10%) com a pool do teste.
-    const coal = buySeasonalChest(ev, MIXED, () => 0);
+    // Odds: raro 30, épico 15, lendário 5, moedas 30, carvão 20 (a pool do teste não tem lendário).
+    const coal = buySeasonalChest(ev, MIXED, () => 0.99);
     assert.equal(coal.ok, true);
     assert.equal(coal.special, 'coal');
     assert.equal(getProfile().coal, 1);
     assert.equal(getProfile().coins, 0);
 
-    const coins = buySeasonalChest(ev, MIXED, () => 0.99);
+    const coins = buySeasonalChest(ev, MIXED, () => 0.6);
     assert.equal(coins.ok, true);
     assert.equal(coins.special, 'coins');
     assert.equal(getProfile().coins, ev.chest.coinAmount || 50);
