@@ -20,6 +20,8 @@ function handle(overlay) {
     const g = getStoryGauntlet();
     if (isWinner && g && g.total > 1 && g.current < g.total) {
         const next = g.current + 1;
+        const cur = getCurrentStage();
+        const giveUp = cur?.seasonal ? `pages/eventos.html?evento=${cur.seasonal.id}` : 'pages/historia.html';
         const title = overlay.querySelector('h1');
         overlay.innerHTML = '';
         if (title) overlay.appendChild(title);
@@ -28,7 +30,7 @@ function handle(overlay) {
             <p style="font-size:.95rem;color:#ddd;margin:0;">A pr?xima equipe j? est? chegando. Seu time mant?m vida, efeitos e energia.</p>
             <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
                 <button id="story-next-wave" style="${btnStyle}">Pr?xima equipe (${next}/${g.total})</button>
-                <button style="${btnStyle}filter:grayscale(.35);" onclick="location.href='pages/historia.html'">Desistir</button>
+                <button style="${btnStyle}filter:grayscale(.35);" onclick="location.href='${giveUp}'">Desistir</button>
             </div>`);
         overlay.querySelector('#story-next-wave')?.addEventListener('click', async () => {
             try { await advanceStoryGauntletWave(); }

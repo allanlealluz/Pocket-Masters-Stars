@@ -374,14 +374,16 @@ export async function startAIMatch() {
                 lvl = AI_LEVELS[clampLevel(story.level)];
                 bg = story.bg;                                               // fundo do mundo/?rea
                 document.title = story.title;
-                // Gauntlet Cap. 2: 1-2 equipes (fases 1-10) ou 2-3 (demais), mantendo estado entre ondas.
+                // Gauntlet: 1-2 equipes (fases 1-10) ou 2-3 (demais), mantendo estado entre ondas.
+                // No Cap. 2 e no evento sazonal (que reaproveita o mesmo fluxo de levas).
                 const curStage = getCurrentStage();
-                if (curStage && curStage.chapter === 2 && !curStage.stage?.kind && !curStage.seasonal) {
-                    const key = storyGauntletKey(curStage.world?.id, curStage.stage?.n, 2);
+                if (curStage && !curStage.stage?.kind && (curStage.chapter === 2 || curStage.seasonal)) {
+                    const ch = curStage.chapter || 1;
+                    const key = storyGauntletKey(curStage.world?.id, curStage.stage?.n, ch);
                     // Mantém o total já mostrado no preview; só sorteia se ainda não existir para esta fase.
                     let g = getStoryGauntlet();
                     if (!g || g.key !== key) {
-                        g = { key, total: storyGauntletTotal(curStage.stage, 2), current: 1 };
+                        g = { key, total: storyGauntletTotal(curStage.stage, ch), current: 1 };
                         setStoryGauntlet(g);
                     }
                     storyCtx = { allChars, auxCatalog: a.list, stageKey: key, total: g.total };

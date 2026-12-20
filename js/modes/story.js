@@ -34,6 +34,15 @@ export function storyGauntletKey(worldId, n, chapter = 2) {
     return `${worldId}|${n}|${chapter}`;
 }
 export function storyGauntletTotal(stage, chapter) {
+    // Evento sazonal: algumas batalhas têm 1-3 equipes, como o gauntlet do Cap. 2.
+    // Determinístico pela fase (o preview e a luta precisam concordar sem sorteio).
+    if (stage?.seasonalId) {
+        if (stage.kind || stage.boss) return 1;
+        const explicit = Math.floor(Number(stage.gauntlet ?? stage.waves) || 0);
+        if (explicit > 1) return Math.min(3, explicit);
+        const n = Number(stage.n) || 1;
+        return n % 4 === 0 ? 2 : n % 7 === 0 ? 3 : 1;
+    }
     if (chapter !== 2 || !stage || stage.kind) return 1;
     // Boss/miniboss NÃO têm levas extras por padrão. Só entra gauntlet se for explicitado.
     const explicit = Math.floor(Number(stage.gauntlet ?? stage.waves) || 0);
@@ -403,8 +412,31 @@ export function previewStage(worldId, n, chapter = 1, charCatalog = [], auxCatal
 export function buildStoryGauntletWaveTeam(auxCatalog = [], charCatalog = [], wave = 1) {
     const cur = getCurrentStage();
     if (!cur) return null;
-    const { world, stage, chapter } = cur;
-    if (chapter !== 2 || !stage || stage.kind || cur.seasonal) return null;
+    const { world, stage, chapter, seasonal } = cur;
+    if (!stage || stage.kind) return null;
+
+    // Evento sazonal: as levas giram o elenco do MESMO arco, na mesma escala da fase.
+    if (seasonal) {
+        const base = Array.isArray(charCatalog) ? charCatalog : [];
+        const extras = seasonalExtraCatalog(seasonal).filter(e => !base.some(c => c.id === e.id));
+        const teamCatalog = [...base, ...extras];
+        const g = stage.enemyG ?? stage.n;
+        const perArc = seasonal.stagesPerArc || 5;
+        const arcs = seasonal.world?.arcs || [];
+        const arc = arcs[Math.min(arcs.length - 1, Math.floor((stage.n - 1) / perArc))] || { mobs: stage.enemies || [] };
+        const mobs = Array.isArray(arc.mobs) && arc.mobs.length ? arc.mobs : (stage.enemies || []);
+        const j = (stage.n - 1) % perArc;
+        const ids = Array.from({ length: 3 }, (_, k) => mobs[(j + (wave - 1) + k) % mobs.length])
+            .filter((id, idx, all) => all.indexOf(id) === idx);
+        for (const id of stage.enemies || []) if (ids.length < 3 && !ids.includes(id)) ids.push(id);
+        const usable = ids.filter(id => teamCatalog.some(c => c.id === id));
+        if (!usable.length) return null;
+        const team = buildEnemyTeam(teamCatalog, usable, g, false, {}, stage.bonusPts || 0);
+        return { team, level: stage.level, bg: stageBgId(world, stage), auxId: null,
+                 title: `${seasonal.icon || '🎁'} ${seasonal.name} - ${stage.name}` };
+    }
+
+    if (chapter !== 2) return null;
     const g = globalStage(world.id, stage.n, chapter);
     const bonusPts = stage.bonusPts || 0;
     const teamCatalog = Array.isArray(charCatalog) ? charCatalog : [];

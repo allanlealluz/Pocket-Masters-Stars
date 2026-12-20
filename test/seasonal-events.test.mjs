@@ -21,7 +21,7 @@ const { STORY_KEY, PROFILE_KEY, addCoins, addDimensionalCrystals, getProfile, ow
 const { markSeasonalCleared, seasonalCleared, seasonalBossPaid, resetSeasonal } = await import('../js/core/seasonal-progress.js');
 const { setSeasonalStage, seasonalPool, seasonalOdds, buySeasonalChest, seasonalOver,
          buySeasonalChar, buySeasonalSkin, seasonalBalance } = await import('../js/modes/seasonal.js');
-const { getCurrentStage, getStageSetup, storyGameOver } = await import('../js/modes/story.js');
+const { getCurrentStage, getStageSetup, storyGameOver, storyGauntletTotal, buildStoryGauntletWaveTeam } = await import('../js/modes/story.js');
 const { availableOdds, rollChest } = await import('../js/core/chests.js');
 const { personagensDeEventoGenerico } = await import('../js/core/acquisition.js');
 const { coinsFor, enemyPoints } = await import('../js/core/progression.js');
@@ -150,8 +150,7 @@ t('progresso do evento não mexe no pocketStory dos capítulos', () => {
     assert.equal(seasonalCleared('natal'), 3);
 });
 
-t('seletor e motor resolvem a fase sazonal pelo seasonalId', () => {
-    setSeasonalStage(ev, 10);
+t('seletor e motor resolvem a fase sazonal pelo seasonalId', () => {    setSeasonalStage(ev, 10);
     const cur = getCurrentStage();
     assert.equal(cur.seasonal.id, 'natal');
     assert.equal(cur.world.name, 'Vila do Natal');
@@ -171,6 +170,22 @@ t('seletor e motor resolvem a fase sazonal pelo seasonalId', () => {
     const team = finalSetup.enemyTeam([...NPCS, ...MIXED]);
     assert.equal(team[0].id, 'papai_noel');                          // ficha extra injetada pelo story.js
     assert.ok(team[0].maxHp > 1000, `HP do Papai Noel: ${team[0].maxHp}`);
+});
+
+t('algumas fases do evento têm 1-3 levas como no Modo História', () => {
+    const total = (n) => { setSeasonalStage(ev, n); return storyGauntletTotal(getCurrentStage().stage, 1); };
+    assert.equal(total(3), 1);
+    assert.equal(total(4), 2);        // múltiplo de 4: 2 equipes
+    assert.equal(total(7), 3);        // múltiplo de 7: 3 equipes
+    assert.equal(total(20), 1, 'chefe não tem levas extras');
+
+    setSeasonalStage(ev, 4);
+    const full = [...NPCS, ...MIXED, ...NATAL_DB_CHARS];   // todos os mobs do 1º arco existem
+    const wave2 = buildStoryGauntletWaveTeam([], full, 2);
+    assert.ok(wave2?.team?.length, 'leva 2 monta um time');
+    assert.equal(wave2.team.length, 3);
+    const wave1Ids = getStageSetup([], full).enemyTeam(full).map(f => f.id);
+    assert.notDeepEqual(wave2.team.map(f => f.id), wave1Ids, 'a leva 2 não repete a 1');
 });
 
 t('pool vem do Criador: nada embutido, nada de baú/time inicial/história/coliseu', () => {
