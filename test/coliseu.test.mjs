@@ -11,6 +11,7 @@ import { makeRng } from '../js/engine/rng.js';
 import { coliseuMatch, buildOpponents, pickRule, rewardsFor, isChampionFight, championFor, avgLevel,
     CHAMPION_EVERY, championHpMult, CHAMPION_LEVEL_BONUS } from '../js/modes/coliseu.js';
 import { rarityKey } from '../js/core/progression.js';
+import { onlyCurrentChampions } from '../js/modes/coliseu-run.js';
 
 const read = (p) => JSON.parse(fs.readFileSync(new URL(p, import.meta.url), 'utf8'));
 const CHAMPS = read('../json/campeoes.json'), NPCS = read('../json/npcs.json'), CHARS = read('../json/personagens.json');
@@ -52,6 +53,23 @@ test('campeões: 20 chefes, regra e mecânicas-assinatura existem, ficha complet
     assert.equal(sigs.size, 20, 'cada chefe tem uma mecânica-assinatura única');
     assert.match(describeMechanic(by('camp_pompeu').mechanics[0]), /não pode trocar/);
     assert.match(describeMechanic(by('camp_pompeu').mechanics[0]), /ATK/);
+});
+
+test('roster do Coliseu: só os 20 atuais; campeões antigos do banco são ignorados', () => {
+    const fromDb = [
+        { id: 'camp_colosso', name: 'Colosso de Pedra', order: 1, image: 'img/npcs/camp_colosso.svg' },
+        { id: 'camp_ceifador', name: 'Ceifador', order: 2, image: 'img/npcs/camp_ceifador.svg' },
+        { id: 'camp_adriano', name: 'Adriano (banco)', desc: 'desc do banco', order: 99, image: 'img/npcs/camp_adriano.svg' },
+    ];
+    const list = onlyCurrentChampions(CHAMPS, fromDb);
+    assert.equal(list.length, 20);
+    assert.deepEqual(list.map(c => c.id), CHAMPS.map(c => c.id));
+    assert.ok(!list.some(c => c.id === 'camp_colosso' || c.id === 'camp_ceifador'));
+    const adriano = list.find(c => c.id === 'camp_adriano');
+    assert.equal(adriano.name, 'Adriano (banco)');
+    assert.equal(adriano.desc, 'desc do banco');
+    assert.equal(adriano.order, CHAMPS[0].order, 'a ordem local prevalece');
+    assert.equal(adriano.image, CHAMPS[0].image, 'a arte local prevalece');
 });
 
 // ---------- dinâmicas de arena ----------

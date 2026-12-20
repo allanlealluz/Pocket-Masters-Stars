@@ -132,7 +132,7 @@ export function coliseuMatch({ team, pool, champions, fight, rng, lastRule = nul
 
         return {
             teamA: team, teamB: [{ ...f, hp, maxHp: hp }], avgLv: avg, aiLevel: aiLevelFor(fight, cycle, true), champion: champ,
-            arena: { rule: champ.rule, champion: { id: champ.id, name: champ.name, mech: champ.mech, icon: champ.icon, desc: champ.desc } },
+            arena: { rule: champ.rule, champion: { id: champ.id, name: champ.name, icon: champ.icon, desc: champ.desc } },
             bg: champ.bg || 'coliseu',          // campeão pode ter fundo próprio (js/arena-bg.js)
             title: `Coliseu — ${tag} · 👑 ${champ.name}`
         };

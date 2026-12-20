@@ -1,8 +1,9 @@
 // js/engine/arena.js — DINÂMICAS DE ARENA e CAMPEÕES do Modo Coliseu. Sem DOM.
 //
-//   new Battle(timeA, timeB, { arena: { rule: 'embers', champion: { id, name, mech, desc } } })
+//   new Battle(timeA, timeB, { arena: { rule: 'embers', champion: { id, name, icon, desc } } })
 //
-// Regra nova    = uma entrada em RULES (e nada mais). Campeão novo = uma entrada em MECH + uma ficha em json/campeoes.json.
+// Regra nova = uma entrada em RULES (e nada mais). Campeão novo = uma ficha em json/campeoes.json
+// (as mecânicas-assinatura dos campeões vivem em js/engine/mechanics.js e são aplicadas com o motor).
 // Tudo é feito com o que o motor já tem: Modifier (persistente: sobrevive à queda do lutador), EFFECTS e damageFighter.
 // O Battle chama arena.tick(dt) a cada tick e lê arena.critMult / healMult / boxChance nos pontos de gancho.
 import { Modifier } from './modifiers.js';
@@ -73,74 +74,6 @@ export const RULES = {
         } }
 };
 
-// ======================= MECÂNICAS DOS CAMPEÕES (sempre no lado 'b'; o jogador é o 'a') =======================
-const champMod = (o) => new Modifier({ tag: 'champion', persist: true, ...o });   // tag 'champion': ninguém remove
-
-export const MECH = {
-    // imune a atordoamento; a cada 15s assume postura de contra-ataque
-    colosso(b, A) {
-        const P = b.player('b');
-        P.addMod(champMod({ key: 'champ:stone', onTick(dt, m, owner) { owner.removeMods(x => x.key === 'stun'); } }));
-        A.every(15000, () => {
-            if (!P.fighter.alive) return;
-            EFFECTS.counter.apply({ b, dst: P, ef: { value: 10, duration: 3 } });
-            b.emit('arena', { side: 'b', tag: '🗿 POSTURA DE PEDRA', tone: 'good' });
-        });
-    },
-
-    // rouba 15% do dano que causa; abaixo de 50% de vida entra em frenesi (+ataque, energia mais rápida)
-    ceifador(b) {
-        const P = b.player('b');
-        P.addMod(champMod({ key: 'champ:reaper', data: { frenzy: false },
-            onAttack(ctx, m, owner, bb) {
-                if (ctx.dealt > 0 && owner.fighter.alive) bb.heal(owner, owner.fighter, Math.max(1, Math.floor(ctx.dealt * 0.30)), 'ceifa');
-            },
-            onTick(dt, m, owner, bb) {
-                const f = owner.fighter;
-                if (m.data.frenzy || !f.alive || f.hp / f.maxHp >= 0.5) return;
-                m.data.frenzy = true;
-                owner.addMod(champMod({ key: 'champ:frenzy', stats: { atk: 4 }, mult: { regen: 1.8 } }));
-                bb.emit('arena', { side: 'b', text: `💀 ${f.name} entrou em FRENESI!`, tag: '💀 FRENESI', tone: 'bad' });
-            } }));
-    },
-
-    // a cada 20s nasce uma cabeça que revida 3 golpes (a primeira aos 4s)
-    hidra(b, A) {
-        const P = b.player('b');
-        A.every(30000, () => {
-            if (!P.fighter.alive) return;
-            EFFECTS.summon.apply({ b, src: P, ef: { mode: 'retaliate', name: 'Cabeça da Hidra', icon: '🐍', atkPercent: 40, duration: 8, attacks: 2 } });
-        }, 10000);
-    },
-
-    // a cada 10s remove seus buffs; a cada 30s sela seus buffs por 8s
-    oraculo(b, A) {
-        const F = b.player('a');
-        A.every(10000, () => {
-            if (!F.fighter.alive || !F.mods.some(m => m.tag === 'buff')) return;
-            // Dispel é a contra-jogada que TIRA o intangível — esse continua valendo.
-            EFFECTS.dispel.apply({ b, dst: F });
-            b.emit('arena', { side: 'a', tag: '🔮 BUFFS REMOVIDOS', tone: 'bad' });
-        });
-        A.every(30000, () => {
-            if (!F.fighter.alive || F.isIntangible()) return;
-            EFFECTS.nobuffs.apply({ b, dst: F, ef: { duration: 8 } });
-            b.emit('arena', { side: 'a', text: '🔮 O Oráculo selou os seus buffs por 8s!', tag: '🚫 SEM BUFFS', tone: 'bad' });
-        }, 20000);
-    },
-
-    // a cada 12s um choque cai em quem está na frente do jogador
-    tempestade(b, A) {
-        A.every(12000, () => {
-            const F = b.player('a');
-            if (!F.fighter.alive || F.isIntangible()) return;
-            b.interrupt(F, 'tempestade viva');
-            EFFECTS.shock.apply({ b, dst: F, ef: { duration: 6, every: 2, lock: 1, damage: 2 } });
-            b.emit('arena', { side: 'a', tag: '🔌 SHOCK', tone: 'bad' });
-        }, 6000);
-    }
-};
-
 // ======================= A ARENA =======================
 export class Arena {
     constructor(b, { rule = null, champion = null } = {}) {
@@ -159,7 +92,6 @@ export class Arena {
             b.emit('arena', { text: `🏟️ Dinâmica da arena: ${this.rule.icon} ${this.rule.name} — ${this.rule.desc}` });
         }
         if (champion) {
-            MECH[champion.mech]?.(b, this);
             b.emit('arena', { text: `👑 Campeão da arena: ${champion.name}${champion.desc ? ' — ' + champion.desc : ''}` });
         }
     }

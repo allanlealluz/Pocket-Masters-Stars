@@ -38,18 +38,32 @@ export const resetRun = ({ keepCycle = false } = {}) => {
 };
 
 // ----- campeões -----
-// O banco manda, mas campeões que só existem em json/campeoes.json (novos) entram também, e o campo "order"
-// é completado pelo JSON. Assim os chefes novos funcionam mesmo antes de você enviar o arquivo para o banco.
+// O Coliseu usa SÓ os 20 chefes atuais de json/campeoes.json. Documentos antigos que ainda
+// existam no banco (ids fora dessa lista) são ignorados. Se um dos 20 também estiver no banco,
+// os campos dele prevalecem — mas a ordem e a arte locais sempre valem.
 const byOrder = (a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || String(a.id).localeCompare(b.id);
 let champsCache = null;
+export function onlyCurrentChampions(local, fromDb = []) {
+    const dbById = new Map((fromDb || []).map(c => [c?.id, c]));
+    return local.map(c => {
+        const dbC = dbById.get(c.id);
+        return dbC ? { ...c, ...dbC, order: c.order ?? dbC.order, image: c.image ?? dbC.image } : c;
+    }).sort(byOrder);
+}
 export async function loadChampions() {
     if (champsCache) return champsCache;
-    const { list } = await getChampions();
-    let local = [];
-    try { const r = await fetch('json/campeoes.json'); if (r.ok) local = await r.json(); } catch {}
-    const mine = new Map(local.map(c => [c.id, c])), have = new Set(list.map(c => c.id));
-    const merged = [...list.map(c => ({ ...c, order: c.order ?? mine.get(c.id)?.order })), ...local.filter(c => !have.has(c.id))];
-    return (champsCache = merged.sort(byOrder));
+    let local = null;
+    try {
+        const r = await fetch('json/campeoes.json');
+        if (r.ok) { const data = await r.json(); if (Array.isArray(data) && data.length) local = data; }
+    } catch (e) { console.warn('[coliseu] não consegui ler json/campeoes.json', e); }
+    if (!local) {                                            // só sem o JSON local cai no banco
+        const { list } = await getChampions();
+        return (champsCache = [...list].sort(byOrder));
+    }
+    let fromDb = [];
+    try { fromDb = (await getChampions()).list || []; } catch (e) { console.warn('[coliseu] banco indisponível; usando só os campeões locais', e); }
+    return (champsCache = onlyCurrentChampions(local, fromDb));
 }
 
 // ----- montar a luta -----
