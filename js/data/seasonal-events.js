@@ -234,22 +234,26 @@ export const SEASONAL_EVENTS = [
                 image: 'img/npcs/npc_natal_goblin.png', npc: true, noReward: true, obtencao: ['evento'], eventId: 'natal',
                 skills: [
                     { name: 'Tacada de Doce', cost: 20, type: 'dmg', mult: 0.9, hits: 1, critBonus: 0, critMult: 1, desc: 'Bate com um bastão de doces.' },
-                    { name: 'Armadilha de Presente', cost: 45, type: 'dmg', mult: 0.6, hits: 1, critBonus: 0, critMult: 1,
+                    { name: 'Armadilha de Presente', cost: 40, type: 'dmg', mult: 0.6, hits: 1, critBonus: 0, critMult: 1,
                       desc: 'Um presente falso explode e envenena.', effects: [{ type: 'toxic', target: 'enemy', value: 2, duration: 4 }] },
-                    { name: 'Chuva de Bolas de Neve', cost: 60, type: 'dmg', mult: 0.4, hits: 3, critBonus: 0, critMult: 1, desc: 'Joga várias bolas de neve.' }
+                    { name: 'Gatuno de Presentes', cost: 55, type: 'debuff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
+                      desc: 'Inverte o saco: os buffs do inimigo vêm para ele e os debuffs dele vão para o inimigo.',
+                      effects: [{ type: 'invert_buffs', target: 'enemy' }] }
                 ]
             },
             {
-                id: 'npc_natal_elfo_miro', name: 'Miro, o Elfo Gestor', world: 'natal', role: 'Mágico',
-                types: ['Luz', 'Neutro'], rarity: 'rare', hp: 55, maxHp: 55, atk: 12, crit: 5, eva: 8,
+                id: 'npc_natal_elfo_miro', name: 'Miro, o Elfo Gestor', world: 'natal', role: 'Fofo',
+                types: ['Agua', 'Luz'], rarity: 'rare', hp: 55, maxHp: 55, atk: 12, crit: 5, eva: 10,
                 image: 'img/npcs/npc_natal_elfo_miro.png', npc: true, noReward: true, obtencao: ['evento'], eventId: 'natal',
                 skills: [
                     { name: 'Ordem de Oficina', cost: 20, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
                       desc: 'Organiza a equipe e concede energia.', effects: [{ type: 'energy', target: 'self', value: 20 }] },
-                    { name: 'Relatório Urgente', cost: 45, type: 'dmg', mult: 0.9, hits: 1, critBonus: 0, critMult: 1,
-                      desc: 'Um golpe preciso que enfraquece o alvo.', effects: [{ type: 'weak', target: 'enemy', value: 10, duration: 4 }] },
-                    { name: 'Plano de Emergência', cost: 65, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
-                      desc: 'Cura e protege com um plano de contingência.', effects: [{ type: 'heal', target: 'self', value: 25 }, { type: 'shield', target: 'self', duration: 4 }] }
+                    { name: 'Papelada Infinita', cost: 50, type: 'debuff', mult: 0.5, hits: 1, critBonus: 0, critMult: 1,
+                      desc: 'Enrola o alvo em formulários e assume o controle da mente dele.',
+                      effects: [{ type: 'controle', target: 'enemy', duration: 4 }] },
+                    { name: 'Refração Prismática', cost: 45, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
+                      desc: 'Refrata a luz: entra em postura de contra-ataque e devolve parte de cada golpe.',
+                      effects: [{ type: 'counter', target: 'self', duration: 3, value: 12, reflectAtk: 0.5 }] }
                 ]
             },
             {
@@ -260,8 +264,10 @@ export const SEASONAL_EVENTS = [
                     { name: 'Corte de Engrenagem', cost: 20, type: 'dmg', mult: 0.9, hits: 1, critBonus: 0, critMult: 1, desc: 'Golpe mecânico cortante.' },
                     { name: 'Abraço de Caixa', cost: 45, type: 'dmg', mult: 0.7, hits: 1, critBonus: 0, critMult: 1,
                       desc: 'Prende o alvo em uma caixa de brinquedo.', effects: [{ type: 'stun', target: 'enemy', duration: 1 }] },
-                    { name: 'Protocolo Natal Zero', cost: 70, type: 'dmg', mult: 0.45, hits: 3, critBonus: 5, critMult: 1,
-                      desc: 'Rajada de ataques de brinquedo assassino.', effects: [{ type: 'bleed', target: 'enemy', value: 2, every: 1, duration: 3, selfPct: 10 }] }
+                    { name: 'Fábrica de Bonecos', cost: 65, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
+                      desc: 'Monta soldadinhos de brinquedo que atiram sozinhos por alguns segundos.',
+                      effects: [{ type: 'summon', target: 'self', name: 'Soldadinho de Brinquedo', icon: '🪆',
+                                  mode: 'volley', hp: 18, atkPercent: 30, every: 3, duration: 9, attacks: 3 }] }
                 ]
             },
             {
@@ -270,8 +276,10 @@ export const SEASONAL_EVENTS = [
                 image: 'img/npcs/npc_natal_rena.png', npc: true, noReward: true, obtencao: ['evento'], eventId: 'natal',
                 skills: [
                     { name: 'Investida de Chifres', cost: 20, type: 'dmg', mult: 0.95, hits: 1, critBonus: 0, critMult: 1, desc: 'Avança com os chifres.' },
-                    { name: 'Luzes Cegantes', cost: 40, type: 'dmg', mult: 0.7, hits: 1, critBonus: 0, critMult: 1,
-                      desc: 'Pisca luzes natalinas para confundir.', effects: [{ type: 'weak', target: 'enemy', value: 10, duration: 3 }] },
+                    { name: 'Luzes Cegantes', cost: 40, type: 'debuff', mult: 0.5, hits: 1, critBonus: 0, critMult: 1,
+                      desc: 'O pisca-pisca ofusca o alvo e embaralha a regeneração dele.',
+                      effects: [{ type: 'weak', target: 'enemy', value: 10, duration: 3 },
+                                { type: 'curse', target: 'enemy', duration: 4 }] },
                     { name: 'Galope de Natal', cost: 60, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
                       desc: 'Ganha velocidade e energia.', effects: [{ type: 'haste', target: 'self', duration: 4 }, { type: 'energy', target: 'self', value: 15 }] }
                 ]

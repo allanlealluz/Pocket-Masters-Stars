@@ -16,6 +16,7 @@ const { describeSkill } = await import('../js/engine/describe.js');
 const { EFFECTS, normalize } = await import('../js/engine/effects.js');
 const { ELEMENTS } = await import('../js/core/elements.js');
 const { hasSeenDialogue, markDialogueSeen, resetDialogueSeen, playDialogue } = await import('../js/ui/dialogue.js');
+const { Battle } = await import('../js/engine/battle.js');
 const { seasonalPool } = await import('../js/modes/seasonal.js');
 
 const ev = getSeasonalEvent('natal');
@@ -48,6 +49,19 @@ for (const c of extras) {
 assert.match(byId.get('papai_noel').image, /^img\/bosses\/boss_papai_noel\.png$/);
 // Inimigos do evento entram nas fases, mas não são prêmio de baú/chefe.
 assert.equal(seasonalPool(ev, extras).length, 0, 'NPCs do Natal não entram na coleção');
+
+// ---------- cada habilidade roda de verdade no motor ----------
+// Pega efeitos que existem mas quebram na execução (invocação, controle, inversão, contra-ataque...).
+const dummy = { id: 'dummy', name: 'Dummy', hp: 999, maxHp: 999, atk: 2, crit: 0, eva: 0,
+    rarity: 'normal', role: 'lutador', types: ['Neutro'], skills: [] };
+for (const c of extras) {
+    const b = new Battle([JSON.parse(JSON.stringify(c))], [JSON.parse(JSON.stringify(dummy))], { seed: 1 });
+    for (let i = 0; i < c.skills.length; i++) {
+        b.player('a').energy = 100;
+        assert.equal(b.useSkill('a', i), true, `${c.id}: não conseguiu usar ${c.skills[i].name}`);
+        for (let t = 0; t < 6; t++) b.tick(1000);
+    }
+}
 
 // ---------- fases ----------
 const stages = buildSeasonalStages(ev, []);
