@@ -425,30 +425,37 @@ O mapa tem **60 fases em 12 arcos de 5**, divididas em três tiers: **1–20 Fá
 10, 20, 30, 40 e 50; a **fase 60 é a batalha final contra o Papai Noel**, com ficha própria
 (`papai_noel`), vida reforçada e habilidades de saco de presentes, chicote das renas e
 queima/sangramento em área. Essa ficha vive só no código do evento e é injetada no catálogo
-da luta por `seasonalExtraCatalog()` — nada é escrito no Firestore. Os inimigos comuns vêm
-de NPCs existentes misturados com os personagens natalinos do Criador, então dá para enfrentar
-(e, primeiro, depois comprar) quem é exclusivo do evento. A força usa `enemyG = 24 + n * 8`
+da luta por `seasonalExtraCatalog()` — nada é escrito no Firestore. Cada arco tem **5 NPCs
+distintos** para que as 5 fases usem trios diferentes (antes eram 4 mobs e a 5ª fase repetia a
+1ª); os NPCs natalinos próprios aparecem em vários arcos e os NPCs de Midgard completam tipos e
+funções. Os inimigos comuns vêm de NPCs existentes misturados com os personagens natalinos do
+Criador, então dá para enfrentar (e, primeiro, depois comprar) quem é exclusivo do evento. O
+Papai Noel colecionável (baú) tem stats de lendário equilibradas (120 HP/15 ATK); como chefe
+da fase 60 recebe `hpMult: 4.0`, chegando a ~1040 de HP. A força usa `enemyG = 24 + n * 8`
 (no fim, 504), separada das recompensas.
 
 Os personagens exclusivos são cadastrados no próprio Criador: marque **Evento** e escolha
 o evento em **Evento específico**. A ficha sai com `obtencao: ['evento']` e `eventId`,
 então não aparece em baú normal, time inicial, História nem Coliseu. A emboscada e o
 minichefe da História usam `personagensDeEventoGenerico()` (`js/core/acquisition.js`),
-que descarta qualquer ficha com `eventId`: o personagem só pode cair no baú/prêmios do
-próprio evento. O baú e os prêmios de chefe leem esse pool dinamicamente — não existe
-lista fixa no evento, e o banco continua sendo a fonte principal do catálogo (o JSON local
-só entra se o banco falhar por completo). Fichas com `shopOnly: true` ficam fora do baú
-e dos prêmios: só a loja entrega. Hoje a Loja de Natal vende SÓ skins — os personagens
-(inclusive o Papai Noel) saem do Baú de Presentes.
+que descarta qualquer ficha com `eventId`: o personagem só pode cair no baú do
+próprio evento. O baú lê esse pool dinamicamente — não existe lista fixa no evento, e o banco
+continua sendo a fonte principal do catálogo (o JSON local só entra se o banco falhar por
+completo). Fichas com `shopOnly: true` ficam fora do baú: só a loja entrega. Hoje a Loja de
+Natal vende SÓ skins — os personagens (inclusive o Papai Noel) saem do Baú de Presentes.
 
 Toda a economia do evento usa **Cristal Dimensional** (`💎`, `dimensionalCrystals` no
 perfil): fases, chefes, repetidos, Baú de Presentes e a nova **Loja de Natal**. Cada
 vitória primeira vez paga 20 💎 (fácil), 40 💎 (médio), 80 💎 (endgame) ou 200 💎 na fase
-final; vitórias repetidas pagam 30%. A loja (`seasonalShopItems()` e
-`buySeasonalSkin()` em `js/modes/seasonal.js`) vende SÓ skins natalinas pelo mesmo Cristal
-(a compra chama `grantSkin()` e a skin já é ativada se o dono estiver na coleção);
-personagens vêm do baú e do prêmio dos chefes. Moedas e poeira estelar não são gastas nem
-ganhas no evento; o saldo sincroniza junto com a conta, sem nova regra Firestore.
+final; vitórias repetidas pagam 30%. No total, as 60 fases rendem **2.920 💎** na primeira
+passada (400 + 800 + 1.520 + 200) e **876 💎** numa repetição completa (30%). O Baú de
+Presentes custa 200 💎 e sorteia: **comum 20%, raro 30%, épico 15%, lendário 5%, moedas 20%
+(500 moedas) e carvão 10%** — quando falta alguma raridade no catálogo, os pesos são
+renormalizados entre o que existe. A loja (`seasonalShopItems()` e `buySeasonalSkin()` em
+`js/modes/seasonal.js`) vende SÓ skins natalinas pelo mesmo Cristal (a compra chama
+`grantSkin()` e a skin já é ativada se o dono estiver na coleção); personagens vêm do baú.
+Moedas e poeira estelar não são gastas no evento; a única exceção é o prêmio de 500 moedas
+que pode sair do baú. O saldo sincroniza junto com a conta, sem nova regra Firestore.
 
 No **Criador de Skins**, o campo **Evento específico** grava `eventId` na skin. Com ele,
 ela sai da página Skins (onde só aparece depois de comprada, para ativar/desativar) e passa

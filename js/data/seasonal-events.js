@@ -49,8 +49,7 @@ export function getSeasonalEvent(id) {
 }
 
 // Fichas que vivem só no código do evento (não são escritas no Firestore). Hoje: o chefe final.
-// O Papai Noel também pode ser obtido: sai do baú do evento (lendário, chance pequena) ou do
-// prêmio de chefe quando os outros personagens do evento já são seus.
+// O Papai Noel também pode ser obtido: sai do baú do evento (lendário, chance pequena).
 const SANTA = {
     id: 'papai_noel',
     name: 'Papai Noel',
@@ -58,7 +57,7 @@ const SANTA = {
     role: 'Heroi',
     types: ['Luz'],
     rarity: 'legendary',
-    hp: 320, maxHp: 320, atk: 22, crit: 6, eva: 10,
+    hp: 120, maxHp: 120, atk: 15, crit: 6, eva: 10,
     image: 'img/bosses/boss_papai_noel.png',
     npc: true,
     obtencao: ['evento'],
@@ -127,8 +126,10 @@ export function buildSeasonalStages(ev, catalog = []) {
         const b = bosses.find(x => x.n === n) || null;
         const boss = !!b;
         const mobs = arc.mobs;
-        // Tropas diferentes em cada posição. Os personagens do evento entram no pool de
-        // inimigos: dá para enfrentar (e depois comprar) quem é exclusivo do Natal.
+        // Tropas diferentes em cada posição. Cada arco tem 5 mobs para que as 5 fases
+        // usem trios diferentes (com 4 mobs a 5ª fase repetia a 1ª). Os personagens do
+        // evento entram no pool de inimigos: dá para enfrentar (e depois comprar) quem é
+        // exclusivo do Natal.
         const rotation = Array.from({ length: 3 }, (_, k) => mobs[(j + k) % mobs.length]);
         // Se o banco trouxer uma versão nova do chefe, usa o id dela; senão fica o id do evento.
         const bossLive = boss && catalog.length ? catalog.find(c => c.id === b.id) : null;
@@ -136,7 +137,7 @@ export function buildSeasonalStages(ev, catalog = []) {
         const enemies = bossId
             ? [bossId, ...rotation.filter(id => id !== bossId), ...mobs].filter((id, idx, all) => all.indexOf(id) === idx).slice(0, 3)
             : rotation;
-        // `enemyG` é só a escala de força; as recompensas usam `crystalReward` (1..60).
+        // `enemyG` é só a escala de força; as recompensas usam `crystalReward` (20/40/80, 200 na final).
         const level = tier.level;
         const enemyG = 24 + n * 8;
         return {
@@ -185,8 +186,8 @@ export const SEASONAL_EVENTS = [
         tagline: '60 fases, três níveis de dificuldade e o Papai Noel no final',
         desc: 'A vila inteira se prepara para a ceia, mas algo derrubou os enfeites e assustou as renas. '
             + 'São 60 fases: 20 fáceis, 20 médias e 20 de endgame, com o Papai Noel esperando no fim. '
-            + 'Cada vitória rende Cristais Dimensionais para abrir o baú ou comprar personagens e skins '
-            + 'natalinos na loja do evento — alguns deles também aparecem como inimigos nas fases.',
+            + 'Cada vitória rende Cristais Dimensionais para abrir o Baú de Presentes ou comprar skins '
+            + 'natalinas na loja do evento — e alguns dos personagens do baú também aparecem como inimigos nas fases.',
         stages: 60,
         stagesPerArc: 5,
         tiers: [
@@ -203,18 +204,18 @@ export const SEASONAL_EVENTS = [
             desc: 'Pinheiros, neve, presentes e sessenta fases exclusivas. As duas primeiras dezenas '
                 + 'são acessíveis; a última é nível endgame, culminando na batalha contra o Papai Noel.',
             arcs: [
-                { name: 'Vila Nevada',           mobs: ['npc_natal_goblin', 'npc_mg_arqueiro_fiorde', 'npc_natal_rena', 'lalatina_rena'] },
-                { name: 'Praça das Luzes',       mobs: ['npc_natal_goblin', 'npc_mg_valkiria_corrompida', 'npc_natal_maquina_brinquedos', 'lalatina_rena'] },
-                { name: 'Bosque dos Presentes',  mobs: ['npc_natal_rena', 'npc_mg_lobo_branco', 'kuai_liang_boneco_de_neve', 'npc_natal_goblin'] },
-                { name: 'Oficina das Renas',     mobs: ['npc_natal_maquina_brinquedos', 'npc_natal_elfo_miro', 'kuai_liang_boneco_de_neve', 'npc_natal_rena'] },
-                { name: 'Ladeira da Neve',       mobs: ['npc_mg_valkiria_corrompida', 'npc_mg_pescador', 'testr', 'npc_mg_lobo_branco'] },
-                { name: 'Casa dos Doces',        mobs: ['npc_mg_ronin', 'npc_mg_draugr', 'testr', 'npc_mg_arqueiro_fiorde'] },
-                { name: 'Lago Congelado',        mobs: ['npc_mg_lobo_branco', 'npc_mg_valkiria_corrompida', 'o_homem_do_saco', 'npc_mg_pescador'] },
-                { name: 'Alameda dos Sinos',     mobs: ['npc_mg_draugr', 'npc_mg_arqueiro_fiorde', 'o_homem_do_saco', 'npc_mg_ronin'] },
-                { name: 'Monte da Meia-Noite',   mobs: ['npc_mg_jotun_frost', 'npc_mg_senhor_sombra', 'testr', 'npc_mg_draugr'] },
-                { name: 'Trem do Polo Norte',    mobs: ['npc_mg_senhor_sombra', 'npc_mg_jotun_frost', 'kuai_liang_boneco_de_neve', 'npc_mg_valkiria_corrompida'] },
-                { name: 'Arsenal de Brinquedos', mobs: ['npc_mg_draugr', 'npc_mg_senhor_sombra', 'o_homem_do_saco', 'npc_mg_lobo_branco'] },
-                { name: 'Ceia Final',            mobs: ['npc_mg_jotun_frost', 'npc_mg_senhor_sombra', 'lalatina_rena', 'testr'] }
+                { name: 'Vila Nevada',           mobs: ['npc_natal_goblin', 'npc_mg_arqueiro_fiorde', 'npc_natal_rena', 'lalatina_rena', 'npc_mg_pescador'] },
+                { name: 'Praça das Luzes',       mobs: ['npc_natal_goblin', 'npc_mg_valkiria_corrompida', 'npc_natal_maquina_brinquedos', 'lalatina_rena', 'npc_mg_skald'] },
+                { name: 'Bosque dos Presentes',  mobs: ['npc_natal_rena', 'npc_mg_lobo_branco', 'kuai_liang_boneco_de_neve', 'npc_natal_goblin', 'npc_mg_corrompido'] },
+                { name: 'Oficina das Renas',     mobs: ['npc_natal_maquina_brinquedos', 'npc_natal_elfo_miro', 'kuai_liang_boneco_de_neve', 'npc_natal_rena', 'npc_natal_goblin'] },
+                { name: 'Ladeira da Neve',       mobs: ['npc_mg_valkiria_corrompida', 'npc_mg_pescador', 'testr', 'npc_mg_lobo_branco', 'npc_mg_viking_berserker'] },
+                { name: 'Casa dos Doces',        mobs: ['npc_mg_ronin', 'npc_mg_draugr', 'testr', 'npc_mg_arqueiro_fiorde', 'npc_natal_elfo_miro'] },
+                { name: 'Lago Congelado',        mobs: ['npc_mg_lobo_branco', 'npc_mg_valkiria_corrompida', 'o_homem_do_saco', 'npc_mg_pescador', 'lalatina_rena'] },
+                { name: 'Alameda dos Sinos',     mobs: ['npc_mg_draugr', 'npc_mg_arqueiro_fiorde', 'o_homem_do_saco', 'npc_mg_ronin', 'npc_natal_elfo_miro'] },
+                { name: 'Monte da Meia-Noite',   mobs: ['npc_mg_jotun_frost', 'npc_mg_senhor_sombra', 'testr', 'npc_mg_draugr', 'npc_mg_samurai_corrompido'] },
+                { name: 'Trem do Polo Norte',    mobs: ['npc_mg_senhor_sombra', 'npc_mg_jotun_frost', 'kuai_liang_boneco_de_neve', 'npc_mg_valkiria_corrompida', 'npc_mg_jarl'] },
+                { name: 'Arsenal de Brinquedos', mobs: ['npc_mg_draugr', 'npc_mg_senhor_sombra', 'o_homem_do_saco', 'npc_mg_lobo_branco', 'npc_natal_maquina_brinquedos'] },
+                { name: 'Ceia Final',            mobs: ['npc_mg_jotun_frost', 'npc_mg_senhor_sombra', 'lalatina_rena', 'testr', 'npc_natal_rena'] }
             ],
             bosses: [
                 { n: 10, id: 'npc_mg_jotun_frost',          name: 'Boneco de Neve Gigante', hpMult: 1.6, bonusPts: 4,  extra: 4 },
@@ -222,7 +223,7 @@ export const SEASONAL_EVENTS = [
                 { n: 30, id: 'npc_mg_valkiria_corrompida',  name: 'Valkíria da Neve',       hpMult: 2.0, bonusPts: 8,  extra: 8 },
                 { n: 40, id: 'npc_mg_draugr',               name: 'Draugr da Meia-Noite',   hpMult: 2.1, bonusPts: 10, extra: 10 },
                 { n: 50, id: 'kuai_liang_boneco_de_neve',   name: 'General das Neves',      hpMult: 2.2, bonusPts: 12, extra: 12 },
-                { n: 60, id: 'papai_noel',                  name: 'Papai Noel',             hpMult: 2.6, bonusPts: 15, extra: 15, crystals: 200 }
+                { n: 60, id: 'papai_noel',                  name: 'Papai Noel',             hpMult: 4.0, bonusPts: 15, extra: 15, crystals: 200 }
             ],
             auxPool: []
         },
@@ -291,12 +292,12 @@ export const SEASONAL_EVENTS = [
             name: 'Baú de Presentes',
             icon: '🎁',
             price: 200,
-            odds: { rare: 30, epic: 15, legendary: 5, coins: 30, coal: 20 },
-            coinAmount: 50
+            odds: { normal: 20, rare: 30, epic: 15, legendary: 5, coins: 20, coal: 10 },
+            coinAmount: 500
         },
         // Loja de Natal: SÓ skins exclusivas, e todas vêm do Criador (banco) marcadas com
         // `eventId: 'natal'` — nada de skins embutidas aqui. Personagens (inclusive o Papai
-        // Noel) vêm do baú do evento e do prêmio dos chefes, pagos com Cristal Dimensional.
+        // Noel) vêm do baú do evento, pagos com Cristal Dimensional.
         shop: {}
         // Os personagens comuns do evento continuam vindo do Criador ( Firestore ):
         // basta a ficha ter `eventId: 'natal'` e `obtencao: ['evento']`.

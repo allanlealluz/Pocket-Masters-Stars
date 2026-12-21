@@ -165,7 +165,7 @@
     }
 
     // Vitrine da loja: só skins, na mesma moeda do baú (Cristal Dimensional).
-    // Personagens (inclusive o Papai Noel) vêm do baú do evento e do prêmio dos chefes.
+    // Personagens (inclusive o Papai Noel) vêm do baú do evento.
     function shopHtml(ev, catalog, skinCatalog) {
         if (!ev.shop) return '';
         const { skins } = seasonalShopItems(ev, catalog, skinCatalog);
@@ -190,7 +190,7 @@
         }).join('');
         return `<div class="event-section shop">
             <h3>🛍️ Loja de ${esc(ev.name)} — skins</h3>
-            <p style="margin:0;color:#c9c9d3;font-size:.88rem">Gaste os Cristais das fases em skins. Os personagens do evento saem do baú e do prêmio dos chefes.</p>
+            <p style="margin:0;color:#c9c9d3;font-size:.88rem">Gaste os Cristais das fases em skins. Os personagens do evento saem do Baú de Presentes.</p>
             <h4 class="shop-title">Skins natalinas</h4><div class="shop-grid">${skinCards || '<p class="msg">Sem skins cadastradas.</p>'}</div>
         </div>`;
     }

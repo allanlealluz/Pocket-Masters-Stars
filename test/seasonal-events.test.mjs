@@ -22,7 +22,7 @@ const { markSeasonalCleared, seasonalCleared, seasonalBossPaid, resetSeasonal } 
 const { setSeasonalStage, seasonalPool, seasonalOdds, buySeasonalChest, seasonalOver,
          buySeasonalSkin, seasonalBalance } = await import('../js/modes/seasonal.js');
 const { getCurrentStage, getStageSetup, storyGameOver, storyGauntletTotal, buildStoryGauntletWaveTeam } = await import('../js/modes/story.js');
-const { availableOdds, rollChest } = await import('../js/core/chests.js');
+const { availableOdds, fullOdds, rollChest } = await import('../js/core/chests.js');
 const { personagensDeEventoGenerico } = await import('../js/core/acquisition.js');
 const { coinsFor, enemyPoints } = await import('../js/core/progression.js');
 const { normalize } = await import('../js/engine/effects.js');
@@ -42,6 +42,11 @@ const EVENT_CHARS = [
       skills: [], obtencao: ['evento'], eventId: 'natal' }
 ];
 const EVENT_IDS = EVENT_CHARS.map(c => c.id);
+const COMMON_EVENT_CHAR = {
+    id: 'char_natal_criado_comum', name: 'Duende de Teste', rarity: 'normal', level: 1,
+    role: 'Selvagem', types: ['Terra'], image: '', hp: 30, maxHp: 30, atk: 10, crit: 5, eva: 5,
+    skills: [], obtencao: ['evento'], eventId: 'natal'
+};
 
 // Fichas natalinas que já existem no Firestore (resumo para os testes de loja/preview).
 const NATAL_DB_CHARS = [
@@ -116,6 +121,21 @@ t('personagens do evento entram nas lutas como inimigos', () => {
     }
 });
 
+t('arcos têm 5 NPCs distintos e as 5 fases do arco não repetem a mesma tropa', () => {
+    const stages = buildSeasonalStages(ev);
+    const known = new Set([...NPCS, ...NATAL_DB_CHARS, ...seasonalExtraCatalog(ev)].map(c => c.id));
+    for (const [i, arc] of ev.world.arcs.entries()) {
+        assert.equal(arc.mobs.length, 5, `${arc.name}: 5 mobs`);
+        assert.equal(new Set(arc.mobs).size, 5, `${arc.name}: sem repetidos`);
+        for (const id of arc.mobs) assert.ok(known.has(id), `${arc.name}: ${id} existe no catálogo`);
+        const lineups = stages.slice(i * 5, i * 5 + 5).map(s => [...s.enemies].sort().join('|'));
+        assert.equal(new Set(lineups).size, 5, `${arc.name}: tropas repetidas`);
+    }
+    for (const id of ['npc_natal_goblin', 'npc_natal_elfo_miro', 'npc_natal_maquina_brinquedos', 'npc_natal_rena']) {
+        assert.ok(ev.world.arcs.filter(a => a.mobs.includes(id)).length >= 2, `${id} espalhado pelos arcos`);
+    }
+});
+
 t('Papai Noel tem ficha própria válida no motor', () => {
     const santa = seasonalExtraCatalog(ev).find(c => c.id === 'papai_noel');
     assert.ok(santa && santa.skills.length === 3);
@@ -137,6 +157,8 @@ t('prêmio por fase: 20 / 40 / 80 cristais e 200 na batalha final', () => {
     assert.equal(stages.filter(s => s.crystalReward === 40).length, 20);
     assert.equal(stages.filter(s => s.crystalReward === 80).length, 19);
     assert.equal(stages[59].crystalReward, 200);
+    assert.equal(stages.reduce((a, s) => a + s.crystalReward, 0), 2920);
+    assert.equal(stages.reduce((a, s) => a + Math.max(1, Math.round(s.crystalReward * 0.3)), 0), 876);
 });
 
 t('progresso do evento não mexe no pocketStory dos capítulos', () => {
@@ -217,6 +239,15 @@ t('chances e sorteio usam só a raridade dos personagens do evento', () => {
     assert.equal(rollChest(ev.chest, pool, () => 0, 'evento').id, EVENT_IDS[0]);            // 0 cai no raro
     assert.deepEqual(rollChest(ev.chest, pool, () => 0.99, 'evento'), { special: 'coal' });  // especiais também saem
     assert.equal(rollChest(ev.chest, pool, () => 0.15, 'evento').id, EVENT_IDS[0]);         // 0.15 também cai no raro
+
+    // Comum também entra no sorteio; as chances completas somam 100% quando há todas as raridades.
+    const allRarities = seasonalPool(ev, [...MIXED, ...NATAL_DB_CHARS, COMMON_EVENT_CHAR]);
+    const full = fullOdds(ev.chest, allRarities, 'evento');
+    assert.deepEqual(full.map(o => [o.rarity, o.pct]), [
+        ['normal', 20], ['rare', 30], ['epic', 15], ['legendary', 5], ['coins', 20], ['coal', 10]
+    ]);
+    assert.equal(rollChest(ev.chest, allRarities, () => 0.05, 'evento').id, COMMON_EVENT_CHAR.id);
+    assert.deepEqual(rollChest(ev.chest, allRarities, () => 0.99, 'evento'), { special: 'coal' });
 });
 
 t('página de eventos mostra tiers, loja e a moeda exclusiva', () => {
@@ -281,20 +312,28 @@ t('chefe do evento não dá personagem: só cristais (personagens vêm do baú)'
     assert.equal(getProfile().dimensionalCrystals, before + prize);
 });
 
-t('baú do evento também sorteia carvão e moedas', () => {
+t('baú do evento também sorteia carvão, moedas e personagem comum', () => {
     localStorage.removeItem(PROFILE_KEY);
     addDimensionalCrystals(1000);
-    // Odds: raro 30, épico 15, lendário 5, moedas 30, carvão 20 (a pool do teste não tem lendário).
+    // Odds: comum 20, raro 30, épico 15, lendário 5, moedas 20, carvão 10
+    // (a pool do teste não tem comum nem lendário, então os pesos são renormalizados).
     const coal = buySeasonalChest(ev, MIXED, () => 0.99);
     assert.equal(coal.ok, true);
     assert.equal(coal.special, 'coal');
     assert.equal(getProfile().coal, 1);
     assert.equal(getProfile().coins, 0);
 
-    const coins = buySeasonalChest(ev, MIXED, () => 0.6);
+    const coins = buySeasonalChest(ev, MIXED, () => 0.7);
     assert.equal(coins.ok, true);
     assert.equal(coins.special, 'coins');
-    assert.equal(getProfile().coins, ev.chest.coinAmount || 50);
+    assert.equal(ev.chest.coinAmount, 500);
+    assert.equal(getProfile().coins, 500);
+    assert.equal(coins.rewardText, '+500 moedas');
+
+    const common = buySeasonalChest(ev, [...MIXED, COMMON_EVENT_CHAR], () => 0.05);
+    assert.equal(common.ok, true);
+    assert.equal(common.char.id, COMMON_EVENT_CHAR.id);
+    assert.equal(owns(COMMON_EVENT_CHAR.id), true);
 });
 
 t('fases pagam 20/40/80/200 na primeira vez e 30% na repetição', () => {
