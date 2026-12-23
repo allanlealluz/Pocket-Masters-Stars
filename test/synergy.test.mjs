@@ -50,11 +50,21 @@ t('fogo: +15% dano e chamas por 4s no forte (2s no base)', () => {
     assert.equal(c.player('b').mods.find(m => m.key === 'flames').total, 2000);
 });
 
-t('água: ataque drena energia do inimigo', () => {
-    const b = setup('el:agua');
-    b.player('a').energy = 100; b.player('b').energy = 50;
+t('água: hab de buff drena energia do inimigo (e limpa debuffs no forte)', () => {
+    const b = setup('el:agua', { teamA: [F('a', { skills: [S('buff', 0, 'buff')] })] });
+    const P = b.player('a');
+    P.addMod(new Modifier({ key: 'weak', tag: 'debuff', durationMs: 5000 }));
+    P.energy = 100; b.player('b').energy = 50;
     b.useSkill('a', 0);
     assert.equal(b.player('b').energy, 40);
+    assert.equal(P.mods.some(m => m.key === 'weak'), false, 'o forte limpa os debuffs do time');
+
+    const c = setup('el:agua', { tier: 'weak', teamA: [F('a', { skills: [S('buff', 0, 'buff')] })] });
+    c.player('a').addMod(new Modifier({ key: 'weak', tag: 'debuff', durationMs: 5000 }));
+    c.player('a').energy = 100; c.player('b').energy = 50;
+    c.useSkill('a', 0);
+    assert.equal(c.player('b').energy, 40);
+    assert.equal(c.player('a').mods.some(m => m.key === 'weak'), true, 'o base só drena');
 });
 
 t('terra/vento/elétrico: atributos de equipe', () => {

@@ -11,7 +11,7 @@ const fold = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0
 const S = (id, kind, key, name, icon, weak, strong) => ({ id, kind, key, name, icon, weak, strong });
 
 export const SYNERGIES = [
-  S('el:agua', 'element', 'agua', 'Água', '💧', { label: 'Ao atacar: reduz 5 de energia do alvo', onAttack: { drainEnergy: 5 } }, { label: 'Ao atacar: reduz 10 de energia do alvo', onAttack: { drainEnergy: 10 } }),
+  S('el:agua', 'element', 'agua', 'Água', '💧', { label: 'Hab de buff: reduz 10 de energia do alvo', onBuffSkill: { drainEnergy: 10 } }, { label: 'Hab de buff: reduz 10 de energia do alvo e limpa os debuffs do time', onBuffSkill: { drainEnergy: 10, cleanse: true } }),
   S('el:fogo', 'element', 'fogo', 'Fogo', '🔥', { label: '+15% dano; ataque aplica chamas (2s)', damagePct: 0.15, onAttack: { flames: { duration: 2 } } }, { label: '+15% dano; ataque aplica chamas (4s)', damagePct: 0.15, onAttack: { flames: { duration: 4 } } }),
   S('el:terra', 'element', 'terra', 'Terra', '🪨', { label: '+15% vida máxima', hpPct: 0.15 }, { label: '+30% vida máxima', hpPct: 0.30 }),
   S('el:planta', 'element', 'planta', 'Planta', '🌿', { label: '+15% cura; ataque envenena', healPct: 0.15, onAttack: { toxic: { value: 1, duration: 3 } } }, { label: '+20% cura; ataque envenena', healPct: 0.20, onAttack: { toxic: { value: 2, duration: 5 } } }),
@@ -141,13 +141,19 @@ function installSynergyListeners(battle, side, synergy) {
       if (battle.winner) return;
       if (e.type !== 'skill' || e.side !== side) return;
       if (e.stype !== 'buff') return;
+      const p = P(), foe = FOE();
+      // Água: dreno de energia a cada hab de buff (sem cooldown) e limpeza dos debuffs do time.
+      const v = Math.max(0, Number(bonus.onBuffSkill.drainEnergy) || 0);
+      if (v > 0) { foe.energy = Math.max(0, foe.energy - v); battle.emit('freeze', { side: foe.side, name: foe.fighter?.name || 'Inimigo', amount: v }); }
+      if (bonus.onBuffSkill.cleanse) runEffects(battle, p, foe, [{ type: 'cleanse', target: 'self', team: true }], {});
+      const s = bonus.onBuffSkill.summon;
+      if (!s) return;
       const now = battle.time;
       battle._synergyCd = battle._synergyCd || {};
       const cdMs = Math.max(8000, Number(bonus.onBuffSkill.cooldownMs) || 8000);
       if ((battle._synergyCd[side] || 0) > now) return;
       battle._synergyCd[side] = now + cdMs;
-      const s = bonus.onBuffSkill.summon;
-      if (s) runEffects(battle, P(), FOE(), [{ type: 'summon', target: 'self', name: 'Drone de Reforço', icon: '⚙️', mode: 'volley', atkPercent: s.atkPercent, duration: s.duration, every: 3, attacks: 4 }], {});
+      runEffects(battle, p, foe, [{ type: 'summon', target: 'self', name: 'Drone de Reforço', icon: '⚙️', mode: 'volley', atkPercent: s.atkPercent, duration: s.duration, every: 3, attacks: 4 }], {});
     });
   }
 }
