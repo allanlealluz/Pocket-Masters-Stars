@@ -138,16 +138,15 @@ export function buildSeasonalStages(ev, catalog = []) {
             ? [bossId, ...rotation.filter(id => id !== bossId), ...mobs].filter((id, idx, all) => all.indexOf(id) === idx).slice(0, 3)
             : rotation;
         // `enemyG` é só a escala de força; as recompensas usam `crystalReward` (20/40/80, 200 na final).
-        // Curva suave por faixa (fácil/médio/endgame). A partir da fase 40 o crescimento fica
-        // desacelerado (nerf de escala, sem alterar as fichas-base dos personagens).
+        // Curva suave por faixa (fácil/médio/endgame). A partir da fase 40 aplica -20% em toda
+        // a escala de força (pontos/chefes), sem alterar as fichas-base dos personagens.
         const tierBase = { facil: 0, medio: 18, endgame: 40 };
         const base = tierBase[tier.id] ?? 0;
         const within = n - (tier.from || 1);
         const level = tier.level;
-        const enemyG = n <= 40
-            ? base + 5 + Math.round(within * 1.1)
-            : 44 + Math.round((n - 40) * 0.4);       // fase 40 = 44; fase 60 = 52 (antes 66)
-        const late = n >= 40 ? 0.5 : 1;               // bônus/extra de chefe a partir da fase 40 pela metade
+        const rawG = base + 5 + Math.round(within * 1.1);
+        const late = n >= 40 ? 0.8 : 1;
+        const enemyG = Math.round(rawG * late);
         const bonusPts = boss ? Math.round((b.bonusPts || 0) * late) : 0;
         const extraPts = boss ? Math.round((b.extra || 0) * late) : 0;
         return {

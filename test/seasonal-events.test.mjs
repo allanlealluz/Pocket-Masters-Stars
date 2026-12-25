@@ -98,15 +98,15 @@ t('mapa do Natal tem 60 fases em 12 arcos, seis chefes e fundo próprio', () => 
     assert.equal(stages[59].enemies[0], 'papai_noel');
     assert.equal(stages[0].enemyG, 5);
     assert.equal(stages[38].enemyG, 43);   // fase 39 mantém a curva normal
-    assert.equal(stages[39].enemyG, 44);   // fase 40 = ainda 44
-    assert.equal(stages[40].enemyG, 44);   // a partir da 41 o crescimento desacelera
-    assert.equal(stages[59].enemyG, 52);   // era 66 antes do nerf
-    // Bônus extra dos chefes a partir da fase 40 também é reduzido (pela metade).
-    assert.equal(stages[39].bonusPts, 5);
-    assert.deepEqual(stages[39].extra, { npc_mg_draugr: 5 });
-    assert.equal(stages[49].bonusPts, 6);
-    assert.equal(stages[59].bonusPts, 8);
-    assert.deepEqual(stages[59].extra, { papai_noel: 8 });
+    assert.equal(stages[39].enemyG, 35);   // fase 40: -20% sobre 44
+    assert.equal(stages[40].enemyG, 36);   // fase 41: -20% sobre 45
+    assert.equal(stages[59].enemyG, 53);   // fase 60: -20% sobre 66
+    // Bônus extra dos chefes a partir da fase 40 também cai 20%.
+    assert.equal(stages[39].bonusPts, 8);
+    assert.deepEqual(stages[39].extra, { npc_mg_draugr: 8 });
+    assert.equal(stages[49].bonusPts, 10);
+    assert.equal(stages[59].bonusPts, 12);
+    assert.deepEqual(stages[59].extra, { papai_noel: 12 });
     for (const s of stages) {
         assert.equal(new Set(s.enemies).size, 3, `fase ${s.n} tem inimigos repetidos`);
     }
@@ -197,7 +197,7 @@ t('seletor e motor resolvem a fase sazonal pelo seasonalId', () => {    setSeaso
     const finalSetup = getStageSetup([], [...NPCS, ...MIXED]);
     assert.equal(finalSetup.level, 4);                              // fase final: Mestre
     assert.equal(finalSetup.enemyIds[0], 'papai_noel');
-    assert.equal(finalSetup.bonusPoints, enemyPoints(52, true) + 8);
+    assert.equal(finalSetup.bonusPoints, enemyPoints(53, true) + 12);
     const team = finalSetup.enemyTeam([...NPCS, ...MIXED]);
     assert.equal(team[0].id, 'papai_noel');                          // ficha extra injetada pelo story.js
     // Escala nerfada a partir da fase 40: o HP do chefe final fica abaixo do antigo (>1000).
