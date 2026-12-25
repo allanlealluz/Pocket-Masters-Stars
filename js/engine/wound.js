@@ -1,9 +1,6 @@
 // js/engine/wound.js — Ferida: reduz a vida máxima do alvo de forma permanente na batalha (até 50%), sem afetar chefes.
-
-export function isBossFighter(f) {
-    if (!f) return false;
-    return f.tier === 'boss' || f.rarity === 'boss' || f.boss === true || f.role === 'boss';
-}
+import { isBossFighter } from '../core/balance.js';
+export { isBossFighter };
 
 // Aplica o percentual de ferida atual sobre f.maxHp assumindo que f.maxHp está no valor "sem ferida" deste estado/form.
 // Ajusta hp para não ultrapassar o novo máximo.

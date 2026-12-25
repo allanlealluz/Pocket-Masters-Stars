@@ -3,6 +3,7 @@
 // Aqui só muralha, protetor e reflexão continuam pessoais (ver PERSONAL_KEYS).
 import { defineEffect } from './registry.js';
 import { ms, give, frac, grant, scaleDuration, dur, eachTarget } from './helpers.js';
+import { isBossFighter } from '../../core/balance.js';
 
 // ================= ATRIBUTOS E STATUS =================
 defineEffect('stat', { target: 'self', apply({ b, dst, ef }) {
@@ -44,7 +45,17 @@ defineEffect('incuravel', { target: 'enemy', apply({ dst, ef }) {
 } });
 
 defineEffect('stun',       { target: 'enemy', apply({ dst, ef }) {
-    eachTarget(dst, ef, () => give(dst, { key: 'stun', durationMs: ms(ef, 1), tag: 'debuff', flags: ['stunned'] }));
+    const bossInTeam = dst.team.some(f => f?.alive && isBossFighter(f));
+    if (!bossInTeam) {
+        eachTarget(dst, ef, () => give(dst, { key: 'stun', durationMs: ms(ef, 1), tag: 'debuff', flags: ['stunned'] }));
+        return;
+    }
+    // Time com chefe/minichefe: o chefe é imune; os escoltas continuam atordoáveis (marcas pessoais
+    // para uma marca de equipe não acabar atordoando o chefe junto).
+    eachTarget(dst, ef, ({ f }) => {
+        if (!f?.alive || isBossFighter(f)) return;
+        give(dst, { key: 'stun', durationMs: ms(ef, 1), tag: 'debuff', flags: ['stunned'], team: false });
+    });
 } });
 defineEffect('curse',      { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'curse', durationMs: ms(ef, 6), tag: 'debuff', mult: { regen: 0.5 } }); } });
 defineEffect('vulnerable', { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'vulnerable', durationMs: ms(ef, 5), tag: 'debuff', mult: { taken: 1.5 } }); } });

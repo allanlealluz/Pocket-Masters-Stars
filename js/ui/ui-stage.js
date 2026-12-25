@@ -5,6 +5,7 @@ import { imgSrc } from './img.js';
 import { typeMult, typesOf } from '../engine/types.js';
 import { woundPct } from './ui-wound.js';
 import { esc, secs } from './ui-util.js';
+import { isBossFighter } from '../core/balance.js';
 
 const mem = {};   // memória por lado: quem estava em campo, HP e energia no frame anterior
 const STATUS_CLS = ['stunned', 'shield', 'haste', 'focus', 'efficiency', 'cursed', 'guard', 'critResist', 'vulnerable', 'counter', 'intangible', 'bulwark', 'protector', 'protectorInverse', 'flames', 'immortal', 'toxic'];
@@ -115,7 +116,7 @@ function updateFighter(stage, role, key, otherKey) {
     if (!r) return;
     const { f, sprite, img } = r;
     // Chefes (Boss Hunt e boss fights da Crônica) têm sprite maior que um lutador comum.
-    const bossSig = c.boss === true || c.tier === 'boss' ? '1' : '0';
+    const bossSig = isBossFighter(c) ? '1' : '0';
     const dir = role === 'me' ? -1 : 1;              // para que lado o lutador "sai" da arena
     const m = mem[role] || (mem[role] = { name: null });
 

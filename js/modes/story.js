@@ -343,7 +343,7 @@ export function getStageSetup(auxCatalog = [], charCatalog = []) {
             if (stage.boss && stage.bossId) ids = [stage.bossId, ...ids.slice(1).filter(id => id !== stage.bossId)];
             ids = battleEnemies(world, stage, teamCatalog, ids);
             if (stage.boss && stage.bossId && teamCatalog.some(c => c.id === stage.bossId)) ids[0] = stage.bossId;
-            const team = buildEnemyTeam(teamCatalog, withWorldChars(world, stage, teamCatalog, ids), g, stage.boss, stage.extra || {}, bonusPts);
+            const team = buildEnemyTeam(teamCatalog, withWorldChars(world, stage, teamCatalog, ids), g, stage.boss, stage.extra || {}, bonusPts, stage.kind === 'miniboss');
             // Capítulo 2 e eventos sazonais: chefes com vida reforçada.
             if ((chapter === 2 || seasonal) && stage.boss && stage.hpMult > 1 && team[0]) {
                 const boss = team[0];
@@ -472,7 +472,7 @@ export function buildStoryGauntletWaveTeam(auxCatalog = [], charCatalog = [], wa
             if (slot >= (stage.boss ? 1 : 0)) base[slot] = extra[i];
         }
     }
-    const team = buildEnemyTeam(teamCatalog, base, g, stage.boss, stage.extra || {}, bonusPts);
+    const team = buildEnemyTeam(teamCatalog, base, g, stage.boss, stage.extra || {}, bonusPts, stage.kind === 'miniboss');
     if (stage.boss && stage.hpMult > 1 && team[0]) {
         const boss = team[0];
         boss.maxHp = Math.max(1, Math.round(boss.maxHp * stage.hpMult));

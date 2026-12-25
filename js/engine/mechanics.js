@@ -31,6 +31,7 @@ import { Modifier } from './modifiers.js';
 import { EFFECTS, normalize, runEffects } from './effects.js';
 import { describeEffect, typeLabel } from './describe.js';
 import { typesOf } from './types.js';
+import { isBossFighter } from '../core/balance.js';
 
 export const MECHANICS = {};
 export const defineMechanic = (type, def) => { MECHANICS[type] = def; };
@@ -1006,11 +1007,12 @@ export function syncMechanics(b, P) {
     F.removeMods(m => m.key && m.key.startsWith(`mechfoe:${P.side}:`));
     const f = P.fighter;
     if (!f.alive) return;
-    if (f.boss === true || f.tier === 'boss') {
-        // Todo chefe é imune a atordoamento desde o 1º segundo — não depende de fase.
+    if (isBossFighter(f)) {
+        // Todo chefe/minichefe é imune a atordoamento e controle mental desde o 1º segundo — não depende de fase.
         P.addMod(new Modifier({ key: 'mech:boss-immunity', tag: 'mech', persist: true,
-            flags: ['immune:stunned'], data: { mech: 'boss', immune: ['stunned'] } }));
-        P.removeMods(x => x.key === 'stun');
+            flags: ['immune:stunned', 'immune:charmed'],
+            data: { mech: 'boss', immune: ['stunned', 'charmed'] } }));
+        P.removeMods(x => (x.key === 'stun' || x.key === 'controle') && (x.owner == null || x.owner === P.active));
     }
     (f.mechanics || []).forEach((d, i) => {
         const M = MECHANICS[d.type];

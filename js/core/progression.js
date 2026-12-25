@@ -1,6 +1,6 @@
 // js/progression.js — regras de evolução do Modo História. Funções puras: sem DOM e sem localStorage.
 // Todo o balanceamento (XP, moedas, força dos inimigos) está nas constantes abaixo.
-import { RULES, PER_PT, EVA_CAP, CRIT_CAP, easeFighter } from './balance.js'; 
+import { RULES, PER_PT, EVA_CAP, CRIT_CAP, easeFighter, isBossFighter } from './balance.js';
 import { WORLDS, STAGES_PER_WORLD } from '../data/story-data.js';
 import { applyAwake } from './awaken.js';
 import { applyTranscendence } from './transcendence.js';
@@ -139,13 +139,16 @@ export function enemySpent(pts) {
 
 // extra: { [idDoInimigo]: pontosExtras } — usado pelos minichefes (events.js) para reforçar o personagem da frente.
 // bonusPts: pontos extras somados à fase (a Dominação usa para acompanhar o nível do time do jogador).
-export function buildEnemyTeam(catalog, ids, g, boss, extra = {}, bonusPts = 0) {
+// bossFirst: minichefe (evento/chefe de fase sem flag de boss no cartão) — escalado e marcado como chefe
+// sem receber o bônus de pontos de chefe.
+export function buildEnemyTeam(catalog, ids, g, boss, extra = {}, bonusPts = 0, bossFirst = false) {
     const base = enemyPoints(g, boss) + Math.max(0, Math.floor(Number(bonusPts) || 0));
     return ids.map((id, i) => {
         const c = catalog.find(x => x.id === id);
         if (!c) throw new Error(`Modo História: o personagem "${id}" não existe no catálogo.`);
         const pts = base + (extra[id] || 0);
         const f = applyProgress(c, { lv: pts + 1, spent: enemySpent(pts) });
-        return easeFighter(f, (boss && i === 0) || c.tier === 'boss' ? 'boss' : 'npc');
+        const isBoss = ((boss || bossFirst) && i === 0) || isBossFighter(c);
+        return easeFighter(f, isBoss ? 'boss' : 'npc');
     });
 }

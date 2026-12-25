@@ -16,6 +16,7 @@ import { restoreAllSteals, materializeSkill } from './steal.js';
 import { applyProgress, enemySpent } from '../core/progression.js';
 import { getProfile } from '../core/save.js';
 import { applyWoundToMaxHp } from './wound.js';
+import { isBossFighter } from '../core/balance.js';
 
 // campos do Fighter que a forma pode sobrescrever (e que são guardados para voltar ao normal)
 const KEYS = ['name', 'image', 'rarity', 'role', 'types', 'atk', 'crit', 'eva', 'maxHp', 'skills', 'mechanics', '_progressBase'];
@@ -94,7 +95,7 @@ export function enterForm(b, P, f, ef) {
             ...(ef.inheritAwake && entry?.awake ? { awake: entry.awake } : {}) });
         // CHEFE: virar um chefe inteiro venceria o Boss Hunt sozinho — a cópia entra com 30% da vida
         // máxima (barra cheia), 50% do ataque e PERDE todas as mecânicas dele (pulsos, fases, ward, engulf…).
-        const isBoss = alt?.boss === true || alt?.tier === 'boss';
+        const isBoss = isBossFighter(alt);
         const hpRatio = f.maxHp ? f.hp / f.maxHp : 1;
         Object.assign(f, {
             name: prog.name, image: prog.image, rarity: prog.rarity, role: prog.role, types: prog.types || [],

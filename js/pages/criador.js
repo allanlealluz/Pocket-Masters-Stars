@@ -112,7 +112,7 @@ const FX = {
                      hint: 'Força a TROCA: o inimigo da frente sai, o próximo vivo da equipe dele assume. A vítima fica sem poder trocar pelo tempo de trava. Não funciona em chefes (sem reserva) nem em times sem ninguém vivo para render.',
                      p: [N('swapLock', 'Trava de troca (s)', 4, { req: true, nz: true })] },
     dispel:       { g: 'Debuffs e controle', icon: '🧹', label: 'Remover buffs do inimigo', target: 'enemy', p: [] },
-    invert_buffs: { g: 'Debuffs e controle', icon: '🔄', label: 'Inverter efeitos (seus buffs vão para ele; os debuffs dele vêm para você)', target: 'enemy', p: [] },
+    invert_buffs: { g: 'Debuffs e controle', icon: '🔄', label: 'Inversão (rouba os buffs do inimigo e passa seus debuffs para ele)', target: 'enemy', p: [] },
     swap_energy:  { g: 'Debuffs e controle', icon: '🔄', label: 'Trocar energia (cada um fica com a barra do outro)', target: 'enemy', p: [] },
     freeze_half:  { g: 'Debuffs e controle', icon: '❄️', label: 'Congelar (−50 de energia) — exige habilidade de custo ≥ 50E', target: 'enemy', p: [], minCost: 50 },
     freeze_total: { g: 'Debuffs e controle', icon: '🧊', label: 'Congelamento total (energia a 0)', target: 'enemy', p: [] },

@@ -1,6 +1,7 @@
 // js/ui-arena.js — fundo da arena + plaquinha da dinâmica (e do campeão/chefe) no canto. Vem do snapshot (state.bg / state.arena).
 import { state } from '../game/state.js';
 import { bgCssVars } from '../data/arena-bg.js';
+import { isBossFighter } from '../core/balance.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const short = (s, max = 62) => {
@@ -22,7 +23,7 @@ function openBossInfo(boss) {
         const p = state[key];
         if (!p?.team) continue;
         const idx = p.team.findIndex(c => c && (
-            c.boss === true || c.tier === 'boss'
+            isBossFighter(c)
             || (boss?.id && (c.id === boss.id || c.name === boss.name))
         ));
         if (idx >= 0 && typeof window.showInfo === 'function') { window.showInfo(key, idx); return; }

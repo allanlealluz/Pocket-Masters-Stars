@@ -1,6 +1,7 @@
 // js/engine/effects/cura.js — cura, energia, controle, empurrão, trava de energia.
 import { defineEffect } from './registry.js';
 import { ms, give, frac, grant, scaleDuration, dur } from './helpers.js';
+import { isBossFighter } from '../../core/balance.js';
 
 // ================= CURA / ENERGIA =================
 defineEffect('heal', { target: 'self', apply({ b, dst, ef }) {
@@ -120,12 +121,14 @@ defineEffect('swap_energy', { target: 'enemy', apply({ b, src, dst }) {
 defineEffect('controle', { target: 'enemy', minCost: 40, apply({ b, src, dst, ef, skill, aux }) {
     const f = dst.fighter;
     if (!f?.alive) return;
-    if (f.boss === true || f.tier === 'boss') return;      // chefes imunes
+    if (isBossFighter(f)) return;      // chefes imunes
+    // Time com chefe/minichefe: o charme vale só para quem foi alvo (marca pessoal), nunca para o chefe.
+    const bossInTeam = dst.team.some(x => x?.alive && isBossFighter(x));
     const maxCost = Math.max(40, Number(ef.maxCost) || Number(skill?.cost) || 40);
     const duration = aux ? Number(aux.def?.durationMs) || 10_000 : ms(ef, 10);   // artefato: o controle dura o artefato
     const pendingMs = Math.max(0, Number(ef.pending) || 2) * 1000;
     const paid = !aux;                                      // o artefato não paga o contrato caro do controle de skill
-    const m = give(dst, { key: 'controle', durationMs: duration, tag: 'debuff', flags: ['charmed', 'controlePending'], replace: true, team: true,
+    const m = give(dst, { key: 'controle', durationMs: duration, tag: 'debuff', flags: ['charmed', 'controlePending'], replace: true, team: !bossInTeam,
         data: { maxCost, controller: src.side, pending: pendingMs > 0, pendingMs, elapsed: 0, paid, auxId: aux?.id || null },
         onTick(dt2, mod) {
             if (!mod.data.pending) return;
@@ -147,7 +150,7 @@ defineEffect('controle', { target: 'enemy', minCost: 40, apply({ b, src, dst, ef
 defineEffect('repel', { target: 'enemy', apply({ b, src, dst, ef }) {
     const f = dst.fighter;
     if (!f?.alive) return;
-    if (f.boss === true || f.tier === 'boss') return;             // chefe: sem reserva — o efeito simplesmente não faz nada
+    if (isBossFighter(f)) return;             // chefe: sem reserva — o efeito simplesmente não faz nada
     const P = b.player(dst.side);
     if (!P) return;
     const next = (() => { for (let i = 1; i < P.team.length; i++) { const j = (P.active + i) % P.team.length; if (P.team[j].alive) return j; } return -1; })();

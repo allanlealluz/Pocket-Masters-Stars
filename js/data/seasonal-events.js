@@ -247,7 +247,7 @@ export const SEASONAL_EVENTS = [
                     { name: 'Armadilha de Presente', cost: 40, type: 'dmg', mult: 0.6, hits: 1, critBonus: 0, critMult: 1,
                       desc: 'Um presente falso explode e envenena.', effects: [{ type: 'toxic', target: 'enemy', value: 2, duration: 4 }] },
                     { name: 'Gatuno de Presentes', cost: 55, type: 'debuff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
-                      desc: 'Inverte o saco: os buffs do inimigo vêm para ele e os debuffs dele vão para o inimigo.',
+                      desc: 'Inverte o saco: rouba os buffs do inimigo para si e passa seus debuffs para ele.',
                       effects: [{ type: 'invert_buffs', target: 'enemy' }] }
                 ]
             },

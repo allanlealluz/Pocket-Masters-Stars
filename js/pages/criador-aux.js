@@ -151,7 +151,7 @@ const FX = {
                      hint: 'O lutador sai da luta: não pode ser selecionado, atacado, curado nem receber efeitos, e não regenera energia. Enquanto está lá dentro, sofre um dano fixo pequeno a cada X s (padrão 1 a cada 1s; 0 desliga o dano). Outro aliado vivo assume na hora. Não funciona se for o último lutador jogável. Chefes também podem ir para o limbo (ignora imunidade a atordoamento).',
                      p: [DUR(5), N('value', 'Dano por pulso (fixo)', 1, { placeholder: 'Ex.: 1' }), N('every', 'A cada (s)', 1, { placeholder: 'Ex.: 1' })] },
     dispel:       { g: 'Debuffs e controle', icon: '🧹', label: 'Remover buffs do inimigo', target: 'enemy', p: [] },
-    invert_buffs: { g: 'Debuffs e controle', icon: '🔄', label: 'Inverter efeitos (seus buffs vão para ele; os debuffs dele vêm para você)', target: 'enemy', p: [] },
+    invert_buffs: { g: 'Debuffs e controle', icon: '🔄', label: 'Inversão (rouba os buffs do inimigo e passa seus debuffs para ele)', target: 'enemy', p: [] },
     swap_energy:  { g: 'Debuffs e controle', icon: '🔄', label: 'Trocar energia (cada um fica com a barra do outro)', target: 'enemy', p: [] },
     freeze_half:  { g: 'Debuffs e controle', icon: '❄️', label: 'Congelar (−50 de energia)', target: 'enemy', p: [] },
     freeze_total: { g: 'Debuffs e controle', icon: '🧊', label: 'Congelamento total (energia a 0)', target: 'enemy', p: [] },

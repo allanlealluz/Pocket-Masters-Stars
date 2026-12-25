@@ -25,7 +25,8 @@ export const critChance = (crit) => Math.max(0, Math.min(CRIT_CAP, crit)) / 100;
 // Dano que escala com vida (Juízo, Vingança e % da vida máxima) é limitado quando um chefe
 // está envolvido: a barra de um chefe é muito maior, então o bônus viraria multiplicador solto.
 // Mesma eficiência (30%) tanto quando o chefe ATACA quanto quando ele é o alvo.
-export const isBossFighter = (f) => f?.boss === true || f?.tier === 'boss';
+export const isBossFighter = (f) =>
+    f?.boss === true || f?.tier === 'boss' || f?.rarity === 'boss' || f?.role === 'boss';
 export const hpBonusFactor = (attacker, target) =>
     isBossFighter(attacker) || isBossFighter(target) ? 0.3 : 1;
 
@@ -43,5 +44,8 @@ export function easeFighter(c, kind) {
     if (!m) return c;
     const r = (v, k) => Math.round((Number(v) || 0) * k);
     const hp = Math.max(1, r(c.maxHp ?? c.hp, m.hp));
-    return { ...c, hp, maxHp: hp, atk: Math.max(1, r(c.atk, m.atk)), crit: r(c.crit, m.crit), eva: r(c.eva, m.eva) };
+    const out = { ...c, hp, maxHp: hp, atk: Math.max(1, r(c.atk, m.atk)), crit: r(c.crit, m.crit), eva: r(c.eva, m.eva) };
+    // Chefes/minichefes escalados pelo motor precisam carregar a marca canônica de chefe
+    // (imunidades, ferida, controle, escala de vida...). Sem alterar os multiplicadores.
+    return kind === 'boss' ? { ...out, boss: true, tier: 'boss' } : out;
 }
