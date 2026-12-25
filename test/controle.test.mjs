@@ -84,19 +84,21 @@ const eventsOf = (b) => { const list = []; b.on(e => list.push(e)); return list;
     console.log('ok - efeito hostil do charmeado vira contra ele');
 }
 
-// --- 5) Buffs/curas do charmeado continuam normais (self funciona) ---
+// --- 5) Cura/buff do charmeado vai para o time do controlador (suporte invertido) ---
 {
     const ctrl = CTRL(50, 10);
     const a = F('a', 'Charmer', 100, 10, [ctrl]);
     const e = F('e', 'Brigao', 50, 10, [S('Cura', 30, 'heal', 0, 0, [{ type: 'heal', target: 'self', value: 30 }])]);
     const b = new Battle([a], [e]);
     fill(b, 'a'); fill(b, 'b');
+    b.player('a').fighter.hp = 40;
     b.player('b').fighter.hp = 20;
     b.useSkill('a', 0);
     b.tick(2100);                    // charmeia o Brigao
-    b.useSkill('b', 0);                    // Brigao se cura como sempre
-    assert.ok(b.player('b').fighter.hp > 20, 'o charmeado se curou como sempre');
-    console.log('ok - buffs/curas do charmeado funcionam normalmente');
+    b.useSkill('b', 0);                    // cura do charmeado vai pro controlador
+    assert.equal(b.player('b').fighter.hp, 20, 'o charmeado nao se curou');
+    assert.ok(b.player('a').fighter.hp > 40, 'o controlador recebeu a cura');
+    console.log('ok - cura do charmeado vai para o controlador');
 }
 
 // --- 7) auto-derrota: o charmeado eliminando o próprio time encerra a luta pro outro lado ---

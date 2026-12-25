@@ -102,7 +102,7 @@ export function buildRaidEnemy(target, catalog) {
             hp: 8, maxHp: 8, atk: 5, crit: 0, eva: 0,
             skills: [{ name: 'Golpe', cost: 10, type: 'dmg', mult: 0.4, hits: 1, critBonus: 0, critMult: 1, effects: [] }]
         };
-        return applyProgress(ficha, { lv: g.lv, spent: g.spent, awake: g.awake || {}, xp: 0 });
+        return applyProgress(ficha, { lv: g.lv, spent: g.spent, awake: g.awake || {}, allowAwake: true, xp: 0 });
     });
 }
 

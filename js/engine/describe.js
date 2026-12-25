@@ -74,6 +74,8 @@ export function describeEffect(raw, skill = null) {
         case 'stat':         return `${e.value > 0 ? '+' : ''}${e.value} de ${STAT[e.stat]} ${who}${d || ' por 5s'}`;
         case 'stat_pct':     return `${e.value > 0 ? '+' : ''}${e.value}% de ${STAT[e.stat]} ${who}${d || ' por 5s'} (multiplica o atributo base)`;
         case 'weak':         return `📉 WEAK (Fraqueza)${e.aoe ? ' em TODA a equipe inimiga' : ''}${d || ' por 1s'}: ataques do inimigo causam -${Math.abs(e.value ?? 10)} de dano`;
+        case 'frostbite':    return `❄️ GELO${e.aoe ? ' em TODA a equipe inimiga' : ''}: reduz ${Math.abs(e.value ?? 10)} de ESQ por aplicação (acumula, teto 50% da ESQ base) e dura até o fim da batalha`;
+        case 'incuravel':    return `🚫 INCURÁVEL${e.aoe ? ' em TODA a equipe inimiga' : ''}${d || ' por 5s'}: impede o alvo de receber cura`;
         case 'stun':         return `⛔ Atordoa ${e.aoe ? 'TODA a equipe inimiga' : 'o inimigo'}${dur(e, 1)}: não usa skill, não esquiva e não recupera energia`;
         case 'limbo': {
             const raw = e.value;

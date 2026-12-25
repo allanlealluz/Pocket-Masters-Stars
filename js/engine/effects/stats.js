@@ -8,7 +8,7 @@ import { ms, give, frac, grant, scaleDuration, dur, eachTarget } from './helpers
 defineEffect('stat', { target: 'self', apply({ b, dst, ef }) {
     const v = Number(ef.value) || 0;
     if (!v) return;
-    grant(b, dst, { durationMs: ms(ef), tag: v > 0 ? 'buff' : 'debuff', stats: { [ef.stat]: v } });
+    grant(b, dst, { durationMs: ms(ef, 8), tag: v > 0 ? 'buff' : 'debuff', stats: { [ef.stat]: v } });
 } });
 
 // Mesmo atributo, mas em PORCENTAGEM do valor base em vez de um número fixo.
@@ -17,20 +17,39 @@ defineEffect('stat_pct', { target: 'self', apply({ b, dst, ef }) {
     const v = Number(ef.value) || 0;
     if (!v) return;
     const stat = ['atk', 'crit', 'eva'].includes(ef.stat) ? ef.stat : 'atk';
-    grant(b, dst, { durationMs: ms(ef), tag: v > 0 ? 'buff' : 'debuff', mult: { [stat]: 1 + v / 100 } });
+    grant(b, dst, { durationMs: ms(ef, 8), tag: v > 0 ? 'buff' : 'debuff', mult: { [stat]: 1 + v / 100 } });
 } });
 
 defineEffect('weak', { target: 'enemy', apply({ dst, ef }) {                    // -ATK fixo
-    eachTarget(dst, ef, () => give(dst, { key: 'weak', durationMs: ms(ef, 1), tag: 'debuff', stats: { atk: -Math.abs(Number(ef.value ?? 10)) } }));
+    eachTarget(dst, ef, () => give(dst, { key: 'weak', durationMs: ms(ef, 5), tag: 'debuff', stats: { atk: -Math.abs(Number(ef.value ?? 10)) } }));
+} });
+
+defineEffect('frostbite', { target: 'enemy', apply({ dst, ef }) {                    // -ESQ fixo, permanente (acumula), teto 50% da ESQ base
+    eachTarget(dst, ef, (t) => {
+        const baseEVA = t.f?.eva || 0;
+        const add = Math.max(0, Math.abs(Number(ef.value ?? 10) || 10));
+        if (add <= 0) return;
+        const cap = 0.5 * baseEVA;
+        const existing = dst.mods.find(m => m.key === 'frostbite' && (m.owner == null || m.owner === dst.active));
+        const cur = Math.abs(existing?.stats?.eva || 0);
+        const total = Math.min(cap, cur + add);
+        if (total <= 0) return;
+        give(dst, { key: 'frostbite', replace: true, tag: 'debuff', stats: { eva: -total } });
+    });
+} });
+
+// Incurável: bloqueia cura recebida por um tempo (debuff próprio).
+defineEffect('incuravel', { target: 'enemy', apply({ dst, ef }) {
+    eachTarget(dst, ef, () => give(dst, { key: 'incuravel', durationMs: ms(ef, 5), tag: 'debuff', flags: ['noHeal'] }));
 } });
 
 defineEffect('stun',       { target: 'enemy', apply({ dst, ef }) {
     eachTarget(dst, ef, () => give(dst, { key: 'stun', durationMs: ms(ef, 1), tag: 'debuff', flags: ['stunned'] }));
 } });
-defineEffect('curse',      { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'curse', durationMs: ms(ef), tag: 'debuff', mult: { regen: 0.5 } }); } });
-defineEffect('vulnerable', { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'vulnerable', durationMs: ms(ef), tag: 'debuff', mult: { taken: 1.5 } }); } });
-defineEffect('nobuffs',    { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'nobuffs', durationMs: ms(ef), tag: 'debuff', flags: ['noBuffs'] }); } });
-defineEffect('noswitch',   { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'noswitch', durationMs: ms(ef), tag: 'debuff', flags: ['noSwitch'] }); } });
+defineEffect('curse',      { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'curse', durationMs: ms(ef, 6), tag: 'debuff', mult: { regen: 0.5 } }); } });
+defineEffect('vulnerable', { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'vulnerable', durationMs: ms(ef, 5), tag: 'debuff', mult: { taken: 1.5 } }); } });
+defineEffect('nobuffs',    { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'nobuffs', durationMs: ms(ef, 5), tag: 'debuff', flags: ['noBuffs'] }); } });
+defineEffect('noswitch',   { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'noswitch', durationMs: ms(ef, 5), tag: 'debuff', flags: ['noSwitch'] }); } });
 // Pressa: a energia do TIME inteiro regenera 2x mais rápido — vale mesmo quando troca o lutador da frente
 defineEffect('haste',      { target: 'self',  apply({ b, dst, ef }) { grant(b, dst, { key: 'haste', durationMs: ms(ef), tag: 'buff', team: true, mult: { regen: 2 } }); } });
 

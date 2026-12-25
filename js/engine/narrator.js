@@ -2,7 +2,7 @@
 const C = { dmg: '#ff7675', heal: '#55efc4', buff: '#f6b93b', dim: '#aaa' };
 const STATUS_TXT = {
     counter: '⚔️ entrou em POSE DE CONTRA-ATAQUE', shield: '🔰 ergueu um ESCUDO', guard: '🛡️ ergueu a GUARDA (dano pela metade)', crit_resist: '🛡️ ativou RESISTÊNCIA A CRÍTICO (só corta dano de crítico)', haste: '⚡ está com PRESSA',
-    stun: '⛔ foi ATORDOADO', curse: '☠️ foi AMALDIÇOADO', vulnerable: '💔 ficou VULNERÁVEL', weak: '📉 ficou com WEAK',
+    stun: '⛔ foi ATORDOADO', curse: '☠️ foi AMALDIÇOADO', vulnerable: '💔 ficou VULNERÁVEL', weak: '📉 ficou com WEAK', frostbite: '❄️ ficou com GELO', incuravel: '🚫 ficou INCURÁVEL (não pode ser curado)',
     nobuffs: '🚫 não pode receber buffs', noswitch: '⛓️ não pode trocar de lutador',
     intangible: '👻 ficou INTANGÍVEL', limbo: '🌑 foi para o LIMBO (fora da luta)', bulwark: '🧱 assumiu a POSTURA DE MURALHA',
     protector: '🛡️ virou o PROTETOR da equipe', protector_inverse: '🔁 ativou REFLEXÃO',
@@ -12,7 +12,7 @@ const STATUS_TXT = {
 };
 const TAG_TXT = {
     counter: '⚔️ POSE DE CONTRA-ATAQUE', shield: '🔰 ESCUDO', guard: '🛡️ GUARDA', crit_resist: '🛡️ RESIST. CRÍTICO', haste: '⚡ PRESSA', stun: '⛔ ATORDOADO', curse: '☠️ MALDIÇÃO',
-    vulnerable: '💔 VULNERÁVEL', weak: '📉 WEAK', nobuffs: '🚫 SEM BUFFS', noswitch: '⛓️ SEM TROCA', intangible: '👻 INTANGÍVEL', limbo: '🌑 LIMBO',
+    vulnerable: '💔 VULNERÁVEL', weak: '📉 WEAK', frostbite: '❄️ GELO', incuravel: '🚫 INCURÁVEL', nobuffs: '🚫 SEM BUFFS', noswitch: '⛓️ SEM TROCA', intangible: '👻 INTANGÍVEL', limbo: '🌑 LIMBO',
     bulwark: '🧱 MURALHA', protector: '🛡️ PROTETOR', protector_inverse: '🔁 REFLEXÃO', energylock: '⏳ BARRA TRAVADA', flames: '🔥 CHAMAS', bleed: '🩸 SANGRAMENTO', healBlocked: '🚫 SEM CURA', controle: '😵 CONTROLE MENTAL',
     focus: '🎯 FOCO', efficiency: '⚡ EFICIÊNCIA'};
 const team = (s) => (s === 'a' ? 'AZUL' : 'VERMELHA');

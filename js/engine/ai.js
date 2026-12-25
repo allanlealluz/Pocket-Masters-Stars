@@ -35,9 +35,9 @@ const isDamage = (s) => s.type !== 'heal' && s.mult > 0;
 // efeito hostil -> flag que o alvo pode ter como imunidade ("immune:stunned" nos chefes)
 const IMMUNE_FLAG = { stun: 'stunned', shock: 'shocked', nobuffs: 'noBuffs', noswitch: 'noSwitch' };
 // duração padrão do motor quando a ficha não informa (effects.js)
-const DEF_DUR = { stun: 1, weak: 1, counter: 1, regen: 10, bulwark: 8, shock: 5, intangible: 5, protector: 6, protector_inverse: 5, crit_resist: 6, limbo: 4, focus: 4, efficiency: 6, immortal: 10 };
+const DEF_DUR = { stun: 1, weak: 1, frostbite: 1, incuravel: 5, counter: 1, regen: 10, bulwark: 8, shock: 5, intangible: 5, protector: 6, protector_inverse: 5, crit_resist: 6, limbo: 4, focus: 4, efficiency: 6, immortal: 10 };
 // efeitos que o motor guarda com chave própria (renovar não empilha: só estende a duração)
-const KEYED = new Set(['stun', 'curse', 'vulnerable', 'weak', 'nobuffs', 'noswitch', 'haste', 'shield', 'guard', 'crit_resist', 'counter', 'bulwark', 'regen', 'shock', 'summon', 'invoke', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency']);
+const KEYED = new Set(['stun', 'curse', 'vulnerable', 'weak', 'frostbite', 'incuravel', 'nobuffs', 'noswitch', 'haste', 'shield', 'guard', 'crit_resist', 'counter', 'bulwark', 'regen', 'shock', 'summon', 'invoke', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency']);
 const BUFF_FX = new Set(['haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency']);const IDLE = 0.5;            // abaixo disto (em HP equivalente) a melhor jogada não compensa: espera
 const REPEAT_KEEP = 0.4;     // cada repetição seguida da mesma skill de efeito multiplica a nota por isto
 const REPEAT_WINDOW = 12000; // ms
@@ -493,6 +493,14 @@ export class AI {
             case 'weak': {                                                         // -ATK dele: tira `val` de dano de cada ataque
                 const val = Math.abs(Number(ef.value ?? 10));
                 return val * this.foeAttacksIn(d, S) * fresh(F, 'weak');
+            }
+            case 'frostbite': {                                                    // -ESQ dele (valor pedido, teto 50% da ESQ base)
+                const val = Math.abs(Number(ef.value ?? 10));
+                return val * this.foeAttacksIn(d, S) * fresh(F, 'frostbite');
+            }
+            case 'incuravel': {                                                    // bloqueia cura do alvo
+                const heals = (t.skills || []).some(x => x.type === 'heal' || (x.effects || []).some(e => ['heal','heal_max','heal_team','heal_scaled','regen'].includes(e.type)));
+                return (heals ? 18 : 6) * fresh(F, 'incuravel');
             }
             case 'nobuffs': {
                 const buffy = t.skills.some(x => x.type === 'buff');

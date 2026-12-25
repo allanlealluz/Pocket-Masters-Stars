@@ -63,9 +63,24 @@ export function normalize(raw) {
 // Efeitos que a UI anuncia ("POSE DE CONTRA-ATAQUE", "ATORDOADO"...). Buff barrado por noBuffs não é anunciado.
 // skill: a habilidade que invocou estes efeitos (o Controle lê o custo dela para o teto de energia do charme).
 // `limbo` NÃO entra aqui: o evento próprio é emitido antes da troca forçada, com o nome de quem saiu.
-const ANNOUNCE = new Set(['stun', 'curse', 'vulnerable', 'nobuffs', 'noswitch', 'weak', 'haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'energylock', 'flames', 'bleed', 'controle', 'focus', 'efficiency', 'immortal']);
+const ANNOUNCE = new Set(['stun', 'curse', 'vulnerable', 'nobuffs', 'noswitch', 'weak', 'haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'energylock', 'flames', 'bleed', 'controle', 'focus', 'efficiency', 'immortal', 'frostbite', 'incuravel']);
 const BUFF_TYPES = new Set(['haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency', 'immortal']);
-
+// Hostile/debuffs: com o src controlado, caem na propria equipe (src).
+const HOSTILE_TYPES = new Set(['stun', 'curse', 'vulnerable', 'weak', 'frostbite', 'incuravel', 'nobuffs', 'noswitch', 'limbo', 'energylock', 'toxic', 'flames', 'bleed', 'shock', 'wound', 'freeze_half', 'freeze_total', 'steal_energy', 'swap_energy', 'dispel', 'invert_buffs', 'controle', 'repel', 'drain', 'damage', 'lifesteal']);
+// Mecanicas so do proprio lutador (ficam no src mesmo sob controle).
+const SELF_ONLY = new Set(['transform', 'mirrorForm', 'revert', 'summon', 'invoke', 'box']);
+function isControlled(src) {
+    return !!(src && Array.isArray(src.mods) && src.mods.some(m => m.key === 'controle' && !m.data?.pending));
+}
+export function resolveDestination(src, foe, ef, forceTarget) {
+    if (forceTarget === 'foe') return foe;
+    if (forceTarget === 'self') return src;
+    if (!isControlled(src)) return ef.target === 'self' ? src : foe;
+    // controlado: self-only fica no src; hostil/debuff fica no src; suporte/buff vai pro foe (controlador)
+    if (SELF_ONLY.has(ef.type)) return src;
+    if (HOSTILE_TYPES.has(ef.type)) return src;
+    return foe;
+}
 // Estes efeitos "self" SEMPRE criam uma MARCA PESSOAL POR LUTADOR, inclusive na reserva e mesmo
 // quando a ficha não traz `team:true`: revive, immortal, intangible e cleanse são resolvidos pelo
 // índice do lutador (`Player.addMod` usa `active`; `checkRevives`/`damageFighter` procuram
@@ -75,16 +90,17 @@ const BUFF_TYPES = new Set(['haste', 'shield', 'guard', 'crit_resist', 'counter'
 const PER_FIGHTER_TEAM_FX = new Set(['revive', 'immortal', 'intangible', 'cleanse']);
 
 function applyEffect(b, src, foe, ef, def, { skipFoe, skill, aux, forceTarget }) {
-    const dst = forceTarget === 'foe' ? foe : forceTarget === 'self' ? src : (ef.target === 'self' ? src : foe);
-    if (skipFoe && dst !== src) return;
+    const dst = resolveDestination(src, foe, ef, forceTarget);
+    const friendly = dst === src || (isControlled(src) && dst === foe && !HOSTILE_TYPES.has(ef.type) && !SELF_ONLY.has(ef.type));
+    if (skipFoe && !friendly) return;
     // Intangível: efeitos hostis não acertam (dispel ainda pode remover o buff, como contra-jogada)
-    if (dst !== src && dst.isIntangible() && ef.type !== 'dispel') {
+    if (!friendly && dst.isIntangible() && ef.type !== 'dispel') {
         b.emit('intangible', { side: dst.side, name: dst.fighter.name });
         return;
     }
     // LIMBO: está fora da luta — nem efeitos aliados nem hostis chegam nele (nem cura).
     if (dst.isInLimbo?.(dst.fighter)) return;
-    if (dst !== src) b.interrupt(dst, 'efeito inimigo');   // qualquer efeito hostil cancela a skill roxa
+    if (!friendly) b.interrupt(dst, 'efeito inimigo');   // qualquer efeito hostil cancela a skill roxa
     def.apply({ b, src, dst, ef, skill, aux });
     if (ANNOUNCE.has(ef.type) && !(BUFF_TYPES.has(ef.type) && dst.has('noBuffs')))
         b.emit('status', { side: dst.side, name: dst.fighter.name, kind: ef.type, duration: ef.duration });
@@ -101,14 +117,16 @@ export function runEffects(b, src, foe, effects = [], { skipDamageMods = false, 
             const def = EFFECTS[ef.type];
             if (skipDamageMods && def.damageMod) continue;
             if (PER_FIGHTER_TEAM_FX.has(ef.type) && ef.target === 'self' && !forceTarget && !skipFoe) {
-                const previous = src.active;
+                const teamSide = resolveDestination(src, foe, ef, forceTarget);
+                const previous = teamSide.active;
                 try {
-                    for (let i = 0; i < src.team.length && !b.winner; i++) {
-                        if (!src.team[i].alive) continue;
-                        src.active = i;
-                        applyEffect(b, src, foe, ef, def, ctx);
+                    for (let i = 0; i < teamSide.team.length && !b.winner; i++) {
+                        if (!teamSide.team[i].alive) continue;
+                        teamSide.active = i;
+                        const ft = (teamSide === src) ? 'self' : 'foe';
+                        applyEffect(b, src, foe, ef, def, { ...ctx, forceTarget: ft });
                     }
-                } finally { src.active = previous; }
+                } finally { teamSide.active = previous; }
             } else applyEffect(b, src, foe, ef, def, ctx);
         }
     });

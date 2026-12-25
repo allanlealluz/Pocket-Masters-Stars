@@ -129,7 +129,7 @@ const CLASS_OF_EFFECT = {
     shield: 'protect', guard: 'protect', crit_resist: 'protect', counter: 'protect', bulwark: 'protect',
     protector: 'protect', protector_inverse: 'protect', intangible: 'protect', immortal: 'protect', revive: 'protect',
     drain: 'drain', lifesteal: 'drain', steal_energy: 'steal', swap_energy: 'steal',
-    toxic: 'debuff', flames: 'debuff', wound: 'debuff', weak: 'debuff', curse: 'debuff',
+    toxic: 'debuff', flames: 'debuff', wound: 'debuff', weak: 'debuff', frostbite: 'debuff', incuravel: 'debuff', curse: 'debuff',
     vulnerable: 'debuff', nobuffs: 'debuff', bleed: 'debuff', invert_buffs: 'debuff',
     stun: 'control', controle: 'control', noswitch: 'control', repel: 'control', energylock: 'control',
     freeze_half: 'control', freeze_total: 'control', shock: 'control', limbo: 'control',

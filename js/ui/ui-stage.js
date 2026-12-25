@@ -19,7 +19,7 @@ const BADGES = [
     ['protectorInverse', '🔁 INVERSO', 'inv', 'Devolve parte do dano ao oponente'],
     ['focus', '🎯 FOCO', 'good', 'Acertos garantidos'], ['efficiency', '⚡ EFICIÊNCIA', 'good', 'Habilidades custam menos energia'],
     ['stunned', '⛔ ATORDOADO', 'bad', 'Não usa habilidades'], ['cursed', '☠️ MALDIÇÃO', 'bad', 'Recupera energia pela metade'],
-    ['vulnerable', '💔 VULNERÁVEL', 'bad', 'Recebe mais dano'], ['weak', '📉 WEAK', 'weak', 'Causa menos dano'],
+    ['vulnerable', '💔 VULNERÁVEL', 'bad', 'Recebe mais dano'], ['weak', '📉 WEAK', 'weak', 'Causa menos dano'], ['frostbite', '❄️ GELO', 'bad', 'Reduz a ESQ do time'], ['incuravel', '🚫 INCURÁVEL', 'bad', 'Não pode receber cura'],
     ['bleed', '🩸 SANGRAMENTO', 'bad', 'Leva dano nos pulsos e pelo dano que causa'],
     ['revive', '🔥 RENASCIMENTO', 'good', 'Volta uma vez ao cair'], ['immortal', '✨ IMORTAL', 'good', 'Não cai abaixo de 1 HP uma vez'],
     ['controle', '😵 CONTROLE MENTAL', 'bad', 'Ataca a própria equipe'],

@@ -17,8 +17,11 @@ export function resolveSkill(b, side, skill) {
 
     // ---- cura e skills sem dano (buff/debuff/boneco): só efeitos ----
     if (skill.type === 'heal' || !(skill.mult > 0)) {
-        if (skill.type === 'heal' && skill.mult > 0) b.heal(A, A.fighter, Math.floor(A.fighter.atk * A.mult('atk') * skill.mult) * (skill.hits || 1));
-        runEffects(b, A, hostile, effects, { skill });
+        if (skill.type === 'heal' && skill.mult > 0) {
+    const targetFighter = charmed ? D.fighter : A.fighter;
+    b.heal(A, targetFighter, Math.floor(A.fighter.atk * A.mult('atk') * skill.mult) * (skill.hits || 1));
+}
+        runEffects(b, A, D, effects, { skill });
         return;
     }
 
@@ -90,7 +93,7 @@ export function resolveSkill(b, side, skill) {
 
     // Em área a equipe inteira era o alvo; o "skipFoe" só faz sentido no alvo único,
     // para não redirecionar efeitos ao lutador que entrou no lugar do que caiu.
-    runEffects(b, A, hostile, effects, { skipDamageMods: true, skipFoe: charmed ? false : (!skill.aoe && D.fighter !== front), skill });
+    runEffects(b, A, D, effects, { skipDamageMods: true, skipFoe: charmed ? false : (!skill.aoe && D.fighter !== front), skill });
     if (b.winner) return;
 
     if (charmed) b.checkDeaths(A);                                     // efeitos hostis do charme derrubaram o próprio time?

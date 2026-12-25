@@ -96,8 +96,17 @@ t('mapa do Natal tem 60 fases em 12 arcos, seis chefes e fundo próprio', () => 
     assert.equal(stages[9].name, 'Boneco de Neve Gigante');
     assert.equal(stages[59].name, 'Papai Noel');
     assert.equal(stages[59].enemies[0], 'papai_noel');
-    assert.equal(stages[0].enemyG, 32);
-    assert.equal(stages[59].enemyG, 504);
+    assert.equal(stages[0].enemyG, 5);
+    assert.equal(stages[38].enemyG, 43);   // fase 39 mantém a curva normal
+    assert.equal(stages[39].enemyG, 44);   // fase 40 = ainda 44
+    assert.equal(stages[40].enemyG, 44);   // a partir da 41 o crescimento desacelera
+    assert.equal(stages[59].enemyG, 52);   // era 66 antes do nerf
+    // Bônus extra dos chefes a partir da fase 40 também é reduzido (pela metade).
+    assert.equal(stages[39].bonusPts, 5);
+    assert.deepEqual(stages[39].extra, { npc_mg_draugr: 5 });
+    assert.equal(stages[49].bonusPts, 6);
+    assert.equal(stages[59].bonusPts, 8);
+    assert.deepEqual(stages[59].extra, { papai_noel: 8 });
     for (const s of stages) {
         assert.equal(new Set(s.enemies).size, 3, `fase ${s.n} tem inimigos repetidos`);
     }
@@ -182,16 +191,17 @@ t('seletor e motor resolvem a fase sazonal pelo seasonalId', () => {    setSeaso
     assert.equal(setup.enemyIds[0], 'npc_mg_jotun_frost');
     assert.equal(setup.bg, 'evento-natal');
     assert.equal(setup.level, 1);                                   // 1º chefe: Fácil
-    assert.equal(setup.bonusPoints, enemyPoints(104, true) + 4);
+    assert.equal(setup.bonusPoints, enemyPoints(15, true) + 4);
 
     setSeasonalStage(ev, 60);
     const finalSetup = getStageSetup([], [...NPCS, ...MIXED]);
     assert.equal(finalSetup.level, 4);                              // fase final: Mestre
     assert.equal(finalSetup.enemyIds[0], 'papai_noel');
-    assert.equal(finalSetup.bonusPoints, enemyPoints(504, true) + 15);
+    assert.equal(finalSetup.bonusPoints, enemyPoints(52, true) + 8);
     const team = finalSetup.enemyTeam([...NPCS, ...MIXED]);
     assert.equal(team[0].id, 'papai_noel');                          // ficha extra injetada pelo story.js
-    assert.ok(team[0].maxHp > 1000, `HP do Papai Noel: ${team[0].maxHp}`);
+    // Escala nerfada a partir da fase 40: o HP do chefe final fica abaixo do antigo (>1000).
+    assert.ok(team[0].maxHp > 300 && team[0].maxHp < 1000, `HP do Papai Noel: ${team[0].maxHp}`);
 });
 
 t('algumas fases do evento têm 1-3 levas como no Modo História', () => {

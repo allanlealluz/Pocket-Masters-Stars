@@ -22,10 +22,11 @@ const bar = (label, val, max, cls, text) =>
 // Personagem do catálogo ainda não foi montado: aplica o Despertar salvo no perfil
 // numa cópia, para a ficha mostrar as habilidades despertas. Lutadores já montados
 // (com _progressBase) chegam com o Despertar aplicado pela progressão.
-function withAwakenings(c) {
+function withAwakenings(c, allowProfile = false) {
     if (!c || c._progressBase) return c;
+    if (!allowProfile) return c;
     const entry = getProfile()?.chars?.[c.id];
-    if (!entry?.awake || !Object.keys(entry.awake).length) return c;
+    if (!entry?.awake || !Object.keys(entry.awake).length || !entry?._owned) return c;
     const clone = { ...c, skills: (c.skills || []).map(s => ({ ...s, effects: (s.effects || []).map(e => ({ ...e })) })) };
     for (const [slot, id] of Object.entries(entry.awake)) {
         const s = clone.skills[Number(slot)];
@@ -37,8 +38,8 @@ function withAwakenings(c) {
     return clone;
 }
 
-function charHtml(c, live) {
-    if (!live) c = withAwakenings(c);
+function charHtml(c, live, allowProfile = false) {
+    if (!live) c = withAwakenings(c, allowProfile);
     const hp = live ? `${Math.ceil(c.hp)} / ${c.maxHp}` : `${c.maxHp ?? c.hp}`;
     const m = matchups(c);
     const w = worldOfChar(c);                                   // filiação: campo "world" da ficha (ou a lista reserva)
@@ -108,7 +109,7 @@ function open(innerFn, { note = '', banner = '', action = null, wide = false } =
 // Ficha de um personagem (o índice escolhe qual da lista). Sem abas: para ver outro, feche e escolha na página.
 // banner: linha opcional no topo (ex.: a base inimiga que está sendo inspecionada).
 // action: botão opcional no rodapé (ex.: atacar a base inspecionada).
-export function showCharInfo(list, idx = 0, { live = false, banner = '', action = null } = {}) {
+export function showCharInfo(list, idx = 0, { live = false, banner = '', action = null, profileAwake = false } = {}) {
     const team = Array.isArray(list) ? list : [list];
     open(() => charHtml(team[idx], live), {
         banner,
@@ -119,7 +120,7 @@ export function showCharInfo(list, idx = 0, { live = false, banner = '', action 
 
 // Vários lutadores de uma vez (guardiões de uma base rival, por exemplo), também sem abas:
 // as fichas ficam lado a lado numa janela larga. Cada membro ganha um rótulo quando há mais de um.
-export function showTeamInfo(list, { live = false, banner = '', action = null, label = 'Defensor' } = {}) {
+export function showTeamInfo(list, { live = false, banner = '', action = null, label = 'Defensor', profileAwake = false } = {}) {
     const team = Array.isArray(list) ? list : [list];
     open(() => `<div class="inf-team">${team.map((c, i) => `
         <div class="inf-member">
