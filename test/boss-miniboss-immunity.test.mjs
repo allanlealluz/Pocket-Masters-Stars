@@ -194,32 +194,35 @@ t('time com chefe: controle nunca alcança o chefe, nem pela reserva', () => {
     assert.equal(Q.has('immune:charmed'), true);
 });
 
-t('inversão: descrição/catálogo batem com o motor seletivo (não troca tudo)', () => {
+t('inversão: descrição/catálogo batem com o motor (troca total de buffs e debuffs)', () => {
     const txt = describeEffect({ type: 'invert_buffs', target: 'enemy' });
-    assert.match(txt, /rouba os buffs do inimigo/i);
-    assert.match(txt, /debuffs.*para ele/i);
-    assert.match(FX.invert_buffs.label, /rouba os buffs do inimigo/i);
-    assert.match(FX.invert_buffs.label, /debuffs.*para ele/i);
+    assert.match(txt, /troca todos os buffs e debuffs/i);
+    assert.match(FX.invert_buffs.label, /troca todos os buffs e debuffs/i);
     const goblin = seasonalExtraCatalog(SEASONAL_EVENTS.find(e => e.id === 'natal'))
         .find(c => c.id === 'npc_natal_goblin');
     const gatuno = goblin.skills.find(s => s.name === 'Gatuno de Presentes');
-    assert.match(gatuno.desc, /rouba os buffs do inimigo/i);
+    assert.match(gatuno.desc, /troca todos os buffs e debuffs/i);
 
     const A = F('a', 'A', 100, 10, [S('Espiral', 10, 'debuff', 0, [{ type: 'invert_buffs', target: 'enemy' }])]);
     const b = new Battle([A, F('a2', 'A2', 100, 10)], [F('b', 'B', 100, 10), F('b2', 'B2', 100, 10)]);
     const P = b.player('a'), Q = b.player('b');
     P.addMod(new Modifier({ key: 'meuBuff', tag: 'buff', durationMs: 10000, stats: { atk: 3 } }));
     P.addMod(new Modifier({ key: 'meuDebuff', tag: 'debuff', durationMs: 10000, stats: { atk: -2 } }));
+    P.addMod(new Modifier({ key: 'meuMec', tag: 'mech', durationMs: 10000 }));
     Q.addMod(new Modifier({ key: 'buffDele', tag: 'buff', durationMs: 10000, stats: { atk: 4 } }));
     Q.addMod(new Modifier({ key: 'debuffDele', tag: 'debuff', durationMs: 10000, stats: { atk: -1 } }));
+    Q.addMod(new Modifier({ key: 'mecDele', tag: 'mech', durationMs: 10000 }));
     P.energy = 100;
     assert.equal(b.useSkill('a', 0), true);
-    assert.ok(P.has('meuBuff'), 'buff de quem lança não sai');
-    assert.ok(Q.has('debuffDele'), 'debuff do inimigo não sai');
-    assert.ok(P.has('buffDele'), 'buff do inimigo é roubado');
-    assert.ok(Q.has('meuDebuff'), 'debuff de quem lança é transferido');
-    assert.equal(P.has('meuDebuff'), false);
+    assert.ok(P.has('buffDele'), 'buff do inimigo vem para quem lança');
+    assert.ok(P.has('debuffDele'), 'debuff do inimigo também vem para quem lança');
+    assert.equal(P.has('meuBuff'), false, 'buff de quem lança vai para o inimigo');
+    assert.equal(P.has('meuDebuff'), false, 'debuff de quem lança vai para o inimigo');
+    assert.ok(Q.has('meuBuff'), 'inimigo recebe o buff de quem lança');
+    assert.ok(Q.has('meuDebuff'), 'inimigo recebe o debuff de quem lança');
     assert.equal(Q.has('buffDele'), false);
+    assert.equal(Q.has('debuffDele'), false);
+    assert.ok(P.has('meuMec') && Q.has('mecDele'), 'mods que não são buff/debuff ficam onde estavam');
 });
 
 console.log('\nChefes/minichefes: imunidades e inversão ok');

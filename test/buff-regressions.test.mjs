@@ -108,6 +108,48 @@ t('inversão preserva dono, controle e marca de imortalidade', () => {
     assert.ok(b.immortalUsed.has(P.team[0]), 'a imortalidade transferida marca o novo dono');
 });
 
+t('inversão troca todos os buffs e debuffs dos dois lados, preservando dono e controlador', () => {
+    const A = F('a', 'A', 100, 10, [S('Espiral', 10, 'debuff', 0, [{ type: 'invert_buffs', target: 'enemy' }])]);
+    const b = new Battle([A, F('a2', 'A2', 100, 10)], [F('b', 'B', 100, 10), F('b2', 'B2', 100, 10)]);
+    const P = b.player('a'), Q = b.player('b');
+
+    P.active = 1;
+    P.addMod(new Modifier({ key: 'meuBuffReserva', tag: 'buff', durationMs: 10000, stats: { atk: 2 } }));
+    P.addMod(new Modifier({ key: 'meuDebuffReserva', tag: 'debuff', durationMs: 10000, stats: { atk: -1 } }));
+    P.active = 0;
+    P.addMod(new Modifier({ key: 'meuBuffFrente', tag: 'buff', durationMs: 10000, stats: { atk: 3 } }));
+    P.addMod(new Modifier({ key: 'meuDebuffFrente', tag: 'debuff', durationMs: 10000, stats: { atk: -2 } }));
+    P.addMod(new Modifier({ key: 'meuMec', tag: 'mech', durationMs: 10000 }));
+
+    Q.active = 1;
+    Q.addMod(new Modifier({ key: 'buffDeleReserva', tag: 'buff', durationMs: 10000, stats: { atk: 4 } }));
+    Q.addMod(new Modifier({ key: 'debuffDeleReserva', tag: 'debuff', durationMs: 10000, stats: { atk: -3 } }));
+    Q.addMod(new Modifier({ key: 'controle', tag: 'debuff', durationMs: 10000,
+        data: { controller: 'a', maxCost: 40, pending: true, paid: false } }));
+    Q.active = 0;
+    Q.addMod(new Modifier({ key: 'buffDeleFrente', tag: 'buff', durationMs: 10000, stats: { atk: 5 } }));
+    Q.addMod(new Modifier({ key: 'debuffDeleFrente', tag: 'debuff', durationMs: 10000, stats: { atk: -4 } }));
+    Q.addMod(new Modifier({ key: 'mecDele', tag: 'mech', durationMs: 10000 }));
+
+    P.energy = 100;
+    assert.equal(b.useSkill('a', 0), true);
+
+    for (const [key, owner] of [['buffDeleReserva', 1], ['debuffDeleReserva', 1], ['buffDeleFrente', 0], ['debuffDeleFrente', 0]]) {
+        assert.ok(P.mods.some(m => m.key === key && m.owner === owner), `P recebeu ${key} no dono ${owner}`);
+        assert.equal(Q.mods.some(m => m.key === key), false, `Q perdeu ${key}`);
+    }
+    for (const [key, owner] of [['meuBuffReserva', 1], ['meuDebuffReserva', 1], ['meuBuffFrente', 0], ['meuDebuffFrente', 0]]) {
+        assert.ok(Q.mods.some(m => m.key === key && m.owner === owner), `Q recebeu ${key} no dono ${owner}`);
+        assert.equal(P.mods.some(m => m.key === key), false, `P perdeu ${key}`);
+    }
+    const ctrl = P.mods.find(m => m.key === 'controle');
+    assert.ok(ctrl, 'o controle do inimigo veio para quem lançou');
+    assert.equal(ctrl.owner, 1, 'o índice do lutador foi preservado');
+    assert.equal(ctrl.data.controller, 'b', 'o controlador agora é o lado de origem');
+    assert.ok(P.mods.some(m => m.key === 'meuMec'), 'mod de mecânica de quem lança ficou');
+    assert.ok(Q.mods.some(m => m.key === 'mecDele'), 'mod de mecânica do inimigo ficou');
+});
+
 t('mods pessoais da reserva sobrevivem à queda da frente', () => {
     const b = new Battle(
         [F('a', 'A', 50, 10), F('a2', 'A2', 100, 10)],

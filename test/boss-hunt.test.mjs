@@ -664,14 +664,20 @@ test('Espiral Temporal: buffs/debuffs invertem e as barras trocam depois do cust
     );
     const A = b.player('a'), B = b.player('b');
     A.addMod(new Modifier({ key: 'escudo', tag: 'buff', durationMs: 10000, stats: { atk: 5 } }));
+    A.addMod(new Modifier({ key: 'fraqueza', tag: 'debuff', durationMs: 10000, stats: { atk: -2 } }));
     B.addMod(new Modifier({ key: 'veneno', tag: 'debuff', durationMs: 10000, mult: { regen: 0.5 } }));
+    B.addMod(new Modifier({ key: 'pressa', tag: 'buff', durationMs: 10000, mult: { regen: 1.5 } }));
     A.energy = 25;
     B.energy = 70;                                     // 30E do custo saem antes da troca: 40E
     assert.equal(b.useSkill('b', 0), true);
     assert.equal(B.has('escudo'), true, 'o buff do herói foi para o chefe');
     assert.equal(A.has('escudo'), false);
+    assert.equal(B.has('fraqueza'), true, 'o debuff do herói foi para o chefe');
+    assert.equal(A.has('fraqueza'), false);
     assert.equal(A.has('veneno'), true, 'o debuff do chefe veio para o herói');
     assert.equal(B.has('veneno'), false);
+    assert.equal(A.has('pressa'), true, 'o buff do chefe veio para o herói');
+    assert.equal(B.has('pressa'), false);
     assert.equal(B.energy, 25, 'o chefe ficou com a energia do herói');
     assert.equal(A.energy, 40, 'o herói ficou com a energia do chefe depois do custo');
 });

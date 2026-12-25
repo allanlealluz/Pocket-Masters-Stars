@@ -58,7 +58,7 @@ const T = {
     freeze:      (e) => [e.amount >= 100 ? `Congelamento Total! Energia de ${e.name} foi a zero!` : `Congelamento! ${e.name} perdeu ${e.amount} de Energia!`, C.dmg],
     steal:       (e) => [`🌀 ${e.name} teve ${e.amount} de energia ROUBADA${e.to ? ' por ' + e.to : ''}!`, C.dmg],
     energySwap:  (e) => [`🔄 ${e.by} trocou as barras: você ficou com ${e.mine}E (a dele) e ele com ${e.theirs}E (a sua)!`, C.buff],
-    invert:      (e) => [`🔁 INVERSO: ${e.by} ficou com ${e.toMe} buff(s) seu(s) e te passou ${e.toYou} debuff(s)!`, C.dmg],
+    invert:      (e) => [`🔁 INVERSO: ${e.by} trocou ${e.toMe} efeito(s) seu(s) pelos ${e.toYou} dele(s)!`, C.dmg],
     ward:        (e) => [e.failed ? `🔆 ${e.name}: ${e.failed} barra(s) de luz resistiram e endureceram o chefe!` : `🔆 ${e.name}: ${(e.bars || []).length} barra(s) de luz — quebre todas antes que endureçam!`, e.failed ? C.dmg : C.buff],
     wardBreak:   (e) => [`💥 Barra de luz quebrada! Restam ${e.left} de ${e.total}.`, C.buff],
     dispel:      (e) => e.lostIntangible

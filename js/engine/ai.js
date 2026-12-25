@@ -438,10 +438,12 @@ export class AI {
                 return v < 0 ? Math.min(F.energy, -v) * S.foeDpe : 0;           // tirar energia dele também vale
             }
             case 'invert_buffs': {
-                // Espiral Temporal: os buffs do inimigo (F) vêm para nós e os nossos debuffs vão para ele.
+                // Espiral Temporal: troca todos os buffs e debuffs entre os dois lados.
                 const ganho = F.mods.filter(m => m.tag === 'buff').length * 3;
                 const dano = P.mods.filter(m => m.tag === 'debuff').length * 2;
-                return ganho + dano;
+                const perco = P.mods.filter(m => m.tag === 'buff').length * 3;
+                const recebo = F.mods.filter(m => m.tag === 'debuff').length * 2;
+                return ganho + dano - perco - recebo;
             }
             case 'swap_energy': {
                 // A barra dele entra na nossa (depois do custo); a nossa vai para ele — por isso o desconto.

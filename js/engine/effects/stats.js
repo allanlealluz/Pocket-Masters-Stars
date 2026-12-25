@@ -306,27 +306,42 @@ defineEffect('dispel', { target: 'enemy', apply({ b, dst, ef }) {
 // reserva passaria a valer para o lutador errado. `replace` garante que o valor transferido
 // sobrescreva um mod de mesma chave em vez de só renovar o antigo.
 function transferMod(b, dst, m) {
+    // Chefes/minichefes continuam imunes a atordoamento e controle mesmo na reserva (a imunidade
+    // só fica instalada no lutador ativo, então a transferência precisa respeitar a marca aqui).
+    const flags = m.flags instanceof Set ? [...m.flags] : (m.flags || []);
+    if (flags.some(fl => fl === 'stunned' || fl === 'charmed')) {
+        const targets = m.team ? dst.team : [dst.team[m.owner ?? dst.active]];
+        if (targets.some(f => f?.alive && isBossFighter(f))) return false;
+    }
     m.replace = true;
-    dst.addMod(m);
-    if (m.key === 'immortal') b.immortalUsed?.add(dst.team[m.owner ?? dst.active] || dst.fighter);
+    const added = dst.addMod(m);
+    if (added && m.key === 'immortal') b.immortalUsed?.add(dst.team[m.owner ?? dst.active] || dst.fighter);
+    return added;
 }
 
-// INVERSÃO (Espiral Temporal do Cthulhu): os buffs que o inimigo tinha passam para quem lança,
-// e os debuffs que tinha quem lança passam para o inimigo. Tempo restante é preservado; mods
-// de mecânica/arena/forma (tag diferente de buff/debuff) não viajam.
+// INVERSÃO (Espiral Temporal do Cthulhu): troca TODOS os buffs e debuffs entre quem lança e o
+// alvo — os buffs e debuffs do inimigo vêm para quem lança, e os buffs e debuffs de quem lança
+// vão para o inimigo. Tempo restante é preservado; mods de mecânica/arena/forma (tag diferente
+// de buff/debuff) não viajam.
 defineEffect('invert_buffs', { target: 'enemy', apply({ b, src, dst }) {
     if (!src || !dst || src === dst) return;
-    const paraVoce = src.mods.filter(m => m.tag === 'debuff');
-    const paraEle = dst.mods.filter(m => m.tag === 'buff');
-    if (paraVoce.length) src.removeMods(m => paraVoce.includes(m));
-    if (paraEle.length) dst.removeMods(m => paraEle.includes(m));
-    for (const m of paraEle) transferMod(b, src, m);
-    for (const m of paraVoce) {
-        // Controle mental troca de dono: quem paga a barra agora é o lado que o recebeu.
-        if (m.key === 'controle' && m.data) m.data.controller = src.side;
-        transferMod(b, dst, m);
-    }
-    b.emit('invert', { by: src.fighter.name, side: dst.side, toMe: paraEle.length, toYou: paraVoce.length });
+    const meus = src.mods.filter(m => m.tag === 'buff' || m.tag === 'debuff');
+    const dele = dst.mods.filter(m => m.tag === 'buff' || m.tag === 'debuff');
+    if (meus.length) src.removeMods(m => meus.includes(m));
+    if (dele.length) dst.removeMods(m => dele.includes(m));
+    // Buffs antes de debuffs: um `nobuffs` que viaja junto não deve impedir os buffs que já
+    // coexistiam com ele no lado de origem.
+    const mover = (origem, destino, lista) => {
+        const ordenados = [...lista.filter(m => m.tag === 'buff'), ...lista.filter(m => m.tag === 'debuff')];
+        for (const m of ordenados) {
+            // Controle mental troca de dono: quem paga a barra agora é o lado que o recebeu.
+            if (m.key === 'controle' && m.data) m.data.controller = origem;
+            transferMod(b, destino, m);
+        }
+    };
+    mover(dst.side, src, dele);
+    mover(src.side, dst, meus);
+    b.emit('invert', { by: src.fighter.name, side: dst.side, toMe: dele.length, toYou: meus.length });
 } });
 
 const CURE_KEYS = { cursed: 'curse', stunned: 'stun', buffBlock: 'nobuffs', switchBlock: 'noswitch', shocked: 'shock' };

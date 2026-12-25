@@ -221,7 +221,7 @@ const DEFS = [
     ['silversword', 'r2', 'Lâmina do Contrato', '📜', 'O contrato revida cada impacto e devolve energia.', 'Guardas da Oligarquia'],
     ['silversword', 'r3', 'Selo dos Nobres', '💍', 'Ouro e influência inflam o ATK e sangram o inimigo.', 'Distrito dos Nobres'],
     ['silversword', 'r4', 'Voz da Oligarquia', '🎭', 'A voz do salão enfraquece, abre a guarda e expulsa o alvo.', 'Salão dos Oligarcas'],
-    ['silversword', 'castle', 'Édito dos Oligarcas', '📜', 'Um decreto que inverte os buffs inimigos e renova a cura do time.', 'Salão dos Oligarcas'],
+    ['silversword', 'castle', 'Édito dos Oligarcas', '📜', 'Um decreto que troca todos os buffs e debuffs com o inimigo e renova a cura do time.', 'Salão dos Oligarcas'],
 
     ['midgard', 'r1', 'Presságio do Fiorde', '❄️', 'O frio congela metade da barra inimiga e acelera a sua.', 'Fiordes Gelados'],
     ['midgard', 'r2', 'Juramento dos Clãs', '🪓', 'Cada impacto vira carga de muralha, cura e energia.', 'Clãs Vikings'],

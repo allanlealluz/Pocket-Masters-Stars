@@ -69,7 +69,7 @@ export function describeEffect(raw, skill = null) {
         case 'immortal':    return `✨ IMORTALIDADE DE EQUIPE${d || ' por 10s'}: uma vez por batalha, enquanto ativa o HP de cada lutador do seu time (inclusive a reserva) não cai abaixo de 1 (ainda toma dano e interrupção). É um buff — o Dispel inimigo pode remover`;
         case 'regen':        return `🌿 Regeneração${dur(e, 10)}: cura ${e.value || 0} HP de cada aliado vivo a cada ${e.every || 2}s (continua mesmo se o lutador da frente cair)`;
         case 'energy':       return `${e.value >= 0 ? 'Ganha' : 'Perde'} ${Math.abs(e.value)} de energia ${who === 'em si' ? '' : 'do inimigo'}`.trim();
-        case 'invert_buffs': return '🔁 INVERSÃO: rouba os buffs do inimigo (passam para quem lança) e transfere os debuffs de quem lança para ele (o tempo restante de cada um continua)';
+        case 'invert_buffs': return '🔁 INVERSÃO: troca todos os buffs e debuffs entre você e o inimigo — os dele vêm para você e os seus vão para ele (o tempo restante de cada um continua)';
         case 'swap_energy':  return '🔄 TROCA DE ENERGIA: vocês trocam as barras — ele fica com a sua energia e você com a dele (já com o custo da habilidade descontado)';
         case 'stat':         return `${e.value > 0 ? '+' : ''}${e.value} de ${STAT[e.stat]} ${who}${d || ' por 5s'}`;
         case 'stat_pct':     return `${e.value > 0 ? '+' : ''}${e.value}% de ${STAT[e.stat]} ${who}${d || ' por 5s'} (multiplica o atributo base)`;
