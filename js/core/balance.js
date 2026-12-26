@@ -26,7 +26,8 @@ export const critChance = (crit) => Math.max(0, Math.min(CRIT_CAP, crit)) / 100;
 // está envolvido: a barra de um chefe é muito maior, então o bônus viraria multiplicador solto.
 // Mesma eficiência (30%) tanto quando o chefe ATACA quanto quando ele é o alvo.
 export const isBossFighter = (f) =>
-    f?.boss === true || f?.tier === 'boss' || f?.rarity === 'boss' || f?.role === 'boss';
+    f?.boss === true || f?.tier === 'boss' || f?.rarity === 'boss' || f?.role === 'boss'
+    || f?.champion === true || f?.tier === 'champion';
 export const hpBonusFactor = (attacker, target) =>
     isBossFighter(attacker) || isBossFighter(target) ? 0.3 : 1;
 
@@ -47,5 +48,8 @@ export function easeFighter(c, kind) {
     const out = { ...c, hp, maxHp: hp, atk: Math.max(1, r(c.atk, m.atk)), crit: r(c.crit, m.crit), eva: r(c.eva, m.eva) };
     // Chefes/minichefes escalados pelo motor precisam carregar a marca canônica de chefe
     // (imunidades, ferida, controle, escala de vida...). Sem alterar os multiplicadores.
-    return kind === 'boss' ? { ...out, boss: true, tier: 'boss' } : out;
+    if (kind === 'boss') return { ...out, boss: true, tier: 'boss' };
+    // Campeão do Coliseu é chefe de verdade, mas mantém a identidade de campeão.
+    if (kind === 'champion') return { ...out, boss: true, champion: true, tier: out.tier || 'champion' };
+    return out;
 }

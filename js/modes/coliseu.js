@@ -23,7 +23,7 @@ export const RAMP = {
     rarityPerFight: 1 / 80,
     rarityPerCycle: 0.4,
     rarityMaxChance: 0.8,
-    championLvShare: 0.6   // campeão recebe só 60% do bônus de nível (ele já tem vida/ataque de sobra)
+    championLvShare: 0.8   // campeão recebe 80% do bônus de nível (o resto vem da escala de chefe)
 };
 
 // Nível de dificuldade da IA (1 a 4, ver ai-levels.js): sobe com a luta e com o ciclo. Campeão é um nível acima.
@@ -57,8 +57,10 @@ export const splitFight = (n) => {
 };
 
 // ----- campeão -----
+// Campeão do Coliseu é um chefe de verdade: vida bem acima de um lutador comum e ataque reforçado.
 export const CHAMPION_LEVEL_BONUS = 1;
-export const championHpMult = (teamSize) => 1.5 + 0.4 * teamSize;
+export const championHpMult = (teamSize) => 2.6 + 0.65 * teamSize;
+export const CHAMPION_ATK_MULT = 1.35;
 
 // ----- recompensas -----
 //   moedas = (coinsBase + coinsPerLevel × nível médio + coinsPerFight × nº da luta) × campeão × tamanho do time × ciclo
@@ -129,9 +131,10 @@ export function coliseuMatch({ team, pool, champions, fight, rng, lastRule = nul
         const lv = Math.max(3, avg + CHAMPION_LEVEL_BONUS + Math.round(D.lvBonus * RAMP.championLvShare));
         const f = rampFighter(easeFighter(applyProgress(champ, { lv, spent: enemySpent(lv - 1) }), 'champion'), D.mult);
         const hp = Math.round(f.maxHp * championHpMult(team.length));
+        const atk = Math.max(1, Math.round(f.atk * CHAMPION_ATK_MULT));
 
         return {
-            teamA: team, teamB: [{ ...f, hp, maxHp: hp }], avgLv: avg, aiLevel: aiLevelFor(fight, cycle, true), champion: champ,
+            teamA: team, teamB: [{ ...f, hp, maxHp: hp, atk }], avgLv: avg, aiLevel: aiLevelFor(fight, cycle, true), champion: champ,
             arena: { rule: champ.rule, champion: { id: champ.id, name: champ.name, icon: champ.icon, desc: champ.desc } },
             bg: champ.bg || 'coliseu',          // campeão pode ter fundo próprio (js/arena-bg.js)
             title: `Coliseu — ${tag} · 👑 ${champ.name}`

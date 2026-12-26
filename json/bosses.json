@@ -495,8 +495,7 @@
           "taken": 0.92
         },
         "immune": [
-          "stunned",
-          "shocked"
+          "stunned"
         ],
         "effects": [
           {

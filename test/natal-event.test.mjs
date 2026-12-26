@@ -14,6 +14,7 @@ globalThis.localStorage = {
 const { getSeasonalEvent, buildSeasonalStages, seasonalExtraCatalog } = await import('../js/data/seasonal-events.js');
 const { describeSkill } = await import('../js/engine/describe.js');
 const { EFFECTS, normalize } = await import('../js/engine/effects.js');
+const { MECHANICS, describeMechanic } = await import('../js/engine/mechanics.js');
 const { ELEMENTS } = await import('../js/core/elements.js');
 const { hasSeenDialogue, markDialogueSeen, resetDialogueSeen, playDialogue } = await import('../js/ui/dialogue.js');
 const { Battle } = await import('../js/engine/battle.js');
@@ -44,6 +45,14 @@ for (const c of extras) {
         for (const ef of s.effects || []) {
             assert.ok(EFFECTS[ef.type], `${c.id}/${s.name}: efeito inexistente "${ef.type}"`);
             assert.doesNotThrow(() => normalize({ ...ef }), `${c.id}/${s.name}: normalize rejeita "${ef.type}"`);
+        }
+    }
+    for (const m of c.mechanics || []) {
+        assert.ok(MECHANICS[m.type], `${c.id}: mecânica inexistente "${m.type}"`);
+        assert.equal(typeof describeMechanic(m), 'string', `${c.id}/${m.type}: describe`);
+        for (const ef of m.effects || []) {
+            assert.ok(EFFECTS[ef.type], `${c.id}/${m.type}: efeito inexistente "${ef.type}"`);
+            assert.doesNotThrow(() => normalize({ ...ef }), `${c.id}/${m.type}: normalize rejeita "${ef.type}"`);
         }
     }
 }

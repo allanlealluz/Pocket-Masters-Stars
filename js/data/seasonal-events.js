@@ -76,6 +76,19 @@ const SANTA = {
           effects: [{ type: 'flames', target: 'enemy', value: 3, every: 1, duration: 4 },
                     { type: 'bleed', target: 'enemy', value: 2, every: 1, duration: 4, selfPct: 15 },
                     { type: 'lifesteal', target: 'self', value: 20 }] }
+    ],
+    // Papai Noel é o chefe final do Natal: tanque/suporte que segura o trenó enquanto os aliados
+    // vivos o protegem e recebem presentes. Contra-jogo: Sem Buffs/Dispel nos presentes e derrubar
+    // os aliados — sozinho ele perde a guarda e fica exposto.
+    mechanics: [
+        { type: 'giftbag', every: 10, first: 4, atk: 2, max: 4, duration: 12,
+          banner: '🎁 SACO DE PRESENTES', sub: 'os presentes fortalecem os aliados' },
+        { type: 'sleighGuard', perAlly: 10, maxReduction: 30, aloneTaken: 1.25,
+          banner: '🛷 GUARDA DO TRENÓ' },
+        { type: 'phase', hpBelow: 0.5, banner: '🎄 ÚLTIMO PRESENTE',
+          sub: 'a magia do Natal se volta para o trenó', atkBonus: 1, regenMult: 1.5, heal: 30,
+          effects: [{ type: 'shield', target: 'self', duration: 5 },
+                    { type: 'haste', target: 'self', duration: 5 }] }
     ]
 };
 

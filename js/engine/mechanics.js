@@ -23,6 +23,8 @@
 //   scourge    bloqueia a cura inimiga enquanto vive; seus golpes aplicam sangramento
 //   testudo    reduz dano recebido por alguns segundos, acumula golpes e devolve dano em área
 //   conquest   conquistas (inimigos a ≤50% ou mortos) dão cura, pressa e +ATK permanente ao chefe
+//   giftbag    distribui presentes periódicos aos aliados vivos (pilhas de +ATK; Sem Buffs bloqueia)
+//   sleighGuard reduz o dano recebido por aliado vivo; sozinho fica exposto e leva mais dano
 //
 // Imunidade: "immune": ["stunned"] bloqueia qualquer modificador que carregue essa flag.
 // Chefes (`boss: true`) também recebem `immune:stunned` automaticamente desde o início da luta,
@@ -999,6 +1001,74 @@ defineMechanic('conquest', { build(d, i, f, P, b) {
     return { self };
 } });
 
+// ---------- SACO DE PRESENTES: distribui pilhas de +ATK aos aliados vivos ----------
+// Presente é um buff PESSOAL por aliado (`team:false`) com key `mech:${i}:gift`: empilha até `max`
+// (+`atk` cada) e renova a duração. `noBuffs` bloqueia; Dispel remove (tag 'buff').
+// Como todo mod `mech:`, some quando o chefe cai ou troca (syncMechanics limpa `mech:`).
+defineMechanic('giftbag', { build(d, i, f) {
+    const every = sec(d.every, 10);
+    const first = Math.max(0, Number(d.first ?? 4));
+    let acc = first > 0 ? Math.max(0, every - first * 1000) : 0;
+    const atk = Math.max(1, Number(d.atk ?? 2));
+    const max = Math.max(1, Number(d.max ?? 4));
+    const durationMs = sec(d.duration, 12);
+    const giftKey = `mech:${i}:gift`;
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data: { mech: 'giftbag' },
+        onTick(dt, m, owner, b) {
+            if (b.winner || !f.alive || owner.fighter !== f) return;
+            acc += dt;
+            if (acc < every) return;
+            acc -= every;
+            const allies = owner.team.map((fighter, idx) => ({ fighter, idx }))
+                .filter(({ fighter }) => fighter && fighter.alive && fighter !== f && !owner.isInLimbo?.(fighter));
+            if (!allies.length) return;
+            const prev = owner.active;
+            const targets = [], blocked = [];
+            let stacksSeen = 0;
+            try {
+                for (const { fighter, idx } of allies) {
+                    owner.active = idx;
+                    const old = owner.mods.find(x => x.key === giftKey && x.owner === idx);
+                    const stacks = Math.min(max, (Number(old?.data?.stacks) || 0) + 1);
+                    const added = owner.addMod(new Modifier({ key: giftKey, tag: 'buff', team: false, replace: true,
+                        durationMs, stats: { atk: atk * stacks },
+                        data: { mech: 'giftbag', stacks, from: f.name } }));
+                    if (!added) { blocked.push(fighter.name); continue; }
+                    targets.push(fighter.name);
+                    stacksSeen = Math.max(stacksSeen, stacks);
+                }
+            } finally { owner.active = prev; }
+            const sub = targets.length
+                ? `+${atk} ATK por presente (até ${max}x) para ${targets.length} aliado(s)${blocked.length ? ` · ${blocked.length} bloqueado(s)` : ''}`
+                : `presentes bloqueados para ${blocked.length} aliado(s)`;
+            b.emit('mech', { side: owner.side, name: f.name, title: d.banner || '🎁 SACO DE PRESENTES', sub, tone: d.tone || 'buff' });
+            b.emit('giftbag', { side: owner.side, name: f.name, targets, blocked, atk, max,
+                duration: durationMs / 1000, stacks: stacksSeen });
+        } });
+    return { self };
+} });
+
+// ---------- GUARDA DO TRENÓ: protegido pelos aliados vivos; sozinho fica exposto ----------
+// A proteção vale só para o próprio chefe (`onIncoming` checa hit.target === f): cada aliado vivo
+// reduz `perAlly`% do dano recebido, até `maxReduction`%. Sem nenhum aliado vivo, leva `aloneTaken`x.
+defineMechanic('sleighGuard', { build(d, i, f) {
+    const perAlly = Math.max(0, Number(d.perAlly ?? 10));
+    const maxReduction = Math.max(0, Math.min(95, Number(d.maxReduction ?? 30)));
+    const aloneTaken = Math.max(1, Number(d.aloneTaken ?? 1.25));
+    const self = new Modifier({ key: `mech:${i}`, tag: 'mech', data: { mech: 'sleighGuard' },
+        onIncoming(hit, m, owner, b) {
+            if (hit.target !== f || !f.alive || hit.amount <= 0) return;
+            const allies = owner.team.filter(t => t && t !== f && t.alive && !owner.isInLimbo?.(t)).length;
+            if (!allies) {
+                if (aloneTaken !== 1) hit.amount = Math.max(1, Math.floor(hit.amount * aloneTaken));
+                return;
+            }
+            const cut = Math.min(maxReduction, perAlly * allies);
+            if (cut > 0) hit.amount = Math.max(1, Math.floor(hit.amount * (1 - cut / 100)));
+        } });
+    return { self, announceOnInstall: false };
+} });
+
 // ---------- instalação ----------
 // Chame sempre que o lutador da frente de P mudar (início, troca, queda).
 export function syncMechanics(b, P) {
@@ -1216,6 +1286,21 @@ export function describeMechanic(d) {
             const heal = Number(d.heal ?? 6);
             const hasteS = Number(d.hasteS ?? 4);
             return `${d.banner || '⚔️ Conquista'}: cada inimigo que cair a ≤${hpBelow}% de vida ou for derrotado (até ${max}x) dá +${atk} ATK permanente, cura ${heal} HP e pressa por ${hasteS}s.`;
+        }
+        case 'giftbag': {
+            const every = Number(d.every) || 10;
+            const first = Number(d.first) > 0 ? Number(d.first) : 0;
+            const atk = Math.max(1, Number(d.atk ?? 2));
+            const max = Math.max(1, Number(d.max ?? 4));
+            const dur = Number(d.duration ?? 12);
+            const when = first > 0 ? ` (primeiro em ${first}s)` : '';
+            return `${d.banner || '🎁 Saco de Presentes'}: a cada ${every}s${when} distribui presentes aos aliados vivos — +${atk} ATK por presente, acumulando até ${max}x (+${atk * max} ATK) por ${dur}s. Sem Buffs bloqueia; Dispel remove.`;
+        }
+        case 'sleighGuard': {
+            const per = Number(d.perAlly ?? 10);
+            const max = Number(d.maxReduction ?? 30);
+            const alone = Number(d.aloneTaken ?? 1.25);
+            return `${d.banner || '🛷 Guarda do Trenó'}: recebe ${per}% menos dano por aliado vivo (máx. ${max}%). Sem aliados vivos fica exposto e recebe ${alone}x de dano.`;
         }
         default: return `Mecânica: ${d.type}`;
     }

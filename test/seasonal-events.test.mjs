@@ -27,6 +27,7 @@ const { personagensDeEventoGenerico } = await import('../js/core/acquisition.js'
 const { coinsFor, enemyPoints } = await import('../js/core/progression.js');
 const { normalize } = await import('../js/engine/effects.js');
 const { Battle } = await import('../js/engine/battle.js');
+const { MECHANICS, describeMechanic } = await import('../js/engine/mechanics.js');
 
 const ev = SEASONAL_EVENTS.find(e => e.id === 'natal');
 const CHARS = JSON.parse(fs.readFileSync(new URL('../json/personagens.json', import.meta.url), 'utf8'));
@@ -148,10 +149,20 @@ t('arcos têm 5 NPCs distintos e as 5 fases do arco não repetem a mesma tropa',
 t('Papai Noel tem ficha própria válida no motor', () => {
     const santa = seasonalExtraCatalog(ev).find(c => c.id === 'papai_noel');
     assert.ok(santa && santa.skills.length === 3);
+    assert.deepEqual((santa.mechanics || []).map(m => m.type), ['giftbag', 'sleighGuard', 'phase']);
+    assert.equal(santa.boss, undefined, 'Papai Noel colecionável não leva a marca de chefe');
+    for (const d of santa.mechanics) {
+        assert.ok(MECHANICS[d.type], `mecânica ${d.type} registrada`);
+        assert.equal(typeof describeMechanic(d), 'string');
+        assert.ok(describeMechanic(d).length > 0);
+        for (const ef of d.effects || []) assert.doesNotThrow(() => normalize({ ...ef }), `${d.type}: efeito ${ef.type}`);
+    }
     for (const sk of santa.skills) for (const ef of sk.effects || []) normalize({ ...ef });
     const dummy = { id: 'dummy', name: 'Dummy', hp: 999, maxHp: 999, atk: 2, crit: 0, eva: 0,
         rarity: 'normal', role: 'lutador', types: ['Neutro'], skills: [] };
     const b = new Battle([santa], [dummy], { seed: 1 });
+    for (const mech of ['giftbag', 'sleighGuard', 'phase'])
+        assert.ok(b.player('a').mods.some(m => m.data?.mech === mech), `mecânica ${mech} instalada`);
     for (let i = 0; i < 3; i++) {
         b.player('a').energy = 100;
         assert.equal(b.useSkill('a', i), true);
@@ -200,6 +211,7 @@ t('seletor e motor resolvem a fase sazonal pelo seasonalId', () => {    setSeaso
     assert.equal(finalSetup.bonusPoints, enemyPoints(53, true) + 12);
     const team = finalSetup.enemyTeam([...NPCS, ...MIXED]);
     assert.equal(team[0].id, 'papai_noel');                          // ficha extra injetada pelo story.js
+    assert.deepEqual((team[0].mechanics || []).map(m => m.type), ['giftbag', 'sleighGuard', 'phase']);
     // Escala nerfada a partir da fase 40: o HP do chefe final fica abaixo do antigo (>1000).
     assert.ok(team[0].maxHp > 300 && team[0].maxHp < 1000, `HP do Papai Noel: ${team[0].maxHp}`);
 });
