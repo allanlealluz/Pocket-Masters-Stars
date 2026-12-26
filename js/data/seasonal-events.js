@@ -57,25 +57,36 @@ const SANTA = {
     role: 'Heroi',
     types: ['Luz'],
     rarity: 'legendary',
-    hp: 120, maxHp: 120, atk: 15, crit: 6, eva: 10,
+    hp: 150, maxHp: 150, atk: 10, crit: 6, eva: 10,
     image: 'img/bosses/boss_papai_noel.png',
     npc: true,
     obtencao: ['evento'],
     eventId: 'natal',
     skills: [
-        { name: 'Saco de Presentes', cost: 20, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
+        { name: 'Saco de Presentes', cost: 35, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
           desc: 'Tira presentes do saco: ganha pressa, escudo e caixas para o time.',
-          effects: [{ type: 'haste', target: 'self', duration: 4 },
-                    { type: 'shield', target: 'self', duration: 5 },
+          effects: [{ type: 'haste', target: 'self', duration: 5 },
                     { type: 'box', target: 'self', count: 2 }] },
-        { name: 'Chicote das Renas', cost: 40, type: 'dmg', mult: 0.55, hits: 2, critBonus: 0, critMult: 1,
-          desc: 'Dois golpes rápidos que esvaziam a barra de energia do alvo.',
-          effects: [{ type: 'freeze_total', target: 'enemy' }] },
-        { name: 'Meia-Noite', cost: 70, type: 'dmg', mult: 0.9, hits: 1, aoe: true, critBonus: 5, critMult: 1,
-          desc: 'Presentes em chamas para todo o time: queima, sangra e rouba vida.',
-          effects: [{ type: 'flames', target: 'enemy', value: 3, every: 1, duration: 4 },
-                    { type: 'bleed', target: 'enemy', value: 2, every: 1, duration: 4, selfPct: 15 },
-                    { type: 'lifesteal', target: 'self', value: 20 }] }
+        { name: 'Chicote das Renas', cost: 45, type: 'dmg', mult: 0.50, hits: 2, critBonus: 0, critMult: 1,
+          desc: 'Dois golpes rápidos que deixam o alvo gelado: a cada uso reduz a esquiva dele (acumula).',
+          effects: [{ type: 'frostbite', target: 'enemy', value: 10 }]},
+        { name: 'Meia-Noite', cost: 70, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
+          desc: 'As renas atendem ao chamado: uma Rena Natalina completa entra em campo e luta ao seu lado.',
+          effects: [{ type: 'invoke', target: 'self', name: 'Rena Natalina', icon: '🦌',
+                      image: 'img/npcs/npc_natal_rena.png', types: ['Vento'],
+                      hp: 42, atkPercent: 100, duration: 15, every: 4,
+                      criteria: { assist: true, autonomous: true },
+                      energyMode: 'own', energyMax: 60, energyRegen: 6, energyStart: 20,
+                      skillsMode: 'custom',
+                      skills: [
+                          { name: 'Investida de Chifres', cost: 20, type: 'dmg', mult: 0.95, hits: 1, critBonus: 0, critMult: 1, desc: 'Avança com os chifres.' },
+                          { name: 'Luzes Cegantes', cost: 40, type: 'debuff', mult: 0.5, hits: 1, critBonus: 0, critMult: 1,
+                            desc: 'O pisca-pisca ofusca o alvo e embaralha a regeneração dele.',
+                            effects: [{ type: 'weak', target: 'enemy', value: 10, duration: 3 },
+                                      { type: 'curse', target: 'enemy', duration: 4 }] },
+                          { name: 'Galope de Natal', cost: 60, type: 'buff', mult: 0, hits: 0, critBonus: 0, critMult: 1,
+                            desc: 'Ganha velocidade e energia.', effects: [{ type: 'haste', target: 'self', duration: 4 }, { type: 'energy', target: 'self', value: 15 }] }
+                      ] }] }
     ],
     // Papai Noel é o chefe final do Natal: tanque/suporte que segura o trenó enquanto os aliados
     // vivos o protegem e recebem presentes. Contra-jogo: Sem Buffs/Dispel nos presentes e derrubar
@@ -86,7 +97,7 @@ const SANTA = {
         { type: 'sleighGuard', perAlly: 10, maxReduction: 30, aloneTaken: 1.25,
           banner: '🛷 GUARDA DO TRENÓ' },
         { type: 'phase', hpBelow: 0.5, banner: '🎄 ÚLTIMO PRESENTE',
-          sub: 'a magia do Natal se volta para o trenó', atkBonus: 1, regenMult: 1.5, heal: 30,
+          sub: 'a magia do Natal se volta para o trenó', atkBonus: 2, regenMult: 1.5, heal: 30,
           effects: [{ type: 'shield', target: 'self', duration: 5 },
                     { type: 'haste', target: 'self', duration: 5 }] }
     ]
@@ -153,7 +164,8 @@ export function buildSeasonalStages(ev, catalog = []) {
         // `enemyG` é só a escala de força; as recompensas usam `crystalReward` (20/40/80, 200 na final).
         // Curva suave por faixa (fácil/médio/endgame). A partir da fase 40 aplica -20% em toda
         // a escala de força (pontos/chefes), sem alterar as fichas-base dos personagens.
-        const tierBase = { facil: 0, medio: 18, endgame: 40 };
+        // A base do endgame (45) encosta no fim do médio (fase 45 = 49 cru) sem degrau negativo.
+        const tierBase = { facil: 0, medio: 18, endgame: 45 };
         const base = tierBase[tier.id] ?? 0;
         const within = n - (tier.from || 1);
         const level = tier.level;
@@ -207,15 +219,15 @@ export const SEASONAL_EVENTS = [
         end: '01-06',
         tagline: '60 fases, três níveis de dificuldade e o Papai Noel no final',
         desc: 'A vila inteira se prepara para a ceia, mas algo derrubou os enfeites e assustou as renas. '
-            + 'São 60 fases: 20 fáceis, 20 médias e 20 de endgame, com o Papai Noel esperando no fim. '
+            + 'São 60 fases: 20 fáceis, 25 médias e 15 de endgame, com o Papai Noel esperando no fim. '
             + 'Cada vitória rende Cristais Dimensionais para abrir o Baú de Presentes ou comprar skins '
             + 'natalinas na loja do evento — e alguns dos personagens do baú também aparecem como inimigos nas fases.',
         stages: 60,
         stagesPerArc: 5,
         tiers: [
             { id: 'facil',   name: '🟢 Fácil · fases 1–20',   from: 1,  to: 20, level: 1, crystals: 20, color: '#2ecc71' },
-            { id: 'medio',   name: '🟡 Médio · fases 21–40',  from: 21, to: 40, level: 2, crystals: 40, color: '#f1c40f' },
-            { id: 'endgame', name: '🔴 Endgame · fases 41–60', from: 41, to: 60, level: 4, crystals: 80, color: '#e17055' }
+            { id: 'medio',   name: '🟡 Médio · fases 21–45',  from: 21, to: 45, level: 2, crystals: 40, color: '#f1c40f' },
+            { id: 'endgame', name: '🔴 Endgame · fases 46–60', from: 46, to: 60, level: 4, crystals: 80, color: '#e17055' }
         ],
         world: {
             id: 'natal',
@@ -223,8 +235,8 @@ export const SEASONAL_EVENTS = [
             icon: '🎄',
             color: '#2ecc71',
             tagline: 'Evento de Natal',
-            desc: 'Pinheiros, neve, presentes e sessenta fases exclusivas. As duas primeiras dezenas '
-                + 'são acessíveis; a última é nível endgame, culminando na batalha contra o Papai Noel.',
+            desc: 'Pinheiros, neve, presentes e sessenta fases exclusivas. A maior parte é acessível; '
+                + 'o trecho final é nível endgame, culminando na batalha contra o Papai Noel.',
             arcs: [
                 { name: 'Vila Nevada',           mobs: ['npc_natal_goblin', 'npc_mg_arqueiro_fiorde', 'npc_natal_rena', 'lalatina_rena', 'npc_mg_pescador'] },
                 { name: 'Praça das Luzes',       mobs: ['npc_natal_goblin', 'npc_mg_valkiria_corrompida', 'npc_natal_maquina_brinquedos', 'lalatina_rena', 'npc_mg_skald'] },
@@ -243,8 +255,8 @@ export const SEASONAL_EVENTS = [
                 { n: 10, id: 'npc_mg_jotun_frost',          name: 'Boneco de Neve Gigante', hpMult: 1.6, bonusPts: 4,  extra: 4 },
                 { n: 20, id: 'npc_mg_senhor_sombra',        name: 'Sombra do Papai Noel',   hpMult: 1.8, bonusPts: 6,  extra: 6 },
                 { n: 30, id: 'npc_mg_valkiria_corrompida',  name: 'Valkíria da Neve',       hpMult: 2.0, bonusPts: 8,  extra: 8 },
-                { n: 40, id: 'npc_mg_draugr',               name: 'Draugr da Meia-Noite',   hpMult: 2.1, bonusPts: 10, extra: 10 },
-                { n: 50, id: 'kuai_liang_boneco_de_neve',   name: 'General das Neves',      hpMult: 2.2, bonusPts: 12, extra: 12 },
+                { n: 40, id: 'npc_mg_draugr',               name: 'Draugr da Meia-Noite',   hpMult: 2.1, bonusPts: 10, extra: 10, crystals: 50 },
+                { n: 50, id: 'kuai_liang_boneco_de_neve',   name: 'General das Neves',      hpMult: 2.2, bonusPts: 12, extra: 12 , crystals: 50},
                 { n: 60, id: 'papai_noel',                  name: 'Papai Noel',             hpMult: 4.0, bonusPts: 15, extra: 15, crystals: 200 }
             ],
             auxPool: []
@@ -314,7 +326,7 @@ export const SEASONAL_EVENTS = [
             name: 'Baú de Presentes',
             icon: '🎁',
             price: 200,
-            odds: { normal: 20, rare: 30, epic: 15, legendary: 5, coins: 20, coal: 10 },
+            odds: { normal: 30, rare: 30, epic: 15, legendary: 5, coins: 15, coal: 5 },
             coinAmount: 500
         },
         // Loja de Natal: SÓ skins exclusivas, e todas vêm do Criador (banco) marcadas com

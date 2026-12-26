@@ -16,6 +16,8 @@ const stamp = (v) => {
     return Number.isFinite(n) && n > 0 ? n : 0;
 };
 
+const isPlain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
 // Firestore devolve Timestamp (toMillis), Date, número ou { seconds, nanoseconds }.
 export function remoteTime(value) {
     if (value == null) return 0;
@@ -186,6 +188,63 @@ function mergeDomination(local, remote) {
     return { domination, endedAt, changed: domination !== r || endedAt !== re };
 }
 
+// As runs ativas dos modos com estado próprio (Coliseu, Abismo) também precisam de merge:
+// o cache antigo não pode voltar a esconder progresso que a outra ponta já tem.
+const coliseuKey = (r) => {
+    if (!isPlain(r)) return -1;
+    const b = positive(r.bestFight);
+    if (b) return b;
+    return Math.max(0, positive(r.cycle) * 50 + (Number(r.fight) || 1));
+};
+const coliseuValue = (l, r) => {
+    if (!isPlain(l)) return r;
+    if (!isPlain(r)) return l;
+    const lk = coliseuKey(l), rk = coliseuKey(r);
+    if (lk > rk) return l;
+    if (rk > lk) return r;
+    const out = { ...l };
+    out.wins = Math.max(positive(l.wins), positive(r.wins));
+    out.losses = Math.max(positive(l.losses), positive(r.losses));
+    out.bestFight = Math.max(positive(l.bestFight), positive(r.bestFight));
+    out.champions = [...new Set([...(l.champions || []), ...(r.champions || [])])];
+    out.lastRule = l.lastRule ?? r.lastRule;
+    return out;
+};
+function mergeColiseu(local, remote) {
+    const l = isPlain(local) ? local : null;
+    const r = isPlain(remote) ? remote : null;
+    if (!l) return { value: r, changed: false };
+    if (!r) return { value: l, changed: true };
+    const value = coliseuValue(l, r);
+    return { value, changed: JSON.stringify(value) !== JSON.stringify(r) };
+}
+
+function abismoValue(local, remote) {
+    const l = isPlain(local) ? local : null;
+    const r = isPlain(remote) ? remote : null;
+    if (!l) return r;
+    if (!r) return l;
+    const out = { ...l };
+    out.best = Math.max(positive(l.best), positive(r.best));
+    out.runs = Math.max(positive(l.runs), positive(r.runs));
+    out.paidRuns = [...new Set([...(l.paidRuns || []), ...(r.paidRuns || [])])];
+    if (positive(r.runs) > positive(l.runs)) {
+        out.lastLevel = r.lastLevel ?? out.lastLevel;
+        out.lastCoins = positive(r.lastCoins) > positive(out.lastCoins) ? r.lastCoins : out.lastCoins;
+        out.lastReason = r.lastReason ?? out.lastReason;
+    }
+    out.lastAt = Math.max(positive(l.lastAt), positive(r.lastAt));
+    return out;
+}
+function mergeAbismo(local, remote) {
+    const l = isPlain(local) ? local : null;
+    const r = isPlain(remote) ? remote : null;
+    if (!l) return { value: r, changed: false };
+    if (!r) return { value: l, changed: true };
+    const value = abismoValue(l, r);
+    return { value, changed: JSON.stringify(value) !== JSON.stringify(r) };
+}
+
 // Coleção nunca volta: os dois lados podem ter personagens diferentes. A união é por id e,
 // quando o id existe nos dois, escolhe o REGISTRO INTEIRO com mais progresso (nível, despertars,
 // xp, pontos gastos). Não somamos `spent` de lados diferentes: isso estouraria os pontos do nível.
@@ -243,6 +302,18 @@ export function mergeProfileCounters(local, remote) {
     const chars = mergeChars(profile.chars, src.chars);
     if (chars.changed) { profile.chars = chars.chars; changed = true; }
 
+    if (src.coliseu || profile.coliseu) {
+        const col = mergeColiseu(src.coliseu, profile.coliseu);
+        if (col.value) profile.coliseu = col.value;
+        changed = changed || col.changed;
+    }
+
+    if (src.abismo || profile.abismo) {
+        const ab = mergeAbismo(src.abismo, profile.abismo);
+        if (ab.value) profile.abismo = ab.value;
+        changed = changed || ab.changed;
+    }
+
     return { profile, changed };
 }
 
@@ -269,12 +340,23 @@ export function mergeProfileForPush(local, remote) {
     const chars = mergeChars(profile.chars, remote?.chars);
     if (chars.changed) { profile.chars = chars.chars; changed = true; }
 
+    if (profile.coliseu || remote?.coliseu) {
+        const col = mergeColiseu(remote?.coliseu, profile.coliseu);
+        if (col.value) profile.coliseu = col.value;
+        changed = changed || col.changed;
+    }
+
+    if (profile.abismo || remote?.abismo) {
+        const ab = mergeAbismo(remote?.abismo, profile.abismo);
+        if (ab.value) profile.abismo = ab.value;
+        changed = changed || ab.changed;
+    }
+
     return { profile, changed };
 }
 
 // pocketStory é só progresso monotonamente crescente (fases, ch2, bossos, eventos).
 // `base` manda nos campos comuns; o outro lado só acrescenta/recupera o que é maior.
-const isPlain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
 export function mergeStory(base, other) {
     if (!isPlain(other)) return base;
     if (!isPlain(base)) return { ...other };

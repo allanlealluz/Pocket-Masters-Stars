@@ -19,7 +19,7 @@ import { doc, getDoc, getDocFromServer, setDoc, serverTimestamp }
     from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { PROFILE_KEY, STORY_KEY, setChangeHook } from '../core/save.js';
 import { SYNC_KEYS, remoteTime, readSync, markDirty, markSynced, clearSync, resolveIncoming,
-    mergeProfileCounters, mergeProfileForPush, mergeForPush } from './cloud-sync.js';
+    mergeProfileCounters, mergeProfileForPush, mergeForPush, mergeStory } from './cloud-sync.js';
 
 const { owner: K_OWNER, dirty: K_DIRTY, name: K_NAME, session: K_SESSION } = SYNC_KEYS;
 
@@ -330,7 +330,8 @@ async function loadFor(user) {
             if (pushMerge.changed) putJson(PROFILE_KEY, pushMerge.profile);
             await doPush();                                      // mudança local mais nova: reenvia
         } else {
-            writeLocal({ profile: merged.profile, story: d.story });
+            // O story é monotônico: preserva o que o cache tinha e pega o maior.
+            writeLocal({ profile: merged.profile, story: mergeStory(readLocal().story, d.story) });
             if (merged.changed) {
                 // O cache tinha conquistas que a nuvem ainda não tem: manda o merge de volta.
                 version++;

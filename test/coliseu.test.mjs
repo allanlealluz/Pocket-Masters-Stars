@@ -196,16 +196,16 @@ test('Nero: incendeia a frente e, se o alvo já queima, espalha e sobe de nível
     const flames = (i) => A.mods.find(m => m.key === 'flames' && (m.owner == null || m.owner === i));
     let spreads = 0;
     b.on(e => { if (e.type === 'wildfire' && e.spread) spreads++; });
-    run(b, 14300);
+    run(b, 15300);
     assert.ok(flames(0), 'frente em chamas');
-    assert.equal(flames(0).data.pct, 12);
+    assert.equal(flames(0).data.pct, 10);
     assert.ok(!flames(1) && !flames(2), 'só a frente queima no primeiro disparo');
-    run(b, 14100);
+    run(b, 14700);
     assert.equal(spreads, 1);
     for (let i = 0; i < 3; i++) {
         const m = flames(i);
         assert.ok(m, `alvo ${i} em chamas`);
-        assert.equal(m.data.pct, 18, 'nível 2: 12% + 6%');
+        assert.equal(m.data.pct, 16, 'nível 2: 10% + 6%');
     }
 });
 

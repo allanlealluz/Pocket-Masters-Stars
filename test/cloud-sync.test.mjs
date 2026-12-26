@@ -196,4 +196,34 @@ assert.equal(p.external, false, 'nuvem igual à última equalização: nada a re
 assert.equal(p.profile.coins, 9);
 console.log('ok - push reconcilia com a nuvem antes de gravar');
 
+// --- Coliseu: a run mais avançada não pode voltar por cache antigo ---
+const coliseuLocal = { coliseu: { fight: 16, cycle: 0, wins: 15, losses: 0, bestFight: 16, champions: ['camp_x'], lastRule: null } };
+const coliseuRemote = { coliseu: { fight: 15, cycle: 0, wins: 14, losses: 0, bestFight: 15, champions: [], lastRule: null } };
+m = mergeProfileCounters({ coliseu: coliseuLocal.coliseu }, coliseuRemote);
+assert.equal(m.profile.coliseu.fight, 16, 'run local mais avançada sobrevive no pull');
+assert.equal(m.profile.coliseu.wins, 15);
+assert.deepEqual(m.profile.coliseu.champions, ['camp_x']);
+assert.ok(m.changed, 'recuperação do Coliseu precisa ser reenviada');
+
+m = mergeProfileCounters(coliseuRemote, coliseuLocal);
+assert.equal(m.profile.coliseu.fight, 16, 'run da nuvem mais avançada também é usada no pull');
+assert.equal(m.profile.coliseu.wins, 15);
+
+m = mergeProfileForPush({ coins: 1, coliseu: coliseuRemote.coliseu }, { coins: 2, coliseu: coliseuLocal.coliseu });
+assert.equal(m.profile.coliseu.fight, 16, 'push também pega a run mais avançada do remoto');
+assert.ok(m.changed, 'recuperação do Coliseu no push precisa sinalizar mudança');
+
+// --- Abismo: o registro de runs é unido sem voltar perdas ---
+const abismoLocal = { abismo: { best: 30, runs: 2, paidRuns: ['run_1'], lastLevel: 5, lastReason: 'ok', lastAt: 900 } };
+const abismoRemote = { abismo: { best: 25, runs: 1, paidRuns: ['run_0'], lastLevel: 4, lastReason: 'ok', lastAt: 500 } };
+m = mergeProfileCounters({ abismo: abismoLocal.abismo }, abismoRemote);
+assert.equal(m.profile.abismo.best, 30, 'best do local vence');
+assert.equal(m.profile.abismo.runs, 2, 'runs do local vence');
+assert.deepEqual(m.profile.abismo.paidRuns.sort(), ['run_0', 'run_1'], 'paidRuns são unidos');
+
+m = mergeProfileForPush({ coins: 1, abismo: abismoRemote.abismo }, { coins: 2, abismo: abismoLocal.abismo });
+assert.equal(m.profile.abismo.best, 30, 'push do Abismo também pega o melhor registro');
+assert.equal(m.profile.abismo.runs, 2);
+assert.ok(m.changed, 'recuperação do Abismo no push precisa sinalizar mudança');
+
 console.log('\ncloud-sync: tudo ok');

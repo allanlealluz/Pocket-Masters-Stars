@@ -1,4 +1,4 @@
-// node test/seasonal-events.test.mjs — eventos sazonais: 60 fases do Natal (20/20/20),
+// node test/seasonal-events.test.mjs — eventos sazonais: 60 fases do Natal (20/25/15),
 // Papai Noel como chefe final, progresso isolado, pool dinâmico do Criador,
 // Cristal Dimensional e loja de personagens/skins.
 import assert from 'node:assert/strict';
@@ -101,7 +101,9 @@ t('mapa do Natal tem 60 fases em 12 arcos, seis chefes e fundo próprio', () => 
     assert.equal(stages[38].enemyG, 43);   // fase 39 mantém a curva normal
     assert.equal(stages[39].enemyG, 35);   // fase 40: -20% sobre 44
     assert.equal(stages[40].enemyG, 36);   // fase 41: -20% sobre 45
-    assert.equal(stages[59].enemyG, 53);   // fase 60: -20% sobre 66
+    assert.equal(stages[44].enemyG, 39);   // fase 45: fim do médio
+    assert.equal(stages[45].enemyG, 40);   // fase 46: endgame começa acima, sem degrau negativo
+    assert.equal(stages[59].enemyG, 52);   // fase 60: -20% sobre 65
     // Bônus extra dos chefes a partir da fase 40 também cai 20%.
     assert.equal(stages[39].bonusPts, 8);
     assert.deepEqual(stages[39].extra, { npc_mg_draugr: 8 });
@@ -113,14 +115,14 @@ t('mapa do Natal tem 60 fases em 12 arcos, seis chefes e fundo próprio', () => 
     }
 });
 
-t('dificuldade: 20 fáceis, 20 médias e 20 endgame (Mestre)', () => {
+t('dificuldade: 20 fáceis, 25 médias e 15 endgame (Mestre)', () => {
     const stages = buildSeasonalStages(ev);
     assert.deepEqual([...new Set(stages.slice(0, 20).map(s => s.level))], [1]);
-    assert.deepEqual([...new Set(stages.slice(20, 40).map(s => s.level))], [2]);
-    assert.deepEqual([...new Set(stages.slice(40, 60).map(s => s.level))], [4]);
+    assert.deepEqual([...new Set(stages.slice(20, 45).map(s => s.level))], [2]);
+    assert.deepEqual([...new Set(stages.slice(45, 60).map(s => s.level))], [4]);
     assert.deepEqual([...new Set(stages.slice(0, 20).map(s => s.tier))], ['facil']);
-    assert.deepEqual([...new Set(stages.slice(20, 40).map(s => s.tier))], ['medio']);
-    assert.deepEqual([...new Set(stages.slice(40, 60).map(s => s.tier))], ['endgame']);
+    assert.deepEqual([...new Set(stages.slice(20, 45).map(s => s.tier))], ['medio']);
+    assert.deepEqual([...new Set(stages.slice(45, 60).map(s => s.tier))], ['endgame']);
 });
 
 t('personagens do evento entram nas lutas como inimigos', () => {
@@ -171,14 +173,15 @@ t('Papai Noel tem ficha própria válida no motor', () => {
     assert.ok(b.player('b').fighter.hp < 999, 'as habilidades causaram dano');
 });
 
-t('prêmio por fase: 20 / 40 / 80 cristais e 200 na batalha final', () => {
+t('prêmio por fase: 20 / 40 / 80 cristais, 50 nos chefes 40 e 50, 200 na final', () => {
     const stages = buildSeasonalStages(ev);
     assert.equal(stages.filter(s => s.crystalReward === 20).length, 20);
-    assert.equal(stages.filter(s => s.crystalReward === 40).length, 20);
-    assert.equal(stages.filter(s => s.crystalReward === 80).length, 19);
+    assert.equal(stages.filter(s => s.crystalReward === 40).length, 24);
+    assert.equal(stages.filter(s => s.crystalReward === 80).length, 13);
+    assert.equal(stages.filter(s => s.crystalReward === 50).length, 2);
     assert.equal(stages[59].crystalReward, 200);
-    assert.equal(stages.reduce((a, s) => a + s.crystalReward, 0), 2920);
-    assert.equal(stages.reduce((a, s) => a + Math.max(1, Math.round(s.crystalReward * 0.3)), 0), 876);
+    assert.equal(stages.reduce((a, s) => a + s.crystalReward, 0), 2700);
+    assert.equal(stages.reduce((a, s) => a + Math.max(1, Math.round(s.crystalReward * 0.3)), 0), 810);
 });
 
 t('progresso do evento não mexe no pocketStory dos capítulos', () => {
@@ -208,7 +211,7 @@ t('seletor e motor resolvem a fase sazonal pelo seasonalId', () => {    setSeaso
     const finalSetup = getStageSetup([], [...NPCS, ...MIXED]);
     assert.equal(finalSetup.level, 4);                              // fase final: Mestre
     assert.equal(finalSetup.enemyIds[0], 'papai_noel');
-    assert.equal(finalSetup.bonusPoints, enemyPoints(53, true) + 12);
+    assert.equal(finalSetup.bonusPoints, enemyPoints(52, true) + 12);
     const team = finalSetup.enemyTeam([...NPCS, ...MIXED]);
     assert.equal(team[0].id, 'papai_noel');                          // ficha extra injetada pelo story.js
     assert.deepEqual((team[0].mechanics || []).map(m => m.type), ['giftbag', 'sleighGuard', 'phase']);
@@ -266,7 +269,7 @@ t('chances e sorteio usam só a raridade dos personagens do evento', () => {
     const allRarities = seasonalPool(ev, [...MIXED, ...NATAL_DB_CHARS, COMMON_EVENT_CHAR]);
     const full = fullOdds(ev.chest, allRarities, 'evento');
     assert.deepEqual(full.map(o => [o.rarity, o.pct]), [
-        ['normal', 20], ['rare', 30], ['epic', 15], ['legendary', 5], ['coins', 20], ['coal', 10]
+        ['normal', 30], ['rare', 30], ['epic', 15], ['legendary', 5], ['coins', 15], ['coal', 5]
     ]);
     assert.equal(rollChest(ev.chest, allRarities, () => 0.05, 'evento').id, COMMON_EVENT_CHAR.id);
     assert.deepEqual(rollChest(ev.chest, allRarities, () => 0.99, 'evento'), { special: 'coal' });
@@ -337,7 +340,7 @@ t('chefe do evento não dá personagem: só cristais (personagens vêm do baú)'
 t('baú do evento também sorteia carvão, moedas e personagem comum', () => {
     localStorage.removeItem(PROFILE_KEY);
     addDimensionalCrystals(1000);
-    // Odds: comum 20, raro 30, épico 15, lendário 5, moedas 20, carvão 10
+    // Odds: comum 30, raro 30, épico 15, lendário 5, moedas 15, carvão 5
     // (a pool do teste não tem comum nem lendário, então os pesos são renormalizados).
     const coal = buySeasonalChest(ev, MIXED, () => 0.99);
     assert.equal(coal.ok, true);
@@ -367,7 +370,7 @@ t('fases pagam 20/40/80/200 na primeira vez e 30% na repetição', () => {
     win(1);   assert.equal(getProfile().dimensionalCrystals, 20);
     win(1);   assert.equal(getProfile().dimensionalCrystals, 26);   // 30% de 20 = 6
     win(21);  assert.equal(getProfile().dimensionalCrystals, 66);
-    win(41);  assert.equal(getProfile().dimensionalCrystals, 146);
+    win(46);  assert.equal(getProfile().dimensionalCrystals, 146);   // fase 46+: endgame paga 80
     win(60);  assert.equal(getProfile().dimensionalCrystals, 346);
     assert.equal(seasonalCleared('natal'), 60);
     assert.equal(seasonalBalance(), 346);

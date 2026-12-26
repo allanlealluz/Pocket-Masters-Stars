@@ -323,7 +323,7 @@
       {
         "type": "wildfire",
         "every": 15,
-        "duration": 10,
+        "duration": 16,
         "tick": 1,
         "atkPercent": 10,
         "atkStep": 6,
