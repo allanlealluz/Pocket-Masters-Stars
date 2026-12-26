@@ -322,10 +322,10 @@
     "mechanics": [
       {
         "type": "wildfire",
-        "every": 14,
-        "duration": 15,
+        "every": 15,
+        "duration": 10,
         "tick": 1,
-        "atkPercent": 12,
+        "atkPercent": 10,
         "atkStep": 6,
         "maxLevel": 4,
         "banner": "🔥 CHAMAS DE NERO",
@@ -340,9 +340,9 @@
     "skills": [
       {
         "name": "Lira Incendiária",
-        "cost": 22,
+        "cost": 30,
         "type": "dmg",
-        "mult": 0.45,
+        "mult": 0.3,
         "hits": 2,
         "critBonus": 10,
         "critMult": 1,
