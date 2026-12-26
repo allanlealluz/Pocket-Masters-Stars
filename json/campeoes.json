@@ -515,22 +515,22 @@
         "every": 20,
         "first": 8,
         "windup": 2.5,
-        "atkPercent": 180,
+        "atkPercent": 50,
         "vulnMult": 2.25,
         "vulnS": 5,
         "banner": "🐏 ARÍETE DE JERUSALÉM",
         "dodgeBanner": "💥 O ARÍETE EMPACA"
       }
     ],
-    "hp": 39,
-    "maxHp": 39,
-    "atk": 14,
+    "hp": 40,
+    "maxHp": 40,
+    "atk": 15,
     "crit": 4,
     "eva": 3,
     "skills": [
       {
         "name": "Chama do Templo",
-        "cost": 25,
+        "cost": 30,
         "type": "dmg",
         "mult": 0.5,
         "hits": 2,
@@ -546,7 +546,7 @@
       },
       {
         "name": "Bênção do General",
-        "cost": 35,
+        "cost": 40,
         "type": "buff",
         "mult": 0,
         "hits": 0,
@@ -588,7 +588,7 @@
           }
         ],
         "aoe": true,
-        "chargeRequired": 3
+        "chargeRequired": 2
       }
     ]
   },
