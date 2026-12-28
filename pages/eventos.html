@@ -36,6 +36,7 @@
     import { playDialogue, resetDialogueSeen } from './js/ui/dialogue.js';
     import { showCharInfo } from './js/ui/ui-info.js';
     import { describeSkill } from './js/engine/describe.js';
+    import { imgSrc, safeImageUrl } from './js/ui/img.js';
 
     const $ = (id) => document.getElementById(id);
     const params = new URLSearchParams(location.search);
@@ -63,7 +64,7 @@
             : `<span class="event-badge soon">ABRE EM ${item.days ?? '—'} DIA(S)</span>`;
         const preview = activeIds.has(e.id) ? '' : `?preview=${encodeURIComponent(e.id)}`;
         return `<button class="event-card" data-id="${esc(e.id)}" data-preview="${preview ? '1' : ''}">
-            <img src="${esc(e.image)}" alt="">
+            <img src="${esc(imgSrc(e.image))}" alt="">
             <div class="info">${badge}
                 <h2 style="margin-top:8px">${e.icon} ${esc(e.name)}</h2>
                 <small>${esc(e.tagline)} · ${dateLabel(e)}</small>
@@ -120,7 +121,7 @@
             ${hasCoal ? `<div class="reward"><div style="font-size:2.4rem">🖤</div><div>Carvão</div><small>Não serve para nada</small></div>` : ''}
             ${hasCoins ? `<div class="reward"><div style="font-size:2.4rem">💰</div><div>Moedas</div><small>${ev.chest.coinAmount || 50} moedas</small></div>` : ''}
             ${list.map(c => `<div class="reward">
-            ${c.image ? `<img src="${esc(c.image)}" alt="">` : '<div style="font-size:2.4rem">🎁</div>'}
+            ${safeImageUrl(c.image) ? `<img src="${esc(imgSrc(c.image))}" alt="">` : '<div style="font-size:2.4rem">🎁</div>'}
             <div>${esc(c.name)}<br><small>${RARITY_LABEL[rarityKey(c.rarity)] || ''}</small></div>
         </div>`).join('')}</div>`;
     }
@@ -149,7 +150,7 @@
                 <div class="pool-grid">${list.map(c => {
                     const mine = !!getProfile().chars?.[c.id];
                     return `<div class="pool-item ${mine ? 'owned' : ''}" title="${esc(c.name)}">
-                        ${c.image ? `<img src="${esc(c.image)}" alt="">` : '<div class="ph">🎴</div>'}
+                        ${safeImageUrl(c.image) ? `<img src="${esc(imgSrc(c.image))}" alt="">` : '<div class="ph">🎴</div>'}
                         <div><b>${esc(c.name)}</b><small>${mine ? 'você já tem' : esc(c.role || '')}</small></div>
                     </div>`;
                 }).join('')}</div>
@@ -171,8 +172,8 @@
         const { skins } = seasonalShopItems(ev, catalog, skinCatalog);
         const p = getProfile();
         const bal = seasonalBalance();
-        const imgOrEmoji = (image, emoji) => image
-            ? `<img src="${esc(image)}" alt="">`
+        const imgOrEmoji = (image, emoji) => safeImageUrl(image)
+            ? `<img src="${esc(imgSrc(image))}" alt="">`
             : `<div class="shop-emoji">${emoji}</div>`;
         const skinCards = skins.map(s => {
             const owned = p.skins.includes(s.id);
@@ -198,7 +199,7 @@
     function purchaseModal(title, line, image) {
         $('panel').className = 'panel';
         $('panel').innerHTML = `<div style="color:var(--ok);font-weight:800">${esc(title)}</div>
-            ${image ? `<img class="big" src="${esc(image)}" alt="">` : '<div style="font-size:4rem">🎅</div>'}
+            ${safeImageUrl(image) ? `<img class="big" src="${esc(imgSrc(image))}" alt="">` : '<div style="font-size:4rem">🎅</div>'}
             <h2>${esc(line)}</h2>
             <div class="actions"><button class="primary" id="close">Fechar</button></div>`;
         $('modal').hidden = false;
@@ -224,7 +225,7 @@
         const lockNote = playable ? '' : `<p class="msg" style="border-left:3px solid #a29bfe;padding-left:12px">🔒 Só vitrine: você pode ver o mapa e os prêmios, mas as lutas e o baú abrem em ${dateLabel(ev)}.</p>`;
 
         $('view').innerHTML = `<div class="event-hero">
-                <img class="banner" src="${esc(ev.image)}" alt="${esc(ev.name)}">
+                <img class="banner" src="${esc(imgSrc(ev.image))}" alt="${esc(ev.name)}">
                 <div class="hero-copy">${badge}<h2>${ev.icon} ${esc(ev.name)}</h2><p>${esc(ev.desc)}</p></div>
             </div>
             <div class="event-toolbar">
@@ -347,7 +348,7 @@
             }
             const c = r.char;
             $('panel').innerHTML = `<div style="color:var(--ok);font-weight:800">${r.isNew ? '✨ NOVO PERSONAGEM!' : 'Já era seu'}</div>
-                <img class="big" src="${esc(c.image || '')}" alt="">
+                <img class="big" src="${esc(imgSrc(c.image))}" alt="">
                 <h2>${esc(c.name)}</h2>
                 <small style="color:var(--dim)">${RARITY_LABEL[rarityKey(c.rarity)] || ''}</small>
                 <p style="color:var(--gold)">${r.isNew ? 'Adicionado à sua coleção.' : `+${r.refund} ${DIMENSIONAL_CRYSTAL.icon} (reembolso em Cristal Dimensional)`}</p>

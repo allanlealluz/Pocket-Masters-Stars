@@ -239,8 +239,11 @@ function normalizeSkins(d) {
     // Junta as chaves antigas/acentuadas ("Água", "Raio") nas canônicas sem perder quantidade.
     d.elementalCrystals = normalizeElementalCrystals(d.elementalCrystals);
     if (!d.transcendence || typeof d.transcendence !== 'object' || Array.isArray(d.transcendence)) d.transcendence = {};
-    d.skins = Array.isArray(d.skins) ? [...new Set(d.skins.filter(x => typeof x === 'string' && x))] : [];
-    d.activeSkins = (d.activeSkins && typeof d.activeSkins === 'object') ? Object.fromEntries(Object.entries(d.activeSkins).filter(([, v]) => typeof v === 'string' && v)) : {};
+    d.skins = Array.isArray(d.skins) ? [...new Set(d.skins.filter(x => typeof x === 'string' && x.trim()))] : [];
+    const owned = new Set(d.skins);
+    d.activeSkins = (d.activeSkins && typeof d.activeSkins === 'object' && !Array.isArray(d.activeSkins))
+        ? Object.fromEntries(Object.entries(d.activeSkins).filter(([k, v]) => k && typeof v === 'string' && owned.has(v)))
+        : {};
 }
 
 // Ajusta o perfil para o modelo atual de artefatos:
@@ -523,14 +526,14 @@ export function spendCoins(n) {
 export function addDimensionalCrystals(n) {
     const p = getProfile();
     p.dimensionalCrystals = (Number(p.dimensionalCrystals) || 0) + Math.max(0, Math.floor(Number(n) || 0));
-    return save(p).dimensionalCrystals;
+    return save(p, URGENT_SYNC).dimensionalCrystals;
 }
 export function spendDimensionalCrystals(n) {
     const p = getProfile();
     const cost = Math.max(0, Math.floor(Number(n) || 0));
     if ((Number(p.dimensionalCrystals) || 0) < cost) return false;
     p.dimensionalCrystals -= cost;
-    save(p);
+    save(p, URGENT_SYNC);
     return true;
 }
 
@@ -608,7 +611,7 @@ export function addStardust(n) {
     if (!amount) return getStardust();
     const p = getProfile();
     p.stardust = Math.max(0, Math.floor(Number(p.stardust) || 0) + amount);
-    save(p);
+    save(p, URGENT_SYNC);
     import('./missions.js').then(m => m.updateMissionProgress('stardust')).catch(() => {});
     return p.stardust;
 }
@@ -616,30 +619,35 @@ export function addStardust(n) {
 export function spendStardust(n) {
     n = Math.floor(Math.abs(Number(n) || 0));
     const p = getProfile(); if (p.stardust < n) return false;
-    p.stardust -= n; save(p); return true;
+    p.stardust -= n; save(p, URGENT_SYNC); return true;
 }
 
 // Concede uma skin diretamente (loja de evento paga com Cristal). Devolve true se era nova.
 export function grantSkin(skinId) {
+    if (typeof skinId !== 'string' || !skinId.trim()) return false;
     const p = getProfile();
-    if (!skinId || p.skins.includes(skinId)) return false;
-    p.skins.push(skinId); save(p); return true;
+    if (p.skins.includes(skinId)) return false;
+    p.skins.push(skinId); save(p, URGENT_SYNC); return true;
 }
 
 // Compra uma skin (não ativa automaticamente). Devolve true/false (já tinha ou faltou poeira).
 export function buySkin(skinId, price) {
+    if (typeof skinId !== 'string' || !skinId.trim()) return false;
     price = Math.max(0, Math.floor(Number(price) || 0));
     const p = getProfile();
     if (p.skins.includes(skinId) || p.stardust < price) return false;
-    p.stardust -= price; p.skins.push(skinId); save(p); return true;
+    p.stardust -= price; p.skins.push(skinId); save(p, URGENT_SYNC); return true;
 }
 
 // skinId null/undefined desativa a skin ativa do personagem. Devolve true/false.
 export function activateSkin(charId, skinId) {
+    if (typeof charId !== 'string' || !charId) return false;
     const p = getProfile();
-    if (skinId && !p.skins.includes(skinId)) return false;
-    if (skinId) p.activeSkins[charId] = skinId; else delete p.activeSkins[charId];
-    save(p); return true;
+    if (skinId !== null && skinId !== undefined) {
+        if (typeof skinId !== 'string' || !skinId.trim() || !p.skins.includes(skinId)) return false;
+        p.activeSkins[charId] = skinId;
+    } else delete p.activeSkins[charId];
+    save(p, URGENT_SYNC); return true;
 }
 
 // ----- XP e nível -----

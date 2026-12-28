@@ -4,6 +4,7 @@ import { getProfile, buySkin, activateSkin } from '../core/save.js';
 import { getCharacters, getSkins } from '../data/catalog.js';
 import { getSeasonalEvent } from '../data/seasonal-events.js';
 import { topbar, refreshCoins, esc } from '../ui/meta-ui.js';
+import { imgSrc } from '../ui/img.js';
 import { requireLogin } from '../data/cloud.js';
 
 const $ = (id) => document.getElementById(id);
@@ -48,10 +49,10 @@ function cardHtml(s) {
     else button = `<button class="buy" data-buy="${esc(s.id)}">Comprar ${price} ✨</button>`;
 
     return `<div class="skin-card ${active ? 'active' : ''} ${ownedChar ? '' : 'locked'}">
-        <img src="${esc(img)}" alt="${esc(s.name)}">
+        <img src="${esc(imgSrc(img))}" alt="${esc(s.name)}">
         <h3>${esc(s.name)}</h3>
         <div class="owner">Skin de ${esc(charName)}</div>
-        ${ev ? `<div class="tag-ok">🎁 Exclusiva de ${esc(ev.name)}</div>` : owned ? `<div class="tag-ok">${active ? '✓ ativa' : '✔ sua'}</div>` : `<div class="price">✨ ${price}</div>`}
+        ${owned ? `<div class="tag-ok">${active ? '✓ ativa' : '✔ sua'}</div>` : ev ? `<div class="tag-ok">🎁 Exclusiva de ${esc(ev.name)}</div>` : `<div class="price">✨ ${price}</div>`}
         ${s.desc ? `<small class="owner">${esc(s.desc)}</small>` : ''}
         ${button}
     </div>`;
@@ -95,8 +96,11 @@ $('view').addEventListener('click', (ev) => {
     if (act) {
         const s = skins.find(x => x.id === act.dataset.act); if (!s) return;
         const isActive = getProfile().activeSkins?.[s.charId] === s.id;
-        activateSkin(s.charId, isActive ? null : s.id);
-        toast(isActive ? `${s.name} desativada.` : `${s.name} ativada para ${byChar(s.charId)?.name || s.charId}.`);
+        if (!activateSkin(s.charId, isActive ? null : s.id)) {
+            toast('Não foi possível ativar esta skin.');
+        } else {
+            toast(isActive ? `${s.name} desativada.` : `${s.name} ativada para ${byChar(s.charId)?.name || s.charId}.`);
+        }
         render();
         return;
     }

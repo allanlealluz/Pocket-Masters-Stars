@@ -58,4 +58,39 @@ assert.match(startAI, /teamA\s*=\s*effectiveList\(teamA\)/, 'modos IA/História 
 assert.ok(startAI.indexOf('teamA = effectiveList(teamA)') < startAI.indexOf('teamA = attachForms(teamA'),
     'modos IA/História aplicam skin antes de attachForms');
 
+// Perfil real sempre traz `skins`: a ativa precisa estar comprada.
+const ownedProfile = {
+    chars: { heroi: { lv: 5, spent: {} } },
+    skins: ['skin-heroi'],
+    activeSkins: { heroi: 'skin-heroi' }
+};
+assert.equal(effectiveChar(raw('heroi', 'Herói Original'), skins, ownedProfile).name, 'Herói Estelar');
+
+const unownedProfile = {
+    chars: { heroi: { lv: 5, spent: {} } },
+    skins: [],
+    activeSkins: { heroi: 'skin-heroi' }
+};
+assert.equal(effectiveChar(raw('heroi', 'Herói Original'), skins, unownedProfile).name, 'Herói Original',
+    'skin ativa fora da coleção não deve ser aplicada');
+assert.equal(effectiveChar(raw('heroi', 'Herói Original'), skins, unownedProfile).image, 'img/heroi.png');
+
+// Skin vinculada a outro personagem não pode ser aplicada mesmo se estiver marcada na conta.
+const charSkins = [
+    { id: 'skin-outro', name: 'Outro Sombrio', image: 'img/skins/outro-sombrio.png', charId: 'outro' }
+];
+const wrongOwner = {
+    chars: { heroi: { lv: 5, spent: {} }, outro: { lv: 3, spent: {} } },
+    skins: ['skin-outro'],
+    activeSkins: { heroi: 'skin-outro' }
+};
+const heroBase = raw('heroi', 'Herói Original');
+assert.strictEqual(effectiveChar(heroBase, charSkins, wrongOwner), heroBase,
+    'skin de outro personagem é ignorada');
+assert.equal(effectiveChar(raw('outro', 'Outro Original'), charSkins, {
+    chars: { outro: { lv: 3, spent: {} } },
+    skins: ['skin-outro'],
+    activeSkins: { outro: 'skin-outro' }
+}).name, 'Outro Sombrio', 'skin do dono correto continua aplicando');
+
 console.log('skin ok:', battleTeam.map(c => c.name).join(' / '));

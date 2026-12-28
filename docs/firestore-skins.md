@@ -56,7 +56,7 @@ O criador de skins **padrão** é "Enviar arquivo (imgbb)" — a imagem vai para
 O repositório **não guarda a chave**. Sem ela, o envio automático falha com uma mensagem
 clara e o modo "Link direto" continua funcionando.
 
-**Alternativa manual (zero configuração, 100% grátis):** use o modo **"Link direto"** e cole o link de **qualquer imagem hospedada** — copie o link direto (`i.ibb.co/...` ou `freeimage.host/...`) ou use o caminho de uma imagem já publicada no projeto (`img/skins/nome.png`). O campo aceita http(s):// e caminhos relativos.
+**Alternativa manual (zero configuração, 100% grátis):** use o modo **"Link direto"** e cole um link **https://** de imagem hospedada — copie o link direto (`https://i.ibb.co/...` ou `https://...freeimage.host/...`) — ou use o caminho de uma imagem já publicada no projeto (`img/skins/nome.png`). O campo aceita `https://` e caminhos `img/...`; links `http://` são recusados porque a exibição do jogo usa a mesma allowlist de `js/ui/img.js`.
 
 **Limites e notas:**
 - O imgbb acomoda arquivos grandes (muito acima dos 1–2 MB de que você precisa) e permite hotlink público.

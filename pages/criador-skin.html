@@ -79,7 +79,7 @@
             <input id="imageFile" type="file" accept="image/*">
             <small class="hint">
                 “Enviar arquivo” envia a imagem para o imgbb e grava automaticamente o link no Firestore. Para usar, configure sua chave gratuita (https://api.imgbb.com/) em <code>imgbb-config.local.js</code> — veja <code>imgbb-config.example.js</code>. A chave não fica no repositório.
-                “Link direto” aceita qualquer URL de imagem — inclusive <code>img/skins/nome.png</code> do projeto ou um link copiado de imgbb/freeimage.
+                “Link direto” aceita um caminho do projeto (<code>img/skins/nome.png</code>) ou um link <code>https://</code> de imagem (imgbb/freeimage). Links <code>http://</code> são recusados porque não aparecem no jogo.
             </small>
 
             <img id="preview" alt="pré-visualização da skin">

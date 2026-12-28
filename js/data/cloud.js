@@ -319,7 +319,12 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 async function loadFor(user) {
     const sync = readSync(localStorage, user.uid);
     const owner = sync.owner;
-    if (sessionStorage.getItem(K_SESSION) === user.uid && owner === user.uid) return;   // já sincronizado nesta aba
+    if (sessionStorage.getItem(K_SESSION) === user.uid && owner === user.uid) {
+        // Já sincronizado nesta aba, mas pode haver uma gravação urgente que não chegou
+        // à nuvem (ex.: compra de skin seguida de reload). Reenvia antes de liberar a página.
+        if (localStorage.getItem(K_DIRTY) === '1') await doPush();
+        return;
+    }
 
     const ref = doc(db, 'jogadores', user.uid);
     let snap;
@@ -426,20 +431,32 @@ function blockPage(title, message) {
     document.body.replaceChildren(wrap);
 }
 
-export async function requireAdmin() {
-    const user = await requireLogin();
-    let admin = false;
+// A claim admin pode ter sido concedida depois do login (o token em cache ainda não a tem).
+// Tenta o token atual e, se não for admin, força uma renovação antes de negar acesso.
+async function hasAdminClaim(user) {
     try {
         const token = await user.getIdTokenResult();
-        admin = token?.claims?.admin === true;
+        if (token?.claims?.admin === true) return true;
     } catch (e) {
         console.warn('[cloud] não consegui ler a claim admin', e);
     }
+    try {
+        const token = await user.getIdTokenResult(true);
+        return token?.claims?.admin === true;
+    } catch (e) {
+        console.warn('[cloud] não consegui atualizar a claim admin', e);
+        return false;
+    }
+}
+
+export async function requireAdmin() {
+    const user = await requireLogin();
+    const admin = await hasAdminClaim(user);
     if (!admin) {
         blockPage('Acesso restrito',
             'Esta ferramenta de criação exige a claim "admin" na conta. '
             + 'Defina a claim com o Admin SDK (auth.setCustomUserClaims(uid, { admin: true })) '
-            + 'e entre novamente. As regras do Firestore recusam escrita no catálogo sem ela.');
+            + 'e recarregue a página. As regras do Firestore recusam escrita no catálogo sem ela.');
         throw new Error('admin claim ausente');
     }
     return user;
@@ -450,8 +467,7 @@ export async function requireAdmin() {
 export async function isAdmin() {
     try {
         const user = await requireLogin();
-        const token = await user.getIdTokenResult();
-        return token?.claims?.admin === true;
+        return await hasAdminClaim(user);
     } catch {
         return false;
     }

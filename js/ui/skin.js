@@ -16,10 +16,14 @@ export async function preloadSkins() {
 // Skins só aparecem em personagens que você possui; nos alheios fica o padrão.
 // `skins`/`profile` são injetáveis para testar sem rede/localStorage; na aplicação usam o cache e o perfil reais.
 export function skinnedFields(c, skins = cache, profile = getProfile()) {
-    if (!c?.id) return { name: c?.name, image: c?.image };
-    if (!profile?.chars?.[c.id]) return { name: c?.name, image: c?.image };
+    const base = { name: c?.name, image: c?.image };
+    if (!c?.id) return base;
+    if (!profile?.chars?.[c.id]) return base;
     const skinId = profile.activeSkins?.[c.id];
-    const s = skinId ? (skins || []).find(x => x.id === skinId) : null;
+    if (!skinId) return base;
+    // O perfil real sempre tem `skins`; se por algum motivo a skin não está na coleção, não aplica.
+    if (Array.isArray(profile.skins) && !profile.skins.includes(skinId)) return base;
+    const s = (skins || []).find(x => x.id === skinId && (!x.charId || x.charId === c.id));
     return { name: s?.name || c.name, image: s?.image || c.image };
 }
 

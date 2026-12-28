@@ -441,5 +441,34 @@ t('Criador de skins grava eventId; página de skins bloqueia compra por poeira',
     assert.match(eventosHtml, /buySeasonalSkin\(ev, b\.dataset\.buySkin, skins\)/);
 });
 
+t('skins/eventos/criador usam allowlist de imagem e validam upload', () => {
+    const skinsJs = fs.readFileSync(new URL('../js/pages/skins.js', import.meta.url), 'utf8');
+    assert.match(skinsJs, /import\s*\{[^}]*\bimgSrc\b[^}]*\}\s*from\s*['"]\.\.\/ui\/img\.js['"]/);
+    assert.match(skinsJs, /<img src="\$\{esc\(imgSrc\(img\)\)\}"/);
+    // Skin de evento comprada mostra "sua/ativa", não "Exclusiva de".
+    assert.match(skinsJs, /\$\{owned \? `<div class="tag-ok">\$\{active \? '✓ ativa' : '✔ sua'\}<\/div>` : ev \?/);
+    assert.match(skinsJs, /if \(!activateSkin\(s\.charId, isActive \? null : s\.id\)\)/);
+
+    const creatorJs = fs.readFileSync(new URL('../js/pages/criador-skin.js', import.meta.url), 'utf8');
+    const creatorHtml = fs.readFileSync(new URL('../pages/criador-skin.html', import.meta.url), 'utf8');
+    assert.match(creatorJs, /import\s*\{[^}]*\bsafeImageUrl\b[^}]*\}\s*from\s*['"]\.\.\/ui\/img\.js['"]/);
+    assert.match(creatorJs, /seasonalExtraCatalog\(ev\)/);
+    assert.match(creatorJs, /!safeImageUrl\(img\)/);
+    assert.match(creatorJs, /if \(uploading\)/);
+    assert.doesNotMatch(creatorHtml, /aceita qualquer URL/);
+    assert.match(creatorHtml, /https:\/\//);
+
+    const eventosHtml = fs.readFileSync(new URL('../pages/eventos.html', import.meta.url), 'utf8');
+    assert.match(eventosHtml, /import\s*\{[^}]*\bimgSrc\b[^}]*\bsafeImageUrl\b[^}]*\}\s*from\s*['"]\.\/js\/ui\/img\.js['"]/);
+    assert.doesNotMatch(eventosHtml, /<img[^>]*src="\$\{esc\((?:image|e\.image|c\.image|s\.image|ev\.image)\)\}"/,
+        'página de eventos não pode montar <img> com URL crua');
+    assert.match(eventosHtml, /safeImageUrl\(image\)/);
+    assert.match(eventosHtml, /purchaseModal\('🎀 NOVA SKIN!', r\.skin\.name, r\.skin\.image\)/);
+
+    const docs = fs.readFileSync(new URL('../docs/firestore-skins.md', import.meta.url), 'utf8');
+    assert.doesNotMatch(docs, /O campo aceita http\(s\):/);
+    assert.match(docs, /links `http:\/\/` são recusados/);
+});
+
 console.log('eventos sazonais ok');
 process.exit(0);

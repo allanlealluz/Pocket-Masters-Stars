@@ -3,10 +3,11 @@
 // Com eventId: exclusiva da loja daquele evento, comprada com Cristal Dimensional.
 import { topbar, esc } from '../ui/meta-ui.js';
 import { getCharacters } from '../data/catalog.js';
-import { SEASONAL_EVENTS, getSeasonalEvent } from '../data/seasonal-events.js';
+import { SEASONAL_EVENTS, getSeasonalEvent, seasonalExtraCatalog } from '../data/seasonal-events.js';
 import { jogaveis } from '../core/acquisition.js';
 import { requireAdmin } from '../data/cloud.js';
 import { uploadToImgbb, IMGBB_LIMIT } from '../data/imgbb.js';
+import { safeImageUrl } from '../ui/img.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -23,6 +24,14 @@ $('id').addEventListener('input', () => { idManual = $('id').value.trim().length
 // ---------- personagens ----------
 getCharacters().then(r => {
     const catalog = jogaveis(r?.list);
+    // Personagens especiais dos eventos (ex.: Papai Noel) vivem no código do evento, não no banco.
+    const seen = new Set(catalog.map(c => c.id));
+    for (const ev of SEASONAL_EVENTS) {
+        for (const c of seasonalExtraCatalog(ev)) {
+            if (!c?.id || c.noReward || seen.has(c.id)) continue;
+            seen.add(c.id); catalog.push(c);
+        }
+    }
     $('charId').innerHTML = '<option value="">— escolha o personagem —</option>'
         + catalog.map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.id)})</option>`).join('');
 }).catch(err => {
@@ -35,10 +44,21 @@ $('eventoId').innerHTML = '<option value="">— Nenhuma (loja comum) —</option
 
 // ---------- imagem: enviar arquivo para o imgbb ou caminho no projeto ----------
 const preview = $('preview');
-const setPreview = (src) => { preview.src = src; preview.style.display = src ? 'block' : 'none'; };
+// Prévia local (blob:) é permitida só antes de salvar; links http/data inválidos não aparecem.
+const safePreview = (s) => {
+    const v = String(s || '').trim();
+    if (!v) return '';
+    return v.startsWith('blob:') ? v : safeImageUrl(v);
+};
+const setPreview = (src) => {
+    const v = safePreview(src);
+    if (v) preview.src = v; else preview.removeAttribute('src');
+    preview.style.display = v ? 'block' : 'none';
+};
 const pathMode = () => document.querySelector('input[name="imgmode"]:checked')?.value === 'path';
 const usePath = pathMode;
 const looksLikeImage = (s) => /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(s || '') || (s || '').startsWith('data:') || (s || '').startsWith('blob:') || /^https?:\/\//.test(s || '');
+let uploading = false, uploadSeq = 0;
 
 const syncImageUi = () => {
     const p = pathMode();
@@ -51,35 +71,45 @@ document.querySelectorAll('input[name="imgmode"]').forEach(r => r.addEventListen
 $('imagePath').addEventListener('input', syncImageUi);
 $('imagePath').addEventListener('blur', () => {
     const v = $('imagePath').value.trim();
-    if (v && !/^img\/|^https?:|^data:|^blob:/.test(v)) $('imagePath').value = v.startsWith('/') ? v.slice(1) : v;
+    if (v && !/^img\/|^https:\/\/|^data:/.test(v) && !v.startsWith('blob:')) $('imagePath').value = v.startsWith('/') ? v.slice(1) : v;
 });
 
 // envio imediato para o imgbb quando escolher o arquivo (a URL pública vai para o Firestore)
 $('imageFile').addEventListener('change', async (ev) => {
     const f = ev.target.files?.[0];
-    window._imgUrl = ''; window._objectUrl = '';
+    const seq = ++uploadSeq;
+    window._imgUrl = ''; window._objectUrl = ''; uploading = false;
     if (!f) { syncImageUi(); return; }
     if (f.size > IMGBB_LIMIT) { alert('Essa imagem tem mais de 32 MB. Use uma menor.'); ev.target.value = ''; syncImageUi(); return; }
     if (!/^image\//.test(f.type || '')) { alert('O arquivo precisa ser uma imagem.'); ev.target.value = ''; syncImageUi(); return; }
     window._objectUrl = URL.createObjectURL(f);
     setPreview(window._objectUrl);
     const st = $('status');
+    uploading = true;
     st.textContent = 'Enviando imagem para o imgbb…'; st.className = '';
     try {
         const url = await uploadToImgbb(f);
+        if (seq !== uploadSeq) return;
         window._imgUrl = url;
         setPreview(url);
         st.textContent = '✅ Imagem salva no imgbb.'; st.className = 'ok';
     } catch (err) {
+        if (seq !== uploadSeq) return;
         console.error('[criador-skin] upload', err);
         window._imgUrl = '';
         st.textContent = '❌ Não consegui enviar a imagem para o imgbb: ' + (err.message || err); st.className = 'bad';
+    } finally {
+        if (seq === uploadSeq) uploading = false;
     }
     syncImageUi();
 });
 
 // ---------- montar / validar ----------
-const imageValue = () => (usePath() ? $('imagePath').value.trim() : (window._imgUrl || ''));
+const imageValue = () => {
+    if (!usePath()) return window._imgUrl || '';
+    const v = $('imagePath').value.trim();
+    return v.startsWith('/') && !v.startsWith('//') ? v.slice(1) : v;
+};
 const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== ''));
 
 function montar() {
@@ -106,8 +136,16 @@ function validar(s) {
     else if (s.price === 0) w.push('Preço 0: qualquer jogador libera a skin na hora.');
     const img = s.image || '';
     if (!img) e.push(usePath() ? 'Informe o caminho da imagem (ex.: img/skins/nome.png).' : 'Envie o arquivo da imagem — ele vai para o imgbb.');
-    else if (!usePath() && !/^https?:\/\/(i\.ibb\.co|ibb\.co|[^/]*freeimage\.)/.test(img)) w.push('A imagem não parece vir do imgbb/freeimage; confira se o envio terminou.');
-    else if (!img.startsWith('data:') && !/^(img\/|https?:\/\/|blob:)/.test(img)) w.push('O caminho não começa com "img/" nem http(s):// — confira se está no projeto.');
+    else if (!safeImageUrl(img)) {
+        // A exibição do jogo usa a mesma allowlist de js/ui/img.js; nada fora dela apareceria.
+        if (/^http:\/\//i.test(img)) e.push('A imagem precisa usar https:// (links http:// não aparecem no jogo).');
+        else if (/^blob:/i.test(img)) e.push('Esse link é temporário (blob:) e não funciona depois de salvar. Use "Enviar arquivo" ou um link https://.');
+        else e.push('Link de imagem inválido. Use https://, um caminho "img/..." do projeto ou uma imagem em base64.');
+    } else if (!usePath() && !/^https:\/\/(i\.ibb\.co|ibb\.co|[^/]*freeimage\.)/.test(img)) {
+        w.push('A imagem não parece vir do imgbb/freeimage; confira se o envio terminou.');
+    } else if (usePath() && !img.startsWith('data:') && !/^img\/|^https:\/\//.test(img)) {
+        w.push('O caminho não começa com "img/" nem https:// — confira se está no projeto.');
+    }
     if (s.eventId) {
         const ev = getSeasonalEvent(s.eventId);
         if (!ev) e.push('O evento selecionado não existe mais no catálogo.');
@@ -145,6 +183,8 @@ $('btnCopiar').onclick = async () => {
 };
 
 $('btnSalvar').onclick = async () => {
+    const st0 = $('status');
+    if (uploading) { st0.textContent = 'Aguarde o envio da imagem terminar…'; st0.className = ''; return; }
     const s = tentar(); if (!s) return;
     const st = $('status'), btn = $('btnSalvar');
     btn.disabled = true; st.textContent = 'Salvando no Firebase…'; st.className = '';

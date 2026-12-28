@@ -7,7 +7,8 @@ globalThis.sessionStorage = { getItem: () => null, setItem: () => {}, removeItem
 
 const { setChangeHook, startAwaken, resetAwaken, collectTraining, addXp, getProfile, saveProfile, bury, isBuried,
     vaultDeposit, vaultWithdraw, vaultTick, installFortressDefense, repairFortressDefense, removeFortressDefense,
-    damageFortressDefense } = await import('../js/core/save.js');
+    damageFortressDefense, addDimensionalCrystals, spendDimensionalCrystals, addStardust, spendStardust,
+    grantSkin, buySkin, activateSkin } = await import('../js/core/save.js');
 const { startDomination, abandonDomination, switchDominationWorld }
     = await import('../js/core/domination.js');
 
@@ -118,5 +119,26 @@ try {
     Date.now = realNow;
 }
 console.log('ok - cofre e defesas estruturais gravam marcas de tempo');
+
+// --- skins e moedas: comprar/ativar/ganhar/perder não pode esperar o debounce ---
+store.set('pocketProfile', JSON.stringify({ ...profile(), stardust: 10, dimensionalCrystals: 0, skins: [], activeSkins: {} }));
+const urgent = (label, fn) => {
+    seen = [];
+    const out = fn();
+    assert.equal(seen.length, 1, `${label}: uma gravação`);
+    assert.equal(seen[0]?.urgent, true, `${label}: envio urgente`);
+    return out;
+};
+assert.equal(urgent('addDimensionalCrystals', () => addDimensionalCrystals(5)), 5);
+assert.equal(urgent('spendDimensionalCrystals', () => spendDimensionalCrystals(2)), true);
+assert.equal(urgent('addStardust', () => addStardust(3)), 13);
+assert.equal(urgent('spendStardust', () => spendStardust(1)), true);
+assert.equal(urgent('grantSkin', () => grantSkin('skin_evento')), true);
+assert.equal(urgent('buySkin', () => buySkin('skin_poeira', 2)), true);
+assert.equal(urgent('activateSkin', () => activateSkin('teste', 'skin_poeira')), true);
+assert.equal(urgent('desativar skin', () => activateSkin('teste', null)), true);
+assert.equal(getProfile().skins.includes('skin_evento'), true);
+assert.equal(getProfile().skins.includes('skin_poeira'), true);
+console.log('ok - skins e moedas disparam sincronização urgente');
 
 console.log('\nsave-sync: tudo ok');
