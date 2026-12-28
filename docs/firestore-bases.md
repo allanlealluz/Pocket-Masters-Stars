@@ -7,7 +7,7 @@ Fortaleza mostra para os outros (nunca o perfil privado):
 
 ```js
 {
-  v: 1,
+  v: 2,                                     // BASE_SCHEMA (js/data/cloud-sync.js); nunca regride
   uid:               '<uid do dono>',
   username:          'João',
   usernameLower:     'joão',
@@ -23,7 +23,9 @@ Fortaleza mostra para os outros (nunca o perfil privado):
 }
 ```
 
-O perfil privado continua em `jogadores/{uid}` (sem alteração de estrutura).
+O perfil privado continua em `jogadores/{uid}`; a base do perfil ganhou marcas de tempo
+(`vaultAt`, `defenseAt`, `stateAt` nos territórios) e lápides (`graves`) para o sync entre
+aparelhos não voltar progresso — veja a seção de sync em [`LEIA-ME.md`](../LEIA-ME.md).
 
 ## Regras do Firestore
 
@@ -33,7 +35,10 @@ repositório). Publique no console do Firebase ou com `firebase deploy --only fi
 Para `bases/{uid}`, o que importa:
 
 - leitura exige conta (`request.auth != null`) — a base não é indexável por visitantes;
-- o dono lê/escreve o próprio documento;
+- o dono lê/escreve o próprio documento; create/update exigem `v` inteiro e o update recusa
+  `v` menor que o já gravado (`BASE_SCHEMA = 2`), para um cliente antigo não sobrescrever a
+  base publicada por um cliente novo (documentos legados sem `v` valem 0 até a próxima
+  gravação); o dono ainda pode apagar o próprio doc;
 - outra conta só pode **acrescentar uma claim**, sem tocar em mais nada;
 - a claim precisa ser do próprio atacante (`attackerUid == request.auth.uid`);
 - `coins` é inteiro, não negativo, limitado a **5000** e ao cofre real (`vault`);
@@ -86,6 +91,12 @@ Além da Fortaleza, um rival pode atacar **qualquer território** que apareça m
 5. A vítima vê tudo em **Invasões** (com o nome da vila/castelo) e no toast.
 
 O atacante não herda a posse: o território simplesmente deixa de pertencer ao derrotado, que pode reconquistá-lo pelo modo PvE da Dominação.
+
+A perda grava a lápide `lostTerritories[id]` com horário nunca menor que o último `stateAt` do
+território; a reconquista gera marcas (`conqueredAt`/`lastCollect`/`stateAt`) maiores que a
+lápide, mesmo se o relógio do aparelho estiver atrasado. No sync do perfil, o estado do
+território é escolhido pelo maior `stateAt` e uma perda posterior não é desfeita por cache
+antigo.
 
 Limites conhecidos (cliente confiável): juros, loot, cooldown e "golpe em si mesmo" não são auditáveis.
 Não é um jogo de torneio competitivo — é diversão de Pocket Masters.

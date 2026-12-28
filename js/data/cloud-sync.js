@@ -1,6 +1,24 @@
 // js/data/cloud-sync.js — regras puras de sincronização do perfil (sem Firebase e sem DOM).
 // O localStorage é um CACHE de jogadores/{uid}. Estas funções só decidem "enviar ou baixar"
 // e guardam as marcas de tempo usadas nessa decisão; quem fala com o Firestore é cloud.js.
+import { mergeGraves } from '../core/graves.js';
+
+// Versão do esquema do documento jogadores/{uid}. O cliente grava `schema` no documento e as
+// regras do Firestore recusam escrita de um cliente com schema menor que o da nuvem: um jogo
+// desatualizado (código antigo) não consegue sobrescrever um save mais novo. O cliente também
+// se recusa a enviar quando encontra um schema maior do que o que ele conhece.
+export const SAVE_SCHEMA = 2;
+export const schemaOf = (doc) => {
+    const n = Math.floor(Number(doc?.schema));
+    return Number.isFinite(n) && n > 0 ? n : 0;
+};
+export const isNewerSchema = (doc, local = SAVE_SCHEMA) => schemaOf(doc) > local;
+
+// Versão do documento público bases/{uid} (Fortaleza/Dominação). As regras do Firestore
+// recusam o dono gravando uma versão menor que a da nuvem: um cliente antigo não sobrescreve
+// a base pública publicada por um cliente novo.
+export const BASE_SCHEMA = 2;
+
 export const SYNC_KEYS = {
     owner: 'pocketOwner',
     dirty: 'pocketDirty',
@@ -17,6 +35,32 @@ const stamp = (v) => {
 };
 
 const isPlain = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
+// Preserva campos que só existem de um dos lados (ex.: campo novo gravado por uma versão
+// mais nova num cache que ainda não o conhece). Objetos são preenchidos recursivamente;
+// arrays e escalares só entram quando faltam — nunca sobrescrevem o que já está lá.
+export function fillMissingKeys(base, other) {
+    if (!isPlain(other)) return base;
+    const out = isPlain(base) ? { ...base } : {};
+    for (const [k, v] of Object.entries(other)) {
+        if (out[k] === undefined) {
+            out[k] = isPlain(v) ? fillMissingKeys({}, v) : (Array.isArray(v) ? [...v] : v);
+        } else if (isPlain(out[k]) && isPlain(v)) {
+            out[k] = fillMissingKeys(out[k], v);
+        }
+    }
+    return out;
+}
+
+function hasMissingKeys(base, other) {
+    if (!isPlain(other)) return false;
+    const b = isPlain(base) ? base : {};
+    for (const [k, v] of Object.entries(other)) {
+        if (b[k] === undefined) return true;
+        if (isPlain(b[k]) && isPlain(v) && hasMissingKeys(b[k], v)) return true;
+    }
+    return false;
+}
 
 // Firestore devolve Timestamp (toMillis), Date, número ou { seconds, nanoseconds }.
 export function remoteTime(value) {
@@ -85,6 +129,31 @@ const positive = (v) => {
     return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
 };
 
+const own = (obj, key) => !!obj && Object.prototype.hasOwnProperty.call(obj, key);
+const strList = (v) => [...new Set((Array.isArray(v) ? v : []).filter(x => typeof x === 'string' && x))];
+
+function deepEqual(a, b) {
+    if (a === b) return true;
+    if (typeof a !== typeof b) return false;
+    if (Array.isArray(a) || Array.isArray(b)) {
+        if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+        for (let i = 0; i < a.length; i++) if (!deepEqual(a[i], b[i])) return false;
+        return true;
+    }
+    if (isPlain(a) && isPlain(b)) {
+        const ka = Object.keys(a), kb = Object.keys(b);
+        if (ka.length !== kb.length) return false;
+        for (const k of ka) if (!own(b, k) || !deepEqual(a[k], b[k])) return false;
+        return true;
+    }
+    return false;
+}
+const omit = (obj, keys) => {
+    const out = { ...obj };
+    for (const k of keys) delete out[k];
+    return out;
+};
+
 function mergeHunt(localHunt, remoteHunt) {
     const l = localHunt && typeof localHunt === 'object' ? localHunt : {};
     const r = remoteHunt && typeof remoteHunt === 'object' ? remoteHunt : {};
@@ -116,7 +185,7 @@ function mergeHunt(localHunt, remoteHunt) {
 // Duas runs com o MESMO startedAt são a mesma expedição em aparelhos diferentes: nela, uma base
 // conquistada num lado não pode voltar a ficar neutra só porque o outro lado ainda não a tem.
 // O túmulo lostTerritories impede que uma perda legítima (rival/NPC) ressuscite no merge.
-const territoryTime = (st) => Math.max(positive(st?.conqueredAt), positive(st?.lastCollect));
+const territoryTime = (st) => Math.max(positive(st?.conqueredAt), positive(st?.lastCollect), positive(st?.stateAt));
 const territoryWeight = (st) => (st?.campDestroyed ? 1 : 0)
     + Math.max(0, Math.min(3, positive(st?.trainingLevel)))
     + (Array.isArray(st?.fortressDefenses) ? st.fortressDefenses.length : 0);
@@ -245,6 +314,195 @@ function mergeAbismo(local, remote) {
     return { value, changed: JSON.stringify(value) !== JSON.stringify(r) };
 }
 
+// ---------- Fortaleza/Dominação: base do perfil ----------
+// Campos sincronizados por marca de tempo/união. Os demais campos (guards, auxSeeded, ...)
+// continuam sendo do lado vencedor; campos desconhecidos de uma versão mais nova são preservados.
+const BASE_MANAGED_KEYS = new Set([
+    'vault', 'vaultAt',
+    'fortressDefenses', 'fortressDefense', 'defenseAt',
+    'raids', 'raidLog', 'lastNpcRaidAt', 'lastCatchup', 'pendingNpcRaid',
+    'auxLost', 'carry', 'vaultAux', 'exposed', 'defenseAux'
+]);
+
+const stampMapOf = (raw) => {
+    const out = {};
+    if (!isPlain(raw)) return out;
+    for (const [k, v] of Object.entries(raw)) {
+        const at = positive(v);
+        if (k && at) out[String(k)] = at;
+    }
+    return out;
+};
+
+const defenseListOf = (b) => {
+    const list = Array.isArray(b?.fortressDefenses) ? b.fortressDefenses
+        : (Array.isArray(b?.fortressDefense) ? b.fortressDefense
+            : (isPlain(b?.fortressDefense) ? [b.fortressDefense] : []));
+    return list.filter(d => isPlain(d) && typeof d.id === 'string' && d.id);
+};
+
+function raidLogKey(e) {
+    if (!isPlain(e)) return JSON.stringify(e);
+    return [
+        positive(e.at), e.who || '', e.outcome || '', e.win ? 1 : 0,
+        positive(e.coins), positive(e.claimedCoins), e.auxId || '',
+        e.auxKept ? 1 : 0, e.duplicate ? 1 : 0, e.kind || '', e.territoryId || '',
+        positive(e.defenseDamage), e.npc ? 1 : 0, e.simulated ? 1 : 0, e.auto ? 1 : 0
+    ].join('|');
+}
+
+// `base` é o lado vencedor (nuvem no pull, cache local no push). `other` só recupera o que
+// tem marca/união mais nova; `graves` já deve ser a união das lápides dos dois lados.
+export function mergeBase(base, other, graves = {}) {
+    const bPlain = isPlain(base), oPlain = isPlain(other);
+    if (!bPlain && !oPlain) return { base: base !== undefined ? base : other, changed: false };
+    const baseObj = bPlain ? base : {};
+    const otherObj = oPlain ? other : {};
+
+    const extra = {};
+    for (const [k, v] of Object.entries(otherObj)) {
+        if (!BASE_MANAGED_KEYS.has(k)) extra[k] = v;
+    }
+    const out = fillMissingKeys({ ...baseObj }, extra);
+    let changed = !deepEqual(out, baseObj) || (!bPlain && oPlain);
+    const setField = (key, value, present = true) => {
+        if (!present) return;
+        if (!deepEqual(out[key], value)) { out[key] = value; changed = true; }
+    };
+
+    // Cofre: maior vaultAt decide; sem marca, o lado vencedor mantém o comportamento antigo.
+    const bVaultAt = positive(baseObj.vaultAt), oVaultAt = positive(otherObj.vaultAt);
+    const hasVault = baseObj.vault !== undefined || otherObj.vault !== undefined
+        || baseObj.vaultAt !== undefined || otherObj.vaultAt !== undefined
+        || bVaultAt > 0 || oVaultAt > 0;
+    if (hasVault) {
+        let useOther = oVaultAt > bVaultAt;
+        if (!useOther && oVaultAt === bVaultAt && baseObj.vault === undefined && otherObj.vault !== undefined) useOther = true;
+        const vaultOf = (o) => Math.max(0, Math.floor(Number(o.vault) || 0));
+        setField('vault', useOther ? vaultOf(otherObj) : vaultOf(baseObj));
+        const vaultAt = Math.max(bVaultAt, oVaultAt);
+        if (vaultAt > 0 || baseObj.vaultAt !== undefined) setField('vaultAt', vaultAt);
+    }
+
+    // Defesas estruturais: união por id, vencedora pela maior defenseAt[id] (remoção também
+    // grava marca). Empate fica com o lado vencedor (inclusive a ausência, se ele tem o campo).
+    const baseHasDef = own(baseObj, 'fortressDefenses') || own(baseObj, 'fortressDefense') || own(baseObj, 'defenseAt');
+    const otherHasDef = own(otherObj, 'fortressDefenses') || own(otherObj, 'fortressDefense') || own(otherObj, 'defenseAt');
+    if (baseHasDef || otherHasDef) {
+        const bDefs = defenseListOf(baseObj), oDefs = defenseListOf(otherObj);
+        const bMap = new Map(bDefs.map(d => [d.id, d]));
+        const oMap = new Map(oDefs.map(d => [d.id, d]));
+        const bStamps = stampMapOf(baseObj.defenseAt), oStamps = stampMapOf(otherObj.defenseAt);
+        const ids = new Set([...bMap.keys(), ...oMap.keys(), ...Object.keys(bStamps), ...Object.keys(oStamps)]);
+        const chosen = new Map();
+        const stamps = {};
+        for (const id of ids) {
+            const bAt = bStamps[id] || 0, oAt = oStamps[id] || 0;
+            let pickOther;
+            if (oAt > bAt) pickOther = true;
+            else if (bAt > oAt) pickOther = false;
+            else pickOther = !baseHasDef;
+            const entry = pickOther ? oMap.get(id) : bMap.get(id);
+            if (entry) chosen.set(id, fillMissingKeys({}, entry));
+            const at = Math.max(bAt, oAt);
+            if (at) stamps[id] = at;
+        }
+        const list = [];
+        const seenIds = new Set();
+        for (const d of [...bDefs, ...oDefs]) {
+            if (!chosen.has(d.id) || seenIds.has(d.id)) continue;
+            list.push(chosen.get(d.id));
+            seenIds.add(d.id);
+        }
+        setField('fortressDefenses', list);
+        setField('fortressDefense', list[0] || null);
+        if (Object.keys(stamps).length || own(baseObj, 'defenseAt') || own(otherObj, 'defenseAt')) {
+            setField('defenseAt', stamps);
+        }
+    }
+
+    // Troféus/invasões: contadores só sobem.
+    if (isPlain(baseObj.raids) || isPlain(otherObj.raids)) {
+        const bR = isPlain(baseObj.raids) ? baseObj.raids : {};
+        const oR = isPlain(otherObj.raids) ? otherObj.raids : {};
+        const raids = fillMissingKeys({ ...bR }, oR);
+        for (const k of ['won', 'lost', 'coinsLoot']) raids[k] = Math.max(positive(bR[k]), positive(oR[k]));
+        setField('raids', raids);
+    }
+
+    // Histórico de invasões: união por entrada, mais recente primeiro, teto de 10.
+    if (Array.isArray(baseObj.raidLog) || Array.isArray(otherObj.raidLog)) {
+        const bLog = Array.isArray(baseObj.raidLog) ? baseObj.raidLog : [];
+        const oLog = Array.isArray(otherObj.raidLog) ? otherObj.raidLog : [];
+        const byKey = new Map();
+        const add = (e) => {
+            if (!isPlain(e)) return;
+            const key = raidLogKey(e);
+            if (!byKey.has(key)) byKey.set(key, e);
+        };
+        bLog.forEach(add);
+        oLog.forEach(add);
+        const list = [...byKey.values()].sort((a, b) => positive(b?.at) - positive(a?.at)).slice(0, 10);
+        setField('raidLog', list);
+    }
+
+    if (own(baseObj, 'lastNpcRaidAt') || own(otherObj, 'lastNpcRaidAt')
+        || positive(baseObj.lastNpcRaidAt) || positive(otherObj.lastNpcRaidAt)) {
+        setField('lastNpcRaidAt', Math.max(positive(baseObj.lastNpcRaidAt), positive(otherObj.lastNpcRaidAt)));
+    }
+
+    // Resumo de catch-up: o mais novo (maior `at`) vence; se o lado vencedor já consumiu (null),
+    // não ressuscita o aviso antigo do outro lado.
+    const catchupOf = (v) => (isPlain(v) && positive(v.at) ? v : null);
+    const bCatch = catchupOf(baseObj.lastCatchup), oCatch = catchupOf(otherObj.lastCatchup);
+    let catchup = bCatch;
+    const baseClearedCatchup = own(baseObj, 'lastCatchup') && baseObj.lastCatchup == null;
+    if (baseClearedCatchup) catchup = null;
+    else if (oCatch && (!bCatch || positive(oCatch.at) > positive(bCatch.at))) catchup = oCatch;
+    if (own(baseObj, 'lastCatchup') || catchup) setField('lastCatchup', catchup);
+
+    // Invasão NPC pendente: o lado vencedor decide se ainda existe (inclusive null = resolvida).
+    if (own(baseObj, 'pendingNpcRaid')) setField('pendingNpcRaid', baseObj.pendingNpcRaid ?? null);
+    else if (own(otherObj, 'pendingNpcRaid') && otherObj.pendingNpcRaid != null) {
+        setField('pendingNpcRaid', otherObj.pendingNpcRaid);
+    }
+
+    // Artefatos perdidos/recuperados: as lápides auxLost:<id>/auxRecovered:<id> dizem qual
+    // evento é mais novo; sem lápides, perder num lado continua valendo (nunca ressuscita).
+    if (own(baseObj, 'auxLost') || own(otherObj, 'auxLost')) {
+        const bLost = strList(baseObj.auxLost), oLost = strList(otherObj.auxLost);
+        const candidates = [...new Set([...bLost, ...oLost])];
+        const lost = [];
+        for (const id of candidates) {
+            const lossAt = positive(graves?.[`auxLost:${id}`]);
+            const recAt = positive(graves?.[`auxRecovered:${id}`]);
+            if (recAt > lossAt) continue;
+            lost.push(id);
+        }
+        setField('auxLost', lost);
+    }
+
+    // Listas de posição: se o lado vencedor não tem o campo, herda do outro; depois tira
+    // qualquer artefato perdido (mochila/cofre/expostos/defesa não podem manter um roubado).
+    for (const key of ['carry', 'vaultAux', 'exposed']) {
+        if (!own(baseObj, key) && Array.isArray(otherObj[key])) setField(key, [...otherObj[key]]);
+    }
+    if (!own(baseObj, 'defenseAux') && own(otherObj, 'defenseAux')) {
+        setField('defenseAux', otherObj.defenseAux ?? null);
+    }
+    const lostSet = new Set(Array.isArray(out.auxLost) ? out.auxLost : []);
+    if (lostSet.size) {
+        for (const key of ['carry', 'vaultAux', 'exposed']) {
+            if (!Array.isArray(out[key])) continue;
+            const filtered = out[key].filter(id => !lostSet.has(id));
+            if (filtered.length !== out[key].length) setField(key, filtered);
+        }
+        if (out.defenseAux && lostSet.has(out.defenseAux)) setField('defenseAux', null);
+    }
+
+    return { base: out, changed };
+}
+
 // Coleção nunca volta: os dois lados podem ter personagens diferentes. A união é por id e,
 // quando o id existe nos dois, escolhe o REGISTRO INTEIRO com mais progresso (nível, despertars,
 // xp, pontos gastos). Não somamos `spent` de lados diferentes: isso estouraria os pontos do nível.
@@ -264,6 +522,21 @@ const moreProgress = (a, b) => {
     return false;                                   // empate: quem já está na base fica
 };
 
+// Campos que pertencem ao núcleo de progresso do personagem: quem tem o registro vencedor
+// decide esses valores (inclusive resets). Os demais campos (marcas novas, refugiado, mundo
+// de origem, etc.) são preservados dos dois lados para uma versão antiga não apagá-los.
+const CHAR_CORE = new Set(['r', 'lv', 'xp', 'spent', 'awake', 'awakePrice']);
+function keepCharExtras(winner, loser) {
+    if (!isPlain(winner) || !isPlain(loser)) return winner;
+    let out = winner;
+    for (const [k, v] of Object.entries(loser)) {
+        if (CHAR_CORE.has(k) || out[k] !== undefined) continue;
+        if (out === winner) out = { ...winner };
+        out[k] = isPlain(v) ? fillMissingKeys({}, v) : (Array.isArray(v) ? [...v] : v);
+    }
+    return out;
+}
+
 function mergeChars(base, other) {
     const b = isPlain(base) ? base : {}, o = isPlain(other) ? other : {};
     const chars = { ...b };
@@ -272,20 +545,78 @@ function mergeChars(base, other) {
         if (!Object.prototype.hasOwnProperty.call(chars, id)) {
             chars[id] = entry;
             changed = true;
-        } else if (isPlain(entry) && (!isPlain(chars[id]) || moreProgress(entry, chars[id]))) {
-            chars[id] = entry;
-            changed = true;
+        } else if (!isPlain(entry) || !isPlain(chars[id])) {
+            if (entry && entry !== chars[id]) { chars[id] = entry; changed = true; }
+        } else if (moreProgress(entry, chars[id])) {
+            const kept = keepCharExtras(entry, chars[id]);
+            if (kept !== chars[id]) { chars[id] = kept; changed = true; }
+        } else {
+            const kept = keepCharExtras(chars[id], entry);
+            if (kept !== chars[id]) { chars[id] = kept; changed = true; }
         }
     }
     return { chars, changed };
 }
 
+// Coleções monotônicas (nunca removidas): skins compradas e marcos de Transcendência.
+const strSet = (v) => [...new Set((Array.isArray(v) ? v : []).filter(x => typeof x === 'string' && x))];
+function mergeSkins(base, other) {
+    if (!Array.isArray(base) && !Array.isArray(other)) return { value: base, changed: false };
+    const out = strSet(base);
+    let changed = false;
+    for (const s of strSet(other)) if (!out.includes(s)) { out.push(s); changed = true; }
+    return { value: out, changed };
+}
+function mergeTranscendence(base, other) {
+    const b = isPlain(base) ? base : {}, o = isPlain(other) ? other : {};
+    if (!Object.keys(b).length && !Object.keys(o).length) return { value: base, changed: false };
+    const out = { ...b };
+    let changed = false;
+    for (const [id, entry] of Object.entries(o)) {
+        if (!isPlain(entry)) { if (out[id] === undefined) { out[id] = entry; changed = true; } continue; }
+        if (!isPlain(out[id])) {
+            out[id] = fillMissingKeys({}, entry);
+            out[id].unlocked = strSet(entry.unlocked);
+            changed = true;
+            continue;
+        }
+        const unlocked = mergeSkins(out[id].unlocked, entry.unlocked);
+        const extras = hasMissingKeys(out[id], entry);
+        if (unlocked.changed || extras) {
+            out[id] = { ...out[id], unlocked: unlocked.value };
+            if (extras) out[id] = fillMissingKeys(out[id], entry);
+            changed = true;
+        }
+    }
+    return { value: out, changed };
+}
+
 // Devolve um perfil novo (não altera as entradas) e diz se houve recuperação de progresso.
 export function mergeProfileCounters(local, remote) {
-    if (!remote || typeof remote !== 'object') return { profile: remote, changed: false };
+    if (!remote || typeof remote !== 'object') {
+        return local && typeof local === 'object'
+            ? { profile: local, changed: true }
+            : { profile: remote, changed: false };
+    }
     const src = local && typeof local === 'object' ? local : {};
-    const profile = { ...remote };
-    let changed = false;
+    // `base` e `graves` têm merge próprio; o resto preserva campos que só o cache local conhece
+    // (versão mais nova) antes dos merges conhecidos.
+    const srcRest = omit(src, ['base', 'graves']);
+    const remoteRest = omit(remote, ['base', 'graves']);
+    const filled = hasMissingKeys(remoteRest, srcRest);
+    let profile = filled ? fillMissingKeys({ ...remoteRest }, srcRest) : { ...remoteRest };
+    let changed = filled;
+
+    const gr = mergeGraves(remote.graves, src.graves);
+    if (gr.graves) profile.graves = gr.graves;
+    else if (own(remote, 'graves')) profile.graves = remote.graves;
+    else if (own(src, 'graves')) profile.graves = src.graves;
+    changed = changed || gr.changed;
+
+    const mb = mergeBase(remote.base, src.base, gr.graves || {});
+    if (mb.base !== undefined) profile.base = mb.base;
+    else if (own(remote, 'base')) profile.base = remote.base;
+    changed = changed || mb.changed;
 
     if (src.bossHunt || profile.bossHunt) {
         const hunt = mergeHunt(src.bossHunt, profile.bossHunt);
@@ -314,48 +645,108 @@ export function mergeProfileCounters(local, remote) {
         changed = changed || ab.changed;
     }
 
+    if (Array.isArray(src.skins) || Array.isArray(profile.skins)) {
+        const sk = mergeSkins(profile.skins, src.skins);
+        if (sk.value !== undefined) profile.skins = sk.value;
+        changed = changed || sk.changed;
+    }
+
+    if (src.transcendence || profile.transcendence) {
+        const tr = mergeTranscendence(profile.transcendence, src.transcendence);
+        if (tr.value !== undefined) profile.transcendence = tr.value;
+        changed = changed || tr.changed;
+    }
+
+    // Artefatos ganhos são coleção: a união evita que um aparelho sem o drop apague o loot;
+    // um artefato perdido continua escondido por auxLost (e pelas lápides) até ser recuperado.
+    if (Array.isArray(src.aux) || Array.isArray(profile.aux)) {
+        const au = mergeSkins(profile.aux, src.aux);
+        if (au.value !== undefined) profile.aux = au.value;
+        changed = changed || au.changed;
+    }
+
     return { profile, changed };
 }
 
 // Mesma proteção, mas com o CACHE LOCAL como base: usada antes de um push. O remote entra só
 // para recuperar contadores/dominação/personagens que faltam; moedas e o resto do perfil local ficam intactos.
 export function mergeProfileForPush(local, remote) {
-    if (!local || typeof local !== 'object') return { profile: local, changed: false };
-    const profile = { ...local };
-    let changed = false;
+    if (!local || typeof local !== 'object') {
+        // Sem cache local não há o que enviar por cima da nuvem: preserva o que veio dela.
+        return remote && typeof remote === 'object'
+            ? { profile: remote, changed: true }
+            : { profile: local, changed: false };
+    }
+    const remoteObj = remote && typeof remote === 'object' ? remote : {};
+    // Campos que só a nuvem conhece (versão mais nova) entram no perfil antes dos merges;
+    // os merges conhecidos continuam usando o cache local como base. `base` e `graves` têm merge próprio.
+    const localRest = omit(local, ['base', 'graves']);
+    const remoteRest = omit(remoteObj, ['base', 'graves']);
+    const filled = hasMissingKeys(localRest, remoteRest);
+    let profile = filled ? fillMissingKeys({ ...localRest }, remoteRest) : { ...localRest };
+    let changed = filled;
 
-    if (remote?.bossHunt || profile.bossHunt) {
+    const gr = mergeGraves(local.graves, remoteObj.graves);
+    if (gr.graves) profile.graves = gr.graves;
+    else if (own(local, 'graves')) profile.graves = local.graves;
+    else if (own(remoteObj, 'graves')) profile.graves = remoteObj.graves;
+    changed = changed || gr.changed;
+
+    const mb = mergeBase(local.base, remoteObj.base, gr.graves || {});
+    if (mb.base !== undefined) profile.base = mb.base;
+    else if (own(local, 'base')) profile.base = local.base;
+    changed = changed || mb.changed;
+
+    if (remoteObj.bossHunt || profile.bossHunt) {
         // Invertendo os argumentos, mergeHunt usa o perfil local como base.
-        const hunt = mergeHunt(remote?.bossHunt, profile.bossHunt);
+        const hunt = mergeHunt(remoteObj.bossHunt, profile.bossHunt);
         profile.bossHunt = hunt.value;
         changed = changed || hunt.changed;
     }
 
-    const dom = mergeDomination(remote, profile);
+    const dom = mergeDomination(remoteObj, profile);
     profile.domination = dom.domination;
     profile.dominationEndedAt = dom.endedAt;
     changed = changed || dom.changed;
 
     // No push o cache manda, mas um personagem que só a nuvem tinha também não pode se perder.
-    const chars = mergeChars(profile.chars, remote?.chars);
+    const chars = mergeChars(profile.chars, remoteObj.chars);
     if (chars.changed) { profile.chars = chars.chars; changed = true; }
 
-    if (profile.coliseu || remote?.coliseu) {
-        const col = mergeColiseu(remote?.coliseu, profile.coliseu);
+    if (profile.coliseu || remoteObj.coliseu) {
+        const col = mergeColiseu(remoteObj.coliseu, profile.coliseu);
         if (col.value) profile.coliseu = col.value;
         changed = changed || col.changed;
     }
 
-    if (profile.abismo || remote?.abismo) {
-        const ab = mergeAbismo(remote?.abismo, profile.abismo);
+    if (profile.abismo || remoteObj.abismo) {
+        const ab = mergeAbismo(remoteObj.abismo, profile.abismo);
         if (ab.value) profile.abismo = ab.value;
         changed = changed || ab.changed;
+    }
+
+    if (Array.isArray(profile.skins) || Array.isArray(remoteObj.skins)) {
+        const sk = mergeSkins(profile.skins, remoteObj.skins);
+        if (sk.value !== undefined) profile.skins = sk.value;
+        changed = changed || sk.changed;
+    }
+
+    if (profile.transcendence || remoteObj.transcendence) {
+        const tr = mergeTranscendence(profile.transcendence, remoteObj.transcendence);
+        if (tr.value !== undefined) profile.transcendence = tr.value;
+        changed = changed || tr.changed;
+    }
+
+    if (Array.isArray(profile.aux) || Array.isArray(remoteObj.aux)) {
+        const au = mergeSkins(profile.aux, remoteObj.aux);
+        if (au.value !== undefined) profile.aux = au.value;
+        changed = changed || au.changed;
     }
 
     return { profile, changed };
 }
 
-// pocketStory é só progresso monotonamente crescente (fases, ch2, bossos, eventos).
+// pocketStory é só progresso monotonamente crescente (fases, ch2, chefs, eventos).
 // `base` manda nos campos comuns; o outro lado só acrescenta/recupera o que é maior.
 export function mergeStory(base, other) {
     if (!isPlain(other)) return base;
@@ -364,6 +755,12 @@ export function mergeStory(base, other) {
     for (const [k, v] of Object.entries(other)) {
         const cur = out[k];
         if (typeof v === 'number' && Number.isFinite(v)) out[k] = Math.max(Number(cur) || 0, v);
+        else if (typeof v === 'boolean') out[k] = !!(cur || v);
+        else if (Array.isArray(v) && Array.isArray(cur)) {
+            const merged = [...cur];
+            for (const x of v) if (!merged.includes(x)) merged.push(x);
+            out[k] = merged;
+        }
         else if (isPlain(v)) out[k] = mergeStory(isPlain(cur) ? cur : {}, v);
         else if (cur === undefined) out[k] = v;
     }
@@ -372,7 +769,12 @@ export function mergeStory(base, other) {
 
 // Reconciliação usada pelo doPush(): se outro aparelho gravou depois da última equalização,
 // o lado mais novo decide os campos comuns; contadores e progresso nunca voltam.
+// Se a nuvem foi gravada por um esquema mais novo do que este cliente conhece, o push é
+// bloqueado (blocked: true) em vez de arriscar sobrescrever campos que este código não entende.
 export function mergeForPush(local, remote, sync) {
+    if (isNewerSchema(remote)) {
+        return { profile: local?.profile, story: local?.story, external: false, decision: null, blocked: true };
+    }
     const remoteAt = remoteTime(remote?.updatedAt);
     if (!remoteAt || remoteAt <= stamp(sync?.remoteAt)) {
         return { profile: local?.profile, story: local?.story, external: false, decision: null };

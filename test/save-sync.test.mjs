@@ -5,8 +5,9 @@ const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k), clear: () => store.clear() };
 globalThis.sessionStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {}, clear: () => {} };
 
-const { setChangeHook, startAwaken, resetAwaken, collectTraining, addXp, getProfile, saveProfile }
-    = await import('../js/core/save.js');
+const { setChangeHook, startAwaken, resetAwaken, collectTraining, addXp, getProfile, saveProfile, bury, isBuried,
+    vaultDeposit, vaultWithdraw, vaultTick, installFortressDefense, repairFortressDefense, removeFortressDefense,
+    damageFortressDefense } = await import('../js/core/save.js');
 const { startDomination, abandonDomination, switchDominationWorld }
     = await import('../js/core/domination.js');
 
@@ -65,5 +66,57 @@ assert.equal(switchDominationWorld('midgard').ok, true);
 assert.equal(getProfile().domination.worldId, 'midgard');
 assert.equal(getProfile().dominationEndedAt, 0, 'nova run cancela o túmulo');
 console.log('ok - abandonar/trocar dominação grava túmulo de sync');
+
+// --- lápides no perfil: lidas, normalizadas e gravadas com envio urgente ---
+store.set('pocketProfile', JSON.stringify({ ...profile(), graves: { 'world:terra-2': 123 } }));
+assert.equal(getProfile().graves['world:terra-2'], 123, 'lápide existente sobrevive à leitura');
+seen = [];
+bury('variant', 'x', 500);
+assert.equal(isBuried('variant', 'x'), true);
+assert.equal(getProfile().graves['variant:x'], 500);
+assert.equal(getProfile().graves['world:terra-2'], 123, 'buracos antigos não somem');
+assert.equal(seen[0]?.urgent, true, 'gravar lápide envia na hora');
+console.log('ok - lápides vivem no perfil e disparam sincronização urgente');
+
+// --- cofre e defesas estruturais gravam marcas de tempo para o sync ---
+const realNow = Date.now;
+let clock = 1_700_000_000_000;
+Date.now = () => clock;
+try {
+    store.set('pocketProfile', JSON.stringify({ ...profile(), coins: 500, base: { vault: 100 } }));
+    assert.equal(vaultDeposit(50), true);
+    let base = getProfile().base;
+    assert.equal(base.vault, 150);
+    assert.equal(base.vaultAt, clock, 'depósito grava vaultAt');
+    clock += 1000;
+    assert.equal(vaultWithdraw(20), true);
+    assert.equal(getProfile().base.vaultAt, clock, 'saque grava vaultAt');
+    clock += 1000;
+    const raw = getProfile();
+    raw.base.lastTick = clock - 2 * 86400000;
+    saveProfile(raw);
+    const tick = vaultTick();
+    assert.ok(tick.gained > 0, 'rendimento do cofre precisa ter ganho para testar');
+    assert.equal(getProfile().base.vaultAt, clock, 'rendimento grava vaultAt');
+
+    clock += 1000;
+    store.set('pocketProfile', JSON.stringify({ ...profile(), base: { vault: 0 } }));
+    installFortressDefense('balista_muralha', 120);
+    assert.equal(getProfile().base.defenseAt.balista_muralha, clock, 'instalação grava defenseAt');
+    clock += 1000;
+    damageFortressDefense('balista_muralha', 30);
+    assert.equal(getProfile().base.defenseAt.balista_muralha, clock, 'dano grava defenseAt');
+    clock += 1000;
+    repairFortressDefense('balista_muralha', 25);
+    assert.equal(getProfile().base.defenseAt.balista_muralha, clock, 'reparo grava defenseAt');
+    clock += 1000;
+    removeFortressDefense('balista_muralha');
+    const removed = getProfile().base;
+    assert.deepEqual(removed.fortressDefenses, []);
+    assert.equal(removed.defenseAt.balista_muralha, clock, 'remoção deixa lápide em defenseAt');
+} finally {
+    Date.now = realNow;
+}
+console.log('ok - cofre e defesas estruturais gravam marcas de tempo');
 
 console.log('\nsave-sync: tudo ok');

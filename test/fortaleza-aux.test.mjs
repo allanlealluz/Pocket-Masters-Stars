@@ -74,9 +74,10 @@ t('setDefenseAux: null volta ao sorteio', () => {
 });
 
 t('loseAuxFromProfile: some da conta e não volta sozinho', () => {
-    assert.deepEqual(save.loseAuxFromProfile(['m6']), ['m6']);
+    assert.deepEqual(save.loseAuxFromProfile(['m6'], save.getProfile(), { at: 7000 }), ['m6']);
     assert.ok(!save.ownedAuxIds().includes('m6'));
     assert.ok(!save.getAuxLocations().loose.includes('m6'));
+    assert.equal(save.getProfile().graves['auxLost:m6'], 7000, 'perda grava lápide auxLost');
 });
 t('loseAuxFromProfile: perder de novo devolve vazio', () => {
     assert.deepEqual(save.loseAuxFromProfile(['m6']), []);
@@ -88,6 +89,8 @@ t('loseAuxFromProfile: um inicial roubado não reaparece', () => {
 t('grantAux: vencer o chefe de novo recupera um artefato perdido', () => {
     assert.equal(save.grantAux('escudo_reserva'), true);
     assert.ok(save.ownedAuxIds().includes('escudo_reserva'));
+    assert.ok((save.getProfile().graves['auxRecovered:escudo_reserva'] || 0) > 0,
+        'recuperação grava lápide auxRecovered');
 });
 
 t('drop antigo de chefe não ressuscita artefato roubado', () => {
@@ -103,6 +106,16 @@ t('loseAuxFromProfile: onlyLoose protege mochila e cofre', () => {
     assert.ok(save.ownedAuxIds().includes('m1'));
     assert.ok(save.getAuxLocations().vaultAux.includes('m1'));
     assert.ok(!save.ownedAuxIds().includes('m5'));
+});
+
+t('adoptAux: recuperação posterior à perda grava lápide auxRecovered', () => {
+    const p = save.getProfile();
+    assert.equal(save.adoptAux(p, 'm5', 9_999_999_999_999), true);
+    save.saveProfile(p);
+    const g = save.getProfile().graves;
+    assert.equal(g['auxRecovered:m5'], 9_999_999_999_999);
+    assert.ok((g['auxLost:m5'] || 0) < 9_999_999_999_999, 'recuperação é mais nova que a perda');
+    assert.ok(save.ownedAuxIds().includes('m5'));
 });
 
 t('pickDefenseAux: usa o escolhido pelo dono quando ainda está desprotegido', () => {

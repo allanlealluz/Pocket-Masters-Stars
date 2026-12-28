@@ -21,10 +21,10 @@ localStorage.setItem('pocketStory', JSON.stringify(Object.fromEntries(
 const { DOMINATION_WORLDS, DOMINATION_WORLD_ORDER, MIN_TERRITORIES_PER_WORLD, getTerritory, territoryArtifact } =
     await import('../js/data/domination-data.js');
 const { DOMINATION_ARTIFACTS, findDominationArtifact } = await import('../js/data/domination-artifacts.js');
-const { getProfile, ownsAux } = await import('../js/core/save.js');
+const { getProfile, ownsAux, saveProfile } = await import('../js/core/save.js');
 const {
-    startDomination, conquerTerritory, getPendingAmbush, startAmbush, resolveAmbush, fleeAmbush,
-    requirementsMet, canConquer, rivalHeldTerritories
+    startDomination, conquerTerritory, collectTerritory, getPendingAmbush, startAmbush, resolveAmbush, fleeAmbush,
+    requirementsMet, canConquer, rivalHeldTerritories, markTerritoryLost
 } = await import('../js/core/domination.js');
 
 const t = (name, fn) => { fn(); console.log('ok -', name); };
@@ -202,6 +202,39 @@ t('rival não bloqueia requisito: a próxima vila neutra abre sem atacá-lo', ()
     const r = conquerTerritory(next.id, Date.now(), () => 0.99, { rivalTerritories: held });
     assert.equal(r.ok, true);
     assert.equal(getProfile().domination.territories[next.id].conquered, true);
+});
+
+t('perda grava lápide maior que o estado e reconquista com relógio atrasado supera a lápide', () => {
+    localStorage.clear();
+    localStorage.setItem('pocketStory', JSON.stringify(Object.fromEntries(
+        DOMINATION_WORLD_ORDER.map(id => [id, 20])
+    )));
+    assert.equal(startDomination('azaroth').ok, true);
+    const root = DOMINATION_WORLDS.azaroth.territories.find(b => !(b.requires || []).length);
+    const first = conquerTerritory(root.id, 1000, () => 0.99);
+    assert.equal(first.ok, true);
+    let p = getProfile();
+    assert.equal(p.domination.territories[root.id].stateAt, 1000, 'conquista grava stateAt');
+
+    // Coleta/guarda avançam o estado do território.
+    collectTerritory(root.id, 4000);
+    p = getProfile();
+    assert.equal(p.domination.territories[root.id].stateAt, 4000, 'coleta atualiza stateAt');
+
+    // Perda com relógio atrasado em relação ao último estado: a lápide não pode ficar mais velha.
+    const lostAt = markTerritoryLost(p, root.id, 3000);
+    assert.ok(lostAt >= 4000, 'lápide cobre o último estado conhecido');
+    assert.equal(p.domination.territories[root.id], undefined);
+    assert.equal(p.domination.lostTerritories[root.id], lostAt);
+    saveProfile(p);
+
+    // Reconquista com relógio ainda atrasado: o novo estado precisa superar a lápide.
+    const second = conquerTerritory(root.id, 2000, () => 0.99);
+    assert.equal(second.ok, true);
+    const after = getProfile().domination;
+    assert.equal(after.lostTerritories[root.id], undefined, 'reconquista limpa o túmulo');
+    assert.ok(after.territories[root.id].conqueredAt > lostAt, 'posse nova é mais nova que a lápide');
+    assert.ok(after.territories[root.id].stateAt > lostAt, 'stateAt novo é mais novo que a lápide');
 });
 
 console.log('\nDominação: bases, regiões, artefatos e emboscadas ok');

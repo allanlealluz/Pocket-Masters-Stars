@@ -14,9 +14,10 @@
 // ao doc de outra pessoa (arrayUnion). Ver docs/firestore-bases.md — precisa ser aplicado manualmente.
 import { collection, getDocs, getDoc, setDoc, doc, arrayUnion, serverTimestamp, query, where, orderBy, limit, onSnapshot, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { db, auth } from './firebase.js';
-import { getProfile, setBaseSyncHook, notifyChange, getAuxLocations, loseAuxFromProfile, saveProfile } from '../core/save.js';
-import { dedupeRivalHolds } from '../core/domination.js';
+import { getProfile, setBaseSyncHook, notifyChange, getAuxLocations, loseAuxFromProfile, saveProfile, touchVault, touchDefense } from '../core/save.js';
+import { dedupeRivalHolds, markTerritoryLost, touchTerritoryState } from '../core/domination.js';
 import { getTerritory } from './domination-data.js';
+import { BASE_SCHEMA } from './cloud-sync.js';
 import { FORTRESS_DEFENSE_DAMAGE, damageFortressDefenses } from './fortress-defenses.js';
 import { summarizeRaidClaims } from '../core/raid-claims.js';
 
@@ -60,7 +61,7 @@ export function buildMine() {
         hasFortress: conquered.length > 0          // fortaleza/base assentada no mundo, visível para todos
     } : null;
     return {
-        v: 1,
+        v: BASE_SCHEMA,
         uid: null,                                // preenchido na hora de gravar
         username,
         usernameLower: username.toLowerCase(),
@@ -207,6 +208,7 @@ async function settleMyBaseOnce() {
     if (!settledGroups?.length) return null;
 
     const p = getProfile();
+    const now = Date.now();
     const looseNow = new Set(getAuxLocations().loose);
     let coins = 0, claimedCoins = 0, wins = 0, fails = 0, defenseDamage = 0;
     const brokenDefenses = [];
@@ -220,6 +222,7 @@ async function settleMyBaseOnce() {
             claimedCoins += g.coins;
             const take = Math.min(p.base.vault, g.coins);
             p.base.vault -= take;
+            if (take > 0) touchVault(p.base, now);
             coins += take;
 
             // O artefato só sai se ainda estiver DESPROTEGIDO. Mochila e cofre são protegidos.
@@ -237,20 +240,21 @@ async function settleMyBaseOnce() {
             if (g.kind === 'territory' && g.territoryId && p.domination?.territories?.[g.territoryId]) {
                 const territory = getTerritory(p.domination.worldId, g.territoryId);
                 if (territory?.facility === 'academy') {
-                    p.domination.territories[g.territoryId].campDestroyed = true;
+                    const st = p.domination.territories[g.territoryId];
+                    st.campDestroyed = true;
                     destroyedCamps.push(territory.name || g.territoryId);
                     campDestroyedNow = true;
-                    const dmg = damageFortressDefenses(p.domination.territories[g.territoryId].fortressDefenses, FORTRESS_DEFENSE_DAMAGE.attackerWin);
+                    const dmg = damageFortressDefenses(st.fortressDefenses, FORTRESS_DEFENSE_DAMAGE.attackerWin);
+                    touchTerritoryState(st, now);
                     groupDamage = dmg.total; brokenDefenses.push(...dmg.broken);
                 } else {
-                    delete p.domination.territories[g.territoryId];
                     // Túmulo: um documento/publicação antigo não pode devolver esta base no sync.
-                    p.domination.lostTerritories ??= {};
-                    p.domination.lostTerritories[g.territoryId] = Date.now();
+                    markTerritoryLost(p, g.territoryId, now);
                     lostTerritories.push(territory?.name || g.territoryId);
                 }
             } else if (g.kind === 'base') {
                 const dmg = damageFortressDefenses(p.base.fortressDefenses, FORTRESS_DEFENSE_DAMAGE.attackerWin);
+                for (const hit of dmg.damaged) touchDefense(p.base, hit.id, now);
                 groupDamage = dmg.total; brokenDefenses.push(...dmg.broken);
             }
             defenseDamage += groupDamage;
@@ -270,7 +274,7 @@ async function settleMyBaseOnce() {
     }
 
     // artefatos levados: só os que estavam desprotegidos entram em auxLost (não voltam por drop antigo)
-    const lost = loseAuxFromProfile(auxIds, p, { onlyLoose: true });
+    const lost = loseAuxFromProfile(auxIds, p, { onlyLoose: true, at: now });
     const byAtDesc = (a, b) => (Number(b?.at) || 0) - (Number(a?.at) || 0);
     p.base.raidLog = [...log, ...(p.base.raidLog || [])].sort(byAtDesc).slice(0, 10);   // mais recente primeiro
     saveProfile(p);
@@ -280,6 +284,7 @@ async function settleMyBaseOnce() {
     const loc = getAuxLocations();
     try {
         await setDoc(ref, {
+            v: BASE_SCHEMA,
             exposed: [...loc.loose], defenseAux: loc.defenseAux, vault: p.base.vault,
             fortressDefenses: (p.base.fortressDefenses || []).map(d => ({ ...d })),
             fortressDefense: (p.base.fortressDefenses || [])[0] || null,

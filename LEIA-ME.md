@@ -494,6 +494,54 @@ primeiro clique ou tecla. Na arena, os controles `🔊/🔇` e a barra de volume
 de `✨` (efeitos visuais) e `⌨️` (teclas); volume e mute são salvos no `localStorage`.
 Sem `window`/`AudioContext` (Node), o módulo é no-op e os testes continuam passando.
 
+### Sync seguro entre versões (schema + lápides)
+
+O documento `jogadores/{uid}` agora carrega `schema` (`SAVE_SCHEMA = 2` em
+`js/data/cloud-sync.js`). As regras do Firestore (`firestore.rules`) recusam um update cujo
+`schema` seja menor que o da nuvem: depois que um cliente novo grava o save, um cliente antigo
+(que não manda `schema`, ou manda um número menor) recebe `permission-denied` em vez de
+sobrescrever o documento inteiro. Documentos legados (sem `schema`) continuam aceitando
+escritas antigas até a primeira gravação nova — a migração não tranca ninguém para fora.
+No sentido inverso, `loadFor()` mostra a tela **"Atualize o jogo"** e não carrega nem envia
+quando a nuvem tem um `schema` maior do que o cliente conhece; `doPush()` também bloqueia e
+avisa. **Toda mudança estrutural do save deve subir `SAVE_SCHEMA`.**
+
+`profile.graves` é o cemitério de lápides: `{ "tipo:id": horário }` (ex.: `world:terra-2`,
+`variant:algo`). Os helpers vivem em `js/core/graves.js` e `save.js` exporta `bury(tipo, id, at)`
+e `isBuried(tipo, id, at)`. A união no merge é sempre pelo maior horário e nunca remove uma
+lápide; as regras do Firestore também exigem que lápides já existentes não sejam removidas nem
+alteradas. Isso impede um cache/aparelho antigo de ressuscitar algo perdido, consumido ou
+destruído (mundos/variantes de Incursões, por exemplo).
+
+Os merges (`mergeProfileCounters` / `mergeProfileForPush`) preservam campos que só um dos lados
+conhece (`fillMissingKeys`), mantêm campos extras do personagem do lado vencedor, unem `skins`,
+`transcendence` e `aux` e fazem `mergeStory` crescer também em booleanos e listas — um cache
+antigo não apaga seções novas do perfil. Limitação conhecida: moedas/cristais entre dois
+aparelhos com o mesmo `schema` continuam decididos pelo lado mais novo (não há ledger de
+carteira).
+
+**Dominação e Fortaleza** têm sincronização própria além do schema do perfil:
+
+- O documento público `bases/{uid}` grava `v: BASE_SCHEMA` (`BASE_SCHEMA = 2` em
+  `js/data/cloud-sync.js`). As regras recusam create/update do dono com `v` menor que o da
+  nuvem (documentos legados sem `v` valem 0 até a primeira gravação nova); a claim de terceiros
+  continua restrita a `claims` e não é afetada.
+- No perfil, o cofre é decidido por `base.vaultAt` (maior horário vence; empate fica com o lado
+  vencedor e sem marca vale o comportamento antigo). Cada defesa estrutural usa
+  `base.defenseAt[id]`, inclusive remoções como lápide. Em territórios, `stateAt` entra no
+  horário do estado e `lostTerritories` é a lápide de perda: reconquista posterior supera a
+  lápide mesmo com o relógio atrasado.
+- Invasões: `raids` só sobe, `raidLog` é unido sem duplicar (máx. 10, mais novo primeiro),
+  `lastNpcRaidAt` é o máximo, `lastCatchup` mais novo vence e `pendingNpcRaid`/`lastCatchup:
+  null` do lado vencedor não ressuscitam um aviso antigo.
+- Artefatos perdidos gravam a lápide `auxLost:<id>` e recuperados `auxRecovered:<id>`; o merge
+  da base tira artefatos perdidos de `carry`, `vaultAux`, `exposed` e `defenseAux` (a
+  recuperação mais nova limpa a perda). A coleção `profile.aux` é unida.
+
+Testes: `node test/cloud-sync.test.mjs`, `node test/save-sync.test.mjs`,
+`node test/domination.test.mjs`, `node test/fortaleza-aux.test.mjs` e
+`node test/rules-static.test.mjs` (publicar as regras com `npm run deploy:rules`).
+
 ## Testes (sem navegador)
 
     npm test           # motor: 20 testes + simulação de 300 partidas IA x IA (usa seu json/ se existir)

@@ -1,10 +1,10 @@
 // js/modes/npc-raid.js — invasões NPC periódicas à Fortaleza.
 // Offline: catch-up/simulação automática ao abrir. Online: notificação global e defesa manual opcional.
-import { getProfile, saveProfile } from '../core/save.js';
+import { getProfile, saveProfile, touchVault, touchDefense } from '../core/save.js';
 import { baseDefenseEntries, lootCoins } from './raid-run.js';
 import { threatLevel } from '../core/threat.js';
 import { getDominationWorld, getTerritory } from '../data/domination-data.js';
-import { hasAgiotaProtection, regionDefenseLevel } from '../core/domination.js';
+import { hasAgiotaProtection, regionDefenseLevel, markTerritoryLost, touchTerritoryState } from '../core/domination.js';
 import { FORTRESS_DEFENSE_DAMAGE, damageFortressDefenses } from '../data/fortress-defenses.js';
 
 export const NPC_RAID_MIN_MS = 4 * 60 * 60 * 1000;  // janela mínima entre ataques (era 8h; mais invasões)
@@ -145,9 +145,10 @@ export function simulateNpcRaid(profile, raid) {
 export function applyNpcRaidResult(profile, raid, defenderWon, { simulated = false, auto = false } = {}) {
     const p = profile;
     const b = p.base;
+    const now = Date.now();
     const isTerritory = raid?.kind === 'npc_territory' && !!raid?.territoryId;
     const entry = {
-        at: Date.now(),
+        at: now,
         who: 'Invasores NPC',
         npc: true,
         simulated: !!simulated,
@@ -169,21 +170,21 @@ export function applyNpcRaidResult(profile, raid, defenderWon, { simulated = fal
             const territory = getTerritory(raid.worldId || p.domination.worldId, raid.territoryId);
             if (territory?.facility === 'academy') {
                 // O acampamento é destruído: o dono mantém a base, mas a região fica sem defesa reforçada.
-                p.domination.territories[raid.territoryId].campDestroyed = true;
+                const st = p.domination.territories[raid.territoryId];
+                st.campDestroyed = true;
                 campDestroyed = raid.territoryId;
                 entry.outcome = 'npc_camp_destroyed';
                 entry.win = true;
                 // A estrutura do acampamento também leva o dano da invasão que venceu.
                 const dmg = damageFortressDefenses(
-                    p.domination.territories[raid.territoryId].fortressDefenses,
+                    st.fortressDefenses,
                     auto ? FORTRESS_DEFENSE_DAMAGE.catchupNpcWin : FORTRESS_DEFENSE_DAMAGE.npcWin
                 );
+                touchTerritoryState(st, now);
                 entry.defenseDamage = dmg.total;
                 entry.brokenDefenses = dmg.broken;
             } else {
-                delete p.domination.territories[raid.territoryId];
-                p.domination.lostTerritories ??= {};
-                p.domination.lostTerritories[raid.territoryId] = Date.now();
+                markTerritoryLost(p, raid.territoryId, now);
                 entry.outcome = 'npc_territory_lost';
                 entry.win = true;
             }
@@ -191,6 +192,7 @@ export function applyNpcRaidResult(profile, raid, defenderWon, { simulated = fal
             const loss = lootCoins(b.vault);
             const taken = Math.min(b.vault, loss);
             b.vault -= taken;
+            if (taken > 0) touchVault(b, now);
             entry.coins = taken;
             entry.outcome = 'npc_loss';
             // Simulação em lote (catch-up offline) desgasta menos: o jogador não estava lá.
@@ -198,13 +200,14 @@ export function applyNpcRaidResult(profile, raid, defenderWon, { simulated = fal
                 b.fortressDefenses || (b.fortressDefense ? [b.fortressDefense] : []),
                 auto ? FORTRESS_DEFENSE_DAMAGE.catchupNpcWin : FORTRESS_DEFENSE_DAMAGE.npcWin
             );
+            for (const hit of dmg.damaged) touchDefense(b, hit.id, now);
             entry.defenseDamage = dmg.total;
             entry.brokenDefenses = dmg.broken;
         }
     }
 
     b.raidLog = [entry, ...(b.raidLog || [])].slice(0, NPC_RAID_CAP_LOG);
-    b.lastNpcRaidAt = Math.max(Number(b.lastNpcRaidAt) || 0, Date.now());
+    b.lastNpcRaidAt = Math.max(Number(b.lastNpcRaidAt) || 0, now);
     b.pendingNpcRaid = null;
     saveProfile(p);
     return {

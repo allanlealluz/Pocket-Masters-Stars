@@ -1,8 +1,9 @@
 // node test/cloud-sync.test.mjs — decisão de sincronização do perfil entre aparelhos.
 import assert from 'node:assert/strict';
-import { SYNC_KEYS, remoteTime, readSync, markDirty, markSynced, clearSync, resolveIncoming,
-    mergeProfileCounters, mergeProfileForPush, mergeStory, mergeForPush }
+import { SYNC_KEYS, SAVE_SCHEMA, BASE_SCHEMA, schemaOf, isNewerSchema, remoteTime, readSync, markDirty, markSynced,
+    clearSync, resolveIncoming, mergeProfileCounters, mergeProfileForPush, mergeStory, mergeForPush, mergeBase }
     from '../js/data/cloud-sync.js';
+import { bury, buriedAt, isBuried, mergeGraves } from '../js/core/graves.js';
 
 const store = new Map();
 const storage = {
@@ -225,5 +226,214 @@ m = mergeProfileForPush({ coins: 1, abismo: abismoRemote.abismo }, { coins: 2, a
 assert.equal(m.profile.abismo.best, 30, 'push do Abismo também pega o melhor registro');
 assert.equal(m.profile.abismo.runs, 2);
 assert.ok(m.changed, 'recuperação do Abismo no push precisa sinalizar mudança');
+
+// --- esquema: cliente antigo não envia por cima de save de esquema mais novo ---
+assert.equal(SAVE_SCHEMA, 2);
+assert.equal(schemaOf({ schema: 3 }), 3);
+assert.equal(schemaOf({}), 0);
+assert.equal(isNewerSchema({ schema: 3 }), true);
+assert.equal(isNewerSchema({ schema: SAVE_SCHEMA }), false);
+p = mergeForPush(
+    { profile: { coins: 9 }, story: { azaroth: 3 } },
+    { profile: { coins: 1 }, story: { azaroth: 8 }, updatedAt: 9000, schema: SAVE_SCHEMA + 1 },
+    syncState
+);
+assert.equal(p.blocked, true, 'esquema mais novo bloqueia o push');
+assert.equal(p.external, false);
+assert.equal(p.profile.coins, 9, 'perfil local fica intocado');
+assert.equal(p.story.azaroth, 3);
+console.log('ok - save de esquema mais novo bloqueia cliente desatualizado');
+
+// --- campos desconhecidos (versão mais nova) não somem no merge ---
+const futuro = {
+    coins: 1, skins: ['skin_remota'], incursions: { world: 'terra-2', refugees: ['r1'] },
+    base: { vault: 70, guards: ['a'], marcadorNovo: { x: 1 } }
+};
+m = mergeProfileForPush({ coins: 999, skins: ['skin_local'], base: { vault: 5 } }, futuro);
+assert.equal(m.profile.coins, 999, 'moedas locais continuam mandando no push');
+assert.equal(m.profile.base.vault, 5);
+assert.deepEqual(m.profile.base.guards, ['a'], 'campo só da nuvem preservado');
+assert.deepEqual(m.profile.base.marcadorNovo, { x: 1 }, 'campo aninhado só da nuvem preservado');
+assert.deepEqual(m.profile.incursions, { world: 'terra-2', refugees: ['r1'] }, 'seção nova da nuvem preservada');
+assert.deepEqual([...m.profile.skins].sort(), ['skin_local', 'skin_remota'], 'skins são unidas');
+assert.equal(m.changed, true);
+
+m = mergeProfileCounters(
+    { coins: 50, skins: ['skin_local'], incursions: { world: 'terra-1' } },
+    { coins: 10, skins: ['skin_remota'], incursions: { world: 'terra-2' } }
+);
+assert.equal(m.profile.coins, 10, 'nuvem decide campos comuns no pull');
+assert.deepEqual([...m.profile.skins].sort(), ['skin_local', 'skin_remota'], 'skins são unidas');
+assert.deepEqual(m.profile.incursions, { world: 'terra-2' }, 'seção nova da nuvem fica com o valor dela');
+console.log('ok - pull/push preservam campos que só um dos lados conhece');
+
+// --- personagem: campos extras (marcas novas, refugiado, mundo) sobrevivem ao vencedor ---
+m = mergeProfileCounters(
+    { chars: { heroi: { ...entry(5, 1, 1), refugiadoDe: 'terra-2', mundoOrigem: 'terra-2' } } },
+    { chars: { heroi: entry(7, 0, 0) } }
+);
+assert.equal(m.profile.chars.heroi.lv, 7, 'maior nível vence');
+assert.equal(m.profile.chars.heroi.refugiadoDe, 'terra-2', 'campo extra do lado antigo não some');
+assert.equal(m.profile.chars.heroi.mundoOrigem, 'terra-2');
+
+m = mergeProfileForPush(
+    { chars: { heroi: { ...entry(4), refugiadoDe: 'terra-1' } } },
+    { chars: { heroi: { ...entry(7), refugiadoDe: 'terra-2' } } }
+);
+assert.equal(m.profile.chars.heroi.refugiadoDe, 'terra-2', 'nuvem com mais progresso traz o campo novo');
+console.log('ok - campos extras do personagem não são apagados');
+
+// --- lápides (graves): união por maior horário, nunca somem ---
+assert.equal(mergeGraves({ 'world:terra-2': 100 }, { 'world:terra-2': 50, 'variant:x': 70 }).graves['world:terra-2'], 100);
+m = mergeProfileForPush(
+    { coins: 1, graves: { 'world:terra-2': 100 } },
+    { coins: 2, graves: { 'world:terra-2': 300, 'variant:y': 250 } }
+);
+assert.equal(m.profile.graves['world:terra-2'], 300, 'maior horário vence');
+assert.equal(m.profile.graves['variant:y'], 250, 'lápide só da nuvem entra no cache');
+assert.equal(m.changed, true);
+
+m = mergeProfileCounters(
+    { coins: 1, graves: { 'world:terra-2': 500 } },
+    { coins: 2, graves: { 'world:terra-2': 100 } }
+);
+assert.equal(m.profile.graves['world:terra-2'], 500, 'lápide local mais nova é recuperada no pull');
+assert.equal(m.changed, true);
+
+m = mergeProfileCounters(
+    { chars: { heroi: entry(5) }, graves: { 'char:sumido': 400 } },
+    { chars: { heroi: entry(6) } }
+);
+assert.equal(m.profile.graves['char:sumido'], 400, 'lápide não some quando o outro lado não a tem');
+
+const g = { chars: {} };
+bury(g, 'world', 'terra-2', 100);
+assert.equal(isBuried(g, 'world', 'terra-2'), true);
+assert.equal(isBuried(g, 'world', 'terra-2', 100), true);
+assert.equal(isBuried(g, 'world', 'terra-2', 101), false, 'reconquista posterior à lápide é respeitada');
+bury(g, 'world', 'terra-2', 50);
+assert.equal(buriedAt(g, 'world', 'terra-2'), 100, 'lápide nunca volta no tempo');
+assert.equal(isBuried(g, 'world', 'terra-1'), false);
+console.log('ok - lápides são monotônicas e não ressuscitam no merge');
+
+// --- story: booleanos e listas também só crescem ---
+assert.deepEqual(mergeStory(
+    { eventos: { incursao: { bosses: { 1: true }, cleared: 2 } } },
+    { eventos: { incursao: { bosses: { 2: true }, cleared: 1, extra: ['a'] } } }
+), { eventos: { incursao: { bosses: { 1: true, 2: true }, cleared: 2, extra: ['a'] } } });
+console.log('ok - story/eventos também preservam booleanos e listas');
+
+// --- Fortaleza/Dominação: versão pública, cofre/defesas por marca, invasões e artefatos ---
+assert.equal(BASE_SCHEMA, 2);
+let mb = mergeBase({ vault: 70, vaultAt: 100 }, { vault: 5, vaultAt: 500 });
+assert.equal(mb.base.vault, 5, 'maior vaultAt vence, mesmo contra o lado vencedor do perfil');
+assert.equal(mb.base.vaultAt, 500);
+assert.equal(mb.changed, true);
+mb = mergeBase({ vault: 70, vaultAt: 100 }, { vault: 5, vaultAt: 100 });
+assert.equal(mb.base.vault, 70, 'empate no vaultAt fica com o lado vencedor');
+assert.equal(mergeBase({ vault: 70 }, { vault: 5 }).base.vault, 70, 'sem marca vale o lado vencedor (legado)');
+assert.equal(mergeBase({ vault: 5 }, { vault: 70 }).base.vault, 5);
+
+mb = mergeBase(
+    { fortressDefenses: [{ id: 'balista', durability: 100, maxDurability: 120 }], defenseAt: { balista: 100 } },
+    { fortressDefenses: [{ id: 'balista', durability: 10, maxDurability: 120 }, { id: 'torre', durability: 50, maxDurability: 60 }],
+      defenseAt: { balista: 300, torre: 200 } }
+);
+assert.deepEqual(mb.base.fortressDefenses.map(d => [d.id, d.durability]), [['balista', 10], ['torre', 50]],
+    'defesas são unidas por id e a maior defenseAt decide');
+assert.deepEqual(mb.base.defenseAt, { balista: 300, torre: 200 });
+mb = mergeBase(
+    { fortressDefenses: [], defenseAt: { balista: 400 } },
+    { fortressDefenses: [{ id: 'balista', durability: 80, maxDurability: 120 }], defenseAt: { balista: 100 } }
+);
+assert.deepEqual(mb.base.fortressDefenses, [], 'remoção (lápide em defenseAt) vence instalação antiga');
+assert.equal(mb.base.defenseAt.balista, 400);
+
+mb = mergeBase(
+    { raids: { won: 2, lost: 5, coinsLoot: 100 },
+      raidLog: [{ at: 100, who: 'A', outcome: 'win', win: true }, { at: 300, who: 'C', outcome: 'win', win: true }],
+      lastNpcRaidAt: 200, lastCatchup: { at: 50, raids: 1, coins: 10, damage: 4 }, pendingNpcRaid: { id: 'r1' } },
+    { raids: { won: 4, lost: 1, coinsLoot: 250 },
+      raidLog: [{ at: 200, who: 'B', outcome: 'loss', win: false }, { at: 300, who: 'C', outcome: 'win', win: true }],
+      lastNpcRaidAt: 400, lastCatchup: { at: 70, raids: 2, coins: 20, damage: 8 }, pendingNpcRaid: { id: 'antiga' } }
+);
+assert.deepEqual(mb.base.raids, { won: 4, lost: 5, coinsLoot: 250 }, 'troféus/invasões só sobem');
+assert.deepEqual(mb.base.raidLog.map(e => e.at), [300, 200, 100], 'histórico é unido, sem duplicar, mais novo primeiro');
+assert.equal(mb.base.lastNpcRaidAt, 400);
+assert.deepEqual(mb.base.lastCatchup, { at: 70, raids: 2, coins: 20, damage: 8 }, 'catch-up mais novo vence');
+assert.deepEqual(mb.base.pendingNpcRaid, { id: 'r1' }, 'invasão pendente é decidida pelo lado vencedor');
+
+const manyLog = Array.from({ length: 12 }, (_, i) => ({ at: i + 1, who: `P${i}`, outcome: 'win', win: true }));
+mb = mergeBase({ raidLog: manyLog }, {});
+assert.equal(mb.base.raidLog.length, 10, 'histórico de invasões fica limitado a 10');
+assert.equal(mb.base.raidLog[0].at, 12);
+
+mb = mergeBase(
+    { lastCatchup: null, pendingNpcRaid: null },
+    { lastCatchup: { at: 100, raids: 1 }, pendingNpcRaid: { id: 'velha' } }
+);
+assert.equal(mb.base.lastCatchup, null, 'catch-up já consumido no lado vencedor não ressuscita');
+assert.equal(mb.base.pendingNpcRaid, null, 'invasão já resolvida no lado vencedor não ressuscita');
+
+mb = mergeBase(
+    { auxLost: ['x'], carry: ['x', 'y'], vaultAux: ['x', 'z'], exposed: ['x', 'w'], defenseAux: 'x' },
+    {},
+    { 'auxLost:x': 100, 'auxRecovered:x': 50 }
+);
+assert.deepEqual(mb.base.auxLost, ['x']);
+assert.deepEqual(mb.base.carry, ['y'], 'artefato perdido sai da mochila');
+assert.deepEqual(mb.base.vaultAux, ['z'], 'artefato perdido sai do cofre de artefatos');
+assert.deepEqual(mb.base.exposed, ['w'], 'artefato perdido sai dos desprotegidos');
+assert.equal(mb.base.defenseAux, null, 'artefato perdido sai da defesa');
+
+mb = mergeBase(
+    { auxLost: ['x'], carry: ['x'], defenseAux: 'x' },
+    {},
+    { 'auxLost:x': 100, 'auxRecovered:x': 200 }
+);
+assert.deepEqual(mb.base.auxLost, [], 'recuperação mais nova limpa auxLost');
+assert.deepEqual(mb.base.carry, ['x']);
+assert.equal(mb.base.defenseAux, 'x');
+
+mb = mergeBase({ auxLost: ['x'] }, { auxLost: ['y'] }, {});
+assert.deepEqual(mb.base.auxLost, ['x', 'y'], 'sem lápides, perda de qualquer lado continua valendo');
+
+// Integração no perfil: aux, base e territórios (stateAt) no pull e no push.
+m = mergeProfileCounters({ aux: ['a'], base: {} }, { aux: ['b'], base: {} });
+assert.deepEqual([...m.profile.aux].sort(), ['a', 'b'], 'artefatos ganhos são unidos');
+assert.equal(m.changed, true);
+
+m = mergeProfileCounters(
+    { aux: ['a'], base: { vault: 5, vaultAt: 500 }, graves: { 'auxLost:a': 100 } },
+    { aux: ['b'], base: { vault: 70, vaultAt: 100, auxLost: ['a'], carry: ['a', 'b'], defenseAux: 'a' },
+      graves: { 'auxLost:a': 100, 'auxRecovered:a': 500 } }
+);
+assert.equal(m.profile.base.vault, 5, 'pull também respeita o vaultAt mais novo do cache');
+assert.deepEqual(m.profile.base.auxLost, [], 'lápide de recuperação unida ao merge da base limpa a perda');
+assert.deepEqual(m.profile.base.carry, ['a', 'b']);
+assert.deepEqual([...m.profile.aux].sort(), ['a', 'b']);
+
+const runLocal = { domination: { worldId: 'azaroth', startedAt: 1000, territories: {
+    t1: { conquered: true, conqueredAt: 1000, lastCollect: 1000, stateAt: 5000, campDestroyed: true }
+}, lostTerritories: {} } };
+const runRemote = { domination: { worldId: 'azaroth', startedAt: 1000, territories: {
+    t1: { conquered: true, conqueredAt: 1000, lastCollect: 1000, stateAt: 2000, campDestroyed: false }
+}, lostTerritories: {} } };
+m = mergeProfileCounters(runLocal, runRemote);
+assert.equal(m.profile.domination.territories.t1.campDestroyed, true, 'stateAt mais novo decide o estado do território');
+assert.equal(m.profile.domination.territories.t1.stateAt, 5000);
+
+m = mergeProfileCounters(
+    { domination: { worldId: 'azaroth', startedAt: 1000, territories: { t1: { conquered: true, conqueredAt: 1000, stateAt: 5000 } }, lostTerritories: {} } },
+    { domination: { worldId: 'azaroth', startedAt: 1000, territories: {}, lostTerritories: { t1: 6000 } } }
+);
+assert.equal(m.profile.domination.territories.t1, undefined, 'perda posterior ao estado vence no merge');
+
+m = mergeProfileCounters(
+    { domination: { worldId: 'azaroth', startedAt: 1000, territories: { t1: { conquered: true, conqueredAt: 1000, stateAt: 9001 } }, lostTerritories: {} } },
+    { domination: { worldId: 'azaroth', startedAt: 1000, territories: {}, lostTerritories: { t1: 9000 } } }
+);
+assert.ok(m.profile.domination.territories.t1, 'reconquista com stateAt maior que a lápide sobrevive');
+console.log('ok - Fortaleza/Dominação: versão, cofre, defesas, invasões, artefatos e territórios');
 
 console.log('\ncloud-sync: tudo ok');

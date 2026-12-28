@@ -18,8 +18,8 @@ import {
 import { doc, getDoc, getDocFromServer, setDoc, serverTimestamp }
     from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { PROFILE_KEY, STORY_KEY, setChangeHook } from '../core/save.js';
-import { SYNC_KEYS, remoteTime, readSync, markDirty, markSynced, clearSync, resolveIncoming,
-    mergeProfileCounters, mergeProfileForPush, mergeForPush, mergeStory } from './cloud-sync.js';
+import { SYNC_KEYS, SAVE_SCHEMA, schemaOf, isNewerSchema, remoteTime, readSync, markDirty, markSynced,
+    clearSync, resolveIncoming, mergeProfileCounters, mergeProfileForPush, mergeForPush, mergeStory } from './cloud-sync.js';
 
 const { owner: K_OWNER, dirty: K_DIRTY, name: K_NAME, session: K_SESSION } = SYNC_KEYS;
 
@@ -218,10 +218,32 @@ function showError(e) {
 
 // ---------- enviar para a nuvem ----------
 let version = 0, timer = null, chain = Promise.resolve();
+let outdatedWarned = false;
+
+// O `schema` sobe junto com mudanças estruturais do save. As regras do Firestore recusam
+// escrita com schema menor que o da nuvem; este aviso cobre o cliente novo lendo save futuro.
+function warnOutdated(schema) {
+    if (outdatedWarned) return;
+    outdatedWarned = true;
+    toast('⚠️ Este save foi criado por uma versão mais nova do jogo. Atualize a página para continuar salvando.');
+}
+
+// Tela bloqueante quando a nuvem tem um esquema que este código ainda não conhece:
+// melhor não carregar nem deixar jogar do que sobrescrever progresso novo com dados antigos.
+function showOutdated(remoteSchema) {
+    return new Promise(() => {
+        const box = mount(`
+            <h2>Atualize o jogo</h2>
+            <p class="cl-sub">Seu progresso na nuvem foi salvo por uma versão mais nova do jogo (esquema ${Number(remoteSchema) || '?'}). Para não sobrescrever nada, esta versão antiga não vai carregar nem enviar o save.</p>
+            <button class="cl-main" type="button">Atualizar página</button>`);
+        box.querySelector('.cl-main').onclick = () => location.reload();
+    });
+}
 
 const payload = (name) => {
     const { profile, story } = readLocal();
-    return { v: 1, username: name || username(), profile: profile ?? null, story: story ?? {}, updatedAt: serverTimestamp() };
+    return { v: 1, schema: SAVE_SCHEMA, username: name || username(), profile: profile ?? null,
+        story: story ?? {}, updatedAt: serverTimestamp() };
 };
 
 // undefined = falha de leitura (offline/permissão); null = documento ainda não existe.
@@ -250,9 +272,16 @@ async function doPush() {
         const ref = doc(db, 'jogadores', user.uid);
         const sync = readSync(localStorage, user.uid);
         const remote = await readRemote(ref);
+        // Sem confirmar a versão atual da nuvem, não grava por cima (pode haver progresso mais novo).
+        if (remote === undefined) {
+            toast('⚠️ Não consegui confirmar a versão na nuvem. Vou tentar de novo.');
+            return false;
+        }
+        if (isNewerSchema(remote)) { warnOutdated(schemaOf(remote)); return false; }
         // Outra aba/aparelho pode ter gravado depois da última equalização: reconcilia antes de enviar.
         if (remote) {
             const merged = mergeForPush(readLocal(), remote, sync);
+            if (merged.blocked) { warnOutdated(schemaOf(remote)); return false; }
             if (merged.external) writeLocal({ profile: merged.profile, story: merged.story });
         }
         await setDoc(ref, payload());
@@ -317,22 +346,29 @@ async function loadFor(user) {
         markSynced(localStorage, { remoteAt: await serverStamp(ref) });
     } else {
         const d = snap.data();
+        if (isNewerSchema(d)) {
+            throw Object.assign(new Error('save criado por uma versão mais nova do jogo'),
+                { code: 'outdated', schema: schemaOf(d) });
+        }
         let name = d.username;
         if (!name) { name = pendingName || await askUsername(suggest()); await setDoc(ref, { username: name }, { merge: true }); }
         localStorage.setItem(K_NAME, name);
         localStorage.setItem(K_OWNER, user.uid);
         const incomingAt = remoteTime(d.updatedAt);
         const decision = resolveIncoming(sync, incomingAt);      // compara a alteração local com a nuvem
-        const merged = mergeProfileCounters(readLocal().profile, d.profile);
+        const local = readLocal();
+        const merged = mergeProfileCounters(local.profile, d.profile);
         if (decision === 'push') {
             // A base é o cache local: a nuvem só recupera contadores/runs, sem apagar campos novos.
-            const pushMerge = mergeProfileForPush(readLocal().profile, d.profile);
+            const pushMerge = mergeProfileForPush(local.profile, d.profile);
             if (pushMerge.changed) putJson(PROFILE_KEY, pushMerge.profile);
             await doPush();                                      // mudança local mais nova: reenvia
         } else {
             // O story é monotônico: preserva o que o cache tinha e pega o maior.
-            writeLocal({ profile: merged.profile, story: mergeStory(readLocal().story, d.story) });
-            if (merged.changed) {
+            const story = mergeStory(local.story, d.story);
+            const storyGrew = JSON.stringify(story) !== JSON.stringify(d.story || {});
+            writeLocal({ profile: merged.profile, story });
+            if (merged.changed || storyGrew) {
                 // O cache tinha conquistas que a nuvem ainda não tem: manda o merge de volta.
                 version++;
                 markDirty(localStorage);
@@ -357,7 +393,10 @@ async function run() {
         for (;;) {
             if (!user) { clearTimeout(t); user = await showLogin(); waitMsg('Carregando seu progresso…'); }
             try { await loadFor(user); break; }
-            catch (e) { console.error('[cloud]', e); clearTimeout(t); await showError(e); waitMsg('Carregando seu progresso…'); }
+            catch (e) {
+                if (e?.code === 'outdated') { clearTimeout(t); await showOutdated(e.schema); }
+                console.error('[cloud]', e); clearTimeout(t); await showError(e); waitMsg('Carregando seu progresso…');
+            }
         }
     } finally { clearTimeout(t); }
     unmount();

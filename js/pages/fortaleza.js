@@ -3,7 +3,7 @@
 // precisa existir para outras pessoas te atacarem / você atacá-las.
 import { getProfile, saveProfile, ownedAuxIds, isTraining, STORY_KEY, GUARD_MAX,
     CARRY_MAX, VAULT_AUX_MAX, FORTRESS_DEFENSE_MAX, getAuxLocations, moveAux, setDefenseAux,
-    vaultTick, vaultDeposit, vaultWithdraw, toggleGuard, guardClear } from '../core/save.js';
+    vaultTick, vaultDeposit, vaultWithdraw, toggleGuard, guardClear, touchVault, touchDefense } from '../core/save.js';
 import { getCharacters, getAux, getNpcs } from '../data/catalog.js';
 import { applyProgress, RARITY_LABEL, rarityKey } from '../core/progression.js';
 import { imgSrc } from '../ui/img.js';
@@ -258,7 +258,9 @@ function renderFortressDefense() {
             if (amt <= 0) return;
             if ((p2.base?.vault || 0) < cost) { toast(`Sem dinheiro suficiente no cofre da Fortaleza. Deposite moedas no cofre (faltam ${fmt(cost - (p2.base?.vault || 0))} 🪙).`, true); return; }
             p2.base.vault -= cost;
+            touchVault(p2.base);
             d.durability = Math.min(d.maxDurability, d.durability + amt);
+            touchDefense(p2.base, d.id);
             saveProfile(p2);
             toast(`🔧 ${def.name} reparada (+${amt}).`);
             renderCoins(); renderFortressDefense();
@@ -275,6 +277,7 @@ function renderFortressDefense() {
             const name = fortressDefenseById(d.id)?.name || d.id;
             if (!confirm(`Remover ${name}? Você não recebe reembolso.`)) return;
             list.splice(slot, 1);
+            touchDefense(p2.base, d.id);
             saveProfile(p2);
             toast(`🗑️ ${name} removida.`);
             renderFortressDefense();
@@ -321,15 +324,20 @@ function renderFortressDefense() {
             }
             if ((p2.base?.vault || 0) < def.cost) { toast(`Sem dinheiro suficiente no cofre da Fortaleza. Deposite moedas no cofre (faltam ${fmt(def.cost - (p2.base?.vault || 0))} 🪙).`, true); return; }
             p2.base.vault -= def.cost;
+            touchVault(p2.base);
             const entry = { id: def.id, durability: def.maxDurability, maxDurability: def.maxDurability };
             const sameBroken = list.findIndex(d => d.id === def.id && (d.durability || 0) <= 0);
             if (sameBroken >= 0) list[sameBroken] = entry;
             else if (list.length < FORTRESS_DEFENSE_MAX) list.push(entry);
             else {
                 const brokenIdx = list.findIndex(d => (d.durability || 0) <= 0);
-                if (brokenIdx >= 0) list[brokenIdx] = entry;
-                else { toast(`Slots cheios.`, true); p2.base.vault += def.cost; saveProfile(p2); return; }
+                if (brokenIdx >= 0) {
+                    const removedId = list[brokenIdx]?.id;
+                    list[brokenIdx] = entry;
+                    if (removedId && removedId !== def.id) touchDefense(p2.base, removedId);
+                } else { toast(`Slots cheios.`, true); p2.base.vault += def.cost; touchVault(p2.base); saveProfile(p2); return; }
             }
+            touchDefense(p2.base, def.id);
             saveProfile(p2);
             toast(`🏗️ ${def.name} instalada na Fortaleza!`);
             renderCoins(); renderFortressDefense();

@@ -1,6 +1,6 @@
 // js/pages/dominacao.js — UI da Dominação (tela de mundos + mapa do mundo escolhido)
 import { requireLogin } from '../data/cloud.js';
-import { getProfile, saveProfile, ownsAux, FORTRESS_DEFENSE_MAX } from '../core/save.js';
+import { getProfile, saveProfile, ownsAux, FORTRESS_DEFENSE_MAX, touchVault } from '../core/save.js';
 import { getCharacters } from '../data/catalog.js';
 import { applyProgress } from '../core/progression.js';
 import { imgSrc } from '../ui/img.js';
@@ -10,7 +10,7 @@ import {
     requirementsMet, pendingIncome, collectAll, collectTerritory, getPendingAmbush, fleeAmbush,
     addToGarrison, removeFromGarrison, storyWorldCleared, agiotaOffer, buyAgiotaProtection,
     academyInfo, upgradeAcademy, effectiveAmbushChance, canConquer, rivalHeldTerritories,
-    activeAcademyInRegion, holdsAsStates, dedupeRivalHolds
+    activeAcademyInRegion, holdsAsStates, dedupeRivalHolds, touchTerritoryState
 } from '../core/domination.js';
 import { topbar, refreshCoins } from '../ui/meta-ui.js';
 import { buildTerritoryDefense } from '../modes/domination-run.js';
@@ -964,6 +964,7 @@ function renderPanel(world) {
         }
         if ((p.base?.vault || 0) < def.cost) { toast(`Sem dinheiro suficiente no cofre da Fortaleza. Deposite moedas no cofre (faltam ${fmt(def.cost - (p.base?.vault || 0))} 🪙).`, true); return; }
         p.base.vault -= def.cost;
+        touchVault(p.base);
         const entry = { id: def.id, durability: def.maxDurability, maxDurability: def.maxDurability };
         const sameBroken = list.findIndex(d => d.id === def.id && (d.durability || 0) <= 0);
         if (sameBroken >= 0) list[sameBroken] = entry;
@@ -971,9 +972,10 @@ function renderPanel(world) {
         else {
             const brokenIdx = list.findIndex(d => (d.durability || 0) <= 0);
             if (brokenIdx >= 0) list[brokenIdx] = entry;
-            else { p.base.vault += def.cost; saveProfile(p); toast('Slots cheios.', true); return; }
+            else { p.base.vault += def.cost; touchVault(p.base); saveProfile(p); toast('Slots cheios.', true); return; }
         }
         st.fortressDefense = list[0] || null;
+        touchTerritoryState(st);
         saveProfile(p);
         toast(`🏗️ ${def.name} instalada em ${t.name}.`);
         render();
@@ -994,8 +996,10 @@ function renderPanel(world) {
         if (amt <= 0) return;
         if ((p.base?.vault || 0) < cost) { toast(`Sem dinheiro suficiente no cofre da Fortaleza. Deposite moedas no cofre (faltam ${fmt(cost - (p.base?.vault || 0))} 🪙).`, true); return; }
         p.base.vault -= cost;
+        touchVault(p.base);
         d.durability = Math.min(d.maxDurability, d.durability + amt);
         st.fortressDefense = list[0] || null;
+        touchTerritoryState(st);
         saveProfile(p);
         toast(`🔧 ${def.name} reparada (+${amt}).`);
         render();
@@ -1014,6 +1018,7 @@ function renderPanel(world) {
         if (!confirm(`Remover ${name}? Você não recebe reembolso.`)) return;
         list.splice(slot, 1);
         st.fortressDefense = list[0] || null;
+        touchTerritoryState(st);
         saveProfile(p);
         toast(`🗑️ ${name} removida.`);
         render();

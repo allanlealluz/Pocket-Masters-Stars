@@ -78,6 +78,42 @@ export function territoryState(territoryId) {
     return d.territories?.[territoryId] || null;
 }
 
+// Marca de tempo do estado de um território (posse, acampamento, defesas, guarnição...).
+// O sync escolhe o estado inteiro pelo maior horário; a lápide de perda inclui esta marca.
+export function territoryStateTime(st) {
+    if (!st || typeof st !== 'object') return 0;
+    return Math.max(
+        Math.max(0, Math.floor(Number(st.conqueredAt) || 0)),
+        Math.max(0, Math.floor(Number(st.lastCollect) || 0)),
+        Math.max(0, Math.floor(Number(st.stateAt) || 0))
+    );
+}
+export function touchTerritoryState(st, at = Date.now()) {
+    if (!st || typeof st !== 'object') return 0;
+    const when = Math.max(0, Math.floor(Number(at) || 0)) || Date.now();
+    st.stateAt = Math.max(Math.max(0, Math.floor(Number(st.stateAt) || 0)), when);
+    return st.stateAt;
+}
+// Perde o território de vez: remove do mapa e grava a lápide em lostTerritories com horário
+// nunca menor que o último estado conhecido (um doc/cache antigo não devolve a base no sync).
+export function markTerritoryLost(p, territoryId, now = Date.now()) {
+    const d = p?.domination;
+    if (!d || !territoryId) return 0;
+    const prev = Math.max(0, Math.floor(Number(d.lostTerritories?.[territoryId]) || 0));
+    const st = d.territories?.[territoryId];
+    const when = Math.max(
+        Math.max(0, Math.floor(Number(now) || 0)) || Date.now(),
+        territoryStateTime(st),
+        prev
+    );
+    d.territories ??= {};
+    delete d.territories[territoryId];
+    d.lostTerritories ??= {};
+    d.lostTerritories[territoryId] = Math.max(prev, when);
+    if (d.pendingAmbush?.territoryId === territoryId) d.pendingAmbush = null;
+    return d.lostTerritories[territoryId];
+}
+
 export function isConquered(territoryId) {
     return !!territoryState(territoryId)?.conquered;
 }
@@ -217,12 +253,17 @@ export function conquerTerritory(territoryId, now = Date.now(), rng = Math.rando
     const p = getProfile();
     const d = p.domination;
     d.territories ??= {};
+    // Reconquista depois de perder: o novo estado precisa ser mais novo que a lápide (mesmo que
+    // o relógio deste aparelho esteja atrasado em relação ao que gravou a perda).
+    const prevLost = Math.max(0, Math.floor(Number(d.lostTerritories?.[territoryId]) || 0));
+    const stamp = Math.max(Math.max(0, Math.floor(Number(now) || 0)) || Date.now(), prevLost + 1);
     d.territories[territoryId] = {
         conquered: true,
-        conqueredAt: now,
+        conqueredAt: stamp,
         garrison: [],
         trainingLevel: 0,
-        lastCollect: now,
+        lastCollect: stamp,
+        stateAt: stamp,
     };
     if (d.lostTerritories) delete d.lostTerritories[territoryId];   // reconquista legítima limpa o túmulo
     // recompensas imediatas simples (moedas do castelo, se houver)
@@ -235,7 +276,7 @@ export function conquerTerritory(territoryId, now = Date.now(), rng = Math.rando
         artifact = findDominationArtifact(chk.territory.artifactId);
         const had = (p.aux || []).includes(chk.territory.artifactId);
         const wasLost = (p.base?.auxLost || []).includes(chk.territory.artifactId);
-        adoptAux(p, chk.territory.artifactId);
+        adoptAux(p, chk.territory.artifactId, stamp);
         artifactGained = !had || wasLost;
     }
 
@@ -323,6 +364,7 @@ export function collectTerritory(territoryId, now = Date.now()) {
     // IMPORTANTE: ler e salvar o MESMO objeto de perfil. getProfile() devolve uma cópia
     // desserializada a cada chamada; salvar outro getProfile() descartaria o lastCollect.
     st.lastCollect = now;
+    touchTerritoryState(st, now);
     if (amount > 0) p.coins = (p.coins || 0) + amount;
     saveProfile(p);
     return { ok: true, amount };
@@ -338,6 +380,7 @@ export function collectAll(now = Date.now()) {
         if (amt > 0) {
             total += amt;
             d.territories[tid].lastCollect = now;
+            touchTerritoryState(d.territories[tid], now);
         }
     }
     if (total > 0) p.coins = (p.coins || 0) + total;
@@ -364,6 +407,7 @@ export function addToGarrison(charId, territoryId) {
     const st = p.domination.territories[territoryId];
     st.garrison ??= [];
     if (!st.garrison.includes(charId)) st.garrison.push(charId);
+    touchTerritoryState(st);
     saveProfile(p);
     return { ok: true };
 }
@@ -379,7 +423,7 @@ export function removeFromGarrison(charId, territoryId = null) {
         if (!st?.garrison) continue;
         const before = st.garrison.length;
         st.garrison = st.garrison.filter(id => id !== charId);
-        if (st.garrison.length !== before) changed = true;
+        if (st.garrison.length !== before) { changed = true; touchTerritoryState(st); }
     }
     if (changed) saveProfile(p);
     return changed;
@@ -461,7 +505,9 @@ export function upgradeAcademy(territoryId) {
     const p = getProfile();
     if ((p.coins || 0) < info.cost) return { ok: false, reason: 'coins', cost: info.cost };
     p.coins -= info.cost;
-    p.domination.territories[territoryId].trainingLevel = info.level + 1;
+    const st = p.domination.territories[territoryId];
+    st.trainingLevel = info.level + 1;
+    touchTerritoryState(st);
     saveProfile(p);
     return { ok: true, level: info.level + 1, cost: info.cost, bonus: academyBonus(info.level + 1) };
 }

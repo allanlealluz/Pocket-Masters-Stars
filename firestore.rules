@@ -48,21 +48,41 @@ service cloud.firestore {
     }
 
     // ---------- progresso do jogador ----------
+    // `schema` é a versão estrutural do save. Escrita de cliente com esquema menor que o da
+    // nuvem é recusada: um jogo desatualizado não sobrescreve um save mais novo. `graves` são
+    // lápides monotônicas: só podem ser acrescentadas/avançadas, nunca removidas ou alteradas.
     match /jogadores/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
+      allow create: if request.auth != null && request.auth.uid == uid
         && request.resource.data.username is string
         && request.resource.data.username.size() >= 3
-        && request.resource.data.username.size() <= 20;
+        && request.resource.data.username.size() <= 20
+        && request.resource.data.get('schema', 0) is int;
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.username is string
+        && request.resource.data.username.size() >= 3
+        && request.resource.data.username.size() <= 20
+        && request.resource.data.get('schema', 0) is int
+        && request.resource.data.get('schema', 0) >= resource.data.get('schema', 0)
+        && (!('graves' in resource.data)
+            || (request.resource.data.get('graves', null) is map
+                && resource.data.graves.diff(request.resource.data.graves).removedKeys().size() == 0
+                && resource.data.graves.diff(request.resource.data.graves).changedKeys().size() == 0));
       allow delete: if false;
     }
 
     // ---------- Fortaleza pública (bases/{uid}) ----------
-    // O dono lê/escreve o próprio doc. Outra conta só pode ACRESCENTAR uma claim,
-    // e a claim precisa ser dela, caber no cofre e apontar um artefato exposto.
+    // O dono lê/escreve o próprio doc; `v` (BASE_SCHEMA) nunca regride: um cliente antigo
+    // não sobrescreve a base publicada por um cliente novo. Outra conta só pode ACRESCENTAR
+    // uma claim, e a claim precisa ser dela, caber no cofre e apontar um artefato exposto.
     match /bases/{uid} {
       allow read: if request.auth != null;
-      allow create, update, delete: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.get('v', 0) is int;
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.get('v', 0) is int
+        && request.resource.data.get('v', 0) >= resource.data.get('v', 0);
+      allow delete: if request.auth != null && request.auth.uid == uid;
 
       function claim() {
         return request.resource.data.claims[request.resource.data.claims.size() - 1];
@@ -108,7 +128,7 @@ service cloud.firestore {
         && (claim().capture == null || claim().capture is bool)
         && (claim().capture != true || claim().kind == 'territory')
         && (claim().get('raidId', null) == null
-            || (claim().get('raidId') is string && claim().get('raidId').size() <= 64))
+            || (claim().get('raidId', null) is string && claim().get('raidId', null).size() <= 64))
         && teamOk();
     }
 

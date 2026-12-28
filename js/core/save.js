@@ -12,6 +12,7 @@ import { STARTER_AUX, WORLDS } from '../data/story-data.js';
 import { TRAINER, trainingCost, maxLevels, trainingWins } from './trainer.js';
 import { AWAKENINGS, AWAKENING, awakePool, awakePrice, isAwakenable, maxLevelFor } from './awaken.js';
 import { emptyElementalCrystals, normalizeElementalCrystals } from './elements.js';
+import { normalizeGraves, bury as addGrave, isBuried as hasGrave } from './graves.js';
 
 export const PROFILE_KEY = 'pocketProfile';
 export const STORY_KEY = 'pocketStory';   // progresso das fases (usado por story.js)
@@ -59,17 +60,48 @@ const normalizeFortressDefenses = (b) => {
     const legacy = normalizeFortressDefense(b?.fortressDefense);
     return legacy ? [legacy] : [];
 };
+const normalizeStampMap = (raw) => {
+    const out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    for (const [k, v] of Object.entries(raw)) {
+        const at = Math.max(0, Math.floor(Number(v) || 0));
+        if (k && at) out[String(k)] = at;
+    }
+    return out;
+};
+const stampNow = (at) => {
+    const n = Math.floor(Number(at));
+    return Number.isFinite(n) && n > 0 ? n : Date.now();
+};
 const emptyBase = () => ({
-    guards: [], vault: 0, lastTick: 0,
+    guards: [], vault: 0, lastTick: 0, vaultAt: 0,
     carry: [], vaultAux: [], defenseAux: null, auxLost: [], exposed: [], auxSeeded: false,
-    fortressDefenses: [],
+    fortressDefenses: [], defenseAt: {},
     raidLog: [], raids: { won: 0, lost: 0, coinsLoot: 0 },
     lastNpcRaidAt: 0, pendingNpcRaid: null, lastCatchup: null
 });
+// Marca quando o cofre mudou (maior horário vence no merge) e quando cada defesa estrutural
+// mudou — inclusive a remoção, que fica como lápide em defenseAt[id].
+export function touchVault(b, at = Date.now()) {
+    if (!b || typeof b !== 'object') return 0;
+    const when = stampNow(at);
+    b.vaultAt = Math.max(Math.max(0, Math.floor(Number(b.vaultAt) || 0)), when);
+    return b.vaultAt;
+}
+export function touchDefense(b, id, at = Date.now()) {
+    if (!b || typeof b !== 'object' || !id) return 0;
+    const when = stampNow(at);
+    const map = b.defenseAt && typeof b.defenseAt === 'object' && !Array.isArray(b.defenseAt) ? { ...b.defenseAt } : {};
+    const key = String(id);
+    map[key] = Math.max(Math.max(0, Math.floor(Number(map[key]) || 0)), when);
+    b.defenseAt = map;
+    return map[key];
+}
 const normalizeBase = (b) => ({
     guards: strList(b?.guards).slice(0, GUARD_MAX),
     vault: Math.max(0, Math.floor(Number(b?.vault) || 0)),
     lastTick: Math.max(0, Math.floor(Number(b?.lastTick) || 0)),
+    vaultAt: Math.max(0, Math.floor(Number(b?.vaultAt) || 0)),
     carry: strList(b?.carry).slice(0, CARRY_MAX),
     vaultAux: strList(b?.vaultAux).slice(0, VAULT_AUX_MAX),
     defenseAux: typeof b?.defenseAux === 'string' && b.defenseAux ? b.defenseAux : null,
@@ -77,6 +109,7 @@ const normalizeBase = (b) => ({
     exposed: strList(b?.exposed),                 // legado: a migração consome e esvazia
     auxSeeded: !!b?.auxSeeded,
     fortressDefenses: normalizeFortressDefenses(b),
+    defenseAt: normalizeStampMap(b?.defenseAt),
     raidLog: Array.isArray(b?.raidLog) ? b.raidLog.slice(0, 10) : [],
     raids: {
         won: Math.max(0, Math.floor(Number(b?.raids?.won) || 0)),
@@ -128,6 +161,7 @@ const normalizeDomination = (d) => {
             // Acampamento destruído: o território continua seu, mas a academia não defende a região.
             campDestroyed: !!t.campDestroyed,
             lastCollect: Math.max(0, Number(t.lastCollect) || 0),
+            stateAt: Math.max(0, Number(t.stateAt) || 0),
             fortressDefenses: normalizeFortressDefenses(t),
         };
     }
@@ -194,7 +228,8 @@ const emptyProfile = () => ({ v: 1, coins: START_COINS, baseDone: false, chars: 
     domination: emptyDomination(),      // dominação ativa (1 por vez): { worldId, startedAt, territories: {...} }
     dominationEndedAt: 0,               // quando a run foi abandonada/trocada (túmulo para o sync não reviver)
     abismo: emptyAbismo(),              // recorde/saques do modo infinito (run atual vive na sessão)
-    raidFatigue: {}                     // { [charId]: 'YYYY-MM-DD' } — cansado para raids/Coliseu até o dia seguinte
+    raidFatigue: {},                    // { [charId]: 'YYYY-MM-DD' } — cansado para raids/Coliseu até o dia seguinte
+    graves: {}                          // lápides do sync: { "tipo:id": horário } — perda/destruição nunca ressuscita
 });
 
 // Normaliza skins/poeira de perfis antigos (antes desse sistema existir).
@@ -219,6 +254,7 @@ function prepareProfile(p) {
     p.dominationEndedAt = Math.max(0, Number(p.dominationEndedAt) || 0);
     p.abismo = normalizeAbismo(p.abismo);
     p.raidFatigue = (p.raidFatigue && typeof p.raidFatigue === 'object' && !Array.isArray(p.raidFatigue)) ? { ...p.raidFatigue } : {};
+    p.graves = normalizeGraves(p.graves);
     // Marca as fichas possuídas: applyProgress usa isto para aplicar Transcendência só ao time do jogador.
     for (const e of Object.values(p.chars || {})) if (e && typeof e === 'object') e._owned = true;
     if (!p.base.auxSeeded) seedAuxPlacement(p);
@@ -248,6 +284,16 @@ function save(p, opts) {
 }
 // Salva um perfil já montado (quem mexeu em várias partes de uma vez). Não relê o localStorage.
 export const saveProfile = (p, opts) => save(p, opts);
+
+// Lápides do perfil: registram perda, consumo ou destruição (ex.: mundo/variante de Incursões)
+// para o sync nunca ressuscitar aquilo num cache antigo. O horário nunca volta atrás.
+export function bury(kind, id, at) {
+    const p = getProfile();
+    addGrave(p, kind, id, at);
+    save(p, URGENT_SYNC);
+    return p;
+}
+export const isBuried = (kind, id, at = 0) => hasGrave(getProfile(), kind, id, at);
 
 
 export const owns = (id) => !!getProfile().chars[id];
@@ -357,17 +403,19 @@ export const ownsCarriedAux = (id) => carriedAuxIds().includes(id);
 
 // Garante que o artefato esteja na conta e o encaixa no primeiro espaço livre (mochila → cofre).
 // Se os dois estiverem cheios, ele fica desprotegido. Não salva: quem chama decide quando.
-export function adoptAux(p, id) {
+// Recuperar um artefato perdido grava a lápide auxRecovered:<id> (vence a perda antiga no sync).
+export function adoptAux(p, id, at = Date.now()) {
     if (!id) return false;
     const b = p.base;
-    let changed = false;
-    if (b.auxLost.includes(id)) { b.auxLost = b.auxLost.filter(x => x !== id); changed = true; }
+    let changed = false, recovered = false;
+    if (b.auxLost.includes(id)) { b.auxLost = b.auxLost.filter(x => x !== id); changed = true; recovered = true; }
     const known = STARTER_AUX.includes(id) || earnedFromProgress().includes(id);
-    if (!known && !p.aux.includes(id)) { p.aux.push(id); changed = true; }
+    if (!known && !p.aux.includes(id)) { p.aux.push(id); changed = true; recovered = true; }
     if (!b.carry.includes(id) && !b.vaultAux.includes(id)) {
         if (b.carry.length < CARRY_MAX) { b.carry.push(id); changed = true; }
         else if (b.vaultAux.length < VAULT_AUX_MAX) { b.vaultAux.push(id); changed = true; }
     }
+    if (recovered) addGrave(p, 'auxRecovered', id, at);
     return changed;
 }
 
@@ -438,6 +486,7 @@ export function setDefenseAux(id) {
 // opts.onlyLoose: nunca tira da mochila nem do cofre de artefatos (que são protegidos).
 export function loseAuxFromProfile(ids, p = getProfile(), opts = {}) {
     const onlyLoose = !!opts.onlyLoose;
+    const lostAt = stampNow(opts.at);
     const list = [...new Set((Array.isArray(ids) ? ids : [ids]).filter(Boolean))];
     const b = p.base, owned = new Set(ownedFrom(p)), removed = [];
     const protectedIds = onlyLoose ? new Set([...b.carry, ...b.vaultAux]) : null;
@@ -449,6 +498,7 @@ export function loseAuxFromProfile(ids, p = getProfile(), opts = {}) {
         b.vaultAux = b.vaultAux.filter(x => x !== id);
         if (b.defenseAux === id) b.defenseAux = null;
         p.aux = p.aux.filter(x => x !== id);
+        addGrave(p, 'auxLost', id, lostAt);
         removed.push(id);
     }
     if (removed.length) save(p);
@@ -757,7 +807,7 @@ export function vaultTick() {
     const days = Math.floor((now - b.lastTick) / BASE_TICK_MS);
     if (days <= 0 || b.vault <= 0) { b.lastTick = now; save(p); return { gained: 0 }; }
     const gained = Math.max(10, Math.floor(b.vault * BASE_INTEREST * days));
-    b.vault += gained; b.lastTick = now; save(p);
+    b.vault += gained; touchVault(b, now); b.lastTick = now; save(p);
     return { gained, days };
 }
 
@@ -765,14 +815,14 @@ export function vaultDeposit(n) {
     n = Math.floor(Math.abs(Number(n) || 0));
     const p = getProfile(), b = p.base;
     if (n <= 0 || p.coins < n) return false;
-    p.coins -= n; b.vault += n; save(p); return true;
+    p.coins -= n; b.vault += n; touchVault(b); save(p); return true;
 }
 
 export function vaultWithdraw(n) {
     n = Math.floor(Math.abs(Number(n) || 0));
     const p = getProfile(), b = p.base;
     if (n <= 0 || b.vault < n) return false;
-    b.vault -= n; p.coins += n; save(p); return true;
+    b.vault -= n; p.coins += n; touchVault(b); save(p); return true;
 }
 
 export function toggleGuard(id) {
@@ -816,9 +866,13 @@ export function installFortressDefense(defId, maxDurability = 100) {
     else if (list.length < FORTRESS_DEFENSE_MAX) list.push(entry);
     else {
         const brokenIdx = list.findIndex(d => (d.durability || 0) <= 0);
-        if (brokenIdx >= 0) list[brokenIdx] = entry;
-        else return p.base.fortressDefenses;
+        if (brokenIdx >= 0) {
+            const removedId = list[brokenIdx]?.id;
+            list[brokenIdx] = entry;
+            if (removedId && removedId !== defId) touchDefense(p.base, removedId);
+        } else return p.base.fortressDefenses;
     }
+    touchDefense(p.base, defId);
     p.base.fortressDefenses = normalizeFortressDefenses(p.base);
     save(p);
     return p.base.fortressDefenses;
@@ -831,6 +885,7 @@ export function repairFortressDefense(indexOrId, amount = 100) {
     const d = list[idx];
     if (!d) return p.base.fortressDefenses;
     d.durability = Math.min(d.maxDurability, Math.max(0, d.durability) + Math.max(0, Math.floor(Number(amount) || 0)));
+    touchDefense(p.base, d.id);
     p.base.fortressDefenses = normalizeFortressDefenses(p.base);
     save(p);
     return p.base.fortressDefenses;
@@ -841,7 +896,9 @@ export function removeFortressDefense(indexOrId) {
     const list = p.base.fortressDefenses = normalizeFortressDefenses(p.base);
     const idx = typeof indexOrId === 'number' ? indexOrId : list.findIndex(d => d.id === indexOrId);
     if (idx < 0) return p.base.fortressDefenses;
+    const removedId = list[idx]?.id;
     list.splice(idx, 1);
+    if (removedId) touchDefense(p.base, removedId);   // lápide: remoção vence reinstalação antiga no sync
     p.base.fortressDefenses = normalizeFortressDefenses(p.base);
     save(p);
     return p.base.fortressDefenses;
@@ -854,6 +911,7 @@ export function damageFortressDefense(indexOrId, amount = 25) {
     const d = list[idx];
     if (!d) return p.base.fortressDefenses;
     d.durability = Math.max(0, d.durability - Math.max(0, Math.floor(Number(amount) || 0)));
+    touchDefense(p.base, d.id);
     p.base.fortressDefenses = normalizeFortressDefenses(p.base);
     save(p);
     return p.base.fortressDefenses;
