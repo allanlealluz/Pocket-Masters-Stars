@@ -79,7 +79,8 @@ function startHost() {
         const now = performance.now();
         acc += Math.min(now - last, 250); last = now;           // aba em segundo plano não gera "salto" de tempo
         while (acc >= STEP) { battle.tick(STEP); ai?.update(STEP); acc -= STEP; }
-        publish(++ticks % SYNC_EVERY === 0 || !!battle.winner);
+        const send = ++ticks % SYNC_EVERY === 0 || !!battle.winner;
+        if (!document.hidden || send) publish(send);
         if (battle.winner) clearInterval(loop);
     }, STEP);
 }

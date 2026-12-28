@@ -3,7 +3,7 @@
 import { getProfile, saveProfile } from '../core/save.js';
 import { getCharacters, getNpcs } from '../data/catalog.js';
 import { imgSrc } from '../ui/img.js';
-import { maybeCreatePendingNpcRaid, simulateNpcRaid, getPendingNpcRaid, NPC_RAID_AUTO_MS } from './npc-raid.js';
+import { maybeCreatePendingNpcRaid, simulateNpcRaid, getPendingNpcRaid, NPC_RAID_AUTO_MS, NPC_RAID_MIN_MS } from './npc-raid.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => Number(n).toLocaleString('pt-BR');
@@ -133,8 +133,16 @@ export async function checkNpcRaidGlobal() {
     try {
         const p = getProfile();
         if (!p?.baseDone) return;
-        const cat = await ensureCatalog();
-        const raid = maybeCreatePendingNpcRaid(cat);
+        let raid;
+        if (p.base.pendingNpcRaid) {
+            raid = maybeCreatePendingNpcRaid();
+        } else {
+            const last = Number(p.base.lastNpcRaidAt) || 0;
+            if (!last || Date.now() - last >= NPC_RAID_MIN_MS) {
+                const cat = await ensureCatalog();
+                raid = maybeCreatePendingNpcRaid(cat);
+            }
+        }
         // Aviso único das invasões NPC simuladas em lote (catch-up offline): mostra e consome.
         const pNow = getProfile();
         const catchup = pNow.base.lastCatchup;
