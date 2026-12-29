@@ -474,6 +474,30 @@ As páginas em `pages/` usam `<base href="../">`, então dentro delas caminhos c
 Links entre telas usam `pages/nome.html`. A navegação feita por JS
 (`location.href`) também aponta para `pages/nome.html`; apenas o menu inicial é `index.html`.
 
+### Controles: teclado e controle de videogame
+
+A batalha aceita teclado (configurável em `pages/controles.html`, salvo em `localStorage`
+`pocketKeybinds`) e **controle de videogame** pela Gamepad API (`navigator.getGamepads()`).
+O mapeamento e a leitura pura ficam em `js/core/gamepad.js` (configuração em `localStorage`
+`pocketGamepad`); o polling e a integração com a interface ficam em `js/ui/ui-gamepad.js`,
+carregado em todas as páginas.
+
+- **Padrão (controles com mapeamento padrão Xbox/PlayStation):** A/✕, B/○, X/□ e Y/△ acionam
+  Habilidade 1, Habilidade 2, Habilidade 3 e Artefato; LB/RB (L1/R1) trocam para o aliado
+  anterior/próximo, pulando mortos e aliados no Limbo. Os botões entram pela mesma porta dos
+  cliques do HUD (`triggerBattleAction` em `js/ui/ui-keyboard.js`), inclusive roubo, cópia e
+  transformação com escolha.
+- **Menus e janelas de escolha:** o D-pad ou o analógico esquerdo move o foco, A/✕ confirma e
+  B/○ volta/fecha. Nas janelas de escolha da batalha (roubo, transformação, ficha e fim de jogo)
+  o foco fica preso à janela. A leitura usa borda de pressionamento (segurar não repete a ação)
+  e zona morta de 0,55 no analógico.
+- **Configuração:** a página ⚙️ Controles mostra o status do controle conectado, permite
+  remapear cada ação (clicar no botão e apertar o botão do controle), ativar/desativar o controle
+  e restaurar o padrão. Em controles sem `mapping: 'standard'`, o rótulo exibe o número do botão.
+- **Sem Gamepad API (Node/testes ou navegador antigo):** o módulo é no-op e não quebra o jogo.
+  `node test/gamepad.test.mjs` cobre mapeamento, armazenamento, leitura por borda, D-pad/analógico,
+  a porta da batalha e a presença do módulo nas páginas.
+
 ### Áudio da batalha
 
 `js/audio/audio.js` gera **tudo** com a Web Audio API — não há `.mp3`/`.ogg` no projeto.
@@ -556,6 +580,7 @@ Se o PowerShell bloquear o `npm`, rode direto:
     node test/view-state.test.mjs
     node test/arena-bg.test.mjs
     node test/audio.test.mjs
+    node test/gamepad.test.mjs
     node test/bruto.test.mjs
     node test/crit-react.test.mjs
     node test/awaken.test.mjs

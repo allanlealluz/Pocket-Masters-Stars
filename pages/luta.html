@@ -23,7 +23,7 @@
         <button id="audio-toggle" type="button" title="Ativar áudio" aria-label="Ativar áudio" aria-pressed="false">🔇</button>
         <input id="audio-volume" type="range" min="0" max="100" value="70" aria-label="Volume da batalha">
     </div>
-    <a id="kb-link" href="pages/controles.html?back=pages/luta.html" title="Trocar teclas do teclado" aria-label="Trocar teclas" style="position:fixed;top:8px;right:10px;z-index:9999;font-size:1.2rem;text-decoration:none;background:rgba(0,0,0,.55);color:#00d2d3;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:4px 10px;">⌨️</a>
+    <a id="kb-link" href="pages/controles.html?back=pages/luta.html" title="Teclas do teclado e botões do controle" aria-label="Trocar teclas e botões do controle" style="position:fixed;top:8px;right:10px;z-index:9999;font-size:1.2rem;text-decoration:none;background:rgba(0,0,0,.55);color:#00d2d3;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:4px 10px;">⌨️</a>
 
     <div id="screen-connect" style="display:flex; flex-direction:column; justify-content:center; align-items:center; min-height:100dvh; box-sizing:border-box; gap:15px; padding:20px;">
         <h2 style="color:#00d2d3; margin:0; text-shadow: 2px 2px 4px black;">Pocket Masters Arena</h2>
@@ -67,5 +67,6 @@
         ).join('');
     </script>
     <script type="module" src="js/modes/npc-raid-global.js"></script>
+    <script type="module" src="js/ui/ui-gamepad.js"></script>
 </body>
 </html>

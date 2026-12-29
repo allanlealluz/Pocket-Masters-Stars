@@ -19,6 +19,9 @@
         .actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
         .warn { color: #ff7675; font-size: .88rem; min-height: 1.3em; margin-top: 8px; }
         .hint { color: var(--dim); font-size: .85rem; margin-top: 6px; }
+        .gp-status { color: var(--dim); font-size: .88rem; margin-top: 8px; }
+        .gp-status.on { color: #35d07f; }
+        .section-title { margin-top: 28px; font-size: 1.25rem; }
         .back { display: inline-block; margin-top: 18px; color: var(--cyan); text-decoration: none; }
         .back:hover { text-decoration: underline; }
     </style>
@@ -26,8 +29,8 @@
 <body>
 <main>
     <nav class="topbar" id="top"></nav>
-    <h1>⌨️ Controles</h1>
-    <p class="sub">Como jogar pelo teclado durante uma batalha. Você pode trocar as teclas aqui — clicar no botão e apertar a nova tecla — ou voltar ao padrão.</p>
+    <h1>⌨️🎮 Controles</h1>
+    <p class="sub">Como jogar pelo teclado e pelo controle durante uma batalha. Você pode trocar as teclas e os botões aqui — clicar no botão e apertar a nova tecla/botão — ou voltar ao padrão.</p>
 
     <table class="kb-table" id="table">
         <thead><tr><th>Ação</th><th>Tecla</th></tr></thead>
@@ -42,9 +45,28 @@
         <a class="ghost" href="index.html" style="text-decoration:none;color:inherit">Pronto, voltar</a>
     </div>
 
+    <h2 class="section-title">🎮 Controle</h2>
+    <p class="sub">O controle funciona na batalha e nos menus. Na batalha, A/✕, B/○, X/□ e Y/△ usam as habilidades 1, 2, 3 e o Artefato; LB/RB (ou L1/R1) trocam de aliado. Nos menus e nas janelas de escolha, o direcional ou o analógico esquerdo move o foco, A/✕ confirma e B/○ volta ou fecha.</p>
+    <p class="gp-status" id="gp-status">🎮 Nenhum controle detectado. Conecte um controle USB/Bluetooth e aperte qualquer botão.</p>
+
+    <table class="kb-table" id="gp-table">
+        <thead><tr><th>Ação</th><th>Botão</th></tr></thead>
+        <tbody></tbody>
+    </table>
+
+    <div class="warn" id="gp-warn"></div>
+    <p class="hint">Clique no botão ao lado da ação e aperte o botão desejado no controle. Em controles sem mapeamento padrão (Xbox/PlayStation), o rótulo mostra o número do botão. O analógico esquerdo também navega nos menus.</p>
+
+    <div class="actions">
+        <button id="gp-toggle" class="ghost" type="button">🎮 Controle ativado (clique para desativar)</button>
+        <button id="btnGpReset" class="ghost" type="button">↺ Restaurar padrão do controle</button>
+    </div>
+
     <a class="back" id="backBtn" href="pages/seletor.html">← Voltar para a seleção</a>
 </main>
 
+<script>window.__POCKET_GAMEPAD_DISABLE__ = true;</script>
+<script type="module" src="js/ui/ui-gamepad.js"></script>
 <script type="module" src="js/pages/controles.js"></script>
 </body>
 </html>
