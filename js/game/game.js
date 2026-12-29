@@ -160,6 +160,7 @@ async function catalog() {
 }
 
 async function startPvp(d) {
+    const skinsReady = preloadSkins();                             // skins em paralelo com o catálogo
     const cat = await catalog();
     const collect = sessionStorage.getItem('pocketMode') === 'pvpcolecao' || isMaxMode();
     let teamA = (collect || !cat) ? myLocalTeam : resolveTeam(myLocalTeam, cat.chars);
@@ -176,8 +177,9 @@ async function startPvp(d) {
             if (auxB2) auxB2 = { ...auxB2, charge: 100 };
         }
     }
-    await preloadSkins();                                           // skins ativas na luta (o catálogo com skin do seletor não vem na sessionStorage)
+    // Skins ativas na luta (o catálogo com skin do seletor não vem na sessionStorage)
     const all = cat ? await withNpcs(cat.chars) : [...teamA, ...teamB];
+    await skinsReady;
     try {
         teamA = effectiveList(teamA);                               // só o SEU time: skin é sua, não do adversário
         teamA = attachForms(teamA, all);
@@ -228,9 +230,10 @@ export async function startAIMatch() {
     $('status').innerText = 'Carregando dados...';
     let story = storySetup();
     try {
-        const [c, a] = await Promise.all([getCharacters(), getAux()]);          // mesmo catálogo do seletor: banco primeiro
+        // Mesmo catálogo do seletor (banco primeiro) + skins ativas na luta em paralelo:
+        // os modos História/Raid/etc. remontam o time pelo catálogo cru e precisam da skin antes do effectiveList.
+        const [c, a] = await Promise.all([getCharacters(), getAux(), preloadSkins()]);
         if (story) story = storySetup(a.list, c.list);   // o chefe do Cap. 2 vem do catálogo do banco
-        await preloadSkins();                                                   // skins ativas na luta (modos História/Raid/etc. remontam o time pelo catálogo cru)
         const seed = Date.now();
         let teamA, auxA, teamB, auxB, structA = null, structB = null, lvl, arena = null, bg = null, boss = null, abismoEnergyBonus = 0;
 

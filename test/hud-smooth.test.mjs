@@ -119,5 +119,32 @@ t('auxiliar: barra de carga atualiza no mesmo nó', () => {
     assert.equal(aux.getAttribute('onpointerdown'), "useAux('p1')");
 });
 
+t('roster: imagem do time é preservada quando HP/atributos mudam', () => {
+    const img0 = document.querySelector('#hud-me .team-roster img');
+    assert.ok(img0, 'ícone do roster existe');
+    state.p1.team[0].image = 'img/aither_pixelart.png';
+    state.p1.buffs.atk = 8;
+    draw();
+    const img = document.querySelector('#hud-me .team-roster img');
+    assert.equal(img, img0, 'trocar a imagem reutiliza o mesmo nó');
+    assert.equal(img.getAttribute('src'), 'img/aither_pixelart.png');
+    state.p1.team[0].hp = 33;
+    draw();
+    assert.equal(document.querySelector('#hud-me .team-roster img'), img, 'HP/atributos não recriam a imagem');
+    assert.match(img.getAttribute('title'), /33\/\d+ HP/);
+    assert.match(document.querySelector('#hud-me .hud-stats').textContent, /18/);
+
+    state.p1.team.push({ ...state.p1.team[0], name: 'Beta', hp: 50, maxHp: 100, image: 'img/allmight_pixelart.png' });
+    draw();   // adicionar alguém ao time muda a quantidade de slots: remonta o roster uma vez
+    const two = document.querySelectorAll('#hud-me .team-roster img');
+    assert.equal(two.length, 2);
+    state.p1.activeIdx = 1;
+    draw();
+    assert.equal(document.querySelectorAll('#hud-me .team-roster img')[0], two[0], 'troca de ativo preserva os ícones');
+    assert.equal(two[1].classList.contains('active'), true);
+    assert.equal(two[1].hasAttribute('onpointerdown'), false, 'quem está em campo não tem handler de troca');
+    assert.equal(two[0].hasAttribute('onpointerdown'), true, 'reserva continua clicável para trocar');
+});
+
 console.log('\nhud-smooth: tudo ok');
 process.exit(0);

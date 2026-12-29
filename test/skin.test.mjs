@@ -48,12 +48,16 @@ assert.deepEqual(skinnedFields(foe, skins, profile), { name: 'Inimigo', image: '
 const gameSrc = fs.readFileSync(new URL('../js/game/game.js', import.meta.url), 'utf8');
 assert.match(gameSrc, /import\s*\{[^}]*\bpreloadSkins\b[^}]*\beffectiveList\b[^}]*\}\s*from\s*['"]\.\.\/ui\/skin\.js['"]/);
 const startPvp = gameSrc.slice(gameSrc.indexOf('async function startPvp'), gameSrc.indexOf('// ---------- modo contra a IA'));
-assert.match(startPvp, /await preloadSkins\(\)/, 'PvP carrega as skins');
+assert.match(startPvp, /preloadSkins\(\)/, 'PvP carrega as skins');
+assert.ok(startPvp.indexOf('preloadSkins()') < startPvp.indexOf('teamA = effectiveList(teamA)'),
+    'PvP espera as skins antes do effectiveList');
 assert.match(startPvp, /teamA\s*=\s*effectiveList\(teamA\)/, 'PvP aplica skin no time do jogador');
 assert.ok(startPvp.indexOf('teamA = effectiveList(teamA)') < startPvp.indexOf('teamA = attachForms(teamA'),
     'PvP aplica skin antes de attachForms');
 const startAI = gameSrc.slice(gameSrc.indexOf('export async function startAIMatch'));
-assert.match(startAI, /await preloadSkins\(\)/, 'modos IA/História carregam as skins');
+assert.match(startAI, /preloadSkins\(\)/, 'modos IA/História carregam as skins');
+assert.ok(startAI.indexOf('preloadSkins()') < startAI.indexOf('teamA = effectiveList(teamA)'),
+    'modos IA/História esperam as skins antes do effectiveList');
 assert.match(startAI, /teamA\s*=\s*effectiveList\(teamA\)/, 'modos IA/História aplicam skin no time do jogador');
 assert.ok(startAI.indexOf('teamA = effectiveList(teamA)') < startAI.indexOf('teamA = attachForms(teamA'),
     'modos IA/História aplicam skin antes de attachForms');

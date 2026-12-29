@@ -79,7 +79,7 @@ function build(stage) {
                 <div class="f-badges"></div>
             </div>
             <div class="f-cues"></div>
-            <div class="f-sprite"><img alt="" decoding="async"></div>
+            <div class="f-sprite"><img alt="" decoding="async" fetchpriority="high"></div>
             <div class="f-shadow"></div>
             <div class="f-summon"></div>
         </div>`;

@@ -36,8 +36,10 @@ function showSource() {
 }
 
 async function loadCharacters() {
+    const skinsReady = preloadSkins();   // skins e catálogo em paralelo; aplica a skin antes de desenhar
     try {
         const result = await getCharacters();
+        await skinsReady;
         state.catalogChars = result.list;
         state.sources.chars = result.source;
         refreshCharacters({ keepTeam: false });
@@ -137,10 +139,8 @@ async function boot() {
     renderTeamBar();
     initTabelas();
 
-    await preloadSkins();       // skin ativa aparece nos cards e na barra do time
-
-    await loadCharacters();
-    await loadAux();
+    // Catálogo, artefatos e skins disparam juntos (antes eram três idas ao banco em fila).
+    await Promise.all([loadCharacters(), loadAux()]);
 
     refreshMatchPanel();
     await renderIntro(mode);
