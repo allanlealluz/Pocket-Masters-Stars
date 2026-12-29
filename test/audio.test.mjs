@@ -40,7 +40,7 @@ t('eventos estruturados do host não quebram', () => {
     const events = [
         ['damage', { amount: 12, crit: false }], ['damage', { amount: 30, crit: true }],
         ['flamesStart', {}], ['status', { kind: 'flames' }], ['status', { kind: 'shield' }],
-        ['status', { kind: 'shock' }], ['freeze', {}], ['dodge', {}], ['graze', {}],
+        ['status', { kind: 'shock' }], ['freeze', {}], ['energyDrain', { amount: 10 }], ['dodge', {}], ['graze', {}],
         ['skill', { skill: 'Chamas', types: ['Fogo'] }], ['skill', { skill: 'Gelo', types: ['Gelo'] }],
         ['skill', { skill: 'Vento', types: ['Vento'], aoe: true }], ['cast', {}], ['charging', {}],
         ['heal', { amount: 10 }], ['heal', { amount: 2, source: 'regeneração' }],

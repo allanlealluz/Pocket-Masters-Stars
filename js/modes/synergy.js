@@ -69,6 +69,13 @@ export function resolveSynergy(team, chosenId) {
   return qualified.sort((a, b) => b.tier - a.tier || a.id.localeCompare(b.id))[0] || null;
 }
 
+function drainEnergy(battle, foe, amount) {
+  const v = Math.max(0, Math.floor(Number(amount) || 0));
+  if (!v || !foe) return;
+  foe.energy = Math.max(0, foe.energy - v);
+  battle.emit('energyDrain', { side: foe.side, name: foe.fighter?.name || 'Inimigo', amount: v });
+}
+
 function installSynergyListeners(battle, side, synergy) {
   if (!battle || !synergy?.bonus) return;
   battle._synergyListeners = battle._synergyListeners || {};
@@ -85,8 +92,7 @@ function installSynergyListeners(battle, side, synergy) {
       if (e.type !== 'skill' || e.side !== side) return;
       if (e.stype !== 'dmg') return;
       const foe = FOE();
-      const v = Math.max(0, Number(bonus.onAttack.drainEnergy) || 0);
-      if (v > 0) { foe.energy = Math.max(0, foe.energy - v); battle.emit('freeze', { side: foe.side, name: foe.fighter?.name || 'Inimigo', amount: v }); }
+      drainEnergy(battle, foe, bonus.onAttack.drainEnergy);
       // Extras do ataque: chamas (Fogo), veneno (Planta) e limpeza de buffs (Neutro).
       const fxs = [];
       if (bonus.onAttack.flames) fxs.push({ type: 'flames', target: 'enemy', ...bonus.onAttack.flames });
@@ -143,8 +149,8 @@ function installSynergyListeners(battle, side, synergy) {
       if (e.stype !== 'buff') return;
       const p = P(), foe = FOE();
       // Água: dreno de energia a cada hab de buff (sem cooldown) e limpeza dos debuffs do time.
-      const v = Math.max(0, Number(bonus.onBuffSkill.drainEnergy) || 0);
-      if (v > 0) { foe.energy = Math.max(0, foe.energy - v); battle.emit('freeze', { side: foe.side, name: foe.fighter?.name || 'Inimigo', amount: v }); }
+      // É só dreno: não pode emitir `freeze` (congelamento/gelo visual), que é outro efeito.
+      drainEnergy(battle, foe, bonus.onBuffSkill.drainEnergy);
       if (bonus.onBuffSkill.cleanse) runEffects(battle, p, foe, [{ type: 'cleanse', target: 'self', team: true }], {});
       const s = bonus.onBuffSkill.summon;
       if (!s) return;

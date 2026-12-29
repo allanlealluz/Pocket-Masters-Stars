@@ -9,6 +9,7 @@ globalThis.window = { location: { href: '' } };
 
 const { Battle } = await import('../js/engine/battle.js');
 const { Modifier } = await import('../js/engine/modifiers.js');
+const { narrate, cueOf } = await import('../js/engine/narrator.js');
 const { SYNERGIES, SYNERGY_BY_ID, detectSynergies, applySynergyToBattle } = await import('../js/modes/synergy.js');
 
 const S = (name, cost, type, mult = 0, effects = [], extra = {}) =>
@@ -53,11 +54,15 @@ t('fogo: +15% dano e chamas por 4s no forte (2s no base)', () => {
 t('água: hab de buff drena energia do inimigo (e limpa debuffs no forte)', () => {
     const b = setup('el:agua', { teamA: [F('a', { skills: [S('buff', 0, 'buff')] })] });
     const P = b.player('a');
+    const events = [];
+    b.on(e => events.push(e));
     P.addMod(new Modifier({ key: 'weak', tag: 'debuff', durationMs: 5000 }));
     P.energy = 100; b.player('b').energy = 50;
     b.useSkill('a', 0);
     assert.equal(b.player('b').energy, 40);
     assert.equal(P.mods.some(m => m.key === 'weak'), false, 'o forte limpa os debuffs do time');
+    assert.ok(!events.some(e => e.type === 'freeze'), 'dreno de energia não é congelamento (sem gelo visual)');
+    assert.ok(events.some(e => e.type === 'energyDrain' && e.amount === 10), 'emite dreno de energia próprio');
 
     const c = setup('el:agua', { tier: 'weak', teamA: [F('a', { skills: [S('buff', 0, 'buff')] })] });
     c.player('a').addMod(new Modifier({ key: 'weak', tag: 'debuff', durationMs: 5000 }));
@@ -65,6 +70,13 @@ t('água: hab de buff drena energia do inimigo (e limpa debuffs no forte)', () =
     c.useSkill('a', 0);
     assert.equal(c.player('b').energy, 40);
     assert.equal(c.player('a').mods.some(m => m.key === 'weak'), true, 'o base só drena');
+});
+
+t('dreno de energia aparece no log como dreno (não como Congelamento)', () => {
+    const line = narrate({ type: 'energyDrain', name: 'Inimigo', amount: 10 });
+    assert.ok(line && /energia/i.test(line.m) && !/Congelamento/i.test(line.m));
+    const cues = cueOf({ type: 'energyDrain', side: 'b', name: 'Inimigo', amount: 10 });
+    assert.ok(cues.length === 1 && !/❄️|CONGELADA/.test(cues[0].text));
 });
 
 t('terra/vento/elétrico: atributos de equipe', () => {

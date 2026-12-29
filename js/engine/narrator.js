@@ -56,6 +56,7 @@ const T = {
     bleedStrike: (e) => [`🩸 ${e.name} sangrou pelo ataque que deu: levou ${e.amount} de dano em si (pulso base ${e.base})!`, C.dmg],
     shockStart:  (e) => [`🔌 SHOCK em ${e.name}! (${e.duration}s)`, C.dmg],
     freeze:      (e) => [e.amount >= 100 ? `Congelamento Total! Energia de ${e.name} foi a zero!` : `Congelamento! ${e.name} perdeu ${e.amount} de Energia!`, C.dmg],
+    energyDrain: (e) => [`💧 ${e.name} perdeu ${e.amount} de energia!`, C.dmg],
     steal:       (e) => [`🌀 ${e.name} teve ${e.amount} de energia ROUBADA${e.to ? ' por ' + e.to : ''}!`, C.dmg],
     energySwap:  (e) => [`🔄 ${e.by} trocou as barras: você ficou com ${e.mine}E (a dele) e ele com ${e.theirs}E (a sua)!`, C.buff],
     invert:      (e) => [`🔁 INVERSO: ${e.by} trocou ${e.toMe} efeito(s) seu(s) pelos ${e.toYou} dele(s)!`, C.dmg],
@@ -125,6 +126,7 @@ export function cueOf(e) {
         case 'blocked':     return [tag(e.side, '🛡️ BLOQUEOU!', 'good')];
         case 'interrupted': return [tag(e.side, '💢 INTERROMPIDA!', 'bad')];
         case 'freeze':      return [tag(e.side, '❄️ ENERGIA CONGELADA', 'bad')];
+        case 'energyDrain': return [tag(e.side, `💧 ENERGIA -${e.amount}`, 'bad')];
         case 'steal':       return [tag(e.side, `🌀 ENERGIA ROUBADA -${e.amount}`, 'bad')];
         case 'ward':        return e.failed ? [tag(e.side, '🔆 LUZ ENDURECIDA', 'bad')] : [{ side: e.side, kind: 'banner', text: '🔆 BARRAS DE LUZ', sub: `${(e.bars || []).length} barra(s) — quebre todas!`, tone: 'buff' }];
         case 'wardBreak':   return [tag(e.side, `💥 BARRA QUEBRADA (${e.left})`, 'good')];

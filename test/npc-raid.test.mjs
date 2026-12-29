@@ -98,14 +98,21 @@ t('sem territórios conquistados a invasão ataca a Fortaleza', () => {
     assert.equal(raid.territoryId, null);
 });
 
-t('defesa muito superior não perde para NPC fraco', () => {
+t('defesa só perde quando a ameaça inimiga é maior', () => {
     // O caso relatado: ameaça NPC 30-40 contra Fortaleza 117 não pode vencer.
     assert.equal(defenderWinChance(117, 35), 1);
     assert.equal(defenderWinChance(117, 40), 1);
     assert.equal(defenderWinChance(60, 30), 1);
-    // Equilíbrio fica perto de 50% e atacante bem mais forte tem chance alta.
-    assert.ok(Math.abs(defenderWinChance(50, 50) - 0.5) < 0.001);
-    assert.ok(defenderWinChance(40, 80) < 0.1);
+    // Empate (ou defesa maior) é vitória certa da defesa, em qualquer dificuldade.
+    assert.equal(defenderWinChance(50, 50), 1);
+    assert.equal(defenderWinChance(50, 49), 1);
+    assert.equal(defenderWinChance(50, 50, 'mestre'), 1);
+    assert.equal(defenderWinChance(50, 49, 'dificil'), 1);
+    // Com margem inimiga maior já existe chance de derrota, crescendo com a diferença.
+    const slight = defenderWinChance(50, 51);
+    assert.ok(slight < 1 && slight > 0.5, `vantagem pequena ainda favorece a defesa: ${slight}`);
+    assert.ok(defenderWinChance(40, 80) < 0.1, 'atacante 2x maior vence quase sempre');
+    assert.ok(defenderWinChance(40, 80, 'mestre') <= defenderWinChance(40, 80), 'dificuldade pesa contra a defesa');
 });
 
 console.log('\nInvasões NPC: frequência e alvos ok');

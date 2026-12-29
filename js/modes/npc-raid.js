@@ -26,16 +26,18 @@ function rand(seed) { // simples LCG para previsibilidade por tick
     return () => { s = (Math.imul(1664525, s) + 1013904223) >>> 0; return s / 0x100000000; };
 }
 
-// Chance de a DEFESA vencer uma invasão NPC. Escala forte com a diferença de ameaça:
-// igualdade ~50%; defesa 2x maior não perde; atacante 2x maior vence quase sempre.
+// Chance de a DEFESA vencer uma invasão NPC. A defesa só pode perder quando a
+// ameaça dos invasores é ESTRITAMENTE maior; acima disso a chance inimiga cresce
+// rápido com a diferença (atacante 2x maior vence quase sempre) e a dificuldade
+// do modo ainda pesa contra o defensor.
 const DIFF_WIN_PENALTY = { moderado: 0, dificil: 0.04, mestre: 0.08 };
 
 export function defenderWinChance(defThreat, atkThreat, difficulty = 'moderado') {
     const def = Math.max(1, Number(defThreat) || 1);
     const atk = Math.max(1, Number(atkThreat) || 1);
-    if (def >= atk * 2) return 1;                      // fortificação/defesa muito superior: vitória certa
-    const r = atk / def;
-    const base = 1 / (1 + Math.pow(r, 4));
+    if (atk <= def) return 1;                          // defesa igual ou superior: invasor não vence
+    const r = atk / def;                               // r > 1
+    const base = 1 / Math.pow(r, 4);
     const penalty = DIFF_WIN_PENALTY[difficulty] || 0;
     return Math.max(0.05, Math.min(0.95, base - penalty));
 }
