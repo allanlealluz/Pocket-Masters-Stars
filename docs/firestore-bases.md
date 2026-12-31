@@ -69,8 +69,8 @@ equivalente a não abrir a página e não pode ser impedido apenas com regras.
 4. Na vitória, o atacante fica com **30% do cofre** (mínimo 20 se houver ≥ 80) e **um artefato desprotegido** (aleatório).
    - Se ele ainda não tem aquele artefato, ele o leva normalmente.
    - **Se todos os artefatos desprotegidos dela já são dele**, o artefato dela some e **vira 400 moedas** para ele (sem duplicar a coleção).
-5. O atacante **escreve uma `claim` IMEDIATAMENTE ao clicar em Atacar** (antes da luta começar) — é a marcação de tentativa. Se a pessoa ganhar, escreve no fim outra claim de vitória; a vítima colapsa as duas em uma única entrada “venceu…” pelo **`raidId`** do ataque. Se não ganhar (perdeu, travou, desistiu), só fica o rastro da tentativa = “rebatido”.
-   - clique em Atacar: `{ coins: 0, auxId: null, win: false, attempted: true, raidId }`
+5. Ao confirmar o time no seletor, o atacante **escreve uma `claim` imediatamente antes da luta começar** — é a marcação da tentativa e já inclui o time escolhido. Se a pessoa ganhar, escreve no fim outra claim de vitória; a vítima colapsa as duas em uma única entrada “venceu…” pelo **`raidId`** do ataque. Se não ganhar (perdeu, travou, desistiu), fica o rastro da tentativa = “rebatido”, com o time registrado.
+   - início da luta: `{ coins: 0, auxId: null, win: false, attempted: true, team, raidId }`
    - vitória: `{ coins: parte do cofre, auxId, win: true, duplicate: false|true, raidId }`
    - consolidação numa entrada só por ataque (`raidId`; claims antigas sem ele ainda agrupam por invasor + 5 min).
    A defesa usa **1 artefato desprotegido** (o escolhido pelo dono ou um aleatório). Mochila (até 4, usáveis nas lutas) e cofre de artefatos (até 4, seguros e inertes) nunca entram no loot nem na defesa.

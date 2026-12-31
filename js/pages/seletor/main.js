@@ -64,12 +64,31 @@ async function loadAux() {
     }
 }
 
-function sendTeam() {
+async function sendTeam() {
     if (!canStart()) return;
 
     sessionStorage.setItem('myPocketTeam', JSON.stringify(state.team));
     if (state.aux) sessionStorage.setItem('myPocketAux', JSON.stringify(state.aux));
     else sessionStorage.removeItem('myPocketAux');
+
+    if (state.flags.kind === 'raid' && state.raidTarget?.uid && state.raidTarget.uid !== 'npc') {
+        try {
+            const [bp, raid] = await Promise.all([
+                import('../../data/base-public.js'),
+                import('../../modes/raid-run.js')
+            ]);
+            const run = raid.getRaidRun();
+            const recorded = await bp.claimRaidOnVictim(state.raidTarget, {
+                coins: 0, auxId: null, win: false, attempted: true,
+                territoryId: state.raidTarget.territoryId || null,
+                kind: state.raidTarget.kind === 'territory' ? 'territory' : 'base',
+                capture: !!state.raidTarget.capture,
+                team: state.team,
+                raidId: run?.raidId || null
+            });
+            if (!recorded) console.warn('[seletor] tentativa de invasão não registrada');
+        } catch (e) { console.warn('[seletor] tentativa de invasão não registrada', e); }
+    }
 
     writeMatchConfig(state.cfg);
     sessionStorage.setItem('pocketMode', pocketModeFor({ kind: state.flags.kind, cfg: state.cfg }));
