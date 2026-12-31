@@ -274,6 +274,9 @@
                 ${bonusLine}
                 <p class="inc-sync">${syncNote ? esc(syncNote) : ''}</p>
                 ${focusNote}
+                <div class="inc-worlds-bar">
+                    <a class="ghost" href="pages/mundos.html">🌌 Ver os 12 mundos e planetas</a>
+                </div>
             </div>
             <div class="inc-planets">
                 ${planets.map(p => incursionPlanetHtml(ev, info, p, state, protectedId, protectedDef, nowMs)).join('')}

@@ -1,14 +1,14 @@
 // node test/mundos.test.mjs
-// Página dos 12 mundos/planetas da Incursão, aviso de colisão na página principal e
+// Página dos 12 mundos/planetas da Incursão, acesso pelo evento Incursão e
 // integração com o topbar. Usa datas fixas (a 1ª edição é 10–24/01/2027).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
     INCURSION_EVENT_ID, getIncursionPreview, worldsWithCollision
 } from '../js/data/incursion-preview.js';
-import { homeIncursionHtml, fmtHomeRange } from '../js/pages/home-incursion.js';
 
 const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+const exists = (p) => fs.existsSync(new URL('../' + p, import.meta.url));
 const t = (name, fn) => { fn(); console.log('ok -', name); };
 
 const BEFORE = new Date(2026, 11, 31, 12, 0, 0); // 31/12/2026 (prévia)
@@ -79,74 +79,30 @@ t('página dos mundos carrega CSS/JS, base e módulo de controle', () => {
     assert.match(js, /topbar\('mundos'\)/);
 });
 
-t('página principal traz o card da Incursão e link para os mundos', () => {
+t('tela inicial não mostra Incursão nem planetas', () => {
     const html = read('index.html');
-    assert.match(html, /id="home-incursion"/);
-    assert.match(html, /js\/pages\/home-incursion\.js/);
+    assert.doesNotMatch(html, /home-incursion/i, 'sem card da Incursão na home');
+    assert.doesNotMatch(html, /pages\/mundos\.html/, 'sem link/atalho de planetas na home');
+    assert.doesNotMatch(html, /pages\/eventos\.html\?evento=incursao/, 'sem link de Incursão na home');
+    assert.doesNotMatch(html, /Mundos e Planetas/i);
     assert.match(html, /js\/ui\/ui-gamepad\.js/);
-    assert.match(html, /pages\/mundos\.html/);
+    assert.equal(exists('js/pages/home-incursion.js'), false, 'módulo do card da home removido');
     const css = read('CSS/index.css');
-    assert.match(css, /\.home-incursion\s*\{/);
-    assert.match(css, /\.hi-card/);
-    assert.match(css, /\.hi-planets/);
-    // index.html não carrega meta.css: o card usa cores literais, não variáveis --surface etc.
-    const start = css.indexOf('.home-incursion');
-    assert.ok(start > 0, 'estilos do card na home');
-    assert.doesNotMatch(css.slice(start), /var\(--(surface|border|cyan|text|dim)\)/, 'home não depende de variáveis do meta.css');
+    assert.doesNotMatch(css, /\.home-incursion|\.hi-card|\.hi-planets/);
 });
 
-t('topbar ganha aba de Mundos', () => {
+t('topbar tem aba de Mundos (visível também no evento Incursão)', () => {
     const js = read('js/ui/meta-ui.js');
     assert.match(js, /href="pages\/mundos\.html"/);
     assert.match(js, /active === 'mundos'/);
     assert.match(js, /🪐/);
+    assert.match(read('pages/eventos.html'), /topbar\('eventos'\)/);
 });
 
-t('homeIncursionHtml mostra os 3 planetas e links da edição', () => {
-    assert.equal(fmtHomeRange(new Date(2027, 0, 10).getTime(), new Date(2027, 0, 24).getTime()), '10/01 a 24/01/2027');
-    assert.equal(fmtHomeRange(new Date(2026, 11, 28).getTime(), new Date(2027, 0, 5).getTime()), '28/12/2026 a 05/01/2027');
-
-    const preview = getIncursionPreview(BEFORE);
-    const html = homeIncursionHtml(preview);
-    assert.match(html, /Incursão/);
-    assert.match(html, /Próxima colisão/);
-    assert.match(html, /10\/01 a 24\/01\/2027/);
-    for (const name of ['Nívargar Congelado', 'Forja de Azaroth', 'Neon do Condor']) {
-        assert.ok(html.includes(name), `planeta ${name} no card`);
-    }
-    assert.match(html, /href="pages\/mundos\.html"/);
-    assert.match(html, /href="pages\/eventos\.html\?evento=incursao&amp;edicao=inc1"/);
-    assert.match(html, /planeta=inc1_gelo/);
-    assert.match(html, /Midgard/);
-
-    const activeHtml = homeIncursionHtml(getIncursionPreview(ACTIVE));
-    assert.match(activeHtml, /Colisão em andamento/);
-    assert.match(activeHtml, /is-active/);
-
-    // aceita Date direto
-    assert.match(homeIncursionHtml(BEFORE), /Nívargar Congelado/);
-});
-
-t('homeIncursionHtml trata ausência de edição e escapa HTML', () => {
-    const empty = homeIncursionHtml(getIncursionPreview(AFTER));
-    assert.match(empty, /Sem edição agendada/);
-    assert.match(empty, /Nenhum planeta/);
-    assert.match(empty, /pages\/mundos\.html/);
-
-    const evil = {
-        hasSchedule: true, active: false, start: 0, end: 0,
-        editionKey: 'inc1', editionId: 'inc1',
-        edition: { name: '<img src=x>' },
-        planets: [{
-            id: 'x" onmouseover="alert(1)', name: '<script>alert(1)</script>', icon: '<b>',
-            color: 'red" onclick="x', worldInfo: { name: '<i>M</i>', icon: '&' }
-        }]
-    };
-    const out = homeIncursionHtml(evil);
-    assert.doesNotMatch(out, /<script>/);
-    assert.doesNotMatch(out, /<img src=x>/);
-    assert.doesNotMatch(out, /onmouseover="/);
-    assert.doesNotMatch(out, /onclick="/);
-    assert.match(out, /&lt;script&gt;/);
-    assert.match(out, /&lt;img src=x&gt;/);
+t('evento Incursão linka para a página dos 12 mundos', () => {
+    const html = read('pages/eventos.html');
+    assert.match(html, /class="inc-worlds-bar"/);
+    assert.match(html, /<a class="ghost" href="pages\/mundos\.html">🌌 Ver os 12 mundos e planetas<\/a>/);
+    const css = read('CSS/eventos.css');
+    assert.match(css, /\.inc-worlds-bar/);
 });

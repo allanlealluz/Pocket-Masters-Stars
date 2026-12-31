@@ -88,6 +88,9 @@
 .inc-bonus.lost { color: #ff9b95; }
 .inc-note { margin: 6px 0 0; color: var(--dim); font-size: .82rem; line-height: 1.45; }
 .inc-sync { margin: 6px 0 0; color: var(--ok); font-size: .82rem; min-height: 1.1em; }
+.inc-worlds-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.inc-worlds-bar .ghost { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 8px 13px; }
+.inc-worlds-bar .ghost:hover { border-color: var(--cyan); color: #fff; }
 .inc-planets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; align-items: start; }
 .inc-planet { padding: 15px; border: 2px solid var(--border); border-radius: 16px; background: var(--surface); }
 .inc-planet.protected { border-color: var(--ok); box-shadow: 0 0 0 1px rgba(53,208,127,.25), 0 12px 28px rgba(0,0,0,.35); }
