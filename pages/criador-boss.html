@@ -12,155 +12,274 @@
 <body>
 <main class="criador-boss">
     <nav class="topbar" id="top"></nav>
-    <h1>👹 Criador de Chefes</h1>
-    <p class="sub">Cadastre chefes na coleção <code>chefes</code> do Firestore. Os chefes daqui entram na Caçada de Chefes (Boss Hunt) e nas fases da Incursão — sem mexer no <code>json/bosses.json</code> original.</p>
 
-    <div class="grid">
-        <section class="card">
-            <h2>Dados do chefe</h2>
+    <header class="boss-head">
+        <div>
+            <h1>👹 Criador de Chefes</h1>
+            <p class="sub">Monte o chefe por seções, importe mecânicas de outros chefes e acompanhe a pré-visualização ao vivo. O que você salvar aqui vai para a coleção <code>chefes</code> do Firestore e entra no Boss Hunt e nas fases da Incursão — sem mexer no <code>json/bosses.json</code> original.</p>
+        </div>
+        <span class="boss-pill">🔥 Firestore · <code>chefes</code></span>
+    </header>
 
-            <label for="existente">Carregar um chefe existente (para editar)</label>
-            <div class="row">
-                <div class="block"><select id="existente"><option value="">— novo chefe —</option></select></div>
-                <button class="ghost" id="btnCarregar" type="button">Carregar</button>
+    <section class="card boss-start">
+        <div class="start-row">
+            <div class="fld grow">
+                <label for="existente">Carregar um chefe existente (para editar)</label>
+                <select id="existente"><option value="">— novo chefe —</option></select>
             </div>
-
-            <label for="nome">Nome do chefe <span class="req">*</span></label>
-            <input id="nome" placeholder="Ex.: Mefyst, o Inverno" autocomplete="off">
-
-            <label for="id">ID (gerado pelo nome; você pode editar) <span class="req">*</span></label>
-            <input id="id" placeholder="Ex.: boss_mefyst" autocomplete="off" spellcheck="false">
-
-            <div class="row">
-                <div class="block">
-                    <label for="world">Mundo</label>
-                    <select id="world"></select>
-                </div>
-                <div class="block">
-                    <label for="bg">Fundo de arena</label>
-                    <input id="bg" placeholder="Ex.: world-midgard" autocomplete="off">
-                </div>
+            <div class="start-actions">
+                <button class="ghost" id="btnCarregar" type="button">Abrir para editar</button>
+                <button class="ghost" id="btnNovo" type="button">＋ Novo chefe</button>
             </div>
+        </div>
+    </section>
 
-            <div class="row">
-                <div class="block">
-                    <label for="tier">Tier</label>
-                    <input id="tier" value="boss" autocomplete="off">
+    <div class="boss-layout">
+        <div class="boss-main">
+            <!-- 1. DADOS -->
+            <section class="card boss-sec" id="secDados">
+                <div class="sec-head">
+                    <span class="sec-num">1</span>
+                    <div>
+                        <h2>Dados do chefe</h2>
+                        <p>Identidade, mundo, função e textos que aparecem no catálogo e na luta.</p>
+                    </div>
                 </div>
-                <div class="block">
-                    <label for="rarity">Raridade</label>
-                    <select id="rarity">
-                        <option value="normal">Comum</option>
-                        <option value="rare">Raro</option>
-                        <option value="epic">Épico</option>
-                        <option value="legendary" selected>Lendário</option>
-                    </select>
+
+                <div class="fld-grid">
+                    <div class="fld fld-wide">
+                        <label for="nome">Nome do chefe <span class="req">*</span></label>
+                        <input id="nome" placeholder="Ex.: Mefyst, o Inverno" autocomplete="off">
+                    </div>
+                    <div class="fld">
+                        <label for="id">ID (gerado pelo nome; pode editar) <span class="req">*</span></label>
+                        <input id="id" placeholder="Ex.: boss_mefyst" autocomplete="off" spellcheck="false">
+                    </div>
+                    <div class="fld">
+                        <label for="world">Mundo</label>
+                        <select id="world"></select>
+                    </div>
+                    <div class="fld">
+                        <label for="bg">Fundo de arena</label>
+                        <input id="bg" placeholder="Ex.: world-midgard" autocomplete="off">
+                    </div>
+                    <div class="fld">
+                        <label for="role">Papel</label>
+                        <select id="role">
+                            <option value="Heroi">Herói</option>
+                            <option value="Selvagem">Selvagem</option>
+                            <option value="Lutador">Lutador</option>
+                            <option value="Magico">Mágico</option>
+                            <option value="Mecanico">Mecânico</option>
+                        </select>
+                    </div>
+                    <div class="fld">
+                        <label for="rarity">Raridade</label>
+                        <select id="rarity">
+                            <option value="normal">Comum</option>
+                            <option value="rare">Raro</option>
+                            <option value="epic">Épico</option>
+                            <option value="legendary" selected>Lendário</option>
+                        </select>
+                    </div>
+                    <div class="fld">
+                        <label for="tier">Tier</label>
+                        <input id="tier" value="boss" autocomplete="off">
+                    </div>
+                    <div class="fld">
+                        <label for="level">Nível</label>
+                        <input id="level" type="number" step="1" value="1">
+                    </div>
+                    <div class="fld">
+                        <label for="order">Ordem</label>
+                        <input id="order" type="number" step="1" value="10">
+                    </div>
+                    <div class="fld">
+                        <label for="types">Tipos (separados por vírgula) <span class="req">*</span></label>
+                        <input id="types" list="typesList" placeholder="Ex.: Trevas, Fogo" autocomplete="off">
+                        <datalist id="typesList">
+                            <option value="Trevas"></option>
+                            <option value="Luz"></option>
+                            <option value="Fogo"></option>
+                            <option value="Agua"></option>
+                            <option value="Vento"></option>
+                            <option value="Terra"></option>
+                            <option value="Neutro"></option>
+                            <option value="Planta"></option>
+                            <option value="Gelo"></option>
+                        </datalist>
+                    </div>
+                    <div class="fld">
+                        <label for="icon">Ícone</label>
+                        <input id="icon" placeholder="👹" autocomplete="off">
+                    </div>
                 </div>
-                <div class="block">
-                    <label for="role">Papel</label>
-                    <select id="role">
-                        <option value="Heroi">Herói</option>
-                        <option value="Selvagem">Selvagem</option>
-                        <option value="Lutador">Lutador</option>
-                        <option value="Magico">Mágico</option>
-                        <option value="Mecanico">Mecânico</option>
-                    </select>
+
+                <div class="checks">
+                    <label class="check"><input type="checkbox" id="npc" checked> NPC (não entra no catálogo do jogador)</label>
+                    <label class="check"><input type="checkbox" id="boss" checked> É um chefe</label>
                 </div>
-            </div>
 
-            <div class="row">
-                <div class="block">
-                    <label for="types">Tipos (separados por vírgula) <span class="req">*</span></label>
-                    <input id="types" list="typesList" placeholder="Ex.: Trevas, Fogo" autocomplete="off">
-                    <datalist id="typesList">
-                        <option value="Trevas"></option>
-                        <option value="Luz"></option>
-                        <option value="Fogo"></option>
-                        <option value="Agua"></option>
-                        <option value="Vento"></option>
-                        <option value="Terra"></option>
-                        <option value="Neutro"></option>
-                        <option value="Planta"></option>
-                        <option value="Gelo"></option>
-                    </datalist>
+                <div class="fld-grid fld-grid-top">
+                    <div class="fld fld-wide">
+                        <label for="desc">Descrição</label>
+                        <textarea id="desc" placeholder="Como o chefe luta e o que o jogador deve saber."></textarea>
+                    </div>
+                    <div class="fld fld-wide">
+                        <label for="lore">Lore (opcional)</label>
+                        <textarea id="lore" placeholder="Uma frase de sabor sobre o chefe."></textarea>
+                    </div>
                 </div>
-                <div class="block small">
-                    <label for="icon">Ícone</label>
-                    <input id="icon" placeholder="👹" autocomplete="off">
+            </section>
+
+            <!-- 2. APARÊNCIA E ATRIBUTOS -->
+            <section class="card boss-sec" id="secVisual">
+                <div class="sec-head">
+                    <span class="sec-num">2</span>
+                    <div>
+                        <h2>Aparência e atributos</h2>
+                        <p>Imagem do chefe, atributos base e fases de vida.</p>
+                    </div>
                 </div>
-                <div class="block small">
-                    <label for="order">Ordem</label>
-                    <input id="order" type="number" step="1" value="10">
+
+                <div class="visual-grid">
+                    <div class="img-panel">
+                        <div class="fld">
+                            <span class="fld-label">Imagem do chefe</span>
+                            <div class="img-modes" role="radiogroup" aria-label="Origem da imagem">
+                                <label><input type="radio" name="imgmode" value="db" checked> Enviar arquivo (imgbb)</label>
+                                <label><input type="radio" name="imgmode" value="path"> Link direto / caminho</label>
+                            </div>
+                        </div>
+                        <div class="fld">
+                            <label for="imagePath">Link ou caminho da imagem</label>
+                            <input id="imagePath" placeholder="https://i.ibb.co/... ou img/bosses/nome.png" hidden>
+                        </div>
+                        <div class="fld">
+                            <label for="imageFile">Arquivo da imagem</label>
+                            <input id="imageFile" type="file" accept="image/*">
+                        </div>
+                        <small class="hint">
+                            “Enviar arquivo” manda a imagem para o imgbb e grava o link no Firestore (configure a chave em <code>imgbb-config.local.js</code>).
+                            “Link direto” aceita um caminho do projeto (<code>img/bosses/nome.png</code>) ou um link <code>https://</code>. Links <code>http://</code> são recusados.
+                        </small>
+                        <img id="preview" alt="Pré-visualização do chefe">
+                    </div>
+
+                    <div class="stats-panel">
+                        <div class="fld-grid stats-grid">
+                            <div class="fld">
+                                <label for="hp">HP</label>
+                                <input id="hp" type="number" step="1" value="250">
+                            </div>
+                            <div class="fld">
+                                <label for="maxHp">HP máximo</label>
+                                <input id="maxHp" type="number" step="1" value="250">
+                            </div>
+                            <div class="fld">
+                                <label for="atk">ATK</label>
+                                <input id="atk" type="number" step="1" value="6">
+                            </div>
+                            <div class="fld">
+                                <label for="crit">Crítico (%)</label>
+                                <input id="crit" type="number" step="1" value="5">
+                            </div>
+                            <div class="fld">
+                                <label for="eva">Esquiva (%)</label>
+                                <input id="eva" type="number" step="1" value="5">
+                            </div>
+                        </div>
+                        <div class="fld stats-phases">
+                            <label for="phases">Fases de vida (frações entre 0 e 1, separadas por vírgula)</label>
+                            <input id="phases" placeholder="Ex.: 0.66, 0.33" autocomplete="off">
+                            <small class="hint">Opcional. Ex.: <code>0.66, 0.33</code> ou <code>[0.5]</code>.</small>
+                        </div>
+                    </div>
                 </div>
-                <div class="block small">
-                    <label for="level">Nível</label>
-                    <input id="level" type="number" step="1" value="1">
+            </section>
+
+            <!-- 3. HABILIDADES -->
+            <section class="card boss-sec" id="secSkills">
+                <div class="sec-head">
+                    <span class="sec-num">3</span>
+                    <div>
+                        <h2>Habilidades do chefe</h2>
+                        <p>Preencha nome, custo e tipo primeiro. Bônus e efeitos ficam logo abaixo; use ↑ ↓ duplicar e remover para organizar.</p>
+                    </div>
                 </div>
-            </div>
+                <div id="skills" class="skill-list"></div>
+                <button id="btnAddSkill" class="ghost add-btn" type="button">➕ Adicionar habilidade</button>
+            </section>
 
-            <div class="checks">
-                <label class="check"><input type="checkbox" id="npc" checked> NPC (não entra no catálogo do jogador)</label>
-                <label class="check"><input type="checkbox" id="boss" checked> É um chefe</label>
-            </div>
+            <!-- 4. MECÂNICAS -->
+            <section class="card boss-sec" id="secMechs">
+                <div class="sec-head">
+                    <span class="sec-num">4</span>
+                    <div>
+                        <h2>Mecânicas do chefe</h2>
+                        <p>Busque mecânicas prontas em outros chefes ou monte a sua. A descrição de cada mecânica é atualizada ao vivo.</p>
+                    </div>
+                </div>
 
-            <label for="imagePath">Imagem do chefe</label>
-            <div class="img-modes" role="radiogroup" aria-label="Origem da imagem">
-                <label><input type="radio" name="imgmode" value="db" checked> Enviar arquivo (imgbb)</label>
-                <label><input type="radio" name="imgmode" value="path"> Link direto</label>
-            </div>
-            <input id="imagePath" placeholder="https://i.ibb.co/... ou img/bosses/nome.png" hidden>
-            <input id="imageFile" type="file" accept="image/*">
-            <small class="hint">
-                “Enviar arquivo” envia a imagem para o imgbb e grava o link no Firestore (configure a chave em <code>imgbb-config.local.js</code>).
-                “Link direto” aceita um caminho do projeto (<code>img/bosses/nome.png</code>) ou um link <code>https://</code> de imagem. Links <code>http://</code> são recusados.
-            </small>
-            <img id="preview" alt="pré-visualização do chefe">
+                <div class="import-panel">
+                    <div class="import-title">
+                        <b>🔎 Buscar mecânicas de chefes existentes</b>
+                        <small>Escolha um chefe para ver o que ele usa e importe uma mecânica ou todas de uma vez.</small>
+                    </div>
+                    <div class="import-row">
+                        <div class="fld grow">
+                            <label for="importBoss">Chefe de referência</label>
+                            <select id="importBoss"><option value="">— escolha um chefe —</option></select>
+                        </div>
+                        <button id="btnImportAll" class="ghost" type="button" disabled>⬇️ Importar todas</button>
+                    </div>
+                    <div id="importList" class="import-list"></div>
+                </div>
 
-            <h3>Atributos</h3>
-            <div class="row">
-                <div class="block"><label for="hp">HP</label><input id="hp" type="number" step="1" value="250"></div>
-                <div class="block"><label for="maxHp">HP máximo</label><input id="maxHp" type="number" step="1" value="250"></div>
-                <div class="block"><label for="atk">ATK</label><input id="atk" type="number" step="1" value="6"></div>
-                <div class="block"><label for="crit">Crítico (%)</label><input id="crit" type="number" step="1" value="5"></div>
-                <div class="block"><label for="eva">Esquiva (%)</label><input id="eva" type="number" step="1" value="5"></div>
-            </div>
+                <div class="mech-addbar">
+                    <div class="fld grow">
+                        <label for="mechTypeSel">Adicionar nova mecânica</label>
+                        <select id="mechTypeSel"></select>
+                    </div>
+                    <button id="btnAddMech" class="ghost" type="button">➕ Adicionar mecânica</button>
+                </div>
 
-            <label for="phases">Fases de vida (frações entre 0 e 1, separadas por vírgula)</label>
-            <input id="phases" placeholder="Ex.: 0.66, 0.33" autocomplete="off">
-            <small class="hint">Opcional. Ex.: <code>0.66, 0.33</code> ou <code>[0.5]</code>.</small>
+                <div id="mechanicsBox" class="mech-list"></div>
+            </section>
+        </div>
 
-            <label for="desc">Descrição</label>
-            <textarea id="desc" placeholder="Como o chefe luta e o que o jogador deve saber."></textarea>
+        <aside class="boss-side">
+            <section class="card preview-card">
+                <div class="side-title">
+                    <h2>👹 Pré-visualização</h2>
+                    <span class="hint-inline">ao vivo</span>
+                </div>
+                <div id="previewCard" class="boss-preview"></div>
+                <div class="boss-actions">
+                    <button id="btnValidar" class="ghost" type="button">✅ Validar</button>
+                    <button id="btnCopiar" class="ghost" type="button">📋 Copiar JSON</button>
+                    <button id="btnSalvar" class="primary" type="button">💾 Salvar no Firebase</button>
+                </div>
+                <p id="status" role="status"></p>
+                <div id="problems" class="problems" hidden></div>
+                <details class="sk-adv">
+                    <summary><b>JSON gerado</b><small>Atualiza ao validar</small></summary>
+                    <pre id="out">—</pre>
+                </details>
+            </section>
 
-            <label for="lore">Lore (opcional)</label>
-            <textarea id="lore" placeholder="Uma frase de sabor sobre o chefe."></textarea>
-
-            <h3>Mecânicas do chefe (JSON)</h3>
-            <textarea id="mechanics" class="json" spellcheck="false" placeholder='[]'>[]</textarea>
-            <small class="hint" id="mechanicsHelp"></small>
-            <div id="mechanicsPreview" class="preview-list"></div>
-
-            <h3>Habilidades do chefe</h3>
-            <div id="skills"></div>
-            <button id="btnAddSkill" class="ghost" type="button">➕ Adicionar habilidade</button>
-
-            <div id="problems"></div>
-            <div class="actions">
-                <button id="btnValidar" class="ghost" type="button">Validar</button>
-                <button id="btnCopiar" class="ghost" type="button">Copiar JSON</button>
-                <button id="btnSalvar" class="primary" type="button">Salvar no Firebase</button>
-            </div>
-            <p id="status"></p>
-        </section>
-
-        <section class="card">
-            <h2>O que vai ser salvo</h2>
-            <pre id="out">—</pre>
-            <h2 style="margin-top:14px">Chefes já cadastrados <small id="count"></small></h2>
-            <p id="vazio" class="hint" hidden>Nada cadastrado ainda.</p>
-            <div id="lista"></div>
-            <div class="actions"><button id="btnReload" class="ghost" type="button">Recarregar lista</button></div>
-        </section>
+            <section class="card list-card">
+                <div class="side-title">
+                    <h2>📚 Chefes cadastrados <small id="count"></small></h2>
+                </div>
+                <div class="fld">
+                    <input id="buscaBoss" placeholder="Buscar por nome, id, mundo..." autocomplete="off" aria-label="Buscar chefe">
+                </div>
+                <p id="vazio" class="hint" hidden>Nada cadastrado ainda.</p>
+                <div id="lista" class="boss-list"></div>
+                <button id="btnReload" class="ghost add-btn" type="button">🔄 Recarregar lista</button>
+            </section>
+        </aside>
     </div>
 </main>
 
