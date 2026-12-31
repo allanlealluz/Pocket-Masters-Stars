@@ -72,6 +72,39 @@ test('roster do Coliseu: só os 20 atuais; campeões antigos do banco são ignor
     assert.equal(adriano.image, CHAMPS[0].image, 'a arte local prevalece');
 });
 
+// Regressão do "hit kill" do Tito: o documento antigo no Firestore (atkPercent 180, vulnMult 2.25,
+// hp 39, atk 14, chargeRequired 3, custos 25/35) não pode sobrescrever a ficha local do JSON.
+test('ficha local manda: documento atrasado do banco não ressuscita o Tito antigo', () => {
+    const local = by('camp_tito');
+    const titoVelhoDoBanco = {
+        id: 'camp_tito', name: 'Tito (banco)', desc: 'desc velha do banco', order: 5, image: 'img/npcs/camp_tito.svg',
+        hp: 39, maxHp: 39, atk: 14, crit: 4, eva: 3,
+        mechanics: [{ type: 'charge', every: 20, first: 8, windup: 2.5, atkPercent: 180, vulnMult: 2.25, vulnS: 5 }],
+        skills: local.skills.map(s => ({ ...s, cost: 25, chargeRequired: 3 }))
+    };
+    const merged = onlyCurrentChampions(CHAMPS, [titoVelhoDoBanco]).find(c => c.id === 'camp_tito');
+    assert.equal(merged.mechanics[0].atkPercent, local.mechanics[0].atkPercent, 'atkPercent local (50) prevalece sobre o 180 do banco');
+    assert.equal(merged.mechanics[0].vulnMult, local.mechanics[0].vulnMult, 'vulnMult local prevalece');
+    assert.equal(merged.hp, local.hp, 'stats locais prevalecem');
+    assert.equal(merged.atk, local.atk, 'stats locais prevalecem');
+    assert.deepEqual(merged.skills.map(s => s.cost), local.skills.map(s => s.cost), 'skills locais prevalecem');
+    assert.equal(merged.name, 'Tito (banco)', 'apresentação (nome) pode vir do banco');
+    assert.equal(merged.order, local.order, 'ordem local');
+    assert.equal(merged.image, local.image, 'arte local');
+});
+
+test('Tito: carga é 50% do ATK (nem 180% do hit kill, nem o typo 0.5%)', () => {
+    const m = by('camp_tito').mechanics[0];
+    assert.equal(m.type, 'charge');
+    assert.equal(m.atkPercent, 50, '50% do ATK: a investida machuca sem one-shot');
+    assert.ok(m.vulnMult <= 1.5, 'janela de exposição contida');
+    // Na prática: com ATK 26 (luta 30 realista), a investida dá floor(26*0.5)*1.3 ≈ 16 — não mata
+    // ninguém de vida cheia. Com 180% dava floor(26*1.8)*1.3 ≈ 60: hit kill.
+    const hit50 = Math.floor(26 * 0.5) * 1.3;
+    const hit180 = Math.floor(26 * 1.8) * 1.3;
+    assert.ok(hit50 < 20 && hit180 > 55, '50% é golpe de trueiro; 180% é atropelamento');
+});
+
 // ---------- dinâmicas de arena ----------
 test('crítico brutal: ×2 em vez de ×1,5', () => {
     const mk = (arena) => { const b = new Battle([F('A', 100, 10, 100, 0, [S('hit', 10, 'dmg', 1, 1)])], [F('B', 100, 1, 0, 0, [])], { arena }); fill(b, 'a'); b.useSkill('a', 0); return b.player('b').fighter.hp; };

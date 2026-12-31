@@ -39,15 +39,17 @@ export const resetRun = ({ keepCycle = false } = {}) => {
 
 // ----- campeões -----
 // O Coliseu usa SÓ os 20 chefes atuais de json/campeoes.json. Documentos antigos que ainda
-// existam no banco (ids fora dessa lista) são ignorados. Se um dos 20 também estiver no banco,
-// os campos dele prevalecem — mas a ordem e a arte locais sempre valem.
+// existam no banco (ids fora dessa lista) são ignorados. A FICHA LOCAL é a dona do balanceamento
+// (stats, mecânicas, skills, regra, ordem e arte): um documento atrasado no banco nunca pode
+// ressuscitar valores antigos. Do banco só valem os campos de apresentação (nome/descrição/ícone).
 const byOrder = (a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || String(a.id).localeCompare(b.id);
 let champsCache = null;
 export function onlyCurrentChampions(local, fromDb = []) {
     const dbById = new Map((fromDb || []).map(c => [c?.id, c]));
     return local.map(c => {
         const dbC = dbById.get(c.id);
-        return dbC ? { ...c, ...dbC, order: c.order ?? dbC.order, image: c.image ?? dbC.image } : c;
+        if (!dbC) return c;
+        return { ...dbC, ...c, name: dbC.name ?? c.name, desc: dbC.desc ?? c.desc, icon: dbC.icon ?? c.icon };
     }).sort(byOrder);
 }
 export async function loadChampions() {
