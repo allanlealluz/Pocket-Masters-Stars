@@ -1,7 +1,7 @@
 // js/abismo-run.js — Abismo com persistência: a run (nível, moedas acumuladas, tesouros) fica na
 // sessão; o RECORDE e o saque ficam em profile.abismo (sincronizado pelo cloud.js via notifyChange).
 // O HP/energia do time não é serializado: a mesma Battle permanece em memória entre ondas.
-import { getProfile, PROFILE_KEY, notifyChange, addCoins, saveProfile } from '../core/save.js';
+import { getProfile, PROFILE_KEY, notifyChange, addCoins, addXp, addStardust, saveProfile } from '../core/save.js';
 import { addElementalCrystals, charElement } from '../core/transcendence.js';
 import { withNpcs } from '../data/npcs.js';
 import { makeRng } from '../engine/rng.js';
@@ -12,7 +12,8 @@ import { storyBossCard } from '../data/story-bosses.js';
 import { WORLDS } from '../data/story-data.js';
 import {
     CYCLE_LEN, difficulty, buildOpponents, rampFighter, pickBoss,
-    coinsForWave, treasureOptions, applyPassiveBoosts, applyTreasureBoost, startingEnergy
+    coinsForWave, xpForWave, dustForWave, treasureOptions,
+    applyPassiveBoosts, applyTreasureBoost, startingEnergy
 } from './abismo.js';
 
 const RUN_KEY = 'pocketAbismoRun';      // sessionStorage: progresso da run atual
@@ -22,7 +23,7 @@ export const isAbismo = () => sessionStorage.getItem('pocketMode') === 'abismo';
 
 const readJson = (key) => { try { return JSON.parse(sessionStorage.getItem(key)); } catch { return null; } };
 const writeJson = (key, value) => { try { sessionStorage.setItem(key, JSON.stringify(value)); } catch (e) { console.warn('[abismo] não consegui salvar a sessão', e); } };
-const fresh = () => ({ id: null, level: 1, coins: 0, wins: 0, bestLevel: 0, boosts: [], pendingTreasure: false, startedAt: 0, crystals: {} });
+const fresh = () => ({ id: null, level: 1, coins: 0, xp: 0, dust: 0, teamIds: [], wins: 0, bestLevel: 0, boosts: [], pendingTreasure: false, startedAt: 0, crystals: {} });
 
 export function getRun() {
     const d = readJson(RUN_KEY);
@@ -31,6 +32,9 @@ export function getRun() {
         ...fresh(), ...d,
         level: Math.max(1, Math.floor(Number(d.level) || 1)),
         coins: Math.max(0, Math.floor(Number(d.coins) || 0)),
+        xp: Math.max(0, Math.floor(Number(d.xp) || 0)),
+        dust: Math.max(0, Math.floor(Number(d.dust) || 0)),
+        teamIds: Array.isArray(d.teamIds) ? d.teamIds.filter(x => typeof x === 'string') : [],
         wins: Math.max(0, Math.floor(Number(d.wins) || 0)),
         bestLevel: Math.max(0, Math.floor(Number(d.bestLevel) || 0)),
         boosts: Array.isArray(d.boosts) ? d.boosts.filter(x => typeof x === 'string') : [],
@@ -80,10 +84,16 @@ export function settleAbismoRun(reason = 'derrota') {
     const profile = getProfile();
     if ((profile.abismo?.paidRuns || []).includes(run.id)) {
         clearRun();
-        return { already: true, coins: 0, best: profile.abismo.best || 0, level: run.level, reason, crystals: {}, crystalsTotal: 0 };
+        return { already: true, coins: 0, xp: 0, dust: 0, ups: [], best: profile.abismo.best || 0, level: run.level, reason, crystals: {}, crystalsTotal: 0 };
     }
     const coins = Math.max(0, Math.floor(run.coins));
     if (coins) addCoins(coins);                       // único lugar que dá moedas ao jogador
+    // XP acumulado por onda: o mesmo total vai para cada personagem que entrou na run.
+    const xp = Math.max(0, Math.floor(run.xp) || 0);
+    const dust = Math.max(0, Math.floor(run.dust) || 0);
+    let ups = [];
+    if (xp && Array.isArray(run.teamIds) && run.teamIds.length) ups = addXp(run.teamIds, xp);
+    if (dust) addStardust(dust);
     const crystals = run.crystals || {};
     const paidCrystals = {};
     for (const [el, amount] of Object.entries(crystals)) {
@@ -102,13 +112,15 @@ export function settleAbismoRun(reason = 'derrota') {
         runs: (Number(a.runs) || 0) + 1,
         lastLevel: level,
         lastCoins: coins,
+        lastXp: xp,
+        lastDust: dust,
         lastReason: reason,
         lastAt: Date.now(),
         paidRuns: [...new Set([...(a.paidRuns || []), run.id])].slice(-20)
     };
     saveProfile(p);
     clearRun();
-    return { already: false, coins, best: p.abismo.best, level, reason, boosts: run.boosts.length,
+    return { already: false, coins, xp, dust, ups, best: p.abismo.best, level, reason, boosts: run.boosts.length,
         crystals: paidCrystals, crystalsTotal: totalCrystals(paidCrystals) };
 }
 
@@ -172,6 +184,8 @@ export async function buildAbismoWave({ run, team, catalog = [], bossPool = [], 
 
 export async function beginAbismoRun({ team, catalog = [], seed = Date.now() }) {
     const run = getRun() || startRun();
+    // Quem recebe o XP acumulado no saque: o time escolhido nesta sessão (pode ser trocado ao continuar).
+    run.teamIds = (team || []).map(c => c?.id).filter(Boolean);
     const bossPool = await loadAbismoBosses(catalog);
     const m = await buildAbismoWave({ run, team, catalog, bossPool, seed });
     run.lastEnemyIds = (m.teamB || []).map(c => c?.id).filter(Boolean);
@@ -185,12 +199,16 @@ export function recordAbismoWin({ level, kind, teamSize, team = [] }) {
     const now = getNow(), run = getRun();
     if (!now || !run || now.result || now.runId !== run.id || now.level !== level) return null;
     const gain = coinsForWave({ level, kind, teamSize, boosts: run.boosts });
+    const xpGain = xpForWave({ level, kind, teamSize });
+    const dustGain = dustForWave({ kind });
     const reached = Math.max(run.bestLevel || 0, level);
     const options = level % CYCLE_LEN === 0
         ? treasureOptions(run.boosts, team, makeRng((Number(now.seed) || 1) + level * 104729))
         : null;
 
     run.coins += gain;
+    run.xp = (run.xp || 0) + xpGain;
+    run.dust = (run.dust || 0) + dustGain;
     run.wins += 1;
     // Cristal elemental: 1 por chefe batido (ciclo de 10 ondas), do elemento do time que lutou.
     const crystals = {};
@@ -206,7 +224,9 @@ export function recordAbismoWin({ level, kind, teamSize, team = [] }) {
     run.pendingTreasure = !!options;
     writeRun(run);
 
-    now.result = { level, kind, win: true, coins: gain, total: run.coins, nextLevel: run.level, options,
+    now.result = { level, kind, win: true, coins: gain, total: run.coins,
+        xp: xpGain, xpTotal: run.xp, dust: dustGain, dustTotal: run.dust,
+        nextLevel: run.level, options,
         crystals, crystalsTotal: totalCrystals(run.crystals) };
     writeJson(NOW_KEY, now);
     return now.result;

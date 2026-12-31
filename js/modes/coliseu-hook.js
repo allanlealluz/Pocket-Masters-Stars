@@ -17,6 +17,7 @@ function screen(win, btn) {
         body = (r.cycleClear ? `<p style="margin:0;color:#f1c40f;font-size:1.3rem">🏆 CICLO ${r.cycle + 1} CONCLUÍDO!</p>
                 <p style="margin:0;color:#ffeaa7;font-size:.95rem">Novo ciclo: os chefes mudam e os inimigos ficam mais fortes (e pagam mais).</p>` : '')
             + `<p style="margin:0;color:#f1c40f;font-size:1.1rem">+${r.coins} 🪙 · +${r.xp} XP</p>`
+            + (r.dust ? `<p style="margin:0;color:#a29bfe;font-size:1.05rem">✨ +${r.dust} poeira estelar ${r.cycleClear ? 'do ciclo concluído' : 'do campeão'}!</p>` : '')
             + (r.cycleBonus ? `<p style="margin:0;color:#ffeaa7;font-size:.9rem">🎖️ Inclui +${r.cycleBonus} 🪙 de bônus por concluir o ciclo</p>` : '')
             + (r.aux ? (r.aux.isNew
                 ? `<p style="margin:0;color:#a29bfe;font-size:1rem">🧩 Artefato exclusivo do Coliseu: <b style="color:#fff">${esc(r.aux.icon || '')} ${esc(r.aux.name)}</b>!</p>`

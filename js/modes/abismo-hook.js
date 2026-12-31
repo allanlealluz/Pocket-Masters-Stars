@@ -42,8 +42,9 @@ function actions(btn) {
     window.abismoExit = (dest) => {
         const run = getRun();
         const crystals = run ? crystalText(run.crystals) : '';
-        if (run && (run.coins || crystals)
-            && !confirm(`Sacar a run? Você leva ${run.coins || 0} 🪙${crystals ? ` + ${crystals}` : ''}.`)) return;
+        const xpDust = run ? ` + ${run.xp || 0} XP${run.dust ? ` + ✨${run.dust} poeira` : ''}` : '';
+        if (run && (run.coins || crystals || run.xp || run.dust)
+            && !confirm(`Sacar a run? Você leva ${run.coins || 0} 🪙${xpDust}${crystals ? ` + ${crystals}` : ''}.`)) return;
         try { settleAbismoRun('saida'); } catch (e) { console.warn(e); }
         location.href = dest || 'pages/abismo.html';
     };
@@ -52,12 +53,18 @@ function actions(btn) {
 function winHtml(r, btn) {
     const head = `<p style="margin:0;color:#ccc">🕳️ Abismo — onda ${r.level} concluída</p>
         <p style="margin:0;color:#f1c40f;font-size:1.15rem">+${r.coins} 🪙 guardados para o fim da run (total: ${r.total} 🪙)</p>`;
+    const xpLine = r.xp
+        ? `<p style="margin:0;color:#74b9ff;font-size:1.02rem">+${r.xp} XP para cada lutador, guardado (total: ${r.xpTotal} XP)</p>`
+        : '';
+    const dustLine = r.dust
+        ? `<p style="margin:0;color:#a29bfe;font-size:1.05rem">✨ +${r.dust} poeira estelar guardada (total: ${r.dustTotal})</p>`
+        : '';
     const gained = crystalPlus(r.crystals);
     const crystalLine = (gained || r.crystalsTotal)
         ? `<p style="margin:0;color:#81ecec;font-size:1rem">💎 ${gained ? `${gained} · ` : ''}${r.crystalsTotal || 0} cristal(is) guardados para o saque</p>`
         : '';
     if (r.options) {
-        return `${head}${crystalLine}<p style="margin:0;color:#c9c9d3;font-size:.95rem">🎁 Tesouro do Abismo! Escolha um reforço:</p>
+        return `${head}${xpLine}${dustLine}${crystalLine}<p style="margin:0;color:#c9c9d3;font-size:.95rem">🎁 Tesouro do Abismo! Escolha um reforço:</p>
             <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;max-width:760px">
                 ${r.options.map(o => `<button onclick="abismoChoose('${esc(o.id)}')" style="${btn};border-color:#a29bfe;max-width:220px;text-align:left">
                     <b style="color:#fff">${esc(o.icon)} ${esc(o.name)}</b><br>
@@ -65,7 +72,7 @@ function winHtml(r, btn) {
             </div>
             <p style="margin:0;color:#8b8b99;font-size:.85rem">Só o tesouro pode curar o time ou levantar quem caiu.</p>`;
     }
-    return `${head}${crystalLine}<p style="margin:0;color:#55efc4;font-size:.95rem">Próxima: onda ${r.nextLevel} · ${esc(label(r.nextLevel))}</p>
+    return `${head}${xpLine}${dustLine}${crystalLine}<p style="margin:0;color:#55efc4;font-size:.95rem">Próxima: onda ${r.nextLevel} · ${esc(label(r.nextLevel))}</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
             <button onclick="abismoNext()" style="${btn};border-color:#00d2d3">Continuar</button>
 
@@ -73,12 +80,15 @@ function winHtml(r, btn) {
         </div>`;
 }
 
-function lossHtml(r, btn) {
+function lossHtml(r, btn, names = {}) {
     const crystalLine = r.crystalsTotal
         ? `<p style="margin:0;color:#81ecec;font-size:1rem">💎 ${crystalText(r.crystals)} pagos · ${r.crystalsTotal} cristal(is) no total</p>`
         : '';
+    const ups = (r.ups || []).map(u =>
+        `<p style="margin:0;color:#55efc4">⬆️ ${esc(names[u.id] || u.id)} subiu para o nível ${u.to}!</p>`).join('');
     return `<p style="margin:0;color:#ff9d9d">Fim de run na onda ${r.level}.</p>
-        <p style="margin:0;color:#f1c40f;font-size:1.15rem">${r.coins} 🪙 pagos · recorde: onda ${r.best}</p>${crystalLine}
+        <p style="margin:0;color:#f1c40f;font-size:1.15rem">${r.coins} 🪙 · ${r.xp || 0} XP · ✨ ${r.dust || 0} poeira pagos · recorde: onda ${r.best}</p>
+        ${ups}${crystalLine}
         <div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center;">
             <button onclick="abismoExit('pages/abismo.html')" style="${btn};border-color:#00d2d3">Sair do Abismo</button>
         </div>`;
@@ -91,6 +101,7 @@ function handle(overlay) {
     const win = /VENCEU/i.test(overlay.textContent);
     const btn = overlay.querySelector('button')?.getAttribute('style') || '';
     const team = getAbismoTeam();
+    const names = Object.fromEntries((team || []).map(c => [c.id, c.name]));
     const r = win ? recordAbismoWin({ level: now.level, kind: now.kind, teamSize: aliveTeamSize(team), team })
                   : settleAbismoRun('derrota');
     if (!r) return;
@@ -99,7 +110,7 @@ function handle(overlay) {
     const title = overlay.querySelector('h1');
     overlay.innerHTML = '';
     if (title) overlay.appendChild(title);
-    overlay.insertAdjacentHTML('beforeend', win ? winHtml(r, btn) : lossHtml(r, btn));
+    overlay.insertAdjacentHTML('beforeend', win ? winHtml(r, btn) : lossHtml(r, btn, names));
 }
 
 document.addEventListener('pocket:gameover', () => {

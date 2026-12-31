@@ -23,7 +23,7 @@ globalThis.fetch = async (url) => String(url).includes('npcs.json')
     : { ok: false, status: 404 };
 
 const {
-    waveKind, difficulty, rampFighter, coinsForWave, treasureOptions, boostCounts,
+    waveKind, difficulty, rampFighter, coinsForWave, xpForWave, dustForWave, treasureOptions, boostCounts,
     applyPassiveBoosts, applyTreasureBoost, applyImmediateBoost, buildOpponents, aliveTeamSize, CYCLE_LEN
 } = await import('../js/modes/abismo.js');
 const {
@@ -84,12 +84,21 @@ t('número de inimigos não muda com o nível do time; nível/raridade vêm da o
     }
 });
 
-t('recompensa: chefe > elite > normal; cofre do tesouro dá +20%', () => {
+t('recompensa: chefe > elite > normal; cofre do tesouro dá +20%; XP e poeira nos marcos', () => {
     const base = coinsForWave({ level: 7, kind: 'normal', teamSize: 3 });
     assert.ok(coinsForWave({ level: 7, kind: 'elite', teamSize: 3 }) > base);
     assert.ok(coinsForWave({ level: 7, kind: 'boss', teamSize: 3 }) > coinsForWave({ level: 7, kind: 'elite', teamSize: 3 }));
     assert.ok(coinsForWave({ level: 1, kind: 'normal', teamSize: 3 }) < base);
     assert.equal(coinsForWave({ level: 7, kind: 'normal', teamSize: 3, boosts: ['tesouro'] }), Math.round(base * 1.2));
+    // XP por personagem segue a mesma hierarquia e cresce com a onda.
+    const xpBase = xpForWave({ level: 7, kind: 'normal', teamSize: 3 });
+    assert.ok(xpForWave({ level: 7, kind: 'elite', teamSize: 3 }) > xpBase);
+    assert.ok(xpForWave({ level: 10, kind: 'boss', teamSize: 3 }) > xpForWave({ level: 7, kind: 'elite', teamSize: 3 }));
+    assert.ok(xpForWave({ level: 20, kind: 'boss', teamSize: 3 }) > xpForWave({ level: 10, kind: 'boss', teamSize: 3 }));
+    // Poeira: ondas normais não dão; elite 1; chefe 2.
+    assert.equal(dustForWave({ kind: 'normal' }), 0);
+    assert.equal(dustForWave({ kind: 'elite' }), 1);
+    assert.equal(dustForWave({ kind: 'boss' }), 2);
 });
 
 t('tesouro: 3 opções sem repetir, Renascimento só com aliado caído, tetos respeitados', () => {
@@ -320,6 +329,33 @@ await ta('saque: moedas pagas uma vez, recorde mantido, derrota/saída zeram a r
     assert.equal(again.coins, 0);
     assert.equal(getProfile().coins, 321, 'id empilhado não pode pagar duas vezes');
     assert.equal(getRun(), null);
+});
+
+await ta('saque: XP acumulado vai para cada lutador e poeira do chefe é creditada', async () => {
+    const profile = getProfile();
+    profile.chars = { ...(profile.chars || {}), ab_x: { r: 'normal', lv: 1, xp: 0, spent: { vida: 0, atq: 0, esq: 0, crit: 0 } } };
+    localStorage.setItem('pocketProfile', JSON.stringify(profile));
+    const dustBefore = getProfile().stardust || 0;
+
+    // Onda 10 (chefe): XP e 2 poeiras ficam acumulados na run.
+    const run = writeRun({ ...startRun(), level: 10, teamIds: ['ab_x'] });
+    markAbismoWave({ run, seed: 7, kind: 'boss', team: [fighter('ab_x')] });
+    const win = recordAbismoWin({ level: 10, kind: 'boss', teamSize: 1, team: [fighter('ab_x', 40)] });
+    assert.ok(win.xp > 0, 'chefe dá XP');
+    assert.equal(win.dust, 2, 'chefe dá 2 poeiras');
+    assert.equal(getRun().xp, win.xp);
+    assert.equal(getRun().dust, 2);
+
+    const out = closeAbismoRun();
+    assert.equal(out.xp, win.xp, 'saque devolve o XP acumulado');
+    assert.equal(out.dust, 2);
+    const after = getProfile();
+    assert.equal(after.stardust, dustBefore + 2, 'poeira creditada no perfil');
+    const ch = after.chars.ab_x;
+    assert.ok(ch.lv > 1 || ch.xp > 0, 'XP aplicado ao personagem do time');
+    assert.ok(out.ups.some(u => u.id === 'ab_x' && u.to > u.from), 'subida de nível reportada');
+    assert.equal(after.abismo.lastXp, win.xp);
+    assert.equal(after.abismo.lastDust, 2);
 });
 
 console.log(`abismo ok: ${n} verificações`);

@@ -9,7 +9,7 @@ import { EFFECTS } from '../js/engine/effects.js';
 import { describeEffect } from '../js/engine/describe.js';
 import { makeRng } from '../js/engine/rng.js';
 import { coliseuMatch, buildOpponents, pickRule, rewardsFor, isChampionFight, championFor, avgLevel,
-    CHAMPION_EVERY, championHpMult, CHAMPION_LEVEL_BONUS } from '../js/modes/coliseu.js';
+    CHAMPION_EVERY, championHpMult, CHAMPION_LEVEL_BONUS, REWARD } from '../js/modes/coliseu.js';
 import { rarityKey } from '../js/core/progression.js';
 import { onlyCurrentChampions } from '../js/modes/coliseu-run.js';
 
@@ -513,12 +513,26 @@ test('"Trancados" só sai com 2+ lutadores', () => {
     assert.ok(Array.from({ length: 300 }, (_, s) => pickRule(makeRng(s), { teamSize: 3 })).includes('lockdown'));
 });
 
-test('recompensas: campeão paga mais; quem está 3+ níveis abaixo da média ganha +50% XP', () => {
+test('recompensas: campeão paga mais; XP/moedas escalam com a luta; poeira garantida; fracos ganham +50% XP', () => {
     const team = [{ id: 'a', level: 8 }, { id: 'b', level: 8 }, { id: 'c', level: 2 }];
     const avg = 6, r = rewardsFor({ fight: 3, champion: false, avgLv: avg, team }), rc = rewardsFor({ fight: 5, champion: true, avgLv: avg, team });
     assert.deepEqual(r.weak, ['c']); assert.deepEqual(r.normal, ['a', 'b']);
     assert.equal(r.weakXp, Math.round(r.xp * 1.5));
-    assert.ok(rc.coins >= r.coins * 4 && rc.xp === r.xp * 3);
+    assert.ok(rc.coins >= r.coins * 4, 'campeão paga pelo menos 4× em moedas');
+    // O multiplicador de campeão é exatamente 3× XP — comparado na MESMA luta (a XP também escala com o nº da luta).
+    const rcNormal = rewardsFor({ fight: 5, champion: false, avgLv: avg, team });
+    assert.equal(rc.xp, rcNormal.xp * 3, 'campeão dá 3× o XP da mesma luta');
+    assert.ok(rc.xp > r.xp, 'XP sobe com o número da luta');
+    // Poeira estelar: só campeões, com extra no fechamento do ciclo (luta 50).
+    assert.equal(r.dust, 0, 'luta comum não dá poeira');
+    assert.equal(rc.dust, REWARD.championDust, 'campeão dá poeira garantida');
+    const team20 = [{ id: 'a', level: 20 }, { id: 'b', level: 20 }, { id: 'c', level: 20 }];
+    const f1 = rewardsFor({ fight: 1, champion: false, avgLv: 20, team: team20 });
+    const f50 = rewardsFor({ fight: 50, champion: false, avgLv: 20, team: team20 });
+    assert.ok(f50.xp > f1.xp && f50.coins > f1.coins, 'lutas mais tarde pagam mais XP e moedas');
+    const final = rewardsFor({ fight: 50, champion: true, avgLv: 20, team: team20 });
+    assert.equal(final.dust, REWARD.championDust + REWARD.cycleClearDust, 'luta 50: poeira de campeão + bônus de ciclo');
+    assert.ok(final.coins > rc.coins, 'luta 50 campeã paga mais que campeão do início');
 });
 
 test('o time inteiro de 1 lutador funciona (1v1)', () => {

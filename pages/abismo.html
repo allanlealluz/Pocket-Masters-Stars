@@ -63,7 +63,9 @@
         $('view').innerHTML = `
             <div class="run">
                 <div><b>${level}</b><small>onda ${run ? 'atual' : 'inicial'}</small></div>
-                <div><b>${run?.coins || 0}</b><small>🪙 guardados</small></div>
+                <div><b>${run?.coins || 0}</b><small>🪙 guardadas</small></div>
+                <div><b>${run?.xp || 0}</b><small>XP guardado</small></div>
+                <div><b>${run?.dust || 0}</b><small>✨ poeira</small></div>
                 <div><b>${crystalTotal}</b><small>💎 na run</small></div>
                 <div><b>${run?.boosts?.length || 0}</b><small>reforços</small></div>
                 <div><b>${stats.best || 0}</b><small>recorde</small></div>
@@ -75,7 +77,7 @@
                     <h2>${run ? `Continuar na onda ${level}` : 'Iniciar uma nova run'}</h2>
                     <p>Próxima luta: ${label} · inimigos nível ${d.baseLevel}, raridade ${rarities[d.rarity]}.</p>
                     <p style="margin-top:4px;color:#55efc4">A dificuldade é do Abismo: o nível dos inimigos não sobe com o nível do seu time.</p>
-                    <p style="margin-top:4px;color:var(--dim)">${run ? `${run.wins || 0} vitória(s) nesta run. As moedas só são pagas quando a run termina.` : 'Seu time entra cheio de vida e energia. As moedas são acumuladas e pagas ao fim da run.'}</p>
+                    <p style="margin-top:4px;color:var(--dim)">${run ? `${run.wins || 0} vitória(s) nesta run. Moedas, XP e poeira só são pagos quando a run termina.` : 'Seu time entra cheio de vida e energia. Moedas, XP e poeira são acumulados e pagos ao fim da run.'}</p>
                 </div>
             </div>
             <div class="actions" style="margin-top:0">
@@ -86,8 +88,8 @@
 
             <h3 class="sect">Última run</h3>
             <div class="rules">
-                <div><b>Recorde: onda ${stats.best || 0}</b>${stats.runs || 0} run(s) encerrada(s). Última: onda ${stats.lastLevel || 0}, ${stats.lastCoins || 0} 🪙 (${esc(reason)}) em ${esc(lastAt)}.</div>
-                ${lastSettle && !lastSettle.already ? `<div><b>Saques agora</b>${lastSettle.coins} 🪙${lastSettle.crystalsTotal ? ` + ${esc(crystalText(lastSettle.crystals))}` : ''}.</div>` : ''}
+                <div><b>Recorde: onda ${stats.best || 0}</b>${stats.runs || 0} run(s) encerrada(s). Última: onda ${stats.lastLevel || 0}, ${stats.lastCoins || 0} 🪙 · ${stats.lastXp || 0} XP · ✨ ${stats.lastDust || 0} (${esc(reason)}) em ${esc(lastAt)}.</div>
+                ${lastSettle && !lastSettle.already ? `<div><b>Saque agora</b>${lastSettle.coins} 🪙 · ${lastSettle.xp || 0} XP · ✨ ${lastSettle.dust || 0} poeira${lastSettle.crystalsTotal ? ` + ${esc(crystalText(lastSettle.crystals))}` : ''}.</div>` : ''}
             </div>
 
             <h3 class="sect">Como funciona</h3>
@@ -97,14 +99,16 @@
                 <div><b>Desgaste</b>O HP, a energia e os aliados caídos continuam da onda anterior. Um lutador caído fica fora até um tesouro de Renascimento.</div>
                 <div><b>Tesouro</b>A cada 10 ondas, escolha 1 de 3 reforços. Remédio cura 35% da vida máxima de quem está vivo.</div>
                 <div><b>Cristais</b>A cada 10 ondas (o chefe), você ganha 1 cristal do elemento de cada personagem do time. Eles ficam guardados na run e vão para a Transcendência.</div>
-                <div><b>Saque</b>Moedas e cristais são guardados durante a run e pagos uma única vez ao sair ou ao perder. Derrota zera a run; o recorde fica.</div>
+                <div><b>XP e poeira</b>Cada onda concluída guarda XP para cada lutador do time; elites (a cada 5 ondas) guardam ✨1 poeira e chefes (a cada 10) ✨2. Tudo é pago no saque.</div>
+                <div><b>Saque</b>Moedas, XP, poeira e cristais são guardados durante a run e pagos uma única vez ao sair ou ao perder. Derrota zera a run; o recorde fica.</div>
                 <div><b>Reforços</b>${esc(treasures)}</div>
             </div>`;
         $('go').onclick = () => { location.href = 'pages/seletor.html?modo=abismo'; };
         if ($('cashout')) $('cashout').onclick = () => {
             const run = getRun();
             const crystals = crystalText(run?.crystals || {});
-            if (!confirm(`Encerrar a run e sacar ${run?.coins || 0} 🪙${crystals ? ` + ${crystals}` : ''}? A run atual será zerada.`)) return;
+            const xpDust = ` + ${run?.xp || 0} XP + ✨${run?.dust || 0}`;
+            if (!confirm(`Encerrar a run e sacar ${run?.coins || 0} 🪙${xpDust}${crystals ? ` + ${crystals}` : ''}? A run atual será zerada.`)) return;
             lastSettle = closeAbismoRun();
             refreshCoins();
             render();

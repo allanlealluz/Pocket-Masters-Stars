@@ -59,7 +59,8 @@
             ${next}
             <div class="actions" style="margin-top:0"><button class="primary" id="go">Entrar na arena</button></div>
             <p class="sub" style="text-align:center;margin:10px 0 0">${RESET_ON_LOSS ? 'Perder volta a rodada para a luta 1.' : 'Perder não zera a rodada: você só não avança de luta.'}
-                Lutador ${WEAK_GAP}+ níveis abaixo da média do time ganha +50% de XP.</p>
+                Lutador ${WEAK_GAP}+ níveis abaixo da média do time ganha +50% de XP.
+                Cada campeão derrotado dá ✨ poeira estelar garantida (e o campeão da luta 50 dá um bônus extra de ciclo).</p>
 
             <h3 class="sect">Dinâmicas de arena</h3>
             <div class="rules">${Object.values(RULES).map(r => `<div class="rule"><b>${esc(r.icon)} ${esc(r.name)}</b>${esc(r.desc)}</div>`).join('')}</div>

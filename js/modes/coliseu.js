@@ -64,14 +64,17 @@ export const CHAMPION_ATK_MULT = 1.35;
 
 // ----- recompensas -----
 //   moedas = (coinsBase + coinsPerLevel × nível médio + coinsPerFight × nº da luta) × campeão × tamanho do time × ciclo
-//   XP     = (xpBase + xpPerLevel × nível médio) × campeão × tamanho do time × ciclo
+//   XP     = (xpBase + xpPerLevel × nível médio + xpPerFight × nº da luta) × campeão × tamanho do time × ciclo
 //   ciclo  = 1 + cycleMult × ciclos já concluídos (ciclos mais difíceis pagam mais)
 //   cycleClearCoins × (ciclo + 1) = bônus extra por derrotar o campeão da luta 50
+//   poeira = championDust por campeão derrotado + cycleClearDust extra na luta 50 (prêmio garantido,
+//            independente de o personagem/artefato já ser seu)
 export const REWARD = {
-    coinsBase: 20, coinsPerLevel: 4, coinsPerFight: 3, fightCap: CYCLE_LEN,
-    xpBase: 30, xpPerLevel: 8,
+    coinsBase: 30, coinsPerLevel: 6, coinsPerFight: 5, fightCap: CYCLE_LEN,
+    xpBase: 40, xpPerLevel: 10, xpPerFight: 3,
     size: { 1: 1.4, 2: 1.2, 3: 1 },
-    cycleMult: 0.5, cycleClearCoins: 300
+    cycleMult: 0.5, cycleClearCoins: 500,
+    championDust: 1, cycleClearDust: 3
 };
 export const WEAK_GAP = 3;              // lutador 3+ NÍVEIS EFETIVOS abaixo da média do time...
 export const WEAK_XP_BONUS = 0.5;       // ...ganha +50% de XP (é o que faz os fracos subirem)
@@ -151,11 +154,14 @@ export function coliseuMatch({ team, pool, champions, fight, rng, lastRule = nul
 // Moedas e XP de uma vitória. `team` = [{ id, level }] do seu time no início da luta.
 export function rewardsFor({ fight, champion, avgLv, team, cycle = 0 }) {
     const R = REWARD, size = R.size[team.length] ?? 1, cm = 1 + R.cycleMult * cycle;
-    const cycleBonus = champion && fight >= CYCLE_LEN ? R.cycleClearCoins * (cycle + 1) : 0;
+    const cycleClear = !!(champion && fight >= CYCLE_LEN);
+    const cycleBonus = cycleClear ? R.cycleClearCoins * (cycle + 1) : 0;
     const coins = Math.round((R.coinsBase + R.coinsPerLevel * avgLv + R.coinsPerFight * Math.min(fight, R.fightCap)) * (champion ? CHAMPION_COINS_MULT : 1) * size * cm) + cycleBonus;
-    const xp = Math.round((R.xpBase + R.xpPerLevel * avgLv) * (champion ? CHAMPION_XP_MULT : 1) * size * cm);
+    const xp = Math.round((R.xpBase + R.xpPerLevel * avgLv + R.xpPerFight * Math.min(fight, R.fightCap)) * (champion ? CHAMPION_XP_MULT : 1) * size * cm);
+    // Poeira estelar garantida: todo campeão dá 1; fechar o ciclo (luta 50) dá um extra.
+    const dust = (champion ? R.championDust : 0) + (cycleClear ? R.cycleClearDust : 0);
     // Nível efetivo por raridade: lendário 5 (máximo) não conta como "baixo".
     const avgEff = effectiveAvgLevel(team);
     const weak = team.filter(c => effectiveLevel(c) <= avgEff - WEAK_GAP).map(c => c.id);
-    return { coins, cycleBonus, xp, weakXp: Math.round(xp * (1 + WEAK_XP_BONUS)), weak, normal: team.filter(c => !weak.includes(c.id)).map(c => c.id) };
+    return { coins, cycleBonus, xp, dust, weakXp: Math.round(xp * (1 + WEAK_XP_BONUS)), weak, normal: team.filter(c => !weak.includes(c.id)).map(c => c.id) };
 }

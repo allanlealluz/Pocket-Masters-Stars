@@ -102,11 +102,12 @@ export function settleMatch(win) {
     if (now.result) return now.result;                                  // já pago (o overlay pode ser desenhado de novo)
 
     const cycle = now.cycle || 0;
-    const run = getRun(), out = { fight: now.fight, cycle, champion: now.champion, win, coins: 0, xp: 0, ups: [], cycleClear: false, names: Object.fromEntries(now.team.map(c => [c.id, c.name])) };
+    const run = getRun(), out = { fight: now.fight, cycle, champion: now.champion, win, coins: 0, xp: 0, dust: 0, ups: [], cycleClear: false, names: Object.fromEntries(now.team.map(c => [c.id, c.name])) };
     if (win) {
         const r = rewardsFor({ fight: now.fight, champion: !!now.champion, avgLv: now.avgLv, team: now.team, cycle });
         addCoins(r.coins);
         out.ups = [...addXp(r.normal, r.xp), ...addXp(r.weak, r.weakXp)];
+        if (r.dust) { addStardust(r.dust); out.dust = r.dust; }
         out.coins = r.coins; out.cycleBonus = r.cycleBonus; out.xp = r.xp; out.weakXp = r.weak.length ? r.weakXp : 0; out.weak = r.weak;
         run.wins++;
         if (now.fight >= CYCLE_LEN) {                                   // derrotou o campeão da luta 50: próximo ciclo, mais difícil

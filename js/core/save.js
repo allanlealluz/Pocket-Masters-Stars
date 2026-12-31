@@ -201,7 +201,7 @@ const normalizeDomination = (d) => {
 // Abismo: só o RECORDE e o histórico de saques vivem no perfil. O HP/energia da run atual fica
 // na batalha em memória (efeitos vivos não sobrevivem bem à serialização); `paidRuns` garante
 // que sacar a mesma run duas vezes não paga duas vezes.
-const emptyAbismo = () => ({ best: 0, runs: 0, lastLevel: 0, lastCoins: 0, lastReason: null, lastAt: 0, paidRuns: [] });
+const emptyAbismo = () => ({ best: 0, runs: 0, lastLevel: 0, lastCoins: 0, lastXp: 0, lastDust: 0, lastReason: null, lastAt: 0, paidRuns: [] });
 const normalizeAbismo = (a) => {
     const paid = Array.isArray(a?.paidRuns) ? [...new Set(a.paidRuns.filter(x => typeof x === 'string' && x))].slice(-20) : [];
     return {
@@ -209,6 +209,8 @@ const normalizeAbismo = (a) => {
         runs: Math.max(0, Math.floor(Number(a?.runs) || 0)),
         lastLevel: Math.max(0, Math.floor(Number(a?.lastLevel) || 0)),
         lastCoins: Math.max(0, Math.floor(Number(a?.lastCoins) || 0)),
+        lastXp: Math.max(0, Math.floor(Number(a?.lastXp) || 0)),
+        lastDust: Math.max(0, Math.floor(Number(a?.lastDust) || 0)),
         lastReason: typeof a?.lastReason === 'string' ? a.lastReason : null,
         lastAt: Math.max(0, Number(a?.lastAt) || 0),
         paidRuns: paid

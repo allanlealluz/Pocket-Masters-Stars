@@ -154,9 +154,14 @@ export function pickBoss(level, pool = [], rng = null) {
 }
 
 // ----- recompensa -----
+// Moedas, XP (por personagem) e poeira são acumulados na run e pagos uma única vez no saque.
+// A poeira vem dos marcos: elite (a cada 5 ondas) e chefe (a cada 10).
 export const REWARD = {
-    base: 18, perLevel: 4, perBand: 12,
+    base: 30, perLevel: 7, perBand: 20,
     eliteMult: 2.5, bossMult: 6,
+    xpBase: 18, xpPerLevel: 5, xpPerBand: 10,
+    xpEliteMult: 2, xpBossMult: 4,
+    dustElite: 1, dustBoss: 2,
     size: { 1: 1.2, 2: 1.1, 3: 1 }
 };
 
@@ -167,6 +172,23 @@ export function coinsForWave({ level, kind = 'normal', teamSize = 3, boosts = []
         * (REWARD.size[teamSize] ?? 1);
     const treasureCoins = boostCounts(boosts).tesouro || 0;
     return Math.max(1, Math.round((REWARD.base + REWARD.perLevel * n + REWARD.perBand * band) * mult * (1 + 0.2 * treasureCoins)));
+}
+
+// XP de CADA personagem do time por concluir a onda (mesma curva das moedas, com multiplicadores
+// próprios mais contidos). O total acumulado é pago no saque via addXp.
+export function xpForWave({ level, kind = 'normal', teamSize = 3 }) {
+    const n = Math.max(1, Math.floor(Number(level)) || 1);
+    const band = Math.floor((n - 1) / CYCLE_LEN);
+    const mult = (kind === 'boss' ? REWARD.xpBossMult : kind === 'elite' ? REWARD.xpEliteMult : 1)
+        * (REWARD.size[teamSize] ?? 1);
+    return Math.max(1, Math.round((REWARD.xpBase + REWARD.xpPerLevel * n + REWARD.xpPerBand * band) * mult));
+}
+
+// Poeira estelar guardada pela onda: 0 em ondas normais, 1 na elite (5) e 2 no chefe (10).
+export function dustForWave({ kind = 'normal' }) {
+    if (kind === 'boss') return REWARD.dustBoss;
+    if (kind === 'elite') return REWARD.dustElite;
+    return 0;
 }
 
 // ----- tesouros -----
