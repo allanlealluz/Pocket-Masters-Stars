@@ -515,8 +515,8 @@
         "every": 20,
         "first": 8,
         "windup": 2.5,
-        "atkPercent": 50,
-        "vulnMult": 2.25,
+        "atkPercent": 0.50,
+        "vulnMult": 1.5,
         "vulnS": 5,
         "banner": "🐏 ARÍETE DE JERUSALÉM",
         "dodgeBanner": "💥 O ARÍETE EMPACA"
