@@ -5,6 +5,7 @@ import { getProfile, PROFILE_KEY, notifyChange, addCoins, addXp, grantAux, addSt
 import { bossMatch, bossRewards, isValidBoss } from './boss-hunt.js';
 import { bossHuntArtifactFor } from '../data/mode-artifacts.js';
 import { getAux, getBosses } from '../data/catalog.js';
+import { isStoryBossOverride } from '../data/story-bosses.js';
 
 const NOW = 'pocketBossNow';                                  // sessionStorage: a luta que está rolando
 export const isBossHunt = () => sessionStorage.getItem('pocketMode') === 'bosshunt';
@@ -28,7 +29,7 @@ const byOrder = (a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || String(a.id).lo
 export async function loadBosses() {
     if (cache) return cache;
     const r = await getBosses();
-    const list = (r?.list || []).filter(isValidBoss);
+    const list = (r?.list || []).filter(b => !isStoryBossOverride(b)).filter(isValidBoss);
     if (!list.length) throw new Error('Nenhum chefe válido disponível (json/bosses.json e coleção chefes).');
     return (cache = list.sort(byOrder));
 }

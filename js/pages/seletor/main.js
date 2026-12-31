@@ -5,6 +5,7 @@ import { getCharacters, getAux } from '../../data/catalog.js';
 import { preloadSkins } from '../../ui/skin.js';
 import { getProfile } from '../../core/save.js';
 import { getCurrentStage, clearCurrentStage } from '../../modes/story.js';
+import { preloadStoryBossOverrides } from '../../data/story-boss-overrides.js';
 import { readMode, applyModeOverrides, flagsFor, pocketModeFor, consumeModeParams } from './mode.js';
 import { readMatchConfig, writeMatchConfig } from './match-config.js';
 import { state } from './state.js';
@@ -139,8 +140,11 @@ async function boot() {
     renderTeamBar();
     initTabelas();
 
-    // Catálogo, artefatos e skins disparam juntos (antes eram três idas ao banco em fila).
-    await Promise.all([loadCharacters(), loadAux()]);
+    // Catálogo, artefatos, skins e versões personalizadas dos chefes da História disparam juntos.
+    await Promise.all([
+        loadCharacters(), loadAux(),
+        mode.kind === 'historia' ? preloadStoryBossOverrides() : Promise.resolve()
+    ]);
 
     refreshMatchPanel();
     await renderIntro(mode);

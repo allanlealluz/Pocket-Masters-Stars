@@ -4,7 +4,9 @@
 import { topbar, esc } from '../ui/meta-ui.js';
 import { getBosses, mergeBosses, getCharacters, getNpcs } from '../data/catalog.js';
 import { WORLDS } from '../data/story-data.js';
-import { listStoryBosses } from '../data/story-bosses.js';
+import {
+    listStoryBosses, findStoryBossOverride, storyBossDocId, storyKeyOfBoss, isStoryBossOverride
+} from '../data/story-bosses.js';
 import { requireAdmin } from '../data/cloud.js';
 import { uploadToImgbb, IMGBB_LIMIT } from '../data/imgbb.js';
 import { safeImageUrl } from '../ui/img.js';
@@ -32,6 +34,7 @@ let storyBosses = [];
 let storyLoaded = false;
 let editingId = '';
 let idManual = false;
+let activeStoryKey = '';
 let imgUrl = '';
 let objectUrl = '';
 let uploading = false;
@@ -92,6 +95,26 @@ function bossRefMeta(ref) {
     return b ? { card: b, label: b.name || b.id, story: null } : null;
 }
 const storyOptionLabel = (s) => `${s.title} — ${worldNameOf(s.worldId)} · Cap. ${s.chapter} · fase ${s.n}`;
+const storyEntryByKey = (key) => storyBosses.find(s => s.key === key) || null;
+// Os chefes do Modo História têm documento próprio (story_<chave> com storyKey); não são
+// chefes cadastrados do Boss Hunt e aparecem só no grupo "Modo História".
+const registeredBosses = () => bossesList.filter(b => !isStoryBossOverride(b));
+function syncStoryLock() {
+    const lock = $('storyLock');
+    const idInput = $('id');
+    if (idInput) idInput.readOnly = !!activeStoryKey;
+    if (!lock) return;
+    if (activeStoryKey) {
+        const entry = storyEntryByKey(activeStoryKey);
+        const where = entry ? `${entry.title} · ${worldNameOf(entry.worldId)} · Cap. ${entry.chapter} · fase ${entry.n}` : activeStoryKey;
+        lock.hidden = false;
+        lock.style.color = '#f1c40f';
+        lock.textContent = `Chefe do Modo História (${where}): o ID fica fixo e salvar atualiza a História.`;
+    } else {
+        lock.hidden = true;
+        lock.textContent = '';
+    }
+}
 
 // ---------- imagem: enviar arquivo para o imgbb ou usar link/caminho ----------
 const pathMode = () => document.querySelector('input[name="imgmode"]:checked')?.value === 'path';
@@ -702,24 +725,25 @@ function renderPreview() {
 function refreshBossSelectors() {
     const sel = $('existente');
     const keep = sel.value;
-    const registered = bossesList.length
-        ? `<optgroup label="Chefes cadastrados">${bossesList.map(b => `<option value="${esc(b.id)}">${esc(b.name || b.id)} (${esc(b.id)})</option>`).join('')}</optgroup>`
+    const registeredList = registeredBosses();
+    const registered = registeredList.length
+        ? `<optgroup label="Chefes cadastrados">${registeredList.map(b => `<option value="${esc(b.id)}">${esc(b.name || b.id)} (${esc(b.id)})</option>`).join('')}</optgroup>`
         : '';
     const story = storyBosses.length
-        ? `<optgroup label="Modo História">${storyBosses.map(s => `<option value="${esc(storyRef(s.key))}">${esc(storyOptionLabel(s))}</option>`).join('')}</optgroup>`
+        ? `<optgroup label="Modo História">${storyBosses.map(s => `<option value="${esc(storyRef(s.key))}">${esc(storyOptionLabel(s))}${s.overridden ? ' · editado' : ''}</option>`).join('')}</optgroup>`
         : '';
     sel.innerHTML = '<option value="">— novo chefe —</option>' + registered + story;
     const valid = new Set([
-        ...bossesList.map(b => b.id),
+        ...registeredList.map(b => b.id),
         ...storyBosses.map(s => storyRef(s.key))
     ]);
     if (keep && valid.has(keep)) sel.value = keep;
-    else if (editingId && bossesList.some(b => b.id === editingId)) sel.value = editingId;
+    else if (editingId && registeredList.some(b => b.id === editingId)) sel.value = editingId;
 
     const imp = $('importBoss');
     const keepImp = imp.value;
-    const impRegistered = bossesList.length
-        ? `<optgroup label="Chefes cadastrados">${bossesList.map(b => {
+    const impRegistered = registeredList.length
+        ? `<optgroup label="Chefes cadastrados">${registeredList.map(b => {
             const count = Array.isArray(b.mechanics) ? b.mechanics.length : 0;
             return `<option value="${esc(b.id)}">${esc(b.name || b.id)} — ${esc(b.id)} (${count} mec.)</option>`;
         }).join('')}</optgroup>`
@@ -742,9 +766,10 @@ function bossThumbHtml(b) {
 function renderBossList() {
     const box = $('lista');
     if (!box) return;
+    const registeredList = registeredBosses();
     const q = normalizeSearch($('buscaBoss').value).trim();
     const terms = q ? q.split(/\s+/) : [];
-    const filtered = bossesList.filter(b => {
+    const filtered = registeredList.filter(b => {
         if (!terms.length) return true;
         const hay = normalizeSearch([
             b.name, b.id, b.world, b.role, RARITY_LABELS[b.rarity] || b.rarity,
@@ -752,13 +777,13 @@ function renderBossList() {
         ].join(' '));
         return terms.every(term => hay.includes(term));
     });
-    $('count').textContent = `— ${q ? `${filtered.length} de ${bossesList.length}` : bossesList.length}`;
+    $('count').textContent = `— ${q ? `${filtered.length} de ${registeredList.length}` : registeredList.length}`;
     const vazio = $('vazio');
     if (filtered.length) {
         vazio.hidden = true;
     } else {
         vazio.hidden = false;
-        vazio.textContent = bossesList.length ? 'Nenhum chefe corresponde à busca.' : 'Nada cadastrado ainda.';
+        vazio.textContent = registeredList.length ? 'Nenhum chefe corresponde à busca.' : 'Nada cadastrado ainda.';
     }
     box.innerHTML = filtered.map(b => `<button type="button" class="boss-item${b.id === editingId ? ' is-active' : ''}" data-boss-id="${esc(b.id)}" title="Abrir ${esc(b.name || b.id)} para editar">
         <span class="bi-thumb">${bossThumbHtml(b)}</span>
@@ -767,15 +792,15 @@ function renderBossList() {
     </button>`).join('');
 }
 
-async function carregarChefesHistoria() {
-    if (storyLoaded) return;
+async function carregarChefesHistoria({ force = false } = {}) {
+    if (storyLoaded && !force) return;
     try {
         const [chars, npcs] = await Promise.all([
             getCharacters().catch(() => ({ list: [] })),
             getNpcs().catch(() => ({ list: [] }))
         ]);
         const catalog = [...(chars?.list || []), ...(npcs?.list || [])];
-        storyBosses = listStoryBosses(catalog);
+        storyBosses = listStoryBosses(catalog, bossesList);
         storyLoaded = storyBosses.length > 0;
     } catch (err) {
         console.warn('[criador-boss] não consegui carregar os chefes do Modo História', err);
@@ -785,7 +810,6 @@ async function carregarChefesHistoria() {
 async function carregarLista({ fresh = false, announce = false } = {}) {
     const btn = $('btnReload');
     if (btn) btn.disabled = true;
-    const storyReady = carregarChefesHistoria();
     try {
         let list = null;
         if (fresh) {
@@ -802,8 +826,8 @@ async function carregarLista({ fresh = false, announce = false } = {}) {
             const r = await getBosses();
             list = r.list || [];
         }
-        await storyReady;
         bossesList = Array.isArray(list) ? list : [];
+        await carregarChefesHistoria({ force: true });
         refreshBossSelectors();
         renderBossList();
         renderImportList();
@@ -824,6 +848,7 @@ function resetChefe({ announce = false } = {}) {
     clearImageState();
     idManual = false;
     editingId = '';
+    activeStoryKey = '';
     $('nome').value = '';
     $('id').value = '';
     $('world').value = WORLDS.some(w => w.id === 'midgard') ? 'midgard' : ($('world').options[0]?.value || '');
@@ -858,6 +883,7 @@ function resetChefe({ announce = false } = {}) {
     $('problems').innerHTML = '';
     $('out').textContent = '—';
     syncImageUi();
+    syncStoryLock();
     renderSkills();
     renderMechanics();
     renderImportList();
@@ -865,13 +891,15 @@ function resetChefe({ announce = false } = {}) {
     setStatus(announce ? 'Novo chefe em branco. Preencha os dados e adicione habilidades.' : '', '');
 }
 
-function preencherChefe(b, { scroll = false, announce = true, optionValue = '', derivedId = false, statusText = '' } = {}) {
+function preencherChefe(b, { scroll = false, announce = true, optionValue = '', derivedId = false, statusText = '', storyKey = '' } = {}) {
     if (!b) return;
     clearImageState();
-    editingId = derivedId ? '' : (b.id || '');
+    activeStoryKey = storyKey || storyKeyOfBoss(b) || '';
+    const displayId = activeStoryKey ? storyBossDocId(activeStoryKey) : (b.id || '');
+    editingId = derivedId ? '' : displayId;
     idManual = !derivedId;
     $('nome').value = b.name || '';
-    $('id').value = b.id || '';
+    $('id').value = displayId;
     $('world').value = WORLDS.some(w => w.id === b.world) ? b.world : $('world').value;
     $('bg').value = b.bg || `world-${$('world').value}`;
     $('tier').value = b.tier || 'boss';
@@ -903,6 +931,7 @@ function preencherChefe(b, { scroll = false, announce = true, optionValue = '', 
     mechanics = Array.isArray(b.mechanics) ? b.mechanics.map(m => mechanicCardFromRaw(m)).filter(Boolean) : [];
 
     syncImageUi();
+    syncStoryLock();
     renderSkills();
     renderMechanics();
     renderImportList();
@@ -914,17 +943,21 @@ function preencherChefe(b, { scroll = false, announce = true, optionValue = '', 
     if (scroll) $('secDados').scrollIntoView?.({ behavior: 'smooth', block: 'start' });
 }
 
-// Puxa um chefe do Modo História como base editável: mantém a ficha, mas gera um id
-// próprio (a definição original fica intacta em js/data/story-bosses.js).
+// Puxa um chefe do Modo História: se já existe versão salva no banco, carrega-a para
+// edição; senão usa a ficha estática. Salvar grava no id fixo story_<chave> com storyKey,
+// que o Modo História lê antes da definição em código (o json/bosses.json não muda).
 function carregarStoryBoss(ref) {
     const entry = storyEntryByRef(ref);
     if (!entry) return;
-    const base = entry.card;
-    const name = entry.title || base.name || base.id;
-    const draft = { ...base, name, id: autoBossId(name) || base.id };
+    const saved = findStoryBossOverride(bossesList, entry.worldId, entry.n, entry.chapter);
+    const base = saved ? cloneJson(saved) : entry.card;
+    const name = saved?.name || entry.title || base.name || base.id;
+    const draft = { ...base, name, id: storyBossDocId(entry.key), storyKey: entry.key };
     preencherChefe(draft, {
-        scroll: true, announce: false, optionValue: storyRef(entry.key), derivedId: true,
-        statusText: `Chefe do Modo História carregado como base: ${entry.title} (${worldNameOf(entry.worldId)} · Cap. ${entry.chapter} · fase ${entry.n}). Salve com um id próprio.`
+        scroll: true, announce: false, optionValue: storyRef(entry.key), storyKey: entry.key,
+        statusText: saved
+            ? `Versão personalizada de ${entry.title} carregada (${worldNameOf(entry.worldId)} · Cap. ${entry.chapter} · fase ${entry.n}). Salvar atualiza o Modo História.`
+            : `Chefe do Modo História carregado: ${entry.title} (${worldNameOf(entry.worldId)} · Cap. ${entry.chapter} · fase ${entry.n}). Edite e salve para aplicar no Modo História.`
     });
 }
 
@@ -1294,7 +1327,8 @@ function montar() {
     const types = $('types').value.split(',').map(s => s.trim()).filter(Boolean);
     const parsedSkills = skills.map((card, i) => skillCardToBoss(card, `Habilidade ${i + 1}`));
     const boss = {
-        id: $('id').value.trim(),
+        id: activeStoryKey ? storyBossDocId(activeStoryKey) : $('id').value.trim(),
+        ...(activeStoryKey ? { storyKey: activeStoryKey } : {}),
         name: $('nome').value.trim(),
         npc: $('npc').checked,
         boss: $('boss').checked,
@@ -1368,13 +1402,20 @@ function validar(s) {
     } else if (usePath() && !img.startsWith('data:') && !/^img\/|^https:\/\//.test(img)) {
         w.push('O caminho não começa com "img/" nem https:// — confira se está no projeto.');
     }
-    if (!e.length) w.push('Disponível no Boss Hunt e nas fases da Incursão (o banco sobrescreve o json/bosses.json pelo mesmo id).');
+    if (!e.length) {
+        if (activeStoryKey) {
+            const entry = storyEntryByKey(activeStoryKey);
+            w.push(`Versão do Modo História${entry ? ` (${entry.title})` : ''}: vale no mapa, no preview, na luta e nos prêmios da História; não entra no Boss Hunt.`);
+        } else {
+            w.push('Disponível no Boss Hunt e nas fases da Incursão (o banco sobrescreve o json/bosses.json pelo mesmo id).');
+        }
+    }
     return { e, w };
 }
 
 function mostrar(s, v) {
     $('out').textContent = s ? JSON.stringify(s, null, 2) : '—';
-    const ok = v.e.length ? '' : (s ? `✅ Pronto para salvar. ${esc(s.name || s.id || 'O chefe')} vai entrar no Boss Hunt e nas fases da Incursão.` : '');
+    const ok = v.e.length ? '' : (s ? `✅ Pronto para salvar. ${esc(s.name || s.id || 'O chefe')} ${activeStoryKey ? 'vai atualizar o chefe no Modo História.' : 'vai entrar no Boss Hunt e nas fases da Incursão.'}` : '');
     const rows = [
         ...v.e.map(x => `<div class="e">❌ ${esc(x)}</div>`),
         ...v.w.map(x => `<div class="w">⚠️ ${esc(x)}</div>`),
@@ -1428,7 +1469,12 @@ async function salvarChefe() {
     try {
         const d = await import('../data/db.js');
         const jaExiste = await d.chefeExists(s.id);
-        if ((jaExiste || bossesList.some(b => b.id === s.id)) && !confirm(`Já existe "${s.id}" no catálogo de chefes. Sobrescrever?`)) {
+        const storySave = !!activeStoryKey;
+        if ((jaExiste || bossesList.some(b => b.id === s.id)) && !confirm(
+            storySave
+                ? `Já existe uma versão salva de "${s.name || s.id}" no Modo História. Atualizar?`
+                : `Já existe "${s.id}" no catálogo de chefes. Sobrescrever?`
+        )) {
             setStatus('Não salvo (já existia).', '');
             return;
         }
@@ -1438,13 +1484,17 @@ async function salvarChefe() {
         const idx = bossesList.findIndex(b => b.id === stored.id);
         if (idx >= 0) bossesList[idx] = stored;
         else bossesList.push(stored);
+        const savedStoryKey = activeStoryKey;
         editingId = stored.id;
         idManual = true;
+        if (savedStoryKey) await carregarChefesHistoria({ force: true });
         refreshBossSelectors();
-        $('existente').value = stored.id;
+        $('existente').value = savedStoryKey ? storyRef(savedStoryKey) : stored.id;
         renderBossList();
         renderImportList();
-        setStatus(`✅ ${stored.name || stored.id} salvo no banco (id: ${stored.id}).`, 'ok');
+        setStatus(savedStoryKey
+            ? `✅ ${stored.name || stored.id} salvo e aplicado no Modo História (id: ${stored.id}).`
+            : `✅ ${stored.name || stored.id} salvo no banco (id: ${stored.id}).`, 'ok');
     } catch (err) {
         console.error('[criador-boss]', err);
         setStatus('❌ ' + (err?.message || err), 'bad');

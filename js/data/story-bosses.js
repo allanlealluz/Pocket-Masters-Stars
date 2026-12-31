@@ -543,25 +543,178 @@ export const isStoryBossFight = (worldId, n, chapter) =>
     chapter === 1 ? !!ARCO_BOSS_FIGHTS[worldId]?.[Number(n)]
         : !!TRUE_FORMS[worldId] && Number(n) === 20;
 
-export function storyBossFightInfo(worldId, n, chapter) {
-    const num = Number(n);
-    if (chapter === 1) {
-        const a = ARCO_BOSS_FIGHTS[worldId]?.[num];
-        return a ? { ...a, chapter: 1, n: num, kind: 'herald', aiLevel: a.aiLevel ?? STORY_BOSS_AI.herald } : null;
-    }
-    const card = TRUE_FORMS[worldId];
-    return card && num === 20
-        ? { npcId: card.id, herald: null, creature: card.name, title: card.name,
-            line: card.lore, phases: card.phases, mechanics: card.mechanics, chapter: 2, n: num,
-            kind: 'trueForm', aiLevel: STORY_BOSS_AI.trueForm, card }
+const cloneStory = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+const storyChapter = (chapter) => (Number(chapter) === 2 ? 2 : 1);
+
+// Identidade estável de cada chefe da História. O Criador salva a versão editada na
+// coleção `chefes` com `storyKey` (e id `story_<chave>`); o Modo História procura por
+// essa chave antes de cair na ficha estática em código.
+export const storyBossKey = (worldId, n, chapter = 1) =>
+    isStoryBossFight(worldId, Number(n), storyChapter(chapter))
+        ? `${storyChapter(chapter) === 2 ? 'cap2' : 'cap1'}_${worldId}_${Number(n)}`
         : null;
+
+export const storyBossDocId = (key) => `story_${key}`;
+
+const storySlug = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+const storyAutoId = (name) => {
+    const base = storySlug(name);
+    if (!base) return '';
+    return base.startsWith('boss_') ? base : `boss_${base}`;
+};
+
+// Ids oficiais do Boss Hunt (json/bosses.json): não podem ser confundidos com cópias
+// antigas salvas pelo Criador (ex.: boss_mefyst / boss_cthullu).
+const RESERVED_BOSS_IDS = new Set([
+    'boss_cthullu', 'boss_ganesha', 'boss_mefyst', 'boss_rei_demonio', 'boss_mandragora', 'boss_aleph'
+]);
+
+let STORY_SLOTS = null;
+function storySlots() {
+    if (STORY_SLOTS) return STORY_SLOTS;
+    const byKey = new Map(), byLegacyId = new Map();
+    const add = (worldId, n, chapter) => {
+        const key = `${chapter === 2 ? 'cap2' : 'cap1'}_${worldId}_${n}`;
+        const info = storyBossFightInfo(worldId, n, chapter);
+        if (!info) return;
+        const legacyId = storyAutoId(info.title);
+        const slot = { key, worldId, n, chapter, title: info.title, legacyId };
+        byKey.set(key, slot);
+        if (legacyId && !RESERVED_BOSS_IDS.has(legacyId)) byLegacyId.set(legacyId, slot);
+    };
+    for (const worldId of Object.keys(ARCO_BOSS_FIGHTS)) {
+        for (const n of Object.keys(ARCO_BOSS_FIGHTS[worldId]).map(Number).sort((a, b) => a - b)) add(worldId, n, 1);
+    }
+    for (const worldId of Object.keys(TRUE_FORMS)) add(worldId, 20, 2);
+    return (STORY_SLOTS = { byKey, byLegacyId });
+}
+
+export const storyKeyOfBoss = (boss) => {
+    if (!boss) return null;
+    const slots = storySlots();
+    const explicit = typeof boss.storyKey === 'string' ? boss.storyKey.trim() : '';
+    if (explicit && slots.byKey.has(explicit)) return explicit;
+    const id = String(boss.id || '');
+    if (id.startsWith('story_')) {
+        const key = id.slice('story_'.length);
+        if (slots.byKey.has(key)) return key;
+    }
+    return null;
+};
+
+export const isStoryBossOverride = (boss) => !!storyKeyOfBoss(boss);
+
+export function storyBossFightInfo(worldId, n, chapter, override = null) {
+    const num = Number(n);
+    const ch = storyChapter(chapter);
+    let base = null;
+    if (ch === 1) {
+        const a = ARCO_BOSS_FIGHTS[worldId]?.[num];
+        base = a ? { ...a, chapter: 1, n: num, kind: 'herald', aiLevel: a.aiLevel ?? STORY_BOSS_AI.herald } : null;
+    } else {
+        const card = TRUE_FORMS[worldId];
+        base = card && num === 20
+            ? { npcId: card.id, herald: null, creature: card.name, title: card.name,
+                line: card.lore, phases: card.phases, mechanics: card.mechanics, chapter: 2, n: num,
+                kind: 'trueForm', aiLevel: STORY_BOSS_AI.trueForm, card }
+            : null;
+    }
+    if (!base || !override) return base;
+    const title = override.name || base.title;
+    return {
+        ...base,
+        npcId: override.id || base.npcId,
+        title,
+        creature: base.kind === 'trueForm' ? title : base.creature,
+        line: override.lore || override.desc || base.line,
+        phases: cloneStory(override.phases ?? base.phases) || [],
+        mechanics: cloneStory(override.mechanics ?? base.mechanics) || [],
+        override
+    };
+}
+
+// Procura a versão salva de um chefe da História na coleção `chefes`.
+// Aceita o vínculo explícito (`storyKey`), o id determinístico (`story_<chave>`) e,
+// para compatibilidade, o id antigo gerado pelo Criador a partir do nome do chefe.
+export function findStoryBossOverride(bosses, worldId, n, chapter = 1) {
+    const key = storyBossKey(worldId, n, chapter);
+    if (!key) return null;
+    const list = Array.isArray(bosses) ? bosses : [];
+    const docId = storyBossDocId(key);
+    let found = list.find(b => storyKeyOfBoss(b) === key);
+    if (found) return found;
+    found = list.find(b => b?.id === docId);
+    if (found) return found;
+    const slot = storySlots().byKey.get(key);
+    if (slot?.legacyId && storySlots().byLegacyId.get(slot.legacyId) === slot) {
+        found = list.find(b => b?.id === slot.legacyId && (!b.storyKey || b.storyKey === key));
+        if (found) return found;
+    }
+    return null;
+}
+
+export function buildStoryBossOverrides(bosses = []) {
+    const slots = storySlots();
+    const ranked = new Map();   // key -> { boss, priority }
+    const put = (key, boss, priority) => {
+        const prev = ranked.get(key);
+        if (!prev || priority >= prev.priority) ranked.set(key, { boss, priority });
+    };
+    for (const boss of (Array.isArray(bosses) ? bosses : [])) {
+        if (!boss) continue;
+        const explicit = typeof boss.storyKey === 'string' ? boss.storyKey.trim() : '';
+        const keyFromId = String(boss.id || '').startsWith('story_')
+            ? String(boss.id).slice('story_'.length) : '';
+        if (explicit && slots.byKey.has(explicit)) put(explicit, boss, 3);
+        else if (keyFromId && slots.byKey.has(keyFromId)) put(keyFromId, boss, 2);
+        else {
+            const slot = slots.byLegacyId.get(String(boss.id || ''));
+            if (slot) put(slot.key, boss, 1);
+        }
+    }
+    return new Map([...ranked].map(([key, v]) => [key, v.boss]));
+}
+
+function normalizeStoryOverride(override, info, worldId) {
+    const card = cloneStory(override);
+    delete card.storyKey;
+    const mechanics = Array.isArray(card.mechanics) ? card.mechanics : cloneStory(info.mechanics) || [];
+    const phases = Array.isArray(card.phases) ? card.phases : cloneStory(info.phases) || [];
+    const hp = card.hp ?? card.maxHp;
+    const maxHp = card.maxHp ?? card.hp;
+    return {
+        ...card,
+        id: card.id || info.npcId,
+        name: card.name || info.title,
+        npc: true, boss: true,
+        tier: card.tier || 'boss',
+        world: card.world || worldId,
+        bg: card.bg || `world-${card.world || worldId}`,
+        rarity: card.rarity || 'legendary',
+        icon: card.icon || '👹',
+        desc: card.desc || info.line,
+        lore: card.lore || info.line,
+        phases,
+        mechanics,
+        hp, maxHp, atk: card.atk,
+        skills: Array.isArray(card.skills) && card.skills.length
+            ? card.skills : [skill('Golpe do Chefe', 20, 'dmg', 0.8, 1)]
+    };
 }
 
 // Devolve uma ficha no formato de json/bosses.json, pronta para bossMatch().
 // `catalog` é o catálogo do banco (onde estão os NPCs do Cap. 1).
-export function storyBossCard({ worldId, n, chapter, catalog = [] }) {
-    const info = storyBossFightInfo(worldId, n, chapter);
+// `override` é a ficha salva no Criador de Chefes para este chefe, quando houver.
+export function storyBossCard({ worldId, n, chapter, catalog = [], override = null }) {
+    const saved = override || findStoryBossOverride(catalog, worldId, n, chapter);
+    const info = storyBossFightInfo(worldId, n, chapter, saved);
     if (!info) return null;
+    if (saved) {
+        const card = normalizeStoryOverride(saved, info, worldId);
+        for (const m of card.mechanics) if (m.type === 'mirrorPact') m.intoPool = mirrorPool(catalog);
+        return card;
+    }
     // Cópia profunda: escalar/alterar a carta da luta não pode modificar o catálogo em código.
     if (info.kind === 'trueForm') {
         const mechanics = JSON.parse(JSON.stringify(info.card.mechanics));
@@ -590,27 +743,37 @@ export function storyBossCard({ worldId, n, chapter, catalog = [] }) {
 // Lista todos os chefes do Modo História (Cap. 1 e Cap. 2) como fichas prontas para o
 // Criador de Chefes puxar para edição/importação. `catalog` precisa trazer os NPCs do Cap. 1
 // (e, de preferência, os personagens jogáveis para o pool do mirrorPact).
-export function listStoryBosses(catalog = []) {
+// `overrides` pode ser a coleção de chefes cadastrados; quando há uma versão salva,
+// a lista do Criador já mostra essa versão.
+export function listStoryBosses(catalog = [], overrides = []) {
     const out = [];
+    const withOverride = (worldId, n, chapter, extra) => {
+        const info = storyBossFightInfo(worldId, n, chapter);
+        if (!info) return;
+        const saved = findStoryBossOverride(overrides, worldId, n, chapter);
+        const card = storyBossCard({ worldId, n, chapter, catalog, override: saved });
+        if (!card) return;
+        out.push({
+            ...extra,
+            worldId, chapter, n,
+            title: saved?.name || info.title,
+            card: saved ? { ...card, id: saved.id || card.id } : card,
+            overridden: !!saved,
+            overrideId: saved?.id || null
+        });
+    };
     for (const worldId of Object.keys(ARCO_BOSS_FIGHTS)) {
         const stages = Object.keys(ARCO_BOSS_FIGHTS[worldId]).map(Number).sort((a, b) => a - b);
         for (const n of stages) {
             const info = storyBossFightInfo(worldId, n, 1);
-            const card = storyBossCard({ worldId, n, chapter: 1, catalog });
-            if (!info || !card) continue;
-            out.push({
-                key: `cap1_${worldId}_${n}`, worldId, chapter: 1, n,
-                kind: 'herald', herald: info.herald || null, title: info.title, card
+            withOverride(worldId, n, 1, {
+                key: `cap1_${worldId}_${n}`, kind: 'herald', herald: info?.herald || null
             });
         }
     }
     for (const worldId of Object.keys(TRUE_FORMS)) {
-        const info = storyBossFightInfo(worldId, 20, 2);
-        const card = storyBossCard({ worldId, n: 20, chapter: 2, catalog });
-        if (!info || !card) continue;
-        out.push({
-            key: `cap2_${worldId}_20`, worldId, chapter: 2, n: 20,
-            kind: 'trueForm', herald: null, title: info.title, card
+        withOverride(worldId, 20, 2, {
+            key: `cap2_${worldId}_20`, kind: 'trueForm', herald: null
         });
     }
     return out;

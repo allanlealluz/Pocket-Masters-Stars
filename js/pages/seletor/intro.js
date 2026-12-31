@@ -4,6 +4,7 @@
 import { AI_LEVELS } from '../../core/ai-levels.js';
 import { heraldsAtStage, heraldNames, heraldForBoss } from '../../data/chronicle.js';
 import { isStoryBossFight, storyBossFightInfo } from '../../data/story-bosses.js';
+import { getStoryBossOverride } from '../../data/story-boss-overrides.js';
 import { state } from './state.js';
 import { esc } from './util.js';
 
@@ -25,12 +26,13 @@ export async function renderIntro(mode) {
         const hs = stage.boss ? heraldsAtStage(world.id, stage.n) : [];
         const heraldLine = hs.length ? `<span style="color:#d2a8ff;font-size:.85rem">🜏 Arauto da distorção: <b>${esc(heraldNames(hs))}</b> — ${esc(hs[0].domain)}</span>` : '';
         const bf = isStoryBossFight(world.id, stage.n, chapter);
-        const bfInfo = bf ? storyBossFightInfo(world.id, stage.n, chapter) : null;
+        const bfInfo = bf ? storyBossFightInfo(world.id, stage.n, chapter, getStoryBossOverride(world.id, stage.n, chapter)) : null;
+        const stageName = bfInfo?.title || stage.name;
         const bossFightLine = bfInfo
             ? `<span style="color:#ffeaa7;font-size:.85rem">⚔️ <b>BOSS FIGHT</b> · ${bfInfo.kind === 'trueForm' ? 'Forma verdadeira' : (bfInfo.herald ? 'Arauto' : 'Chefe do arco')}: ${esc(bfInfo.title)} · ${bfInfo.mechanics.length} mecânica(s) · IA ${bfInfo.aiLevel}</span>`
             : '';
-        if (title) title.textContent = `${world.icon} ${world.name} — ${stage.name}`;
-        showInfo(`<span style="color:#ccc;font-weight:bold">Inimigos: ${lv.icon} ${lv.name}${stage.boss ? ' · 👑 Chefe: ' + esc(stage.name) : ''}</span>
+        if (title) title.textContent = `${world.icon} ${world.name} — ${stageName}`;
+        showInfo(`<span style="color:#ccc;font-weight:bold">Inimigos: ${lv.icon} ${lv.name}${stage.boss ? ' · 👑 Chefe: ' + esc(stageName) : ''}</span>
             ${bossFightLine}
             ${heraldLine}
             <a href="pages/historia.html" style="color:#8b8b99;font-size:.85rem">← Voltar ao mapa</a>

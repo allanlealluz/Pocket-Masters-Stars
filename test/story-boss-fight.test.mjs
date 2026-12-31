@@ -23,8 +23,11 @@ const BOSSES = read('../json/bosses.json');
 
 const {
     ARCO_BOSS_FIGHTS, TRUE_FORMS, STORY_BOSS_AI, isStoryBossFight,
-    storyBossFightInfo, storyBossCard
+    storyBossFightInfo, storyBossCard, storyBossKey, storyBossDocId,
+    storyKeyOfBoss, isStoryBossOverride, findStoryBossOverride,
+    buildStoryBossOverrides, listStoryBosses
 } = await import('../js/data/story-bosses.js');
+const storyOverrides = await import('../js/data/story-boss-overrides.js');
 const { trueFormOf, worldsWithTrueForm, heraldsOf } = await import('../js/data/chronicle.js');
 const { WORLDS, buildStages } = await import('../js/data/story-data.js');
 const { bossMatch } = await import('../js/modes/boss-hunt.js');
@@ -571,4 +574,121 @@ t('Cap. 2 fase 20: o mapa mostra a forma verdadeira, não o lendário sorteado',
     }
     const azaroth = WORLDS.find(w => w.id === 'azaroth');
     assert.notEqual(buildStages(azaroth, 1, CATALOG)[19].bossName, 'Behemoth', 'Cap. 1 mantém a máscara');
+});
+
+// ---------- versões editadas no Criador de Chefes valem no Modo História ----------
+const editedStoryBoss = (worldId, n, chapter, name) => {
+    const base = storyBossCard({ worldId, n, chapter, catalog: CATALOG });
+    const key = storyBossKey(worldId, n, chapter);
+    return {
+        ...base,
+        id: storyBossDocId(key),
+        storyKey: key,
+        name,
+        hp: 777,
+        maxHp: 777,
+        atk: 33,
+        lore: `Lore editado de ${name}.`,
+        desc: `Descrição editada de ${name}.`,
+        phases: [0.4],
+        mechanics: [{ type: 'armor', reduction: 10 }],
+        skills: [{ name: 'Golpe Editado', cost: 20, type: 'dmg', mult: 0.8, hits: 1, critBonus: 0, critMult: 1, effects: [] }]
+    };
+};
+
+t('override do Criador é resolvido por storyKey/id canônico e sobrepõe a ficha estática', () => {
+    const key = 'cap1_condor_5';
+    assert.equal(storyBossKey('condor', 5, 1), key);
+    assert.equal(storyBossDocId(key), 'story_cap1_condor_5');
+    const edit = editedStoryBoss('condor', 5, 1, 'Chefe Editado do Condor');
+    assert.equal(storyKeyOfBoss(edit), key);
+    assert.equal(isStoryBossOverride(edit), true);
+    assert.equal(isStoryBossOverride(BOSSES[0]), false);
+
+    const map = buildStoryBossOverrides([...BOSSES, edit]);
+    assert.equal(map.get(key), edit, 'editado entra no mapa de overrides');
+    assert.equal(map.has('cap2_midgard_20'), false, 'boss_mefyst oficial do Boss Hunt não vira override da forma verdadeira');
+    assert.equal(map.has('cap2_sabath_20'), false, 'boss_cthullu oficial do Boss Hunt não vira override da forma verdadeira');
+
+    const info = storyBossFightInfo('condor', 5, 1, edit);
+    assert.equal(info.title, 'Chefe Editado do Condor');
+    assert.equal(info.npcId, 'story_cap1_condor_5');
+    assert.deepEqual(info.phases, [0.4]);
+    assert.equal(info.line, 'Lore editado de Chefe Editado do Condor.');
+
+    const card = storyBossCard({ worldId: 'condor', n: 5, chapter: 1, catalog: CATALOG, override: edit });
+    assert.equal(card.id, 'story_cap1_condor_5');
+    assert.equal(card.name, 'Chefe Editado do Condor');
+    assert.equal(card.maxHp, 777);
+    assert.equal(card.atk, 33);
+    assert.deepEqual(card.phases, [0.4]);
+    assert.equal(card.storyKey, undefined, 'storyKey interno não vaza para a ficha da luta');
+
+    const list = listStoryBosses(CATALOG, [edit]);
+    const entry = list.find(s => s.key === key);
+    assert.equal(entry.overridden, true);
+    assert.equal(entry.overrideId, 'story_cap1_condor_5');
+    assert.equal(entry.title, 'Chefe Editado do Condor');
+    assert.equal(entry.card.name, 'Chefe Editado do Condor');
+    assert.equal(list.filter(s => s.overridden).length, 1);
+});
+
+t('cópia antiga salva pelo Criador (boss_<slug>) continua reconhecida como override', () => {
+    const legacy = {
+        id: 'boss_rei_demonio_a_mascara',
+        name: 'Rei Demônio Legado',
+        mechanics: [{ type: 'armor', reduction: 15 }]
+    };
+    assert.equal(findStoryBossOverride([legacy], 'azaroth', 20, 1), legacy);
+    const map = buildStoryBossOverrides([legacy]);
+    assert.equal(map.get('cap1_azaroth_20'), legacy);
+    const edit = editedStoryBoss('azaroth', 20, 1, 'Rei Demônio Novo');
+    assert.equal(buildStoryBossOverrides([legacy, edit]).get('cap1_azaroth_20'), edit,
+        'documento canônico vence a cópia antiga');
+    assert.equal(findStoryBossOverride([legacy, edit], 'azaroth', 20, 1), edit);
+    // Os ids oficiais do Boss Hunt não podem ser confundidos com cópias antigas do Cap. 2.
+    assert.equal(findStoryBossOverride(BOSSES, 'midgard', 20, 2), null);
+    assert.equal(findStoryBossOverride(BOSSES, 'sabath', 20, 2), null);
+});
+
+t('override editado aparece no preview, no setup, na luta e na tela de vitória', () => {
+    const edit = editedStoryBoss('condor', 5, 1, 'Chefe Editado do Condor');
+    storyOverrides.setStoryBossOverrides([edit]);
+    try {
+        assert.equal(storyOverrides.getStoryBossOverride('condor', 5, 1), edit);
+        const preview = story.previewStage('condor', 5, 1, CATALOG, []);
+        assert.ok(preview, 'preview montado');
+        assert.equal(preview.ids[0], 'story_cap1_condor_5');
+        assert.equal(preview.enemies.length, 1);
+        assert.equal(preview.enemies[0].id, 'story_cap1_condor_5');
+        assert.equal(preview.enemies[0].name, 'Chefe Editado do Condor');
+        assert.deepEqual(preview.enemies[0].phases, [0.4]);
+        assert.equal(preview.setup.bossInfo.title, 'Chefe Editado do Condor');
+        assert.equal(preview.setup.bossCard(CATALOG).maxHp, 777);
+        assert.equal(preview.setup.bossCard(CATALOG).name, 'Chefe Editado do Condor');
+
+        const setup = story.getStageSetup([], CATALOG);
+        assert.equal(setup.bossInfo.title, 'Chefe Editado do Condor');
+        assert.equal(setup.enemyTeam(CATALOG)[0].name, 'Chefe Editado do Condor');
+        assert.match(setup.title, /Chefe Editado do Condor/);
+
+        const cur = story.getCurrentStage();
+        assert.equal(cur.stage.name, 'Chefe Editado do Condor');
+        assert.equal(cur.stage.bossId, 'story_cap1_condor_5');
+
+        const html = story.storyGameOver(true, [], 'btn');
+        assert.match(html, /Chefe Editado do Condor/);
+        assert.match(html, /Lore editado de Chefe Editado do Condor/);
+    } finally {
+        storyOverrides.clearStoryBossOverrides();
+    }
+
+    // Sem override o modo volta à ficha estática em código.
+    const staticInfo = storyBossFightInfo('condor', 5, 1);
+    const staticCard = storyBossCard({ worldId: 'condor', n: 5, chapter: 1, catalog: CATALOG });
+    const preview = story.previewStage('condor', 5, 1, CATALOG, []);
+    assert.equal(preview.ids[0], staticInfo.npcId);
+    assert.equal(preview.enemies[0].name, staticCard.name);
+    assert.notEqual(preview.enemies[0].name, 'Chefe Editado do Condor');
+    assert.equal(storyOverrides.getStoryBossOverride('condor', 5, 1), null);
 });

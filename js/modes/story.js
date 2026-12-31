@@ -8,6 +8,7 @@ import { WORLDS, buildStages, STAGES_PER_WORLD, UNLOCK_WORLDS_IN_ORDER, CHAPTER2
 import { stageBgId } from '../data/arena-bg.js';
 import { chronicleOf, heraldsAtStage, heraldNames, trueFormOf } from '../data/chronicle.js';
 import { isStoryBossFight, storyBossFightInfo, storyBossCard } from '../data/story-bosses.js';
+import { getStoryBossOverride } from '../data/story-boss-overrides.js';
 import { bossMatch } from './boss-hunt.js';
 import { AI_LEVELS, rarityAllowed } from '../core/ai-levels.js';
 import { getCharacters } from '../data/catalog.js';
@@ -163,8 +164,9 @@ function withWorldChars(world, stage, catalog, ids = stage.enemies) {
 export function setCurrentStage(worldId, n, chapter = 1, boss = null, enemyIds = null) {
     const data = { worldId, n };
     if (chapter === 2) data.chapter = 2;
-    // Capítulo 2: fixa o personagem resolvido para que mapa, preview, seletor, luta e prêmio usem o mesmo chefe.
-    if (chapter === 2 && boss?.id) { data.bossId = boss.id; data.bossName = boss.name || ''; }
+    // Fixa o chefe resolvido (Cap. 2 ou boss fight com versão editada) para que mapa,
+    // preview, seletor, luta e prêmio usem o mesmo id/nome.
+    if (boss?.id) { data.bossId = boss.id; data.bossName = boss.name || ''; }
     // O preview da fase escolhe os inimigos uma vez; a luta reaproveita os mesmos ids.
     if (Array.isArray(enemyIds) && enemyIds.length) data.enemyIds = enemyIds;
     sessionStorage.setItem(NOW, JSON.stringify(data));
@@ -203,7 +205,7 @@ export function getCurrentStage() {
         const base = event ? eventStage(event) : buildStages(world, chapter)[n - 1];
         if (!base) return null;
         const stage = { ...base, chapter: base.chapter || chapter };
-        if (chapter === 2 && stage.boss && !stage.kind && bossId) {
+        if (stage.boss && !stage.kind && bossId) {
             stage.bossId = bossId;
             stage.bossName = bossName || stage.name;
             stage.name = stage.bossName;
@@ -293,7 +295,8 @@ export function getStageSetup(auxCatalog = [], charCatalog = []) {
     // Boss fights da Crônica: Cap. 1 = arauto na máscara do arco; Cap. 2 = criatura real só na fase 20.
     // Eventos (emboscada/minichefe) e fases sazonais têm regras próprias: nunca viram boss fight da Crônica.
     const bossFight = !rawStage.kind && !seasonal && isStoryBossFight(world.id, rawStage.n, chapter);
-    const bossInfo = bossFight ? storyBossFightInfo(world.id, rawStage.n, chapter) : null;
+    const storyOverride = () => (bossFight ? getStoryBossOverride(world.id, rawStage.n, chapter) : null);
+    const bossInfo = bossFight ? storyBossFightInfo(world.id, rawStage.n, chapter, storyOverride()) : null;
 
     let stage = rawStage;
     if (!stage.kind && !seasonal) {
@@ -301,7 +304,7 @@ export function getStageSetup(auxCatalog = [], charCatalog = []) {
         if (fresh) {
             if (bossFight) {
                 // A criatura real não está no catálogo comum: não pode ser trocada pelo "fresh" da fase.
-                stage = { ...fresh, ...stage, bossId: bossInfo.npcId,
+                stage = { ...fresh, ...stage, name: bossInfo.title, bossId: bossInfo.npcId,
                     bossName: bossInfo.title, enemies: [bossInfo.npcId], fixedEnemies: true };
             } else {
                 const staleBoss = fresh.boss && stage.fixedEnemies && stage.enemies?.[0] !== fresh.bossId;
@@ -327,11 +330,17 @@ export function getStageSetup(auxCatalog = [], charCatalog = []) {
         bossFight,
         bossInfo,
         bossAiLevel: bossInfo?.aiLevel ?? stage.level,
-        bossCard: (catalog = []) => storyBossCard({ worldId: world.id, n: stage.n, chapter, catalog }),
+        bossCard: (catalog = []) => storyBossCard({
+            worldId: world.id, n: stage.n, chapter, catalog,
+            override: bossFight ? getStoryBossOverride(world.id, stage.n, chapter) : null
+        }),
         enemyTeam: (catalog) => {
             const teamCatalog = withEventExtras(catalog);
             if (bossFight) {
-                const card = storyBossCard({ worldId: world.id, n: stage.n, chapter, catalog: teamCatalog });
+                const card = storyBossCard({
+                    worldId: world.id, n: stage.n, chapter, catalog: teamCatalog,
+                    override: getStoryBossOverride(world.id, stage.n, chapter)
+                });
                 if (!card) return [];
                 // Preview usa o time salvo pelo seletor (com a evolução da conta), igual ao game.js.
                 // Se não houver time na sessão, cai para 3 lutadores de nível 1.
@@ -382,8 +391,9 @@ export function previewStage(worldId, n, chapter = 1, charCatalog = [], auxCatal
     const stage = stages[n - 1];
     if (!stage) return null;
     const bossFight = isStoryBossFight(worldId, n, chapter);
-    const bossInfo = bossFight ? storyBossFightInfo(worldId, n, chapter) : null;
-    const boss = bossFight && bossInfo?.kind === 'trueForm'
+    const override = bossFight ? getStoryBossOverride(worldId, n, chapter) : null;
+    const bossInfo = bossFight ? storyBossFightInfo(worldId, n, chapter, override) : null;
+    const boss = bossFight
         ? { id: bossInfo.npcId, name: bossInfo.title }
         : (stage.boss && chapter === 2 ? resolveChapter2Boss(world, n, catalog) : null);
     const bossId = bossFight ? bossInfo.npcId : ((chapter === 2 && boss?.id) ? boss.id : stage.bossId);
@@ -630,7 +640,9 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
         : '';
     const restored = finished && chronicleOf(world.id)?.restored
         ? `<p style="margin:4px 0;color:#55efc4;font-size:.92rem">✅ Fluxo restaurado: ${esc(chronicleOf(world.id).restored)}</p>` : '';
-    const bfInfo = stage.boss && isWinner ? storyBossFightInfo(world.id, stage.n, chapter) : null;
+    const bfInfo = stage.boss && isWinner
+        ? storyBossFightInfo(world.id, stage.n, chapter, getStoryBossOverride(world.id, stage.n, chapter))
+        : null;
     const bfReveal = bfInfo?.kind === 'trueForm' ? trueFormOf(world.id)?.reveal : null;
     const bossFightLine = bfInfo
         ? `<p style="margin:4px 0;color:#ffeaa7;font-size:.92rem">⚔️ ${bfInfo.kind === 'trueForm' ? 'Forma verdadeira derrotada' : `${bfInfo.herald ? 'Arauto' : 'Chefe do arco'} derrotado`}: <b>${esc(bfInfo.title)}</b> — ${esc(bfReveal || bfInfo.line)}</p>`

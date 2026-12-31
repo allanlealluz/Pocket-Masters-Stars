@@ -10,6 +10,7 @@ import { render, showGameOver, markHudDirty } from '../ui/ui.js';
 import { preloadSkins, effectiveList } from '../ui/skin.js';
 import { getCharacters, getAux, resolveTeam, resolveAux } from '../data/catalog.js';
 import { withNpcs } from '../data/npcs.js';
+import { preloadStoryBossOverrides } from '../data/story-boss-overrides.js';
 import { applyProgress } from '../core/progression.js';
 import { maxBuild } from '../core/maxbuild.js';
 import { getProfile, isTraining, isRaidFatigued, setRaidFatigued, carriedAuxIds } from '../core/save.js';
@@ -247,8 +248,11 @@ export async function startAIMatch() {
     try {
         // Mesmo catálogo do seletor (banco primeiro) + skins ativas na luta em paralelo:
         // os modos História/Raid/etc. remontam o time pelo catálogo cru e precisam da skin antes do effectiveList.
-        const [c, a] = await Promise.all([getCharacters(), getAux(), preloadSkins()]);
-        if (story) story = storySetup(a.list, c.list);   // o chefe do Cap. 2 vem do catálogo do banco
+        const [c, a] = await Promise.all([
+            getCharacters(), getAux(), preloadSkins(),
+            story ? preloadStoryBossOverrides() : Promise.resolve()
+        ]);
+        if (story) story = storySetup(a.list, c.list);   // o chefe do Cap. 2 e versões editadas vêm do banco
         const seed = Date.now();
         let teamA, auxA, teamB, auxB, structA = null, structB = null, lvl, arena = null, bg = null, boss = null, abismoEnergyBonus = 0;
 

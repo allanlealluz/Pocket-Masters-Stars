@@ -182,6 +182,12 @@ t('página e script do Criador de Chefes estão coerentes', () => {
     assert.match(js, /listStoryBosses/, 'puxa os chefes do Modo História');
     assert.match(js, /carregarStoryBoss\(/, 'carrega chefe do Modo História como base');
     assert.match(js, /storyRef\(/, 'agrupa chefes cadastrados e do Modo História nos seletores');
+    assert.match(js, /findStoryBossOverride/, 'carrega a versão salva do chefe da História, se existir');
+    assert.match(js, /storyBossDocId/, 'salva no id canônico story_<chave>');
+    assert.match(js, /activeStoryKey/, 'mantém a chave da História ao editar/salvar');
+    assert.match(js, /storyKey: activeStoryKey/, 'grava storyKey no documento do chefe da História');
+    assert.match(js, /salvo e aplicado no Modo História/, 'avisa que a edição vale no Modo História');
+    assert.match(html, /id="storyLock"/, 'mostra o aviso de id travado para chefe da História');
     assert.match(html, /Modo História/, 'interface avisa que aceita chefes do Modo História');
     assert.match(css, /\.import-chip\.is-added/);
     assert.match(css, /\.pv-list li\.pv-err/);
