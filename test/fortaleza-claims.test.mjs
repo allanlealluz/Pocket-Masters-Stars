@@ -84,9 +84,11 @@ t('tentativa recente sem resultado fica pendente (não vira fuga)', () => {
 });
 
 t('tentativa antiga sem resultado vira "fugiu" depois da janela', () => {
-    const { settled } = summarizeRaidClaims([claim({ attempted: true })], { now: NOW + CLAIM_PENDING_MS + 1 });
+    const team = [{ id: 'x', name: 'X' }];
+    const { settled } = summarizeRaidClaims([claim({ attempted: true, team })], { now: NOW + CLAIM_PENDING_MS + 1 });
     assert.equal(settled.length, 1);
     assert.equal(settled[0].outcome, 'fled');
+    assert.deepEqual(settled[0].team, team, 'o time da tentativa permanece no histórico mesmo sem resultado');
 });
 
 t('duas vitórias no mesmo raidId não pagam duas vezes', () => {

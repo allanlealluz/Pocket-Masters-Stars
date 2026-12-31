@@ -98,17 +98,6 @@ async function startRaidAgainst(target, label) {
         const raid = await import('../modes/raid-run.js');
         raid.setRaidTarget(target);
         raid.startRaidRun(target);
-        const raidId = raid.getRaidRun()?.raidId || null;
-        try {
-            const bp = await import('../data/base-public.js');
-            await bp.claimRaidOnVictim(target, {
-                coins: 0, auxId: null, win: false, attempted: true,
-                territoryId: target.territoryId || null,
-                kind: target.kind || 'base',
-                capture: !!target.capture,
-                team: [], raidId
-            });
-        } catch (e) { console.warn('[dominação] tentativa não registrada', e); }
         location.href = 'pages/seletor.html?modo=raid';
     } catch (e) {
         console.warn('[dominação] falha ao iniciar ataque', e);

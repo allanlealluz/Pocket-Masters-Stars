@@ -417,18 +417,6 @@ async function attackTarget(t) {
     if (!rr) { $('attack-status').textContent = 'Sem conexão — check a internet/Firebase.'; return; }
     rr.setRaidTarget(t);
     rr.startRaidRun(t);
-    const raidId = rr.getRaidRun()?.raidId || null;
-    // Registra a tentativa IMEDIATAMENTE: se a pessoa desistir, travar ou perder, a dona da base
-    // vê que você tentou (a claim fica "rebatida"). Se ganhar, a claim de vitória entra logo em seguida
-    // e a vítima colapsa as duas em uma única entrada "venceu" pelo raidId.
-    try {
-        const bp = await tryBasePublic();
-        if (bp) await bp.claimRaidOnVictim(t, {
-            coins: 0, auxId: null, win: false, attempted: true,
-            territoryId: t.territoryId || null, kind: t.kind === 'territory' ? 'territory' : 'base', capture: !!t.capture,
-            team: [], raidId
-        });
-    } catch (e) { console.warn('[fortaleza] não consegui registrar a tentativa na base da vítima', e); }
     window.location.href = 'pages/seletor.html?modo=raid';
 }
 
