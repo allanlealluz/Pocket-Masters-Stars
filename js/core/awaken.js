@@ -367,8 +367,12 @@ AW('agua_redemoinho', 'element', 'Redemoinho', '🌊', 'Golpe de 40% do ATK que 
     s => { s.effects = [...(s.effects || []), { type: 'damage', target: 'enemy', atkPercent: 40, source: '🌊 redemoinho' }, { type: 'stat', stat: 'eva', value: -15, target: 'enemy', duration: dur(s) }]; }, { natures: ['dmg'], element: 'agua' }),
 AW('agua_presenca', 'element', 'Presença Gélida', '💧', 'Aplica Gelo no alvo (-10 de ESQ permanente, acumula até 50%) e reduz sua esquiva em 15 por 8s+.', 78,
     s => { s.effects = [...(s.effects || []), frostbiteFx(), { type: 'stat', stat: 'eva', value: -15, target: 'enemy', duration: dur(s) }]; }, { natures: ['debuff'], element: 'agua' }),
-AW('agua_iceberg', 'element', 'Iceberg', '🧊', 'Aplica Gelo no alvo (-10 de ESQ permanente, acumula até 50%) e o atordoa.', 84,
-    s => { s.effects = [...(s.effects || []), frostbiteFx(), { type: 'stun', target: 'enemy', duration: durStun(s) }]; }, { natures: ['debuff', 'dmg'], element: 'agua' }),
+AW('agua_iceberg', 'element', 'Iceberg', '🧊', 'Aplica Gelo no alvo (-10 de ESQ permanente, acumula até 50%); com custo ≥ 50E, também atordoa.', 84,
+    s => {
+        s.effects = [...(s.effects || []), frostbiteFx()];
+        // Custo baixo (ex.: 20E) não pode atordoar: a recarga curta deixaria o alvo preso quase o tempo todo.
+        if (costOf(s) >= 50) s.effects.push({ type: 'stun', target: 'enemy', duration: durStun(s) });
+    }, { natures: ['debuff', 'dmg'], element: 'agua' }),
 AW('agua_correnteza', 'element', 'Correnteza', '🌬️', 'Dá Pressa à equipe e devolve 14 de energia.', 70,
     s => { s.effects = [...(s.effects || []), { type: 'haste', target: 'self', duration: dur(s) }, { type: 'energy', target: 'self', value: 14 }]; }, { natures: ['buff'], element: 'agua' }),
 

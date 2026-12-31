@@ -284,7 +284,7 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
     console.log('ok - tempo de efeito dos despertares (8+4/25, stun 3+2/30 teto 8)');
 }
 
-// --- 15b2) Iceberg: aplica Gelo (frostbite) e mantém o atordoamento escalado pelo custo ---
+// --- 15b2) Iceberg: aplica Gelo (frostbite) em qualquer custo; atordoamento só a partir de 50E ---
 {
     const iceberg = (cost) => {
         const f = F('Teste', 'Magico', ['Agua'], 100, 10, 0, 0, [S('Golpe', cost, 'dmg', 1, 1, [])]);
@@ -295,11 +295,20 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
             stun: s.effects.find(e => e.type === 'stun')?.duration ?? null
         };
     };
-    assert.deepEqual(iceberg(20), { cost: 20, frost: 10, stun: 3 }, '20E: Gelo de 10 e stun de 3s');
-    assert.deepEqual(iceberg(40), { cost: 40, frost: 10, stun: 5 }, '40E: Gelo de 10 e stun de 5s');
+    assert.deepEqual(iceberg(20), { cost: 20, frost: 10, stun: null }, '20E: Gelo de 10 sem stun (não trava o alvo)');
+    assert.deepEqual(iceberg(40), { cost: 40, frost: 10, stun: null }, '40E: Gelo de 10 sem stun');
+    assert.deepEqual(iceberg(50), { cost: 50, frost: 10, stun: 5 }, '50E: Gelo de 10 e stun de 5s');
     assert.deepEqual(iceberg(70), { cost: 70, frost: 10, stun: 7 }, '70E: Gelo de 10 e stun de 7s');
     assert.deepEqual(iceberg(100), { cost: 100, frost: 10, stun: 8 }, '100E: stun limitado a 8s');
-    console.log('ok - Iceberg: aplica Gelo (-10 ESQ) e mantém o atordoamento pelo custo');
+
+    // caso do Allone: Agulha de Mercúrio (20E) com Iceberg aplica Gelo, mas não atordoa
+    const allone = JSON.parse(fs.readFileSync('json/personagens.json', 'utf8')).find(c => c.id === 'char_04');
+    assert.ok(allone, 'Allone existe no catálogo');
+    const agulha = applyAwake({ awake: { '0': 'agua_iceberg' } }, { ...allone, skills: allone.skills.map(s => ({ ...s })) }).skills[0];
+    assert.equal(agulha.cost, 20);
+    assert.ok(agulha.effects.some(e => e.type === 'frostbite'), 'Agulha com Iceberg aplica Gelo');
+    assert.ok(!agulha.effects.some(e => e.type === 'stun'), 'Agulha de 20E com Iceberg não atordoa');
+    console.log('ok - Iceberg: aplica Gelo (-10 ESQ); atordoamento só a partir de 50E');
 }
 
 // --- 15c) rebalanceamento: travas baratas, Gelo/dreno pela metade do custo, Golpe Pesado e regeneração 1s ---
