@@ -70,7 +70,9 @@ const HOSTILE_TYPES = new Set(['stun', 'curse', 'vulnerable', 'weak', 'frostbite
 // Mecanicas so do proprio lutador (ficam no src mesmo sob controle).
 const SELF_ONLY = new Set(['transform', 'mirrorForm', 'revert', 'summon', 'invoke', 'box']);
 function isControlled(src) {
-    return !!(src && Array.isArray(src.mods) && src.mods.some(m => m.key === 'controle' && !m.data?.pending));
+    if (!src) return false;
+    if (typeof src.activeControle === 'function') return !!src.activeControle();
+    return !!(Array.isArray(src.mods) && src.mods.some(m => m.key === 'controle' && !m.data?.pending));
 }
 export function resolveDestination(src, foe, ef, forceTarget) {
     if (forceTarget === 'foe') return foe;

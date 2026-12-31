@@ -170,7 +170,7 @@ export class Battle {
             return false;
         }
         // CONTROLE MENTAL (inimigo): só conjura habilidades de custo ≤ ao do charme que tomou — e só DEPOIS da janela de 2s.
-        const charm = P.mods.find(m => m.key === 'controle' && !m.data?.pending);
+        const charm = P.activeControle();
         if (charm && ownCost > Number(charm.data?.maxCost ?? 40)) {
             this.emit('controleBlocked', { side, name: f.name, cost: ownCost, max: Number(charm.data?.maxCost ?? 40), skill: own.name });
             return false;

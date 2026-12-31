@@ -49,9 +49,11 @@ const STEAL_PRICEY = 0.25;   // skill cara demais para usar dentro da duração
 
 export class AI {
     // level: uma entrada de AI_LEVELS (js/ai-levels.js). Sem ela, usa os números do nível Difícil.
-    constructor(battle, side = 'b', { seed = 1, level = {}, startDelay = 1500 } = {}) {
+    // skillsOnly: não usa caixas, artefato nem troca de lutador — só escolhe habilidades
+    // (usado pelo piloto automático de um lutador do jogador sob Controle Mental).
+    constructor(battle, side = 'b', { seed = 1, level = {}, startDelay = 1500, skillsOnly = false } = {}) {
         this.L = { ...DEFAULTS, ...level };
-        Object.assign(this, { b: battle, side });
+        Object.assign(this, { b: battle, side, skillsOnly });
         this.rng = makeRng(seed + 7919);
         this.wait = startDelay;
         this.randIdx = null; this.randChar = null;       // jogada "distraída" em andamento
@@ -103,7 +105,9 @@ export class AI {
 
     // limite de custo imposto pelo Controle Mental (o charm está DESTE lado — P é o charmeado)
     costCeil(P, F) {
-        const ctrl = P.mods.find(m => m.key === 'controle' && !m.data?.pending);
+        const ctrl = typeof P.activeControle === 'function'
+            ? P.activeControle()
+            : P.mods.find(m => m.key === 'controle' && !m.data?.pending);
         return ctrl ? Number(ctrl.data?.maxCost ?? 40) : Infinity;
     }
 
@@ -112,12 +116,14 @@ export class AI {
         const b = this.b, side = this.side, P = b.player(side), F = b.foe(side), c = P.fighter;
         if (!c.alive) return;
 
-        const drop = b.drops?.find(d => d.owner === side);
-        if (drop && this.rng.chance(this.L.boxChance)) b.claimDrop(side, drop.id);
-        if (P.aux && !P.aux.active && P.aux.charge >= 100 && this.rng.chance(this.L.auxChance)) b.useAux(side);
+        if (!this.skillsOnly) {
+            const drop = b.drops?.find(d => d.owner === side);
+            if (drop && this.rng.chance(this.L.boxChance)) b.claimDrop(side, drop.id);
+            if (P.aux && !P.aux.active && P.aux.charge >= 100 && this.rng.chance(this.L.auxChance)) b.useAux(side);
+        }
 
         if (P.has('stunned') || P.cast || P.has('counterStance')) return;
-        if (this.trySwitch(P, F, c)) { this.randIdx = null; return; }
+        if (!this.skillsOnly && this.trySwitch(P, F, c)) { this.randIdx = null; return; }
 
         if (this.rng.chance(this.L.smart)) this.smart(P, F, c);
         else this.dumb(P, F, c);

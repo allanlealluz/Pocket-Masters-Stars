@@ -86,6 +86,13 @@ export class Player {
             && (m.key === 'limbo' || (m.flags instanceof Set ? m.flags.has('limbo') : (m.flags || []).includes('limbo'))));
     }
 
+    // CONTROLE MENTAL já ativo (trancado após a janela de 2s) no lutador da frente.
+    // Diferente de has('charmed'), que também vale durante a janela "pending".
+    activeControle() {
+        return this.mods.find(m => m.key === 'controle' && !m.data?.pending
+            && (m.owner == null || m.owner === this.active)) || null;
+    }
+
     // ---- modificadores ----
     addMod(m) {
         if (m.tag === 'buff' && this.has('noBuffs')) return false;          // bloqueio de buff: UM lugar só

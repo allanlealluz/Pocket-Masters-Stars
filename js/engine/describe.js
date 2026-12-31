@@ -88,7 +88,7 @@ export function describeEffect(raw, skill = null) {
         case 'vulnerable':   return `💔 Vulnerável${d || ' por 5s'}: inimigo recebe +50% de dano`;
         case 'nobuffs':      return `🚫 Inimigo não consegue receber buffs${d}`;
         case 'noswitch':     return `⛓️ Inimigo não consegue trocar de lutador${d}`;
-        case 'controle':    return `😵 CONTROLE MENTAL${dur(e, 10)}: 2s após o lançamento, o alvo vira contra a própria equipe (ofensiva dele cai nela) e só lança habilidades de custo ≤ ao da skill de controle. Você paga: não usa habilidades enquanto o controle durar, sua barra regenera pela metade e controle acaba na hora se você trocar de lutador. Buffs/curas dele funcionam normalmente. Chefes são imunes — e cleanse remove à vontade`;
+        case 'controle':    return `😵 CONTROLE MENTAL${dur(e, 10)}: 2s após o lançamento, o alvo vira contra a própria equipe (ofensiva dele cai nela) e passa a usar habilidades sozinho, só as de custo ≤ ao da skill de controle. Você paga: não usa habilidades enquanto o controle durar, sua barra regenera pela metade e controle acaba na hora se você trocar de lutador. Buffs/curas dele funcionam normalmente. Chefes são imunes — e cleanse remove à vontade`;
         case 'repel':        return `💨 EMPURRÃO: o inimigo da frente é obrigado a sair de campo (o próximo vivo dele assume) e fica sem poder trocar por ${e.swapLock || 4}s. Não funciona em chefes nem em times sem ninguém vivo para render`;
         case 'haste':        return `⚡ Pressa${d || ' por 5s'}: a energia do seu TIME regenera 2x mais rápido (vale mesmo trocando o lutador da frente)`;
 case 'focus':        return `🎯 Foco${d || ' por 4s'}: toda a sua equipe acerta com 100% de certeza (ignora esquiva)`;

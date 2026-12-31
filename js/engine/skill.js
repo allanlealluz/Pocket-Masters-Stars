@@ -12,7 +12,7 @@ export function resolveSkill(b, side, skill) {
     const effects = skill.effects || [];
     // CONTROLE MENTAL: o charme vira a ofensiva contra o próprio time — golpe único acerta o próprio charmeado;
     // área acerta a equipe dele inteira (como se fossem inimigos). Só vale quando o controle TRAVOU (após a janela de 2s).
-    const charmed = A.mods.some(m => m.key === 'controle' && !m.data?.pending);
+    const charmed = !!A.activeControle();
     const hostile = charmed ? A : D;                     // o "lado alvo" dos golpes e efeitos hostis
 
     // ---- cura e skills sem dano (buff/debuff/boneco): só efeitos ----

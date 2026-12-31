@@ -3,6 +3,7 @@
 import { state, ctx, myLocalTeam, myLocalAux } from './state.js';
 import { Battle } from '../engine/battle.js';
 import { AI } from '../engine/ai.js';
+import { AutoControle } from '../engine/auto-controle.js';
 import { attachForms } from '../engine/form.js';
 import { toLegacyState } from './view-state.js';
 import { render, showGameOver, markHudDirty } from '../ui/ui.js';
@@ -30,6 +31,7 @@ const STEP = 33, SYNC_EVERY = 2;                       // simula a 30/s, manda s
 const $ = (id) => document.getElementById(id);
 
 let battle = null, ai = null, statics = null, loop = null, ticks = 0, abismoCtx = null, storyCtx = null;
+let autoControle = new Map();   // lados controlados pelo jogador: piloto automático só sob Controle Mental
 
 // ---------- tela ----------
 function paint(snap) {
@@ -71,6 +73,12 @@ function paint(snap) {
 }
 
 // ---------- host: roda a partida ----------
+// Nos modos contra IA só o lado 'a' é do jogador; no PvP os dois lados são humanos.
+// Os pilotos automáticos só agem enquanto o lutador estiver sob Controle Mental ativo.
+function setupAutoControle(sides, seed) {
+    autoControle = new Map(sides.map((side, i) => [side, new AutoControle(battle, side, { seed: seed + 17 + i * 131 })]));
+}
+
 function startHost() {
     window._missionUpdated = false;
     let last = performance.now(), acc = 0;
@@ -78,7 +86,11 @@ function startHost() {
     loop = setInterval(() => {
         const now = performance.now();
         acc += Math.min(now - last, 250); last = now;           // aba em segundo plano não gera "salto" de tempo
-        while (acc >= STEP) { battle.tick(STEP); ai?.update(STEP); acc -= STEP; }
+        while (acc >= STEP) {
+            battle.tick(STEP); ai?.update(STEP);
+            for (const auto of autoControle.values()) auto.update(STEP);
+            acc -= STEP;
+        }
         const send = ++ticks % SYNC_EVERY === 0 || !!battle.winner;
         if (!document.hidden || send) publish(send);
         if (battle.winner) clearInterval(loop);
@@ -186,7 +198,8 @@ async function startPvp(d) {
         teamB = attachForms(teamB, all);
     } catch (e) { console.error(e); return alert('Ficha inválida: ' + e.message); }
     statics = { a: { team: teamA }, b: { team: teamB } };
-    try { battle = new Battle(teamA, teamB, { seed: Date.now(), auxA: auxA2, auxB: auxB2, bg: 'pvp' }); sessionStorage.setItem('pocketBattle', '1'); }
+    const seed = Date.now();
+    try { battle = new Battle(teamA, teamB, { seed, auxA: auxA2, auxB: auxB2, bg: 'pvp' }); sessionStorage.setItem('pocketBattle', '1'); }
     catch (e) { console.error(e); return alert('Ficha inválida: ' + e.message); }
     let synA = null, synB = null;
     try {
@@ -200,6 +213,8 @@ async function startPvp(d) {
     attachBattleAudio(battle, { bg: 'pvp', mode: sessionStorage.getItem('pocketMode') });
     statics.synergies = { a: synA || null, b: synB || null };
     ctx.conn.send({ type: 'START', statics });
+    ai = null;                                  // PvP: os dois lados são controlados por jogadores
+    setupAutoControle(['a', 'b'], seed);
     startHost();
 }
 
@@ -448,6 +463,7 @@ export async function startAIMatch() {
             ? { ...lvl, predict: 0.8, smartDispel: 0.8, smartSummon: 0.8 }
             : lvl;
         ai = new AI(battle, 'b', { seed, level: aiLevel });                         // reação, esperteza, trocas... vêm do nível
+        setupAutoControle(['a'], seed);                                             // jogador sob Controle Mental joga sozinho
         startHost();
     } catch (e) {
         console.error(e);
