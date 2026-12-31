@@ -1042,4 +1042,11 @@ test('IA de chefe é mais calma que a IA normal, sem alterar os outros combates'
     assert.deepEqual(AI_LEVELS[4].reaction, [300, 700], 'IA Mestre dos combates normais intacta');
 });
 
+test('página Boss Hunt tem botão Info para ver a ficha do chefe', () => {
+    const html = fs.readFileSync(new URL('../pages/boss-hunt.html', import.meta.url), 'utf8');
+    assert.ok(html.includes('data-info="${esc(b.id)}">Info</button>'), 'botão Info por chefe');
+    assert.ok(html.includes('id="info-modal"'), 'modal da ficha');
+    assert.ok(html.includes('function openBossInfo'), 'handler openBossInfo');
+});
+
 console.log(`\n${n} testes ok`);
