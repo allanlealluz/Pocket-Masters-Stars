@@ -1,8 +1,9 @@
 // js/boss-hunt.js — regras do Modo Boss Hunt. Funções puras: sem DOM, sem localStorage, sem rede.
 // Um time (1 a 3 lutadores) enfrenta UM chefe com vida enorme, fases e habilidades próprias.
 // Todo o balanceamento do modo está nas constantes abaixo.
-import { applyProgress, enemySpent, effectiveLevel, effectiveAvgLevel } from '../core/progression.js';
+import { applyProgress, effectiveLevel, effectiveAvgLevel } from '../core/progression.js';
 import { easeFighter } from '../core/balance.js';
+import { maxBuildSpent } from '../core/build-allocation.js';
 
 // ----- escala do chefe -----
 // O chefe tem muito mais vida que um lutador normal. Mais gente no time = mais vida e um pouco mais de ataque.
@@ -55,7 +56,7 @@ export function scaleBoss(boss, team, ascension = 0) {
     const size = Math.max(1, team.length);
     const lv = bossLevel(avgLevel(team));
     const asc = ascensionMult(ascension);
-    const base = applyProgress(boss, { lv, spent: enemySpent(Math.max(0, lv - 1)) });
+    const base = applyProgress(boss, { lv, spent: maxBuildSpent(boss, Math.max(0, lv - 1)) });
     const f = easeFighter(base, 'boss');
     const hpMult = BOSS.hpTeam(size) * (1 + BOSS.hpPerLevel * (lv - 1)) * asc.hp;
     const hp = Math.round((boss.maxHp ?? boss.hp ?? 300) * hpMult);

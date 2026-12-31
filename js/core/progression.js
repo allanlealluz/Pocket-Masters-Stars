@@ -4,6 +4,7 @@ import { RULES, PER_PT, EVA_CAP, CRIT_CAP, easeFighter, isBossFighter } from './
 import { WORLDS, STAGES_PER_WORLD } from '../data/story-data.js';
 import { applyAwake } from './awaken.js';
 import { applyTranscendence } from './transcendence.js';
+import { maxBuildSpent } from './build-allocation.js';
 
 // ----- raridade -----
 // O catálogo mistura "comum"/"normal" e "raro"/"rare"; aqui tudo vira normal | rare | epic | legendary
@@ -147,7 +148,9 @@ export function buildEnemyTeam(catalog, ids, g, boss, extra = {}, bonusPts = 0, 
         const c = catalog.find(x => x.id === id);
         if (!c) throw new Error(`Modo História: o personagem "${id}" não existe no catálogo.`);
         const pts = base + (extra[id] || 0);
-        const f = applyProgress(c, { lv: pts + 1, spent: enemySpent(pts) });
+        // Inimigos da História/Dominação seguem o arquétipo de cada personagem
+        // (tanque em vida, evasivo em esquiva, crítico em crítico, dano em ataque).
+        const f = applyProgress(c, { lv: pts + 1, spent: maxBuildSpent(c, pts) });
         const isBoss = ((boss || bossFirst) && i === 0) || isBossFighter(c);
         return easeFighter(f, isBoss ? 'boss' : 'npc');
     });

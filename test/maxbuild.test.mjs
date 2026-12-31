@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const { maxBuild, maxBuildSpent, bestAwake } = await import('../js/core/maxbuild.js');
-const { maxLevel, rarityKey, enemySpent, freePoints } = await import('../js/core/progression.js');
+const { maxLevel, rarityKey, enemySpent, freePoints, buildEnemyTeam, enemyPoints } = await import('../js/core/progression.js');
+const { scaleBoss } = await import('../js/modes/boss-hunt.js');
 const { EVA_CAP, CRIT_CAP } = await import('../js/core/balance.js');
 
 const S = (name, cost, type, mult, hits, effects = [], extra = {}) =>
@@ -160,6 +161,37 @@ const totalSpent = (s) => (s?.vida || 0) + (s?.atq || 0) + (s?.esq || 0) + (s?.c
     }
     assert.ok(signatures.size > 5, 'fichas diferentes recebem distribuições diferentes');
     console.log(`ok - ${chars.length} fichas do catálogo com montagens válidas e ${signatures.size} distribuições distintas`);
+}
+
+// 8) Inimigos do Modo História e da Dominação usam a mesma distribuição por arquétipo.
+//    buildEnemyTeam alimenta as duas telas (fases/levas da História e defesas/conquistas da Dominação).
+{
+    const chars = JSON.parse(fs.readFileSync(new URL('../json/personagens.json', import.meta.url), 'utf8'));
+    const byId = new Map(chars.map(c => [c.id, c]));
+    const ids = chars.slice(0, 6).map(c => c.id);
+    const g = 40, bonusPts = 5;
+    const pts = enemyPoints(g, false) + bonusPts;
+    const team = buildEnemyTeam(chars, ids, g, false, {}, bonusPts);
+    assert.equal(team.length, ids.length);
+    for (let i = 0; i < team.length; i++) {
+        const c = byId.get(ids[i]);
+        const f = team[i];
+        assert.deepEqual(f._progressBase.spent, maxBuildSpent(c, pts), `${c.name}: inimigo segue o arquétipo`);
+        assert.equal(totalSpent(f._progressBase.spent), pts, `${c.name}: mesmo total de pontos da fase`);
+    }
+    assert.ok(team.some(f => JSON.stringify(f._progressBase.spent) !== JSON.stringify(enemySpent(pts))),
+        'inimigos não usam mais o padrão equilibrado único');
+    console.log('ok - inimigos da História/Dominação distribuem pontos por arquétipo');
+}
+
+// 9) Chefes escalados (História/Dominação via bossMatch) também seguem o arquétipo da ficha.
+{
+    const bosses = JSON.parse(fs.readFileSync(new URL('../json/bosses.json', import.meta.url), 'utf8'));
+    const boss = bosses[0];
+    const f = scaleBoss(boss, [{ level: 8 }], 0);
+    assert.deepEqual(f._progressBase.spent, maxBuildSpent(boss, 7), 'chefe escalado segue o arquétipo');
+    assert.equal(totalSpent(f._progressBase.spent), 7);
+    console.log('ok - chefe escalado segue o arquétipo da ficha');
 }
 
 // bestAwake continua igual (regressão do encaixe automático).
