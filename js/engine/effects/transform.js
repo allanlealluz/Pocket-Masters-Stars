@@ -96,7 +96,9 @@ defineEffect('revert', { target: 'self', apply({ b, src, aux }) {
 
 // Boneco: assist (ataca junto), retaliate (revida), volley (drones que disparam sozinhos),
 // buff (concede buff à equipe enquanto vive) e shared (tem HP e comparte dano nos dois sentidos).
-// Cada invocação ganha uma chave própria: vários bonecos convivem ao mesmo tempo.
+// Cada invocação ganha uma chave própria: vários bonecos convivem ao mesmo tempo, até o teto
+// de 6 por lado; quando passa disso, o mais antigo é substituído pelo novo (vale até para o Aleph).
+const MAX_ACTIVE_SUMMONS = 6;
 let summonSeq = 0;
 const DEFAULT_SUMMON_HP = 30;   // todo invocado tem barra: o HP da ficha (ex.: escudo 14) pode sobrescrever
 defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
@@ -116,12 +118,18 @@ defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
     };
     const dur = (Number(ef.duration) > 0 ? Number(ef.duration) : 15) * 1000;
     const buffSpec = ef.buff && typeof ef.buff === 'object' ? ef.buff : null;
-    let m = null, buffMod = null, acc = 0;
+    let m = null, buffMod = null, acc = 0, ended = false;
     const seq = ++summonSeq;
 
     const drop = (P) => {
         if (buffMod) { P.removeMods(x => x === buffMod); buffMod = null; }
         if (m) { P.removeMods(x => x === m); m = null; }
+    };
+    const finish = (P, battle, reason = 'end', extra = {}) => {
+        if (ended) return;
+        ended = true;
+        battle.emit('summonEnd', { side: P.side, name: d.name, icon: d.icon, reason, ...extra });
+        drop(P);
     };
     const grantBuff = (P) => {
         if (!buffSpec) return;
@@ -135,8 +143,7 @@ defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
         });
     };
     const breakPuppet = (P, battle) => {
-        battle.emit('summonEnd', { side: P.side, name: d.name, icon: d.icon, broken: true });
-        drop(P);
+        finish(P, battle, 'broken', { broken: true });
     };
 
     const strike = (P, foe, battle, why) => {
@@ -145,11 +152,19 @@ defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
         battle.direct(P, foe, raw, { source: `${d.icon} ${d.name} ${why}`, dealt: false });
     };
 
+    // Teto de 6 bonecos ativos por lado: ao passar disso, o mais antigo dá lugar ao novo.
+    // Fica no motor (e não em uma skill específica) para valer também para os drones do Aleph.
+    while (src.mods.filter(x => x.tag === 'summon').length >= MAX_ACTIVE_SUMMONS) {
+        const old = src.mods.find(x => x.tag === 'summon');
+        if (typeof old._summonEnd === 'function') old._summonEnd('replaced');
+        else src.removeMods(x => x === old);
+    }
+
     m = give(src, {
         key: `summon:${seq}`, durationMs: dur, tag: 'summon', persist: true, replace: true,
         flags: ['summon'], data: d,
         onTick(dt, mod, owner, battle) {
-            if (battle.winner || !owner.fighter.alive) return;
+            if (ended || battle.winner || !owner.fighter.alive) return;
             if (buffSpec) grantBuff(owner);                      // enquanto o boneco vive, o buff fica
             if (mode !== 'volley') return;
             acc += dt;
@@ -164,7 +179,7 @@ defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
         // TODO invocado leva dano: o HP é combatido no funil comum (damageFighter), então veneno,
         // arena, mecânicas, recuo e golpes redirecionados também atingem o boneco.
         onTeamDamage(hit, mod, owner, battle) {
-            if (d.hp <= 0 || hit.amount <= 0) return;
+            if (ended || d.hp <= 0 || hit.amount <= 0) return;
             const area = !!hit.aoe;
             // Escudo compartilhado em área leva o golpe inteiro SEM tirar o dano do invocador (regra legada).
             // Os demais — e qualquer golpe isolado — absorvem a fatia de redirect normal (padrão 0,2).
@@ -186,17 +201,18 @@ defineEffect('summon', { target: 'self', apply({ b, src, ef }) {
             if (d.hp <= 0) breakPuppet(owner, battle);
         },
         afterSkill(ctx, mod, P, battle) {
+            if (ended) return;
             const triggered = mode === 'assist' ? ctx.attacker === P
                 : mode === 'retaliate' ? (ctx.defender === P && ctx.dealt > 0) : false;
             if (!triggered) return;
             strike(P, mode === 'assist' ? ctx.defender : ctx.attacker, battle, mode === 'assist' ? 'ataca junto' : 'revida');
             if (d.attacksLeft !== null && --d.attacksLeft <= 0) {
-                battle.emit('summonEnd', { side: P.side, name: d.name, icon: d.icon });
-                drop(P);
+                finish(P, battle, 'attacks');
             }
         },
-        onExpire(mod, owner) { if (buffMod) { owner.removeMods(x => x === buffMod); buffMod = null; } }
+        onExpire(mod, owner) { ended = true; if (buffMod) { owner.removeMods(x => x === buffMod); buffMod = null; } }
     });
+    if (m) m._summonEnd = (reason = 'replaced') => finish(src, b, reason);
     if (buffSpec) grantBuff(src);
     b.emit('summon', { side: src.side, name: d.name, icon: d.icon, mode: d.mode, hp: d.hp,
         types: d.types, world: d.world });

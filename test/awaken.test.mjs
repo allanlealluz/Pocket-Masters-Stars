@@ -284,26 +284,25 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
     console.log('ok - tempo de efeito dos despertares (8+4/25, stun 3+2/30 teto 8)');
 }
 
-// --- 15b2) Iceberg: dreno escala pelo custo; regra do Despertar limita dreno a metade do custo da hab e remove stun quando dreno + custo base < 50 ---
+// --- 15b2) Iceberg: aplica Gelo (frostbite) e mantém o atordoamento escalado pelo custo ---
 {
     const iceberg = (cost) => {
         const f = F('Teste', 'Magico', ['Agua'], 100, 10, 0, 0, [S('Golpe', cost, 'dmg', 1, 1, [])]);
         const s = applyAwake({ awake: { '0': 'agua_iceberg' } }, f).skills[0];
         return {
             cost: s.cost,
-            drain: s.effects.find(e => e.type === 'freeze_half').value,
+            frost: s.effects.find(e => e.type === 'frostbite')?.value ?? null,
             stun: s.effects.find(e => e.type === 'stun')?.duration ?? null
         };
     };
-    assert.deepEqual(iceberg(20), { cost: 20, drain: 10, stun: null }, '20E: drena metade do custo da hab e perde stun');
-    assert.deepEqual(iceberg(40), { cost: 40, drain: 20, stun: null }, '40E: drena metade do custo da hab e perde stun');
-    assert.deepEqual(iceberg(70), { cost: 70, drain: 40, stun: 7 }, '70E: drena 40 e mantém stun (custo base >= 50)');
-    assert.deepEqual(iceberg(100), { cost: 100, drain: 50, stun: 8 }, '100E: teto de dreno e stun preservado');
-    assert.equal(iceberg(200).drain, 50, 'custo altíssimo também limita a 50');
-    console.log('ok - Iceberg: dreno 20..50 pelo custo; dreno+custo<50 => drena metade do custo e sem stun');
+    assert.deepEqual(iceberg(20), { cost: 20, frost: 10, stun: 3 }, '20E: Gelo de 10 e stun de 3s');
+    assert.deepEqual(iceberg(40), { cost: 40, frost: 10, stun: 5 }, '40E: Gelo de 10 e stun de 5s');
+    assert.deepEqual(iceberg(70), { cost: 70, frost: 10, stun: 7 }, '70E: Gelo de 10 e stun de 7s');
+    assert.deepEqual(iceberg(100), { cost: 100, frost: 10, stun: 8 }, '100E: stun limitado a 8s');
+    console.log('ok - Iceberg: aplica Gelo (-10 ESQ) e mantém o atordoamento pelo custo');
 }
 
-// --- 15c) rebalanceamento: travas baratas, dreno 50, Golpe Pesado e regeneração 1s ---
+// --- 15c) rebalanceamento: travas baratas, Gelo/dreno pela metade do custo, Golpe Pesado e regeneração 1s ---
 {
     const skill = (id, cost, role, element, type = 'dmg', mult = 1, extra = []) => {
         const c = F('Teste', role, [element], 100, 10, 0, 0, [S('Skill', cost, type, mult, 1, extra)]);
@@ -324,26 +323,80 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
     assert.ok(!cheaper.includes('golpe_recuo'), 'não entra abaixo de 20E');
     assert.ok(!cheaper.includes('fogo_catastrofe'), 'Erupção também exige 20E');
 
-    // dreno de barra inimiga: efeito explícito, sem custo na própria barra; regra do Despertar limita a metade do custo da hab quando custo base < 50
-    for (const [id, role, element, type, cost] of [
-        ['maldicao_hibernacao', 'Magico', 'Trevas', 'debuff', 20],
-        ['eletrico_colapso', 'Magico', 'Eletrico', 'dmg', 20],
-        ['debuff_controle', 'Magico', 'Neutro', 'debuff', 20]
+    // barra inimiga — grupo Gelo: troca o dreno por frostbite (-10 de ESQ permanente), sem mexer na barra
+    const frostIds = new Set(['agua_presenca', 'agua_iceberg', 'agua_bruto', 'maldicao_hibernacao', 'magico_congelar']);
+    for (const [id, role, element, type] of [
+        ['agua_presenca', 'Magico', 'Agua', 'debuff'],
+        ['agua_iceberg', 'Magico', 'Agua', 'dmg'],
+        ['agua_bruto', 'Magico', 'Agua', 'dmg'],
+        ['maldicao_hibernacao', 'Magico', 'Trevas', 'debuff'],
+        ['magico_congelar', 'Magico', 'Trevas', 'dmg']
     ]) {
-        const s = skill(id, cost, role, element, type);
-        const ef = s.effects.find(e => e.type === 'freeze_half');
-        assert.ok(ef, `${id}: freeze_half presente`);
-        assert.equal(ef.value, 10, `${id}: com custo base < 50, drena metade do custo da hab`);
+        const s = skill(id, 40, role, element, type);
+        assert.equal(s.awake, id, `${id}: despertar aplicado`);
+        const ef = s.effects.find(e => e.type === 'frostbite');
+        assert.ok(ef, `${id}: frostbite presente`);
+        assert.equal(ef.value, 10, `${id}: Gelo de 10`);
+        assert.equal(ef.target, 'enemy', `${id}: Gelo no alvo`);
+        assert.ok(!s.effects.some(e => ['freeze_half', 'freeze_total', 'steal_energy', 'swap_energy'].includes(e.type)),
+            `${id}: não drena a barra inimiga`);
         assert.ok(!s.effects.some(e => e.type === 'damage' && e.target === 'self'), `${id}: não morde a própria barra`);
     }
-    for (const [id, role, element, type, cost] of [
-        ['maldicao_hibernacao', 'Magico', 'Trevas', 'debuff', 50],
-        ['eletrico_colapso', 'Magico', 'Eletrico', 'dmg', 50],
-        ['debuff_controle', 'Magico', 'Neutro', 'debuff', 50]
-    ]) {
-        const s = skill(id, cost, role, element, type);
-        const ef = s.effects.find(e => e.type === 'freeze_half');
-        assert.equal(ef.value, 50, `${id}: com custo base >= 50, mantém dreno configurado`);
+
+    // barra inimiga — grupo dreno: metade do custo da habilidade (mín. 1, máx. 50), sem morder a própria barra
+    const halfDrainIds = new Set([
+        'eletrico_curto', 'eletrico_colapso', 'eletrico_fade',
+        'maldicao_anatema', 'magico_alquimia', 'magico_bencao',
+        'selvagem_vivo', 'fofo_tristeza', 'mecanico_relê', 'mecanico_clareza',
+        'neutro_sombra', 'trevas_abyssal', 'debuff_controle', 'steal_razao'
+    ]);
+    const drainTable = [
+        ['eletrico_curto', 'Magico', 'Eletrico', 'dmg', 'freeze_half'],
+        ['eletrico_colapso', 'Magico', 'Eletrico', 'dmg', 'freeze_half'],
+        ['eletrico_fade', 'Magico', 'Eletrico', 'dmg', 'steal_energy'],
+        ['maldicao_anatema', 'Magico', 'Trevas', 'debuff', 'steal_energy'],
+        ['magico_alquimia', 'Magico', 'Trevas', 'dmg', 'steal_energy'],
+        ['magico_bencao', 'Magico', 'Trevas', 'debuff', 'steal_energy'],
+        ['selvagem_vivo', 'Selvagem', 'Terra', 'dmg', 'steal_energy'],
+        ['fofo_tristeza', 'Fofo', 'Terra', 'debuff', 'steal_energy'],
+        ['mecanico_relê', 'Mecanico', 'Terra', 'dmg', 'freeze_half'],
+        ['mecanico_clareza', 'Mecanico', 'Terra', 'dmg', 'steal_energy'],
+        ['neutro_sombra', 'Lutador', 'Neutro', 'dmg', 'steal_energy'],
+        ['trevas_abyssal', 'Lutador', 'Trevas', 'dmg', 'steal_energy'],
+        ['debuff_controle', 'Magico', 'Neutro', 'debuff', 'freeze_half']
+    ];
+    for (const [id, role, element, type, fx] of drainTable) {
+        const minCost = AWAKENING(id).minCost || 0;
+        for (const [cost, expected] of [[20, 10], [40, 20], [50, 25], [100, 50], [200, 50]]) {
+            if (cost < minCost) continue;
+            const s = skill(id, cost, role, element, type);
+            assert.equal(s.awake, id, `${id} @${cost}E: despertar aplicado`);
+            const ef = s.effects.find(e => e.type === fx);
+            assert.ok(ef, `${id}: ${fx} presente`);
+            assert.equal(ef.value, expected, `${id} @${cost}E: metade do custo (teto 50)`);
+            assert.ok(!s.effects.some(e => e.type === 'frostbite'), `${id}: não é do grupo Gelo`);
+            assert.ok(!s.effects.some(e => e.type === 'damage' && e.target === 'self'), `${id}: não morde a própria barra`);
+        }
+    }
+    assert.equal(skill('eletrico_fade', 1, 'Magico', 'Eletrico', 'dmg').effects.find(e => e.type === 'steal_energy').value, 1,
+        'custo muito baixo ainda drena pelo menos 1');
+
+    // Roubo: steal_razao também drena metade do custo (skill precisa ter .steal para entrar no pool)
+    const roubo = S('Roubar', 40, 'dmg', 1, 1);
+    roubo.steal = { duration: 12 };
+    const ladrao = applyAwake({ awake: { '0': 'steal_razao' } }, F('Ladrao', 'Magico', ['Neutro'], 100, 10, 0, 0, [roubo]));
+    assert.equal(ladrao.skills[0].effects.find(e => e.type === 'steal_energy').value, 20,
+        'steal_razao: 40E drena 20');
+
+    // todo despertar que mexe na barra inimiga está em um dos dois grupos (exceto casamento_mental, que troca as barras)
+    for (const aw of AWAKENINGS) {
+        if (aw.id === 'casamento_mental' || typeof aw.apply !== 'function') continue;
+        const probe = S('Probe', 100, 'dmg', 1, 1);
+        aw.apply(probe);
+        const touchesBar = (probe.effects || []).some(e => ['freeze_half', 'freeze_total', 'steal_energy'].includes(e?.type));
+        if (!touchesBar) continue;
+        assert.ok(frostIds.has(aw.id) || halfDrainIds.has(aw.id),
+            `${aw.id}: mexe na barra inimiga mas não está nos grupos Gelo/dreno`);
     }
 
     // Golpe Pesado é dano moderado, não o multiplicador que domina o auto
@@ -383,7 +436,7 @@ const profile = (lv = 15, awake = {}, awakePrice = {}) => ({
     const raio = skill('magico_raio', 20, 'Magico', 'Terra');
     assert.ok(raio.effects.some(e => e.type === 'damage' && e.atkPercent === 40));
     assert.ok(raio.effects.some(e => e.type === 'energy' && e.value === 14));
-    console.log('ok - travas de 20E, dreno 50, Golpe Pesado 0,20, regen 1s e riders de dano percentual');
+    console.log('ok - travas de 20E, Gelo/dreno pela metade do custo, Golpe Pesado 0,20, regen 1s e riders de dano percentual');
 }
 
 // --- 16) bônus da ficha + despertar SOMAM (vingança, juízo, bruto, crítico e cura) ---

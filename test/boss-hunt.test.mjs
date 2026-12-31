@@ -349,6 +349,48 @@ test('vários bonecos convivem ao mesmo tempo', () => {
     assert.equal(b.player('a').stat('atk'), 5 + 2);
 });
 
+test('teto de 6 bonecos ativos: o mais antigo é substituído e leva o buff junto', () => {
+    const effects = [];
+    for (let i = 1; i <= 8; i++) {
+        effects.push({
+            type: 'summon', target: 'self', mode: 'assist', name: `Boneco ${i}`, icon: '🪆',
+            duration: 20, attacks: 99, ...(i === 1 ? { buff: { stats: { atk: 5 } } } : {})
+        });
+    }
+    const A = F('Invocador', 100, 5, [S('Enxame', 10, 'buff', 0, 0, effects)]);
+    const b = new Battle([A], [F('Alvo', 200, 1, [S('Golpe', 10, 'dmg', 1, 1)])]);
+    fill(b, 'a');
+    const ended = [];
+    b.on(e => { if (e.type === 'summonEnd') ended.push(e); });
+    assert.equal(b.useSkill('a', 0), true);
+    const P = b.player('a');
+    const summons = P.mods.filter(m => m.tag === 'summon');
+    assert.equal(summons.length, 6, 'no máximo 6 ativos');
+    assert.deepEqual(summons.map(m => m.data.name), ['Boneco 3', 'Boneco 4', 'Boneco 5', 'Boneco 6', 'Boneco 7', 'Boneco 8'],
+        'os mais antigos saem e os mais novos ficam');
+    assert.equal(ended.length, 2, 'os dois excedentes foram encerrados');
+    assert.ok(ended.every(e => e.reason === 'replaced'), 'foram substituídos');
+    assert.equal(P.mods.some(m => m.key.startsWith('summonBuff:')), false, 'buff do boneco substituído saiu junto');
+    assert.equal(P.stat('atk'), 5, 'sem o bônus do buff antigo');
+});
+
+test('Aleph também respeita o teto de 6 bonecos ativos', () => {
+    const [contencao, ataque] = BOSSES.find(b => b.id === 'boss_aleph').skills;
+    const b = new Battle([F('Herói', 500, 1, [])], [F('Aleph', 500, 6, [contencao, ataque], { rarity: 'legendary' })]);
+    const B = b.player('b');
+    B.energy = 100;
+    assert.equal(b.useSkill('b', 0), true);     // 3 bonecos
+    B.energy = 100;
+    assert.equal(b.useSkill('b', 1), true);     // 5 bonecos
+    B.energy = 100;
+    assert.equal(b.useSkill('b', 1), true);     // 7 -> corta para 6
+    const summons = B.mods.filter(m => m.tag === 'summon');
+    assert.equal(summons.length, 6, 'nunca passa de 6');
+    assert.equal(summons.filter(m => m.data.mode === 'volley').length, 4, 'os 4 drones mais recentes ficam');
+    assert.equal(summons.filter(m => m.data.mode === 'shared').length, 1, 'o escudo mais antigo saiu');
+    assert.equal(summons.filter(m => m.data.mode === 'buff').length, 1, 'o gerador permanece');
+});
+
 // ---------- mecânica: engolida (Mandragora) ----------
 test('engolida: arena vermelha, todo mundo sangra, o chefe recebe o dobro de dano', () => {
     const b = new Battle(
