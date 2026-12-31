@@ -21,14 +21,20 @@
 <script type="module">
     import { topbar, refreshCoins, esc, cardHtml as charCardHtml } from './js/ui/meta-ui.js';
     import { requireLogin } from './js/data/cloud.js';
-    import { getCharacters, getSkins, getNpcs } from './js/data/catalog.js';
+    import { getCharacters, getSkins, getNpcs, getBosses } from './js/data/catalog.js';
     import { getProfile, DIMENSIONAL_CRYSTAL } from './js/core/save.js';
     import { RARITY_LABEL, rarityKey } from './js/core/progression.js';
     import { activeSeasonalEvents, upcomingSeasonalEvents, getSeasonalEvent,
-             buildSeasonalStages, seasonalShopItems } from './js/data/seasonal-events.js';
-    import { seasonalCleared, seasonalStageUnlocked, resetSeasonal } from './js/core/seasonal-progress.js';
+             buildSeasonalStages, seasonalShopItems, activeEventWindow } from './js/data/seasonal-events.js';
+    import { seasonalCleared, seasonalStageUnlocked, resetSeasonal,
+             incursionProtected, incursionLost, incursionPlanetCleared,
+             incursionBonusPaid, resetIncursion } from './js/core/seasonal-progress.js';
     import { setSeasonalStage, seasonalPool, seasonalOdds, buySeasonalChest,
              buySeasonalSkin, seasonalBalance } from './js/modes/seasonal.js';
+    import { resolveIncursionEdition, getIncursionState, reconcileIncursionProgress,
+             settleIncursionBonuses, setProtectedPlanet, canFightIncursionPlanet,
+             syncIncursion, isIncursionEvent } from './js/modes/incursao.js';
+    import { incursionOver, isPlanetDestroyed, planetIntegrityPct } from './js/core/incursao.js';
     import { fullOdds } from './js/core/chests.js';
     import { clearCurrentStage, getCurrentStage, getStageSetup,
              storyGauntletKey, storyGauntletTotal, getStoryGauntlet, setStoryGauntlet,
@@ -44,18 +50,50 @@
     // ?preview=natal abre a vitrine do evento. Fora da janela ela é só visual:
     // mapa e prêmios aparecem, mas fases e baú continuam travados.
     const detailId = params.get('evento') || previewId;
+    const editionParam = params.get('edicao');
+    const planetParam = params.get('planeta');
     const now = new Date();
     const active = activeSeasonalEvents(now);
     const activeIds = new Set(active.map(e => e.id));
     const ev = detailId ? getSeasonalEvent(detailId) : null;
+    const isIncursao = isIncursionEvent(ev);
     const playable = !!ev && activeIds.has(ev.id);
     let catalog = [], skins = [];
+    let incInfo = null;
+    let canPlayEdition = playable;
+    let syncNote = '';
+    let autoSyncDone = false;
+
+    if (ev && isIncursao) {
+        incInfo = resolveIncursionEdition(ev, editionParam, now);
+        canPlayEdition = !!incInfo?.edition && !!incInfo.active;
+    }
 
     const dateLabel = (ev) => {
-        const fmt = (md) => { const [m, d] = md.split('-').map(Number); return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`; };
-        return `${fmt(ev.start)} a ${fmt(ev.end)}`;
+        if (ev?.windows || ev?.editions) {
+            const win = activeEventWindow(ev, now);
+            if (win && Number.isFinite(Number(win.start)) && Number.isFinite(Number(win.end))) {
+                const f = (t) => {
+                    const d = new Date(Number(t));
+                    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+                };
+                return `${f(win.start)} a ${f(win.end)}`;
+            }
+        }
+        if (ev?.start && ev?.end) {
+            const fmt = (md) => { const [m, d] = md.split('-').map(Number); return `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}`; };
+            return `${fmt(ev.start)} a ${fmt(ev.end)}`;
+        }
+        return '';
     };
     const setTop = () => { $('top').innerHTML = topbar('eventos'); };
+
+    const fullTime = (ms) => {
+        const n = Number(ms);
+        if (!Number.isFinite(n) || n <= 0) return '—';
+        const d = new Date(n);
+        return `${d.toLocaleDateString('pt-BR')} ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+    };
 
     function cardHtml(item, kind) {
         const e = item.ev || item;
@@ -110,6 +148,136 @@
             const pay = t.crystals ? ` · ${t.crystals} 💎 por fase` : '';
             return `<div class="tier-block"><h2 class="tier-title" style="--c:${esc(t.color || ev.color)}">${esc(t.name || 'Fases')}${pay}</h2>${arcs}</div>`;
         }).join('');
+    }
+
+    // ---------- Incursão: planetas, integridade e fases ----------
+    const INC_MSG = {
+        destroyed: '💥 Este planeta já foi destruído.',
+        ended: '🌌 A Incursão desta edição já terminou.',
+        no_protection: '🛡️ Escolha primeiro um planeta para proteger.',
+        lost: '💔 Você perdeu o progresso deste planeta.',
+        planet: 'Planeta inválido.',
+        edition: 'Edição da Incursão inválida.'
+    };
+
+    const bonusCrystals = (edition, key) =>
+        Math.max(0, Number(edition?.bonuses?.[key]?.crystals ?? edition?.bonuses?.[key]) || 0);
+
+    function incursionStageHtml(ev, edition, planetDef, stages, cleared, gate) {
+        const perArc = ev.stagesPerArc || 5;
+        const tiers = ev.tiers || edition.tiers || [{ id: 'unico', name: 'Fases', from: 1, to: stages.length, color: ev.color, crystals: 0 }];
+        const arcsDef = planetDef.arcs || [];
+        return tiers.map(t => {
+            const inTier = stages.filter(s => s.n >= t.from && s.n <= t.to);
+            const arcs = arcsDef.map((arc, a) => {
+                const first = a * perArc + 1;
+                const items = inTier.filter(s => s.n >= first && s.n < first + perArc).map(s => {
+                    const unlocked = s.n <= cleared + 1;
+                    const disabled = !canPlayEdition || !unlocked || !gate.ok;
+                    const cls = ['stage', s.boss && 'boss', s.n <= cleared && 'done', s.n === cleared + 1 && 'next'].filter(Boolean).join(' ');
+                    let title = s.name;
+                    if (!canPlayEdition) title = 'Evento fora do período';
+                    else if (!gate.ok) title = INC_MSG[gate.reason] || 'Planeta bloqueado';
+                    else if (!unlocked) title = 'Vencer a fase anterior';
+                    const icon = s.boss ? '👑' : s.n;
+                    return `<button class="${cls}" data-n="${s.n}" data-planet="${esc(planetDef.id)}" title="${esc(title)}" ${disabled ? 'disabled' : ''}>
+                        ${icon}<small>${s.boss ? esc(s.name) : esc(arc.name)}</small>
+                    </button>`;
+                }).join('');
+                return items ? `<h4 class="arc inc-arc">${esc(arc.name)}</h4><div class="stage-grid">${items}</div>` : '';
+            }).join('');
+            const pay = t.crystals ? ` · ${t.crystals} 💎 por fase` : '';
+            return `<div class="tier-block inc-tier"><h5 class="tier-title" style="--c:${esc(t.color || planetDef.color || ev.color)}">${esc(t.name || 'Fases')}${pay}</h5>${arcs}</div>`;
+        }).join('');
+    }
+
+    function incursionPlanetHtml(ev, info, planetDef, state, protectedId, protectedDef, nowMs) {
+        const edition = info.edition;
+        const editionId = info.editionId;
+        const ps = state?.planets?.[planetDef.id];
+        const pct = planetIntegrityPct(ps);
+        const destroyed = isPlanetDestroyed(state, planetDef.id);
+        const lostP = incursionLost(ev.id, editionId, planetDef.id);
+        const protectedP = protectedId === planetDef.id;
+        const gate = canFightIncursionPlanet(ev, editionId, planetDef.id, nowMs);
+        const stages = buildSeasonalStages(ev, catalog, { editionId, planetId: planetDef.id });
+        const cleared = incursionPlanetCleared(ev.id, editionId, planetDef.id);
+        const hp = Math.max(0, Math.floor(Number(ps?.hp) || 0));
+        const maxHp = Math.max(1, Math.floor(Number(ps?.maxHp) || 1));
+
+        const status = destroyed ? '💥 Destruído' : lostP ? '💔 Perdido' : protectedP ? '🛡️ Protegido' : '⚔️ Alvo de ataque';
+        let note = '';
+        if (!info.active) note = '🔒 Prévia travada: as lutas abrem quando a janela da edição começar.';
+        else if (!gate.ok) note = INC_MSG[gate.reason] || 'Planeta bloqueado.';
+        else if (protectedP) note = '🛡️ Planeta protegido: as vitórias aqui valem para o grind e para o bônus de conclusão, sem causar dano global.';
+        else note = '⚔️ Ataque liberado: cada vitória reduz a integridade global deste planeta.';
+
+        let protect = '';
+        if (protectedP) protect = '<span class="inc-protected">🛡️ Protegido</span>';
+        else if (protectedId) protect = `<span class="inc-locked">🛡️ Protegido: ${esc(protectedDef?.name || protectedId)}</span>`;
+        else if (info.active && !incursionOver(state) && !destroyed) {
+            protect = `<button class="primary inc-protect-btn" data-protect="${esc(planetDef.id)}">🛡️ Proteger este planeta</button>`;
+        } else if (!protectedId) protect = '<span class="inc-locked">🛡️ Escolha um planeta para proteger</span>';
+
+        const cls = ['inc-planet', protectedP && 'protected', destroyed && 'destroyed', lostP && 'lost'].filter(Boolean).join(' ');
+        const dataPlanet = planetParam === planetDef.id ? ' data-focus="1"' : '';
+        return `<section class="${cls}" data-planet-id="${esc(planetDef.id)}"${dataPlanet}>
+            <div class="inc-planet-head">
+                <h3>${planetDef.icon || '🪐'} ${esc(planetDef.name || planetDef.id)} <span class="inc-status-badge">${esc(status)}</span></h3>
+                <div class="inc-protect-slot">${protect}</div>
+            </div>
+            <p class="inc-planet-tag">${esc(planetDef.tagline || '')}</p>
+            <p class="inc-planet-desc">${esc(planetDef.desc || '')}</p>
+            <div class="inc-bar" title="Integridade global"><span style="width:${pct}%; background:${esc(planetDef.color || 'var(--cyan)')}"></span></div>
+            <div class="inc-hp"><b>${pct}%</b> · ${hp}/${maxHp} de integridade${protectedP ? ' · protegido não sofre dano' : ''}</div>
+            <p class="inc-note">${esc(note)}</p>
+            <div class="inc-stages">${incursionStageHtml(ev, edition, planetDef, stages, cleared, gate)}</div>
+        </section>`;
+    }
+
+    function incursionEditionHtml(ev, info, state) {
+        if (!info?.edition) return `<p class="msg" style="border-left:3px solid #ff7675;padding-left:12px">Não encontrei a edição da Incursão (${esc(editionParam || 'atual')}). Escolha a edição atual ou use o mapa de eventos.</p>`;
+        if (!state) return `<p class="msg" style="border-left:3px solid #ff7675;padding-left:12px">Não consegui carregar o estado global da Incursão.</p>`;
+        const ed = info.edition;
+        const editionId = info.editionId;
+        const protectedId = incursionProtected(ev.id, editionId);
+        const protectedDef = (ed.planets || []).find(p => p && p.id === protectedId) || null;
+        const planets = ed.planets || [];
+        const alive = planets.filter(p => p && !isPlanetDestroyed(state, p.id));
+        const over = incursionOver(state);
+        const survivor = planets.find(p => p && p.id === state.survivor) || null;
+        const lostProtected = !!protectedId && incursionLost(ev.id, editionId, protectedId);
+
+        const statusLine = over
+            ? (survivor
+                ? `🏆 ${survivor.icon || '🪐'} ${esc(survivor.name)} é o planeta sobrevivente desta edição.`
+                : '🌌 O prazo acabou e os planetas restantes colidiram: nenhum sobreviveu.')
+            : !info.active
+                ? `🔒 Prévia travada — esta edição acontece de ${fullTime(info.start)} a ${fullTime(info.endsAt)}.`
+                : `🌌 Edição ativa até ${fullTime(info.endsAt)} — ${alive.length} de ${planets.length} planeta(s) de pé.`;
+
+        const paidClear = incursionBonusPaid(ev.id, editionId, 'protectedClear');
+        const paidSurv = incursionBonusPaid(ev.id, editionId, 'protectedSurvive');
+        const bClear = bonusCrystals(ed, 'protectedClear');
+        const bSurv = bonusCrystals(ed, 'protectedSurvive');
+        const bonusLine = lostProtected
+            ? `<p class="inc-bonus lost">💔 Seu planeta protegido foi destruído: o bônus de conclusão e o de sobrevivência ficaram bloqueados.</p>`
+            : `<p class="inc-bonus">🎁 Bônus do protegido: conclusão das ${ev.stages} fases +${bClear} 💎 (${paidClear ? 'pago' : 'em aberto'}) · sobrevivência quando a edição encerra +${bSurv} 💎 (${paidSurv ? 'pago' : 'em aberto'})</p>`;
+
+        const focusNote = planetParam ? `<p class="inc-note">Foco pedido: ${esc(planetParam)}</p>` : '';
+        const nowMs = Date.now();
+        return `<div class="inc-summary">
+                <h2>${esc(ed.name || 'Incursão')}</h2>
+                <p class="inc-edition-desc">${esc(ed.desc || '')}</p>
+                <p class="inc-status">${statusLine}</p>
+                <p class="inc-note">Integridade global compartilhada por todos os jogadores. Escolha UM planeta para proteger (a escolha é travada) e ataque os outros dois.</p>
+                ${bonusLine}
+                <p class="inc-sync">${syncNote ? esc(syncNote) : ''}</p>
+                ${focusNote}
+            </div>
+            <div class="inc-planets">
+                ${planets.map(p => incursionPlanetHtml(ev, info, p, state, protectedId, protectedDef, nowMs)).join('')}
+            </div>`;
     }
 
     function rewardHtml(ev) {
@@ -172,14 +340,15 @@
         const { skins } = seasonalShopItems(ev, catalog, skinCatalog);
         const p = getProfile();
         const bal = seasonalBalance();
+        const canShop = isIncursao ? canPlayEdition : playable;
         const imgOrEmoji = (image, emoji) => safeImageUrl(image)
             ? `<img src="${esc(imgSrc(image))}" alt="">`
             : `<div class="shop-emoji">${emoji}</div>`;
         const skinCards = skins.map(s => {
             const owned = p.skins.includes(s.id);
             const hasChar = !!p.chars[s.charId];
-            const disabled = !playable || owned || !hasChar || bal < s.price;
-            const hint = !playable ? ' (fora do período)' : owned ? ' (já é sua)'
+            const disabled = !canShop || owned || !hasChar || bal < s.price;
+            const hint = !canShop ? ' (fora do período)' : owned ? ' (já é sua)'
                 : !hasChar ? ' (personagem não coletado)' : bal < s.price ? ` (faltam ${s.price - bal} 💎)` : '';
             return `<div class="shop-card ${owned ? 'owned' : ''}">
                 ${imgOrEmoji(s.image, '🎀')}
@@ -207,22 +376,44 @@
     }
 
     function renderDetail() {
-        const cleared = seasonalCleared(ev.id);
-        const stages = buildSeasonalStages(ev, catalog);
+        const isInc = isIncursao;
+        let incState = null;
+        if (isInc && incInfo?.edition) {
+            const nowMs = Date.now();
+            incState = getIncursionState(ev, incInfo.editionId, nowMs);
+            if (incState) {
+                reconcileIncursionProgress(ev, incInfo.editionId, incState, { now: nowMs });
+                settleIncursionBonuses(ev, incInfo.editionId, incState, { now: nowMs });
+                incState = getIncursionState(ev, incInfo.editionId, nowMs);
+            }
+            canPlayEdition = !!incInfo.edition && !!incInfo.active;
+        } else if (isInc) {
+            canPlayEdition = false;
+        } else {
+            canPlayEdition = playable;
+        }
+
+        const cleared = isInc ? 0 : seasonalCleared(ev.id);
+        const stages = isInc ? [] : buildSeasonalStages(ev, catalog);
         const odds = seasonalOdds(ev, catalog);
         const pool = seasonalPool(ev, catalog);
         const full = pool.length ? fullOdds(ev.chest, pool, 'evento') : [];
         const SPECIAL_LABEL = { coal: '🖤 Carvão', coins: '💰 Moedas' };
         const crystals = getProfile().dimensionalCrystals || 0;
-        const chestHint = !playable ? ' (fora do período)'
+        const canBuyPeriod = isInc ? canPlayEdition : playable;
+        const chestHint = !canBuyPeriod ? ' (fora do período)'
             : !pool.length ? ' (sem personagens)'
             : crystals < ev.chest.price ? ' (sem cristais)' : '';
-        const badge = playable
+        const badge = canBuyPeriod
             ? '<span class="event-badge">● ATIVO AGORA</span>'
-            : previewId === ev.id
+            : (previewId === ev.id || isInc)
                 ? '<span class="event-badge preview">PRÉVIA · fora do período</span>'
                 : '<span class="event-badge soon">EM BREVE · ' + dateLabel(ev) + '</span>';
-        const lockNote = playable ? '' : `<p class="msg" style="border-left:3px solid #a29bfe;padding-left:12px">🔒 Só vitrine: você pode ver o mapa e os prêmios, mas as lutas e o baú abrem em ${dateLabel(ev)}.</p>`;
+        const lockNote = canBuyPeriod ? '' : `<p class="msg" style="border-left:3px solid #a29bfe;padding-left:12px">🔒 Só vitrine: você pode ver o mapa e os prêmios, mas as lutas e o baú abrem em ${dateLabel(ev)}.</p>`;
+        const progressLabel = isInc
+            ? `${esc(incInfo?.edition?.name || 'Incursão')}`
+            : `Progresso: ${cleared}/${ev.stages} fases`;
+        const loreText = isInc ? (incInfo?.edition?.desc || ev.desc) : ev.world.desc;
 
         $('view').innerHTML = `<div class="event-hero">
                 <img class="banner" src="${esc(imgSrc(ev.image))}" alt="${esc(ev.name)}">
@@ -230,21 +421,21 @@
             </div>
             <div class="event-toolbar">
                 <button class="link" id="back">← Todos os eventos</button>
-                <span style="color:var(--dim);font-size:.85rem">Progresso: ${cleared}/${ev.stages} fases · ${dateLabel(ev)}</span>
+                <span style="color:var(--dim);font-size:.85rem">${progressLabel} · ${dateLabel(ev)}</span>
                 <span id="crystal-balance" style="color:#a29bfe;font-size:.85rem">${DIMENSIONAL_CRYSTAL.icon} ${getProfile().dimensionalCrystals || 0} ${DIMENSIONAL_CRYSTAL.name}</span>
-                <button class="link" id="reset-ev" style="margin-left:auto">Zerar progresso do evento</button>
-                <button class="link" id="replay-intro">📖 Rever história</button>
+                ${isInc ? `<button class="link" id="sync-inc">🔄 Sincronizar integridade</button>` : `<button class="link" id="reset-ev" style="margin-left:auto">Zerar progresso do evento</button>`}
+                ${ev.intro && ev.intro.length ? `<button class="link" id="replay-intro">📖 Rever história</button>` : ''}
             </div>
-            <div class="lore" style="--c:${ev.color}">${esc(ev.world.desc)}</div>
+            <div class="lore" style="--c:${ev.color}">${esc(loreText)}</div>
             ${lockNote}
-            ${stageHtml(ev, stages, cleared)}
+            ${isInc ? incursionEditionHtml(ev, incInfo, incState) : stageHtml(ev, stages, cleared)}
             <div class="event-section">
                 <h3>🎁 ${esc(ev.chest.name)} — personagens exclusivos</h3>
                 <p style="margin:0;color:#c9c9d3;font-size:.88rem">Só saem do baú deste evento. Não aparecem na loja, no time inicial nem nos baús normais.</p>
                 ${rewardHtml(ev)}
                 ${odds.length ? `<ul class="odds">${full.map(o => `<li><b>${SPECIAL_LABEL[o.rarity] || RARITY_LABEL[o.rarity] || o.rarity}</b><span>${o.pct.toFixed(o.pct % 1 ? 1 : 0)}%</span></li>`).join('')}</ul>`
                     : `<p class="msg">Personagens do evento ainda não estão no catálogo. Crie as fichas no Criador, marque <b>Evento</b> e selecione <b>${esc(ev.name)}</b> em “Evento específico”.</p>`}
-                <button class="primary" id="buy" ${playable && pool.length && crystals >= ev.chest.price ? '' : 'disabled'}>
+                <button class="primary" id="buy" ${playable && pool.length && crystals >= ev.chest.price && (!isInc || canPlayEdition) ? '' : 'disabled'}>
                     Abrir baú · ${DIMENSIONAL_CRYSTAL.icon} ${ev.chest.price}${chestHint}
                 </button>
                 ${pool.length ? `<button class="pool-btn" id="pool-btn">👀 Ver personagens possíveis do baú</button>` : ''}
@@ -254,29 +445,71 @@
         $('back').onclick = () => location.href = 'pages/eventos.html';
         const replay = $('replay-intro');
         if (replay) replay.onclick = () => playDialogue(ev.intro, { bg: ev.image, seenKey: 'event_intro_' + ev.id, force: true });
-        $('reset-ev').onclick = () => {
+        const resetBtn = $('reset-ev');
+        if (resetBtn) resetBtn.onclick = () => {
             if (confirm('Zerar só o progresso deste evento? Modo História, Coleção e moedas ficam intactos.')) {
                 resetSeasonal(ev.id); resetDialogueSeen('event_intro_' + ev.id); renderDetail();
             }
         };
+        const syncBtn = $('sync-inc');
+        if (syncBtn) syncBtn.onclick = async () => {
+            if (!isInc || !incInfo?.editionId) return;
+            syncBtn.disabled = true;
+            syncBtn.textContent = 'Sincronizando…';
+            try {
+                const st = await syncIncursion(ev, incInfo.editionId, { now: Date.now() });
+                syncNote = st ? '✅ Integridade sincronizada com o servidor.' : '⚠️ Sem conexão: usando a integridade local (os golpes ficam na fila).';
+            } catch (e) {
+                syncNote = '⚠️ Sem conexão: usando a integridade local (os golpes ficam na fila).';
+            }
+            renderDetail();
+        };
+        if (isInc) {
+            $('view').querySelectorAll('[data-protect]').forEach(b => b.onclick = () => {
+                if (!incInfo?.edition) return;
+                const pid = b.dataset.protect;
+                const pdef = (incInfo.edition.planets || []).find(p => p.id === pid);
+                if (!pdef) return;
+                if (!confirm(`Proteger ${pdef.icon || '🪐'} ${pdef.name}? A escolha é DEFINITIVA: você não poderá trocar de planeta protegido nesta edição.`)) return;
+                const r = setProtectedPlanet(ev, incInfo.editionId, pid, Date.now());
+                if (!r.ok) {
+                    alert(r.reason === 'ended' ? 'A Incursão já terminou.'
+                        : r.reason === 'destroyed' ? 'Este planeta já foi destruído.'
+                        : r.reason === 'locked' ? `Você já protegeu ${r.protectedPlanet}.`
+                        : 'Não foi possível proteger este planeta.');
+                    return;
+                }
+                renderDetail();
+            });
+        }
         $('view').querySelectorAll('.stage:not(:disabled)').forEach(b => b.onclick = () => {
             const n = Number(b.dataset.n);
             // Usa o MESMO caminho da luta: trava a fase do evento e monta o time inimigo
             // pelo getStageSetup do Modo História (pontos da fase, chefe e fichas do evento).
-            setSeasonalStage(ev, n);
+            if (isInc) {
+                const pid = b.dataset.planet;
+                if (!incInfo?.editionId || !pid) return;
+                setSeasonalStage(ev, n, { editionId: incInfo.editionId, planetId: pid });
+            } else {
+                setSeasonalStage(ev, n);
+            }
             const cur = getCurrentStage();
             const stage = cur?.stage || {};
             const stageName = stage.name || ev.name;
+            const planetDef = isInc ? (incInfo?.edition?.planets || []).find(p => p.id === (cur?.planetId || b.dataset.planet)) : null;
             const setup = getStageSetup([], catalog);
             const enemies = setup ? setup.enemyTeam(catalog) : [];
             if (!enemies.length) { location.href = 'pages/seletor.html?modo=historia'; return; }
             const tier = stage.tierName ? ` · ${stage.tierName}` : '';
+            const titleLine = isInc
+                ? `${ev.icon} ${planetDef?.name || stage.planetName || 'Planeta'} · Fase ${n} · ${stageName}`
+                : `${ev.icon} Fase ${n} · ${stageName}`;
             const ov = document.createElement('div');
             ov.className = 'modal stage-preview';
             ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:9000;padding:16px;';
             ov.innerHTML = `<div class="panel" style="max-width:min(680px,96vw);width:100%;max-height:90vh;overflow:auto;background:#141824;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:18px;">
-                <h2 style="margin:0 0 4px">${ev.icon} Fase ${n} · ${esc(stageName)}</h2>
-                <p style="margin:0 0 3px;color:#c9c9d3;font-size:.86rem">${ev.name}${tier}${stage.boss ? ' · 👑 chefe' : ''} · ${enemies.length} inimigo${enemies.length === 1 ? '' : 's'}</p>
+                <h2 style="margin:0 0 4px">${esc(titleLine)}</h2>
+                <p style="margin:0 0 3px;color:#c9c9d3;font-size:.86rem">${esc(ev.name)}${tier}${stage.boss ? ' · 👑 chefe' : ''} · ${enemies.length} inimigo${enemies.length === 1 ? '' : 's'}</p>
                 <p style="margin:0;color:#8b8b99;font-size:.8rem">Toque numa carta para ver a ficha e a descrição das habilidades.</p>
                 <div class="mgrid">${enemies.map(e => charCardHtml(e)).join('')}</div>
                 <div id="ev-prev-waves" style="margin-top:10px"></div>
@@ -291,11 +524,13 @@
             ov.querySelector('#ev-prev-go').onclick = () => location.href = 'pages/seletor.html?modo=historia';
             ov.querySelectorAll('.mcard').forEach((card, i) => card.onclick = () => {
                 if (!enemies[i]) return;
-                showCharInfo(enemies, i, { banner: `${ev.icon} ${ev.name} · Fase ${n}: ${stageName}` });
+                showCharInfo(enemies, i, { banner: `${ev.icon} ${ev.name} · ${isInc ? `${planetDef?.name || stage.planetName || ''} · ` : ''}Fase ${n}: ${stageName}` });
             });
             // Levas: algumas fases têm 1-3 equipes, como o gauntlet do Modo História.
             // O total fica salvo para a luta usar exatamente o mesmo número.
-            const gkey = storyGauntletKey(ev.world.id, n, 1);
+            const gkey = cur?.world?.id
+                ? storyGauntletKey(cur.world.id, n, 1)
+                : storyGauntletKey(ev.world.id, n, 1);
             let g = getStoryGauntlet();
             if (!g || g.key !== gkey) {
                 g = { key: gkey, total: storyGauntletTotal(stage, 1), current: 1 };
@@ -317,7 +552,7 @@
                     const wEnemies = buildStoryGauntletWaveTeam([], catalog, wave)?.team || [];
                     gridW.querySelectorAll('.mcard').forEach((card, i) => card.onclick = () => {
                         if (!wEnemies[i]) return;
-                        showCharInfo(wEnemies, i, { banner: `${ev.icon} ${ev.name} · Fase ${n} · Leva ${wave}/${g.total}` });
+                        showCharInfo(wEnemies, i, { banner: `${ev.icon} ${ev.name} · ${isInc ? `${planetDef?.name || stage.planetName || ''} · ` : ''}Fase ${n} · Leva ${wave}/${g.total}` });
                     });
                 });
             }
@@ -325,7 +560,8 @@
         const poolBtn = $('pool-btn');
         if (poolBtn) poolBtn.onclick = showPool;
         $('buy').onclick = () => {
-            const r = buySeasonalChest(ev, catalog);
+            if (isInc && (!canPlayEdition || !incInfo?.edition)) return;
+            const r = buySeasonalChest(ev, catalog, Math.random, isInc ? { editionId: incInfo.editionId } : {});
             if (!r.ok) {
                 alert(r.reason === 'crystals' ? `${DIMENSIONAL_CRYSTAL.name} insuficiente(s).`
                     : r.reason === 'empty' ? 'Nenhum personagem deste evento foi cadastrado no Criador ainda.'
@@ -362,6 +598,8 @@
             refreshCoins();
             purchaseModal('🎀 NOVA SKIN!', r.skin.name, r.skin.image);
         });
+        const focusEl = $('view').querySelector('[data-focus="1"]');
+        if (focusEl) focusEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     async function loadCatalog() {
@@ -369,15 +607,33 @@
         // `eventId` + `obtencao: ['evento']`; skins de evento saem da loja comum e entram aqui.
         // Os NPCs entram juntos: é o MESMO catálogo que a luta monta (com withNpcs), então o
         // describe da fase mostra exatamente os inimigos que vão aparecer na batalha.
+        // Os chefes (json/bosses.json + coleção `chefes`) entram para as fases da Incursão.
         try {
-            const [charsRes, skinsRes, npcsRes] = await Promise.all([
-                getCharacters(), getSkins(), getNpcs().catch(() => ({ list: [] }))
+            const [charsRes, skinsRes, npcsRes, bossesRes] = await Promise.all([
+                getCharacters(), getSkins(), getNpcs().catch(() => ({ list: [] })),
+                getBosses().catch(() => ({ list: [] }))
             ]);
-            return { chars: [...(charsRes.list || []), ...(npcsRes.list || [])], skins: skinsRes.list || [] };
+            const seen = new Set();
+            const chars = [];
+            for (const c of [...(charsRes.list || []), ...(npcsRes.list || []), ...(bossesRes.list || [])]) {
+                if (!c?.id || seen.has(c.id)) continue;
+                seen.add(c.id);
+                chars.push(c);
+            }
+            return { chars, skins: skinsRes.list || [] };
         } catch (e) {
             console.warn('[eventos] catálogo indisponível', e);
             return { chars: [], skins: [] };
         }
+    }
+
+    function maybeAutoSyncIncursion() {
+        if (!isIncursao || !incInfo?.edition || !canPlayEdition || autoSyncDone) return;
+        if (typeof window === 'undefined') return;
+        autoSyncDone = true;
+        syncIncursion(ev, incInfo.editionId, { now: Date.now() })
+            .then(() => { syncNote = ''; if (!document.hidden) renderDetail(); })
+            .catch(() => {});
     }
 
     await requireLogin();
@@ -387,6 +643,7 @@
     if (ev) {
         if (ev.intro && playable) await playDialogue(ev.intro, { bg: ev.image, seenKey: 'event_intro_' + ev.id });
         renderDetail();
+        maybeAutoSyncIncursion();
     } else { renderList(); }
 </script>
     <script type="module" src="js/modes/npc-raid-global.js"></script>

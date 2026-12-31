@@ -27,7 +27,7 @@ export async function pickSource({ fromDb, fromJson, attempts = 2, timeoutMs = 8
     return { list: await withTimeout(fromJson(), timeoutMs), source: 'json' };
 };
 
-const COL = { loadCharacters: 'personagens', loadAux: 'auxiliares', loadNpcs: 'npcs', loadChampions: 'campeoes', loadSkins: 'skins' };
+const COL = { loadCharacters: 'personagens', loadAux: 'auxiliares', loadNpcs: 'npcs', loadChampions: 'campeoes', loadSkins: 'skins', loadChefes: 'chefes' };
 
 async function fetchList(fn, jsonUrl) {
     try {
@@ -46,7 +46,7 @@ async function fetchList(fn, jsonUrl) {
 
 let chars = null, auxes = null;
 let npcs = null, champs = null;
-let skins = null;
+let skins = null, chefes = null;
 
 // As sprites dos NPCs de Azaroth, Silversword, Midgard, Sabath, Tellus e Sombra do Condor são locais.
 // O Firestore ainda guarda caminhos .svg que não existem mais (alguns até apontam para o sprite
@@ -136,6 +136,44 @@ export const getAux = () => (auxes ||= fetchList('loadAux', 'json/auxiliares.jso
     .then(r => ({ ...r, list: mergeModeArtifacts(mergeDominationArtifacts(r.list)).map(applyAuxDesc) }))
     .catch(e => { auxes = null; throw e; }));
 export const getSkins = () => (skins ||= fetchList('loadSkins', 'json/skins.json').catch(e => { skins = null; throw e; }));
+
+// Chefes (Boss Hunt + fases da Incursão): junta o catálogo do Firestore (`chefes`) com o
+// json/bosses.json. O banco sobrescreve por id, mas os chefes do JSON sempre continuam
+// disponíveis mesmo quando o banco já tem outros chefes cadastrados.
+export function mergeBosses(jsonList, dbList) {
+    const map = new Map();
+    for (const b of (Array.isArray(jsonList) ? jsonList : [])) {
+        if (b && b.id) map.set(b.id, b);
+    }
+    for (const b of (Array.isArray(dbList) ? dbList : [])) {
+        if (!b || !b.id) continue;
+        map.set(b.id, { ...(map.get(b.id) || {}), ...b });
+    }
+    return [...map.values()];
+}
+
+const fetchBossJson = async () => {
+    try {
+        const r = await withTimeout(fetch('json/bosses.json'), 8000);
+        if (!r.ok) throw new Error(`Falha ao carregar json/bosses.json (HTTP ${r.status})`);
+        const list = await withTimeout(r.json(), 8000);
+        return Array.isArray(list) ? list : [];
+    } catch (e) {
+        console.warn('[data] json/bosses.json indisponível:', e?.message || e);
+        return [];
+    }
+};
+
+export const getBosses = () => (chefes ||= (async () => {
+    const [r, jsonList] = await Promise.all([
+        fetchList('loadChefes', 'json/bosses.json').catch(e => {
+            console.warn('[data] chefes indisponíveis no banco:', e?.message || e);
+            return { list: [], source: 'json' };
+        }),
+        fetchBossJson()
+    ]);
+    return { ...r, list: mergeBosses(jsonList, r.list) };
+})().catch(e => { chefes = null; throw e; }));
 
 const clone = (o) => JSON.parse(JSON.stringify(o));
 

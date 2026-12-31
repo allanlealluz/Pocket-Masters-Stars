@@ -61,6 +61,12 @@ export const ARENA_BGS = {
         sky: '#08182e', mid: '#123a52', floor: '#1d5a55', ground: '#08201c', bottom: '#040d10',
         glow: 'rgba(120,255,205,.35)'
     },
+    // Incursão: espaço profundo com três planetas em rota de colisão.
+    'evento-incursao': {
+        name: 'Incursão', img: 'img/eventos/incursao.jpg', pos: 'center 40%',
+        sky: '#0d0720', mid: '#1e1147', floor: '#3a1e6e', ground: '#120a26', bottom: '#060312',
+        glow: 'rgba(162,155,254,.35)'
+    },
 
     // ---------- Modo História: 1 por mundo ----------
     // (quando cada arco tiver o seu, é só declarar area-... e apontar no arco em story-data.js)

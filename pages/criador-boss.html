@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <base href="../">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Criador de Chefes - Pocket Masters</title>
+    <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
+    <link rel="stylesheet" href="CSS/meta.css">
+    <link rel="stylesheet" href="CSS/criador-boss.css">
+</head>
+<body>
+<main class="criador-boss">
+    <nav class="topbar" id="top"></nav>
+    <h1>👹 Criador de Chefes</h1>
+    <p class="sub">Cadastre chefes na coleção <code>chefes</code> do Firestore. Os chefes daqui entram na Caçada de Chefes (Boss Hunt) e nas fases da Incursão — sem mexer no <code>json/bosses.json</code> original.</p>
+
+    <div class="grid">
+        <section class="card">
+            <h2>Dados do chefe</h2>
+
+            <label for="existente">Carregar um chefe existente (para editar)</label>
+            <div class="row">
+                <div class="block"><select id="existente"><option value="">— novo chefe —</option></select></div>
+                <button class="ghost" id="btnCarregar" type="button">Carregar</button>
+            </div>
+
+            <label for="nome">Nome do chefe <span class="req">*</span></label>
+            <input id="nome" placeholder="Ex.: Mefyst, o Inverno" autocomplete="off">
+
+            <label for="id">ID (gerado pelo nome; você pode editar) <span class="req">*</span></label>
+            <input id="id" placeholder="Ex.: boss_mefyst" autocomplete="off" spellcheck="false">
+
+            <div class="row">
+                <div class="block">
+                    <label for="world">Mundo</label>
+                    <select id="world"></select>
+                </div>
+                <div class="block">
+                    <label for="bg">Fundo de arena</label>
+                    <input id="bg" placeholder="Ex.: world-midgard" autocomplete="off">
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="block">
+                    <label for="tier">Tier</label>
+                    <input id="tier" value="boss" autocomplete="off">
+                </div>
+                <div class="block">
+                    <label for="rarity">Raridade</label>
+                    <select id="rarity">
+                        <option value="normal">Comum</option>
+                        <option value="rare">Raro</option>
+                        <option value="epic">Épico</option>
+                        <option value="legendary" selected>Lendário</option>
+                    </select>
+                </div>
+                <div class="block">
+                    <label for="role">Papel</label>
+                    <select id="role">
+                        <option value="Heroi">Herói</option>
+                        <option value="Selvagem">Selvagem</option>
+                        <option value="Lutador">Lutador</option>
+                        <option value="Magico">Mágico</option>
+                        <option value="Mecanico">Mecânico</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="block">
+                    <label for="types">Tipos (separados por vírgula) <span class="req">*</span></label>
+                    <input id="types" list="typesList" placeholder="Ex.: Trevas, Fogo" autocomplete="off">
+                    <datalist id="typesList">
+                        <option value="Trevas"></option>
+                        <option value="Luz"></option>
+                        <option value="Fogo"></option>
+                        <option value="Agua"></option>
+                        <option value="Vento"></option>
+                        <option value="Terra"></option>
+                        <option value="Neutro"></option>
+                        <option value="Planta"></option>
+                        <option value="Gelo"></option>
+                    </datalist>
+                </div>
+                <div class="block small">
+                    <label for="icon">Ícone</label>
+                    <input id="icon" placeholder="👹" autocomplete="off">
+                </div>
+                <div class="block small">
+                    <label for="order">Ordem</label>
+                    <input id="order" type="number" step="1" value="10">
+                </div>
+                <div class="block small">
+                    <label for="level">Nível</label>
+                    <input id="level" type="number" step="1" value="1">
+                </div>
+            </div>
+
+            <div class="checks">
+                <label class="check"><input type="checkbox" id="npc" checked> NPC (não entra no catálogo do jogador)</label>
+                <label class="check"><input type="checkbox" id="boss" checked> É um chefe</label>
+            </div>
+
+            <label for="imagePath">Imagem do chefe</label>
+            <div class="img-modes" role="radiogroup" aria-label="Origem da imagem">
+                <label><input type="radio" name="imgmode" value="db" checked> Enviar arquivo (imgbb)</label>
+                <label><input type="radio" name="imgmode" value="path"> Link direto</label>
+            </div>
+            <input id="imagePath" placeholder="https://i.ibb.co/... ou img/bosses/nome.png" hidden>
+            <input id="imageFile" type="file" accept="image/*">
+            <small class="hint">
+                “Enviar arquivo” envia a imagem para o imgbb e grava o link no Firestore (configure a chave em <code>imgbb-config.local.js</code>).
+                “Link direto” aceita um caminho do projeto (<code>img/bosses/nome.png</code>) ou um link <code>https://</code> de imagem. Links <code>http://</code> são recusados.
+            </small>
+            <img id="preview" alt="pré-visualização do chefe">
+
+            <h3>Atributos</h3>
+            <div class="row">
+                <div class="block"><label for="hp">HP</label><input id="hp" type="number" step="1" value="250"></div>
+                <div class="block"><label for="maxHp">HP máximo</label><input id="maxHp" type="number" step="1" value="250"></div>
+                <div class="block"><label for="atk">ATK</label><input id="atk" type="number" step="1" value="6"></div>
+                <div class="block"><label for="crit">Crítico (%)</label><input id="crit" type="number" step="1" value="5"></div>
+                <div class="block"><label for="eva">Esquiva (%)</label><input id="eva" type="number" step="1" value="5"></div>
+            </div>
+
+            <label for="phases">Fases de vida (frações entre 0 e 1, separadas por vírgula)</label>
+            <input id="phases" placeholder="Ex.: 0.66, 0.33" autocomplete="off">
+            <small class="hint">Opcional. Ex.: <code>0.66, 0.33</code> ou <code>[0.5]</code>.</small>
+
+            <label for="desc">Descrição</label>
+            <textarea id="desc" placeholder="Como o chefe luta e o que o jogador deve saber."></textarea>
+
+            <label for="lore">Lore (opcional)</label>
+            <textarea id="lore" placeholder="Uma frase de sabor sobre o chefe."></textarea>
+
+            <h3>Mecânicas do chefe (JSON)</h3>
+            <textarea id="mechanics" class="json" spellcheck="false" placeholder='[]'>[]</textarea>
+            <small class="hint" id="mechanicsHelp"></small>
+            <div id="mechanicsPreview" class="preview-list"></div>
+
+            <h3>Habilidades do chefe</h3>
+            <div id="skills"></div>
+            <button id="btnAddSkill" class="ghost" type="button">➕ Adicionar habilidade</button>
+
+            <div id="problems"></div>
+            <div class="actions">
+                <button id="btnValidar" class="ghost" type="button">Validar</button>
+                <button id="btnCopiar" class="ghost" type="button">Copiar JSON</button>
+                <button id="btnSalvar" class="primary" type="button">Salvar no Firebase</button>
+            </div>
+            <p id="status"></p>
+        </section>
+
+        <section class="card">
+            <h2>O que vai ser salvo</h2>
+            <pre id="out">—</pre>
+            <h2 style="margin-top:14px">Chefes já cadastrados <small id="count"></small></h2>
+            <p id="vazio" class="hint" hidden>Nada cadastrado ainda.</p>
+            <div id="lista"></div>
+            <div class="actions"><button id="btnReload" class="ghost" type="button">Recarregar lista</button></div>
+        </section>
+    </div>
+</main>
+
+<script type="module" src="js/pages/criador-boss.js"></script>
+<script type="module" src="js/ui/ui-gamepad.js"></script>
+</body>
+</html>

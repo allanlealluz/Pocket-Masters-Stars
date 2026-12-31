@@ -40,11 +40,36 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    match /chefes/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
     // Fichas manuais de Transcendência: o jogo lê de todas as contas,
     // só o admin (claim admin == true) salva pelo criador.
     match /transcendencias/{id} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    // ---------- eventos globais (integridade compartilhada) ----------
+    // A Incursão guarda a integridade dos planetas em `eventos_globais/incursao_<editionId>`.
+    // Qualquer jogador logado pode criar/atualizar o doc (o dano é calculado no cliente e o
+    // histórico por hitId garante idempotência), mas só dentro do formato esperado e sem apagar.
+    match /eventos_globais/{id} {
+      allow read: if true;
+      function isIncursionDoc() {
+        return id.matches('incursao_.*')
+          && request.resource.data.editionId is string
+          && request.resource.data.status is string
+          && request.resource.data.planets is map
+          && request.resource.data.history is map;
+      }
+      allow create: if request.auth != null && isIncursionDoc();
+      allow update: if request.auth != null
+        && isIncursionDoc()
+        && request.resource.data.editionId == resource.data.editionId;
+      allow delete: if false;
     }
 
     // ---------- progresso do jogador ----------
@@ -93,8 +118,32 @@ service cloud.firestore {
           'duplicate', 'attempted', 'territoryId', 'kind', 'capture', 'team', 'raidId'
         ]);
       }
+      function teamStatOk(v) {
+        return v is int && v >= 0 && v <= 9999;
+      }
+      function teamSpentOk(m) {
+        return m is map
+          && m.size() <= 4
+          && m.keys().hasOnly(['vida', 'atq', 'esq', 'crit'])
+          && teamStatOk(m.get('vida', 0))
+          && teamStatOk(m.get('atq', 0))
+          && teamStatOk(m.get('esq', 0))
+          && teamStatOk(m.get('crit', 0));
+      }
+      function teamAwakeOk(m) {
+        return m is map
+          && m.size() <= 4
+          && m.keys().hasOnly(['0', '1', '2', '3'])
+          && m.get('0', '') is string && m.get('0', '').size() <= 64
+          && m.get('1', '') is string && m.get('1', '').size() <= 64
+          && m.get('2', '') is string && m.get('2', '').size() <= 64
+          && m.get('3', '') is string && m.get('3', '').size() <= 64;
+      }
       function teamMemberOk(m) {
-        return m is map && m.keys().hasOnly(['id', 'name', 'level', 'rarity', 'image', 'role']);
+        return m is map
+          && m.keys().hasOnly(['id', 'name', 'level', 'rarity', 'image', 'role', 'spent', 'awake'])
+          && (!('spent' in m) || teamSpentOk(m.spent))
+          && (!('awake' in m) || teamAwakeOk(m.awake));
       }
       function teamOk() {
         return claim().team is list
@@ -117,7 +166,6 @@ service cloud.firestore {
         && claim().attackerName is string && claim().attackerName.size() <= 20
         && claim().coins is int
         && claim().coins >= 0
-        && claim().coins <= 5000
         && claim().coins <= resource.data.get('vault', 0)
         && (claim().win == true || claim().coins == 0)
         && (claim().attempted == false || (claim().win == false && claim().coins == 0))

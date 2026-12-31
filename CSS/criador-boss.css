@@ -1,0 +1,67 @@
+/* CSS/criador-boss.css — página do Criador de Chefes. */
+.criador-boss { max-width: 1280px; margin: 0 auto; }
+.criador-boss h1 { margin: 6px 0 4px; font-size: clamp(1.4rem, 2.6vw, 2rem); color: var(--gold); }
+.criador-boss .sub { margin: 0 0 18px; color: var(--dim); font-size: .92rem; max-width: 900px; }
+.criador-boss .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 16px; align-items: start; }
+.criador-boss .card { padding: 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+.criador-boss .card h2 { font-size: 1rem; margin: 0 0 12px; color: var(--gold); }
+.criador-boss h3 { margin: 18px 0 8px; font-size: .92rem; color: var(--cyan); }
+.criador-boss label { display: block; font-size: .82rem; color: var(--dim); font-weight: 700; margin: 10px 0 4px; }
+.criador-boss .req { color: var(--bad); }
+.criador-boss input, .criador-boss select, .criador-boss textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px;
+    background: #12121b; color: var(--text); font: inherit; font-size: .9rem; }
+.criador-boss textarea { min-height: 64px; resize: vertical; }
+.criador-boss textarea.json { min-height: 140px; font-family: Consolas, monospace; font-size: .78rem; }
+.criador-boss .hint { display: block; margin-top: 3px; font-size: .72rem; color: var(--dim); font-weight: 400; line-height: 1.4; }
+.criador-boss .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+.criador-boss .row .block { flex: 1 1 120px; min-width: 0; }
+.criador-boss .row .block.small { flex: 0 1 92px; }
+.criador-boss .row > button { flex: 0 0 auto; padding: 9px 13px; }
+.criador-boss .checks { display: flex; gap: 14px; flex-wrap: wrap; margin: 12px 0 4px; }
+.criador-boss .check { display: flex; align-items: center; gap: 7px; margin: 0; color: var(--text); font-weight: 600; cursor: pointer; }
+.criador-boss .check input { width: auto; margin: 0; }
+.criador-boss .img-modes { display: flex; gap: 8px; margin-top: 8px; }
+.criador-boss .img-modes label { display: flex; align-items: center; gap: 6px; margin: 0; padding: 8px 11px; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 8px; cursor: pointer; font-weight: 700; color: var(--dim); }
+.criador-boss .img-modes input { width: auto; margin: 0; }
+.criador-boss .img-modes label:has(input:checked) { border-color: var(--cyan); color: #fff; }
+.criador-boss #preview { display: none; width: 110px; height: 110px; object-fit: contain; border-radius: 10px; background: #12121b;
+    border: 1px solid var(--border); margin-top: 12px; }
+.criador-boss .preview-list { margin-top: 8px; font-size: .8rem; line-height: 1.5; }
+.criador-boss .preview-list .e { color: var(--bad); }
+.criador-boss .preview-list .o { color: var(--dim); }
+.criador-boss .preview-list b { color: var(--gold); }
+.criador-boss #skills { display: grid; gap: 12px; margin-bottom: 10px; }
+.criador-boss .skill-card, .criador-boss .fx-card { padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface2); }
+.criador-boss .fx-card { background: #13151f; margin-top: 8px; }
+.criador-boss .skill-head, .criador-boss .fx-head, .criador-boss .effects-head { display: flex; gap: 8px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.criador-boss .skill-head b, .criador-boss .fx-head b { color: var(--gold); font-size: .86rem; }
+.criador-boss .skill-summary { margin: 6px 0 8px; font-size: .76rem; color: var(--dim); line-height: 1.4; }
+.criador-boss .skill-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 4px 10px; }
+.criador-boss .skill-fields label, .criador-boss .fx-fields label { margin: 4px 0 2px; font-size: .76rem; }
+.criador-boss .skill-fields .field-chk, .criador-boss .fx-fields .field-chk { display: flex; align-items: center; gap: 6px; margin-top: 18px; }
+.criador-boss .skill-fields .field-chk input, .criador-boss .fx-fields .field-chk input { width: auto; }
+.criador-boss .fx-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 4px 10px; }
+.criador-boss .fx-preview { margin-top: 6px; font-size: .74rem; color: var(--dim); line-height: 1.4; }
+.criador-boss .fx-addbar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.criador-boss .fx-addbar select { width: auto; max-width: 220px; padding: 6px 8px; font-size: .78rem; }
+.criador-boss .skill-card button, .criador-boss .fx-card button { width: auto; padding: 5px 9px; font-size: .74rem; }
+.criador-boss #btnAddSkill { margin-top: 4px; }
+.criador-boss #problems { font-size: .82rem; line-height: 1.5; margin: 12px 0 8px; }
+.criador-boss #problems .e { color: var(--bad); }
+.criador-boss #problems .w { color: var(--gold); }
+.criador-boss #problems .o { color: var(--ok); }
+.criador-boss .actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+.criador-boss #status { font-size: .85rem; margin: 8px 0 0; min-height: 1.5em; font-weight: 700; }
+.criador-boss #status.ok { color: var(--ok); }
+.criador-boss #status.bad { color: var(--bad); }
+.criador-boss #out { max-height: 300px; overflow: auto; font-family: Consolas, monospace; font-size: .75rem; white-space: pre-wrap;
+    overflow-wrap: anywhere; background: #12121b; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+.criador-boss #lista { max-height: 360px; overflow: auto; font-size: .8rem; line-height: 1.7; }
+.criador-boss #lista b { color: var(--cyan); }
+.criador-boss #lista > div { padding: 3px 0; border-bottom: 1px solid var(--border-soft, rgba(255,255,255,.06)); }
+@media (max-width: 520px) {
+    .criador-boss .grid { grid-template-columns: 1fr; gap: 12px; }
+    .criador-boss .card { padding: 14px; }
+    .criador-boss .img-modes { flex-wrap: wrap; }
+}

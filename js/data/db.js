@@ -6,7 +6,7 @@ import { db } from './firebase.js';   // o app/config do Firebase agora mora em 
 
 const clean = (o) => JSON.parse(JSON.stringify(o));
 
-export const dataSource = { personagens: null, auxiliares: null, npcs: null, campeoes: null, skins: null };  // de onde veio cada coleção: 'database' | 'json'
+export const dataSource = { personagens: null, auxiliares: null, npcs: null, campeoes: null, skins: null, chefes: null };  // de onde veio cada coleção: 'database' | 'json'
 
 async function load(col, jsonUrl) {
     const { list, source } = await pickSource({
@@ -28,6 +28,7 @@ export const loadAux = () => load('auxiliares', 'json/auxiliares.json');
 export const loadNpcs = () => load('npcs', 'json/npcs.json');
 export const loadChampions = () => load('campeoes', 'json/campeoes.json');
 export const loadSkins = () => load('skins', 'json/skins.json');
+export const loadChefes = () => load('chefes', 'json/bosses.json');
 
 export const characterExists = async (id) => (await getDoc(doc(db, 'personagens', id))).exists();
 export const saveCharacter = (c) => setDoc(doc(db, 'personagens', c.id), clean(c));
@@ -39,6 +40,10 @@ export const saveAux = (a) => setDoc(doc(db, 'auxiliares', a.id), clean(a));
 // usados pelo criador-skin.html
 export const skinExists = async (id) => (await getDoc(doc(db, 'skins', id))).exists();
 export const saveSkin = (s) => setDoc(doc(db, 'skins', s.id), clean(s));
+
+// usados pelo criador-boss.html (Boss Hunt + fases da Incursão)
+export const chefeExists = async (id) => (await getDoc(doc(db, 'chefes', id))).exists();
+export const saveChefe = (b) => setDoc(doc(db, 'chefes', b.id), clean(b));
 
 // usados pela Transcendência (criador e tela do jogador)
 export const loadTranscendences = async () =>

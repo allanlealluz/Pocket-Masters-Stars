@@ -13,11 +13,23 @@ const block = (name) => {
     return m[1];
 };
 
-for (const col of ['npcs', 'campeoes', 'personagens', 'auxiliares', 'skins', 'transcendencias']) {
+for (const col of ['npcs', 'campeoes', 'personagens', 'auxiliares', 'skins', 'chefes', 'transcendencias']) {
     const b = block(col);
     assert.match(b, /allow read:\s*if true;/, `${col}: leitura pública esperada`);
     assert.match(b, /allow write:\s*if isAdmin\(\);/, `${col}: escrita deve exigir isAdmin()`);
 }
+
+// Eventos globais da Incursão: leitura pública, escrita autenticada mas restrita ao formato
+// do doc de incursão (sem escrita livre por estar logado e sem delete).
+const globais = block('eventos_globais');
+assert.match(globais, /allow read:\s*if true;/, 'eventos_globais: leitura pública');
+assert.match(globais, /allow create:\s*if request\.auth != null/, 'eventos_globais: create exige login');
+assert.match(globais, /allow update:\s*if request\.auth != null/, 'eventos_globais: update exige login');
+assert.match(globais, /allow delete:\s*if false;/, 'eventos_globais: não pode apagar');
+assert.match(globais, /id\.matches\('incursao_\.\*'\)/, 'eventos_globais: só docs de incursão');
+assert.match(globais, /request\.resource\.data\.planets is map/, 'eventos_globais: planets precisa ser map');
+assert.match(globais, /request\.resource\.data\.history is map/, 'eventos_globais: history precisa ser map');
+assert.match(globais, /request\.resource\.data\.editionId == resource\.data\.editionId/, 'eventos_globais: edição não muda');
 
 assert.doesNotMatch(rules, /allow\s+(read\s*,\s*)?write:\s*if true/,
     'nenhuma coleção pode ser gravável por qualquer pessoa');
@@ -28,9 +40,13 @@ assert.doesNotMatch(rules, /allow write:\s*if request\.auth != null;/,
 assert.match(rules, /request\.auth\.uid != uid/, 'claim não pode ser escrita na própria base');
 assert.match(rules, /claim\(\)\.attackerUid == request\.auth\.uid/, 'autoria da claim');
 assert.match(rules, /claim\(\)\.coins <= resource\.data\.get\('vault', 0\)/, 'limite pelo cofre');
+assert.doesNotMatch(rules, /claim\(\)\.coins <= 5000/, 'a claim não pode limitar o saque a 5000 (o atacante leva o valor cheio)');
 assert.match(rules, /in resource\.data\.get\('exposed', \[\]\)/, 'artefato precisa estar exposto');
 assert.match(rules, /claim\(\)\.capture != true \|\| claim\(\)\.kind == 'territory'/, 'captura só de território');
 assert.match(rules, /claim\(\)\.team\.size\(\) <= 3/, 'time da claim limitado a 3');
+assert.match(rules, /m\.keys\(\)\.hasOnly\(\['id', 'name', 'level', 'rarity', 'image', 'role', 'spent', 'awake'\]\)/, 'time guarda o build (spent/awake)');
+assert.match(rules, /function teamSpentOk/, 'build spent validada');
+assert.match(rules, /function teamAwakeOk/, 'build awake validada');
 
 // Fortaleza pública: o dono não pode regredir a versão `v` (BASE_SCHEMA), e a claim de terceiros segue isolada.
 const base = block('bases');
@@ -43,6 +59,7 @@ const cloudSync = readFileSync(fileURLToPath(new URL('../js/data/cloud-sync.js',
 const basePublic = readFileSync(fileURLToPath(new URL('../js/data/base-public.js', import.meta.url)), 'utf8');
 assert.match(cloudSync, /export const BASE_SCHEMA = 2;/, 'cloud-sync.js deve exportar BASE_SCHEMA');
 assert.match(basePublic, /v:\s*BASE_SCHEMA/, 'base-public.js deve publicar a versão BASE_SCHEMA');
+assert.doesNotMatch(basePublic, /, vault, 5000\)/, 'base-public.js não pode limitar o saque a 5000');
 
 // Jogador: trava de esquema (cliente antigo não sobrescreve save novo) e lápides monotônicas.
 const jogador = block('jogadores');

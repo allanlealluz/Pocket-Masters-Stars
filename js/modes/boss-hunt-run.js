@@ -4,7 +4,7 @@
 import { getProfile, PROFILE_KEY, notifyChange, addCoins, addXp, grantAux, addStardust } from '../core/save.js';
 import { bossMatch, bossRewards, isValidBoss } from './boss-hunt.js';
 import { bossHuntArtifactFor } from '../data/mode-artifacts.js';
-import { getAux } from '../data/catalog.js';
+import { getAux, getBosses } from '../data/catalog.js';
 
 const NOW = 'pocketBossNow';                                  // sessionStorage: a luta que está rolando
 export const isBossHunt = () => sessionStorage.getItem('pocketMode') === 'bosshunt';
@@ -22,15 +22,14 @@ function writeHunt(h) {
     notifyChange();
 }
 
-// ----- catálogo (json/bosses.json; chefes podem ser adicionados sem tocar no código) -----
+// ----- catálogo (json/bosses.json + coleção `chefes` do Criador de Chefes) -----
 let cache = null;
 const byOrder = (a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || String(a.id).localeCompare(b.id);
 export async function loadBosses() {
     if (cache) return cache;
-    const r = await fetch('json/bosses.json');
-    if (!r.ok) throw new Error(`Falha ao carregar json/bosses.json (HTTP ${r.status})`);
-    const list = (await r.json()).filter(isValidBoss);
-    if (!list.length) throw new Error('json/bosses.json não tem nenhum chefe válido.');
+    const r = await getBosses();
+    const list = (r?.list || []).filter(isValidBoss);
+    if (!list.length) throw new Error('Nenhum chefe válido disponível (json/bosses.json e coleção chefes).');
     return (cache = list.sort(byOrder));
 }
 

@@ -3,49 +3,157 @@
 // Cada evento traz o próprio mundo (mapa/arcos/chefes), o próprio baú e os personagens exclusivos.
 // O progresso fica separado em seasonal-progress.js; nada aqui mexe no pocketStory dos capítulos.
 
-const pad = (n) => String(n).padStart(2, '0');
-const md = (d) => `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+import { incursionDamageFor } from '../core/incursao.js';
 
-// Janela no formato MM-DD. Quando fim < início, a janela atravessa o Ano Novo.
-export function eventWindow(ev, now = new Date()) {
-    const y = now.getFullYear();
-    const wrap = ev.end < ev.start;                    // ex.: 20/12 a 06/01
-    const occurrence = (year) => ({
-        start: new Date(`${year}-${ev.start}T00:00:00`).getTime(),
-        end: new Date(`${year + (wrap ? 1 : 0)}-${ev.end}T23:59:59`).getTime()
-    });
-    const candidates = [occurrence(y)];
-    if (wrap) candidates.unshift(occurrence(y - 1));   // janeiro ainda pode ser da ocorrência passada
-    const t = now.getTime();
-    const activeWin = candidates.find(w => t >= w.start && t <= w.end);
-    if (activeWin) return { ...activeWin, active: true };
-    // Fora da janela: devolve a PRÓXIMA abertura (nunca uma data passada).
-    const next = candidates.find(w => w.start > t) || occurrence(y + 1);
-    return { ...next, active: false };
+const pad = (n) => String(n).padStart(2, '0');
+
+// Um evento pode ter `windows` (janelas rotativas, cada uma com id/edição) ou o formato
+// antigo `start`/`end` (MM-DD). Janela com `year` fixo acontece só naquele ano; sem `year`
+// é recorrente todo ano e gera um `editionId` único por ano (`<base>_<ano>`).
+// Quando fim < início, a janela atravessa o Ano Novo (ex.: 20/12 a 06/01).
+function eventWindowsOf(ev) {
+    if (Array.isArray(ev.windows) && ev.windows.length) return ev.windows;
+    if (ev.start && ev.end) return [{ id: ev.id, editionId: ev.id, start: ev.start, end: ev.end }];
+    return [];
 }
 
-export const eventActive = (ev, now = new Date()) => !!ev && eventWindow(ev, now).active;
+function windowOccurrences(win, ev, now) {
+    if (!win?.start || !win?.end) return [];
+    const wrap = win.end < win.start;
+    const baseKey = win.editionId || win.id || ev.id;
+    const fixedYear = Number.isFinite(Number(win.year)) && Number(win.year) > 0 ? Number(win.year) : null;
+    const y = now.getFullYear();
+    const years = fixedYear ? [fixedYear] : Array.from({ length: 6 }, (_, i) => y - 1 + i);
+    return years.map(year => {
+        const start = new Date(`${year}-${win.start}T00:00:00`).getTime();
+        const end = new Date(`${year + (wrap ? 1 : 0)}-${win.end}T23:59:59`).getTime();
+        const uniqueYear = !fixedYear;
+        return {
+            start, end, year, active: false,
+            window: win,
+            editionKey: baseKey,
+            editionId: uniqueYear ? `${baseKey}_${year}` : baseKey,
+            winId: win.id || baseKey
+        };
+    });
+}
+
+function allOccurrences(ev, now = new Date()) {
+    return eventWindowsOf(ev)
+        .flatMap(win => windowOccurrences(win, ev, now))
+        .filter(o => Number.isFinite(o.start) && Number.isFinite(o.end))
+        .sort((a, b) => a.start - b.start);
+}
+
+// Janela ativa agora ou a PRÓXIMA a abrir (com editionId/editionKey). null se só há janelas
+// fixas já encerradas.
+export function activeEventWindow(ev, now = new Date()) {
+    if (!ev) return null;
+    const occ = allOccurrences(ev, now);
+    if (!occ.length) return null;
+    const t = now.getTime();
+    const active = occ.find(o => t >= o.start && t <= o.end);
+    if (active) return { ...active, active: true };
+    const next = occ.find(o => o.start > t);
+    return next ? { ...next, active: false } : null;
+}
+
+// Ocorrência de uma edição específica (para achar o prazo de uma edição já iniciada etc.).
+// Aceita o id único da ocorrência ("inc1_2027") ou a chave base ("inc1"): para a chave
+// base de uma janela recorrente, prefere a ocorrência ativa, depois a próxima, e só então
+// a mais recente (não a mais antiga da lista).
+export function editionOccurrence(ev, editionId, now = new Date()) {
+    if (!ev || !editionId) return null;
+    const occ = allOccurrences(ev, now);
+    const exact = occ.find(o => o.editionId === editionId);
+    if (exact) return exact;
+    const keyed = occ.filter(o => o.editionKey === editionId);
+    if (!keyed.length) return null;
+    const t = now.getTime();
+    return keyed.find(o => t >= o.start && t <= o.end)
+        || keyed.find(o => o.start > t)
+        || keyed[keyed.length - 1];
+}
+
+// Compatibilidade: devolve { start, end, active } (mais os metadados da janela/edição).
+export function eventWindow(ev, now = new Date()) {
+    const occ = activeEventWindow(ev, now);
+    if (occ) return occ;
+    const all = allOccurrences(ev, now);
+    if (all.length) return { ...all[all.length - 1], active: false };
+    return { start: 0, end: 0, active: false };
+}
+
+export const eventActive = (ev, now = new Date()) => !!ev && !!activeEventWindow(ev, now)?.active;
 
 export const activeSeasonalEvents = (now = new Date()) =>
     SEASONAL_EVENTS.filter(ev => eventActive(ev, now));
 
-// Próximos eventos (ordenados por quando abrem). Na prática, hoje é Novembro e o Natal aparece aqui.
+// Próximos eventos (ordenados por quando abrem).
 export function upcomingSeasonalEvents(now = new Date(), limit = 3) {
+    const t = now.getTime();
     return SEASONAL_EVENTS
-        .map(ev => ({ ev, win: eventWindow(ev, now) }))
-        .filter(x => !x.win.active)
-        .map(x => {
-            const t = now.getTime();
-            const next = t < x.win.start ? x.win.start
-                : new Date(`${now.getFullYear() + 1}-${x.ev.start}T00:00:00`).getTime();
-            return { ...x, startsAt: next, days: Math.max(0, Math.ceil((next - t) / 86400000)) };
-        })
+        .map(ev => ({ ev, win: activeEventWindow(ev, now) }))
+        .filter(x => x.win && !x.win.active && x.win.start > t)
+        .map(x => ({
+            ...x,
+            startsAt: x.win.start,
+            days: Math.max(0, Math.ceil((x.win.start - t) / 86400000))
+        }))
         .sort((a, b) => a.startsAt - b.startsAt)
         .slice(0, limit);
 }
 
 export function getSeasonalEvent(id) {
     return SEASONAL_EVENTS.find(e => e.id === id) || null;
+}
+
+// Resolve a edição base de um evento sazonal. Aceita tanto a chave da edição ("inc1")
+// quanto o editionId único de uma janela recorrente ("inc1_2027").
+export function seasonalEdition(ev, editionId) {
+    const editions = ev?.editions;
+    if (!editions) return null;
+    if (!editionId) {
+        if (Array.isArray(editions)) return editions[0] || null;
+        return Object.values(editions)[0] || null;
+    }
+    if (Array.isArray(editions)) {
+        return editions.find(e => e.id === editionId) || null;
+    }
+    if (editions[editionId]) return editions[editionId];
+    const m = String(editionId).match(/^(.+)_(\d{4})$/);
+    if (m && editions[m[1]]) return editions[m[1]];
+    return null;
+}
+
+export function seasonalEditionKey(ev, editionId) {
+    const ed = seasonalEdition(ev, editionId);
+    if (ed?.id) return ed.id;
+    if (editionId && ev?.editions && typeof ev.editions === 'object' && !Array.isArray(ev.editions) && ev.editions[editionId]) return editionId;
+    return editionId || null;
+}
+
+// Mundo da fase: para eventos com edições (Incursão), o mundo é o planeta escolhido.
+export function seasonalWorld(ev, editionId = null, planetId = null) {
+    if (!ev) return null;
+    if (!ev.editions) return ev.world || null;
+    const edition = seasonalEdition(ev, editionId);
+    if (!edition) return ev.world || null;
+    const list = edition.planets || [];
+    const planet = list.find(p => p && p.id === planetId) || list[0] || null;
+    if (!planet) return ev.world || edition.world || null;
+    return {
+        id: planet.id,
+        name: planet.name || planet.id,
+        icon: planet.icon || ev.icon || '🪐',
+        color: planet.color || ev.color,
+        tagline: planet.tagline || edition.tagline || ev.tagline || '',
+        desc: planet.desc || edition.desc || ev.desc || '',
+        arcs: planet.arcs || [],
+        bosses: planet.bosses || [],
+        auxPool: planet.auxPool || [],
+        bg: planet.bg || edition.bg || ev.bg
+    };
 }
 
 // Fichas que vivem só no código do evento (não são escritas no Firestore). Hoje: o chefe final.
@@ -104,18 +212,37 @@ const SANTA = {
 };
 
 // Cópia das fichas extras do evento. Usada pelo story.js para que o chefe final exista
-// no catálogo da luta mesmo sem estar no banco de dados.
-export function seasonalExtraCatalog(ev) {
-    return (ev?.extraChars || []).map(c => JSON.parse(JSON.stringify(c)));
+// no catálogo da luta mesmo sem estar no banco de dados. Eventos com edições (Incursão)
+// também podem trazer extras por edição e por planeta.
+export function seasonalExtraCatalog(ev, editionId = null, planetId = null) {
+    if (!ev) return [];
+    const list = [...(ev.extraChars || [])];
+    if (ev.editions) {
+        const edition = seasonalEdition(ev, editionId);
+        if (edition) {
+            list.push(...(edition.extraChars || []));
+            const planets = edition.planets || [];
+            const planet = planets.find(p => p && p.id === planetId) || planets[0] || null;
+            if (planet) list.push(...(planet.extraChars || []));
+        }
+    }
+    const seen = new Set();
+    const out = [];
+    for (const c of list) {
+        if (!c?.id || seen.has(c.id)) continue;
+        seen.add(c.id);
+        out.push(JSON.parse(JSON.stringify(c)));
+    }
+    return out;
 }
 
 // Vitrine da loja: resolve os ids das fichas no catálogo (banco + extras do evento) e
 // junta o preço em Cristais Dimensional. Não filtra posse: isso é feito na compra.
 // `skinCatalog` traz as skins do Criador com `eventId === ev.id`; elas não aparecem na
 // loja comum e entram aqui com o mesmo preço, agora em 💎.
-export function seasonalShopItems(ev, catalog = [], skinCatalog = []) {
+export function seasonalShopItems(ev, catalog = [], skinCatalog = [], opts = {}) {
     if (!ev) return { chars: [], skins: [] };
-    const all = [...seasonalExtraCatalog(ev), ...(Array.isArray(catalog) ? catalog : [])];
+    const all = [...seasonalExtraCatalog(ev, opts.editionId, opts.planetId), ...(Array.isArray(catalog) ? catalog : [])];
     const chars = (ev.shop?.chars || []).map(item => {
         const c = all.find(x => x.id === item.id);
         return c ? { ...c, price: Math.max(0, Number(item.price) || 0) } : null;
@@ -133,11 +260,79 @@ export function seasonalShopItems(ev, catalog = [], skinCatalog = []) {
     return { chars, skins: [...skins.values()] };
 }
 
+// Fases de uma edição com planetas (Incursão): cada planeta tem o próprio mapa de 20 fases
+// (4 arcos de 5, chefes em 5/10/15/20), com dano de integridade já calculado.
+function buildEditionStages(ev, catalog, edition, opts = {}) {
+    if (!edition) return [];
+    const planets = edition.planets || [];
+    const planet = planets.find(p => p && p.id === opts.planetId) || planets[0] || null;
+    if (!planet) return [];
+    const editionId = opts.editionId || edition.id || '';
+    const arcs = planet.arcs || edition.arcs || [];
+    const bosses = planet.bosses || [];
+    const perArc = ev.stagesPerArc || edition.stagesPerArc || 5;
+    const total = Number(ev.stages) || (perArc * Math.max(1, arcs.length));
+    const tiers = ev.tiers || edition.tiers || [{ from: 1, to: total, id: 'unico', name: '', level: 1, crystals: 30 }];
+    return Array.from({ length: total }, (_, i) => {
+        const n = i + 1;
+        const tier = tiers.find(t => n >= t.from && n <= t.to) || tiers[tiers.length - 1];
+        const tierIndex = Math.max(0, tiers.findIndex(t => t === tier));
+        const arc = arcs[Math.min(Math.max(0, arcs.length - 1), Math.floor(i / perArc))] || { name: 'Setor', mobs: [] };
+        const j = i % perArc;
+        const b = bosses.find(x => x.n === n) || null;
+        const boss = !!b;
+        const mobs = arc.mobs || [];
+        const rotation = Array.from({ length: 3 }, (_, k) => mobs[(j + k) % mobs.length]).filter(Boolean);
+        const bossLive = boss && catalog.length ? catalog.find(c => c.id === b.id) : null;
+        const bossId = boss ? (bossLive?.id || b.id) : null;
+        const enemies = bossId
+            ? [bossId, ...rotation.filter(id => id !== bossId), ...mobs].filter((id, idx, all) => all.indexOf(id) === idx).slice(0, 3)
+            : rotation;
+        const within = n - (tier.from || 1);
+        const rawG = 5 + tierIndex * 12 + Math.round(within * 1.2);
+        const bonusPts = boss ? Math.round((b.bonusPts || 0) + tierIndex * 2) : 0;
+        const extraPts = boss ? Math.round((b.extra ?? b.bonusPts ?? 0) + tierIndex * 2) : 0;
+        const stage = {
+            n,
+            id: `${ev.id}-${edition.id || editionId}-${planet.id}-${n}`,
+            seasonalId: ev.id,
+            editionId,
+            editionKey: edition.id || null,
+            planetId: planet.id,
+            planetName: planet.name || planet.id,
+            arc: arc.name,
+            tier: tier.id,
+            tierName: tier.name,
+            name: boss ? b.name : `${arc.name} ${j + 1}`,
+            boss,
+            final: boss && n === total,
+            level: tier.level,
+            enemyG: Math.max(1, rawG),
+            enemies,
+            aux: null,
+            drops: [],
+            extra: boss ? { [bossId]: extraPts } : {},
+            bonusPts,
+            hpMult: boss ? (b.hpMult || 1) : 1,
+            crystalReward: Number(b?.crystals) || Number(tier.crystals) || 0,
+            crystals: 0,
+            bg: planet.bg || edition.bg || ev.bg
+        };
+        stage.damage = incursionDamageFor(ev, edition, planet, stage);
+        return stage;
+    });
+}
+
 // Fases do evento. Segue o formato que story.js já entende (n/id/arc/name/boss/level/enemies/...),
 // com `seasonalId` para o motor saber que NÃO deve mexer no progresso dos mundos normais.
 // `tier` separa 20 fases fáceis, 20 médias e 20 endgame; `crystalReward` é o prêmio em Cristais.
-export function buildSeasonalStages(ev, catalog = []) {
+// Em eventos com edições (Incursão), `opts = { editionId, planetId }` escolhe o planeta.
+export function buildSeasonalStages(ev, catalog = [], opts = {}) {
     if (!ev) return [];
+    if (ev.editions) {
+        const edition = seasonalEdition(ev, opts.editionId);
+        return buildEditionStages(ev, catalog, edition, opts);
+    }
     const arcs = ev.world.arcs;
     const bosses = ev.world.bosses || [];
     const perArc = ev.stagesPerArc || 5;
@@ -335,5 +530,143 @@ export const SEASONAL_EVENTS = [
         shop: {}
         // Os personagens comuns do evento continuam vindo do Criador ( Firestore ):
         // basta a ficha ter `eventId: 'natal'` e `obtencao: ['evento']`.
+    },
+    {
+        // ---------- INCURSÃO (evento sazonal recorrente com edições) ----------
+        // Três planetas colidem por edição. O jogador protege UM (travado ao confirmar) e
+        // ataca os outros dois. Vitórias causam dano de integridade global (Firestore).
+        // Planetas destruídos saem do evento; quando resta 1 ele sobrevive, e no prazo com
+        // 2–3 vivos todos colidem (colapso). `windows` define as janelas/edições: com `year`
+        // é fixa; sem `year` é recorrente todo ano com editionId "<editionId>_<ano>".
+        id: 'incursao',
+        name: 'Incursão',
+        icon: '🪐',
+        color: '#6c5ce7',
+        image: 'img/eventos/incursao.jpg',
+        bg: 'evento-incursao',
+        currency: 'cristal',
+        windows: [
+            // 1ª edição: 10 a 24 de janeiro de 2027 (janela fixa).
+            { id: 'inc1_jan_2027', editionId: 'inc1', start: '01-10', end: '01-24', year: 2027 }
+        ],
+        tagline: 'Três planetas em rota de colisão: proteja um e ataque os outros dois',
+        desc: 'Três planetas foram puxados para a mesma órbita e vão colidir. Escolha UM para proteger '
+            + 'e ataque os outros dois: cada vitória nas fases de um planeta inimigo reduz a integridade '
+            + 'dele. Quando um planeta chega a zero, ele é destruído e sai do evento. A edição termina '
+            + 'quando resta um planeta (o sobrevivente) ou no prazo — se ainda houver dois ou três de pé, '
+            + 'todos colidem. Cada planeta tem 20 fases, quatro arcos e quatro chefes.',
+        stages: 20,
+        stagesPerArc: 5,
+        tiers: [
+            { id: 'facil',   name: '🟢 Fácil · fases 1–5',    from: 1,  to: 5,  level: 1, crystals: 30, color: '#2ecc71' },
+            { id: 'medio',   name: '🟡 Médio · fases 6–10',   from: 6,  to: 10, level: 2, crystals: 45, color: '#f1c40f' },
+            { id: 'dificil', name: '🟠 Difícil · fases 11–15', from: 11, to: 15, level: 3, crystals: 60, color: '#e67e22' },
+            { id: 'endgame', name: '🔴 Endgame · fases 16–20', from: 16, to: 20, level: 4, crystals: 80, color: '#e17055' }
+        ],
+        world: {
+            id: 'incursao',
+            name: 'Incursão',
+            icon: '🪐',
+            color: '#6c5ce7',
+            tagline: 'Evento de Incursão',
+            desc: 'Cada edição reúne três planetas. Escolha um para proteger e ataque os outros dois.',
+            arcs: [],
+            bosses: [],
+            auxPool: []
+        },
+        editions: {
+            inc1: {
+                id: 'inc1',
+                name: 'Incursão 1 · Órbita de Jano',
+                tagline: 'Gelo, forja e neon na mesma órbita',
+                desc: 'Nívargar congelado, a Forja de Azaroth e o Neon do Condor colidem em janeiro. '
+                    + 'Proteja um deles e derrube os outros dois.',
+                planetHp: 1200,
+                // Dano padrão configurável por edição: normal 1, chefe 4, chefe final 8.
+                damage: { normal: 1, boss: 4, final: 8 },
+                // Bônus em Cristal Dimensional (pagos uma vez por edição).
+                bonuses: {
+                    protectedClear: { crystals: 150 },
+                    protectedSurvive: { crystals: 250 }
+                },
+                planets: [
+                    {
+                        id: 'inc1_gelo',
+                        name: 'Nívargar Congelado',
+                        icon: '❄️',
+                        color: '#74b9ff',
+                        tagline: 'Tundras de Midgard sob uma tempestade eterna',
+                        desc: 'Um mundo de fiordes, draugr e gigantes de gelo. Se ele cair, o inverno devora a órbita.',
+                        bg: 'evento-incursao',
+                        arcs: [
+                            { name: 'Fiorde Selado',      mobs: ['npc_mg_pescador', 'npc_mg_arqueiro_fiorde', 'npc_mg_lobo_branco', 'npc_mg_batedor_nivargar', 'npc_mg_escudeiro'] },
+                            { name: 'Vila dos Escudos',   mobs: ['npc_mg_viking_berserker', 'npc_mg_skald', 'npc_mg_jarl', 'npc_mg_ronin', 'npc_mg_yumi'] },
+                            { name: 'Templo Sombrio',     mobs: ['npc_mg_monge_guerreiro', 'npc_mg_samurai_corrompido', 'npc_mg_corrompido', 'npc_mg_sacerdote_sombrio', 'npc_mg_draugr'] },
+                            { name: 'Coração do Gelo',    mobs: ['npc_mg_senhor_sombra', 'npc_mg_valkiria_corrompida', 'npc_mg_jotun_frost', 'npc_mg_jarl', 'npc_mg_batedor_nivargar'] }
+                        ],
+                        bosses: [
+                            { n: 5,  id: 'npc_mg_jotun_frost',         name: 'Jotun de Gelo',         hpMult: 1.6, bonusPts: 4,  extra: 4,  crystals: 60 },
+                            { n: 10, id: 'npc_mg_valkiria_corrompida', name: 'Valkíria Congelada',    hpMult: 1.9, bonusPts: 7,  extra: 7,  crystals: 90 },
+                            { n: 15, id: 'npc_mg_senhor_sombra',       name: 'Senhor das Sombras',    hpMult: 2.2, bonusPts: 10, extra: 10, crystals: 120 },
+                            { n: 20, id: 'boss_mefyst',                name: 'Mefyst, o Inverno',     hpMult: 3.2, bonusPts: 15, extra: 15, crystals: 200 }
+                        ]
+                    },
+                    {
+                        id: 'inc1_forja',
+                        name: 'Forja de Azaroth',
+                        icon: '🔥',
+                        color: '#e17055',
+                        tagline: 'Fornalhas, orks e o trono do Rei Demônio',
+                        desc: 'Cinzas, aço e fogo. Se esta forja explodir, a órbita inteira vira brasa.',
+                        bg: 'evento-incursao',
+                        arcs: [
+                            { name: 'Trincheiras de Cinzas', mobs: ['npc_az_goblin_batedor', 'npc_az_goblin_arqueiro', 'npc_az_bandido', 'npc_az_zarg', 'npc_az_ork_guerreiro'] },
+                            { name: 'Rota dos Orks',         mobs: ['npc_az_ork_xama', 'npc_az_ork_berserker', 'npc_az_valmont_soldado', 'npc_az_valmont_arqueiro', 'npc_az_valmont_clerigo'] },
+                            { name: 'Muralha Valmont',       mobs: ['npc_az_cavaleiro_valmont', 'npc_az_sombra_rastejante', 'npc_az_cultista_trevas', 'npc_az_besta_sombria', 'npc_az_cavaleiro_cinzas'] },
+                            { name: 'Trono de Fogo',         mobs: ['npc_az_rei_demonio', 'npc_az_bruxa_peste', 'npc_az_cultista_trevas', 'npc_az_valmont_clerigo', 'npc_az_cavaleiro_cinzas'] }
+                        ],
+                        bosses: [
+                            { n: 5,  id: 'npc_az_ork_berserker',   name: 'Berserker Ork',      hpMult: 1.6, bonusPts: 4,  extra: 4,  crystals: 60 },
+                            { n: 10, id: 'npc_az_cavaleiro_valmont', name: 'Cavaleiro de Valmont', hpMult: 1.9, bonusPts: 7, extra: 7, crystals: 90 },
+                            { n: 15, id: 'npc_az_besta_sombria',   name: 'Besta Sombria',      hpMult: 2.2, bonusPts: 10, extra: 10, crystals: 120 },
+                            { n: 20, id: 'boss_rei_demonio',       name: 'Rei Demônio',        hpMult: 3.2, bonusPts: 15, extra: 15, crystals: 200 }
+                        ]
+                    },
+                    {
+                        id: 'inc1_neon',
+                        name: 'Neon do Condor',
+                        icon: '🌃',
+                        color: '#a29bfe',
+                        tagline: 'Arranha-céus, drones e o núcleo do Condor',
+                        desc: 'A cidade nunca dorme e cada luz é uma mira. Se o núcleo cair, a órbita apaga.',
+                        bg: 'evento-incursao',
+                        arcs: [
+                            { name: 'Beco Neon',            mobs: ['npc_cd_ladrao', 'npc_cd_olheiro', 'npc_cd_capanga_esquina', 'npc_cd_lider_quadrilha', 'npc_cd_soldado_faccao'] },
+                            { name: 'Distrito Industrial',  mobs: ['npc_cd_atirador_faccao', 'npc_cd_seguranca', 'npc_cd_matador_aluguel', 'npc_cd_policial_corrupto', 'npc_cd_investigador_vendido'] },
+                            { name: 'Torre da Tropa',       mobs: ['npc_cd_atirador_tropa', 'npc_cd_delegado', 'npc_cd_capanga_condor', 'npc_cd_assassino_condor', 'npc_cd_hacker'] },
+                            { name: 'Núcleo do Condor',     mobs: ['npc_cd_condor', 'npc_cd_agente_sombra', 'npc_cd_drone_vigilancia', 'npc_cd_hacker', 'npc_cd_delegado'] }
+                        ],
+                        bosses: [
+                            { n: 5,  id: 'npc_cd_lider_quadrilha', name: 'Líder da Quadrilha', hpMult: 1.6, bonusPts: 4,  extra: 4,  crystals: 60 },
+                            { n: 10, id: 'npc_cd_capanga_condor',  name: 'Capanga do Condor',  hpMult: 1.9, bonusPts: 7,  extra: 7,  crystals: 90 },
+                            { n: 15, id: 'npc_cd_condor',          name: 'O Condor',           hpMult: 2.2, bonusPts: 10, extra: 10, crystals: 120 },
+                            { n: 20, id: 'boss_aleph',             name: 'Aleph Goldstein',    hpMult: 3.2, bonusPts: 15, extra: 15, crystals: 200 }
+                        ]
+                    }
+                ],
+                // Personagens exclusivos da edição entram aqui (ou pelo Criador com eventId 'incursao').
+                extraChars: []
+            }
+        },
+        extraChars: [],
+        chest: {
+            id: 'bau_incursao',
+            name: 'Baú da Incursão',
+            icon: '🌌',
+            price: 250,
+            odds: { normal: 30, rare: 30, epic: 15, legendary: 5, coins: 15, coal: 5 },
+            coinAmount: 500
+        },
+        shop: {}
     }
 ];

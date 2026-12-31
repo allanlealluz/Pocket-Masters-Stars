@@ -12,7 +12,7 @@ import { bossMatch } from './boss-hunt.js';
 import { AI_LEVELS, rarityAllowed } from '../core/ai-levels.js';
 import { getCharacters } from '../data/catalog.js';
 import { personagensPor } from '../core/acquisition.js';
-import { getSeasonalEvent, buildSeasonalStages, seasonalExtraCatalog } from '../data/seasonal-events.js';
+import { getSeasonalEvent, buildSeasonalStages, seasonalExtraCatalog, seasonalWorld } from '../data/seasonal-events.js';
 import { setSeasonalStage, seasonalOver } from './seasonal.js';
 
 // NOW (sessionStorage): { worldId, n } ou { worldId, n, chapter: 2, event }.
@@ -179,13 +179,22 @@ export function getCurrentStage() {
         if (!current) return null;
 
         // Evento sazonal: mundo/fases/chefes próprios, sem entrar na lista de mundos dos capítulos.
+        // Eventos com edições (Incursão) resolvem o mundo pelo planeta escolhido.
         if (current.seasonalId) {
             const ev = getSeasonalEvent(current.seasonalId);
             if (!ev) return null;
-            const stages = buildSeasonalStages(ev);
+            const opts = {};
+            if (current.editionId) opts.editionId = current.editionId;
+            if (current.planetId) opts.planetId = current.planetId;
+            const stages = buildSeasonalStages(ev, [], opts);
             const stage = stages[Number(current.n) - 1];
             if (!stage) return null;
-            return { world: ev.world, stage, chapter: 1, seasonal: ev };
+            const world = ev.editions ? seasonalWorld(ev, opts.editionId, opts.planetId) : ev.world;
+            if (!world) return null;
+            const out = { world, stage, chapter: 1, seasonal: ev };
+            if (stage.editionId) out.editionId = stage.editionId;
+            if (stage.planetId) out.planetId = stage.planetId;
+            return out;
         }
 
         const { worldId, n, event, chapter = 1, bossId, bossName, enemyIds } = current;
@@ -274,7 +283,8 @@ export function getStageSetup(auxCatalog = [], charCatalog = []) {
     const withEventExtras = (catalog) => {
         const list = Array.isArray(catalog) ? catalog : [];
         if (!seasonal) return list;
-        const extras = seasonalExtraCatalog(seasonal).filter(e => !list.some(c => c.id === e.id));
+        const extras = seasonalExtraCatalog(seasonal, cur.editionId, cur.planetId)
+            .filter(e => !list.some(c => c.id === e.id));
         return [...list, ...extras];
     };
     const charCatalogFull = withEventExtras(charCatalog);
@@ -356,7 +366,8 @@ export function getStageSetup(auxCatalog = [], charCatalog = []) {
         auxId: pickEnemyAux(world, stage, auxCatalog),
         level: stage.level,
         bg: stageBgId(world, stage),
-        title: seasonal ? `${seasonal.icon} ${seasonal.name} - ${stage.name}`
+        title: seasonal
+            ? `${seasonal.icon} ${seasonal.name}${seasonal.editions ? ` · ${world.icon || '🪐'} ${world.name}` : ''} - ${stage.name}`
             : `${chapter === 2 ? 'Cap. 2 · ' : ''}${world.name} - ${stage.name}`
     };
 }
@@ -418,11 +429,12 @@ export function buildStoryGauntletWaveTeam(auxCatalog = [], charCatalog = [], wa
     // Evento sazonal: as levas giram o elenco do MESMO arco, na mesma escala da fase.
     if (seasonal) {
         const base = Array.isArray(charCatalog) ? charCatalog : [];
-        const extras = seasonalExtraCatalog(seasonal).filter(e => !base.some(c => c.id === e.id));
+        const extras = seasonalExtraCatalog(seasonal, cur.editionId, cur.planetId)
+            .filter(e => !base.some(c => c.id === e.id));
         const teamCatalog = [...base, ...extras];
         const g = stage.enemyG ?? stage.n;
         const perArc = seasonal.stagesPerArc || 5;
-        const arcs = seasonal.world?.arcs || [];
+        const arcs = (seasonal.editions ? world.arcs : seasonal.world?.arcs) || [];
         const arc = arcs[Math.min(arcs.length - 1, Math.floor((stage.n - 1) / perArc))] || { mobs: stage.enemies || [] };
         const mobs = Array.isArray(arc.mobs) && arc.mobs.length ? arc.mobs : (stage.enemies || []);
         const j = (stage.n - 1) % perArc;
@@ -433,7 +445,7 @@ export function buildStoryGauntletWaveTeam(auxCatalog = [], charCatalog = [], wa
         if (!usable.length) return null;
         const team = buildEnemyTeam(teamCatalog, usable, g, false, {}, stage.bonusPts || 0);
         return { team, level: stage.level, bg: stageBgId(world, stage), auxId: null,
-                 title: `${seasonal.icon || '🎁'} ${seasonal.name} - ${stage.name}` };
+                 title: `${seasonal.icon || '🎁'} ${seasonal.name}${seasonal.editions ? ` · ${world.icon || '🪐'} ${world.name}` : ''} - ${stage.name}` };
     }
 
     if (chapter !== 2) return null;
@@ -531,10 +543,10 @@ export function storyGameOver(isWinner, playerTeamIds, btnStyle) {
     // Treinador: toda vitória (fase comum, repetida ou evento) aproxima da volta de quem está treinando
     const trained = isWinner ? tickTraining() : [];
 
-    // ----- evento sazonal (Natal etc.): mapa, chefes e baú próprios -----
+    // ----- evento sazonal (Natal, Incursão etc.): mapa, chefes e baú próprios -----
     if (seasonal) {
         const html = seasonalOver({ win: isWinner, event: seasonal, stage, ids, trained,
-            btn: btnStyle || undefined });
+            btn: btnStyle || undefined, editionId: cur.editionId, planetId: cur.planetId });
         given = { key, html };
         return html;
     }
@@ -647,8 +659,11 @@ function gotoNextStage(changeTeam = false) {
     const n = cur.stage.n + 1;
     let level = cur.stage.level;
     if (cur.seasonal) {
-        setSeasonalStage(cur.seasonal, n);
-        level = buildSeasonalStages(cur.seasonal)[n - 1]?.level ?? level;
+        const opts = {};
+        if (cur.editionId) opts.editionId = cur.editionId;
+        if (cur.planetId) opts.planetId = cur.planetId;
+        setSeasonalStage(cur.seasonal, n, opts);
+        level = buildSeasonalStages(cur.seasonal, [], opts)[n - 1]?.level ?? level;
     } else {
         setCurrentStage(cur.world.id, n, cur.chapter);
         level = buildStages(cur.world, cur.chapter)[n - 1]?.level ?? level;
