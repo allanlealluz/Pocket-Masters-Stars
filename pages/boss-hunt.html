@@ -8,6 +8,7 @@
     <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
     <link rel="stylesheet" href="CSS/meta.css">
     <link rel="stylesheet" href="CSS/boss-hunt.css">
+    <link rel="stylesheet" href="CSS/info.css">
 </head>
 <body>
 <main>
@@ -17,12 +18,6 @@
         Quebre as mecânicas dele — cada chefe tem uma forma diferente de te punir por demorar.</p>
     <div id="view"><p class="msg">Carregando…</p></div>
 </main>
-
-<div class="modal" id="info-modal" hidden>
-    <div class="panel" id="info-panel">
-        <button class="link" id="close-info">Fechar</button>
-    </div>
-</div>
 
 <script type="module">
     import { topbar, esc } from './js/ui/meta-ui.js';
@@ -34,6 +29,7 @@
     import { WORLDS } from './js/data/story-data.js';
     import { heraldForBoss } from './js/data/chronicle.js';
     import { resolveArenaBg } from './js/data/arena-bg.js';
+    import { showCharInfo } from './js/ui/ui-info.js';
 
     const $ = (id) => document.getElementById(id);
     await requireLogin();                                            // login + progresso da conta antes de ler o perfil
@@ -46,6 +42,28 @@
     };
     const worldName = (id) => WORLDS.find(w => w.id === id)?.name || id;
     let bosses = [];
+
+    // Converte um chefe do catálogo para o formato da ficha de personagem usada by
+    // showCharInfo (mesmo design de info dos personagens da coleção).
+    const bossToChar = (b) => ({
+        id: b.id,
+        name: b.name,
+        rarity: b.rarity || 'legendary',
+        role: b.role,
+        types: b.types || [],
+        level: 1,
+        image: b.image,
+        desc: b.desc || '',
+        maxHp: b.hp ?? b.maxHp ?? 1,
+        hp: b.hp ?? b.maxHp ?? 1,
+        atk: b.atk ?? 1,
+        crit: b.crit ?? 0,
+        eva: b.eva ?? 0,
+        skills: b.skills || [],
+        mechanics: b.mechanics || [],
+        world: b.world,
+        icon: b.icon
+    });
 
     function phaseBar(phases = []) {
         // barra de vida dividida nas fases: cheio -> fase 1 -> fase 2 -> fase 3
@@ -97,7 +115,7 @@
             <div class="boss-foot">
                 <div class="record">${clears ? `🏅 ${clears} vitória(s)${best ? ` · ⏱️ melhor: <b>${fmt(best)}</b>` : ''}<br><span style="color:#ffd700;font-size:.8rem">Ascensão ${disp.level}/${BOSS.ascension.maxLevel} · vida ${times(disp.hpMult)} · ataque ${times(disp.atkMult, 2)}</span>${clears >= BOSS.ascension.maxLevel ? `<br><span style="color:#ff8787;font-size:.8rem">☠️ PROTOCOLO FINAL: IA MESTRE · mecânicas ${Math.round((1 - BOSS.ascension.pulseMult) * 100)}% mais rápidas</span>` : ''}` : `💰 ~${r.coins} 🪙 · ~${r.xp} XP<br><span style="color:#8b8b99">+${REWARD.firstCoins} 🪙 na 1ª vitória</span>`}</div>
                 <button class="primary" data-go="${esc(b.id)}">Caçar</button>
-                <button class="primary" data-info="${esc(b.id)}">Info</button>
+                <button type="button" class="info-btn" data-info="${esc(b.id)}" title="Ver ficha do ${esc(b.name)}">🔍</button>
             </div>
         </div>`;
     }
@@ -118,22 +136,12 @@
             btn.onclick = () => { location.href = `pages/seletor.html?modo=bosshunt&boss=${encodeURIComponent(btn.dataset.go)}`; };
         });
         $('view').querySelectorAll('[data-info]').forEach(btn => {
-            btn.onclick = () => openBossInfo(btn.dataset.info);
+            btn.onclick = () => {
+                const b = bosses.find(x => x.id === btn.dataset.info);
+                if (b) showCharInfo([bossToChar(b)], 0);
+            };
         });
         $('back').onclick = () => { location.href = 'index.html'; };
-    }
-
-    function openBossInfo(id) {
-        const b = bosses.find(x => x.id === id);
-        if (!b) return;
-        const modal = $('info-modal');
-        if (!modal) return;
-        modal.hidden = false;
-        const hunt = getHunt();
-        $('info-panel').innerHTML = card(b, hunt);
-        modal.onclick = (ev) => { if (ev.target === modal) modal.hidden = true; };
-        const closeBtn = $('close-info');
-        if (closeBtn) closeBtn.onclick = () => { modal.hidden = true; };
     }
     render();
 </script>
