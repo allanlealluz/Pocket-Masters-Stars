@@ -1169,16 +1169,16 @@ let existentes = [];
 const FUNCOES_SET = new Set(FUNCOES.map(([v]) => v));
 const ELEMENTOS_SET = new Set(ELEMENTOS);
 
-async function carregarLista() {
+async function carregarLista({ force = false } = {}) {
     try {
         const d = await import('../data/db.js');
-        existentes = await d.loadCharacters();
+        existentes = force ? await d.loadCharacters({ force: true }) : await d.loadCharacters();
         const sel = $('existente');
         sel.innerHTML = '<option value="">— novo personagem —</option>'
             + existentes.map(c => `<option value="${esc(c.id)}">${esc(c.name)} (${esc(c.rarity || '')})</option>`).join('');
     } catch (err) { console.warn('[criador] não consegui listar personagens', err); }
 }
-$('btnCarregar').onclick = carregarLista;
+$('btnCarregar').onclick = () => carregarLista({ force: true });
 
 // Efeito "normalizado" (do motor) → carta da interface { type, vals }. Se a skill saiu de uma
 // transformação parcial, sua composição não casa com o cartão — devolve null.

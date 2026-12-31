@@ -815,7 +815,7 @@ async function carregarLista({ fresh = false, announce = false } = {}) {
         if (fresh) {
             try {
                 const d = await import('../data/db.js');
-                const freshList = await d.loadChefes();
+                const freshList = fresh ? await d.loadChefes({ force: true }) : await d.loadChefes();
                 const base = await getBosses();
                 list = mergeBosses(base.list, freshList);
             } catch (err) {

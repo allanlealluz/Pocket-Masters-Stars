@@ -201,10 +201,10 @@ $('btnSalvar').onclick = async () => {
 };
 
 // ---------- lista o que já existe ----------
-async function carregarLista() {
+async function carregarLista({ force = false } = {}) {
     try {
         const d = await import('../data/db.js');
-        const list = await d.loadSkins();
+        const list = force ? await d.loadSkins({ force: true }) : await d.loadSkins();
         $('count').textContent = `— ${list.length}`;
         $('vazio').hidden = list.length > 0;
         $('lista').innerHTML = list.map(s => {
@@ -217,5 +217,5 @@ async function carregarLista() {
         $('lista').innerHTML = '<span style="color:#ff7675">Não consegui ler o banco (a página Skins mostra o mesmo).</span>';
     }
 }
-$('btnReload').onclick = carregarLista;
+$('btnReload').onclick = () => carregarLista({ force: true });
 carregarLista();

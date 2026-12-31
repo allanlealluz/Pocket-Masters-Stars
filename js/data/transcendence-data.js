@@ -1,3 +1,5 @@
+import { readCatalogCache } from './catalog-cache.js';
+
 // js/data/transcendence-data.js — definições manuais de Transcendência (1 por personagem).
 //
 // Cada entrada é manual: você define os nós, custos, buffs, troca de visual e de habilidades.
@@ -91,18 +93,28 @@ let remoteLoad = null;
 export function loadTranscendenceDefsFromDb({ force = false } = {}) {
     if (force) remoteLoad = null;
     if (remoteLoad) return remoteLoad;
+    const applyRemote = (list) => {
+        if (list.length) {
+            const merged = mergeTranscendenceDefs(list, TRANSCENDENCE_DEFS);
+            TRANSCENDENCE_DEFS.splice(0, TRANSCENDENCE_DEFS.length, ...merged);
+            console.info(`[transcendence] ${list.length} ficha(s) carregada(s) do Firestore`);
+            return { list: TRANSCENDENCE_DEFS, source: 'database', remoteCount: list.length };
+        }
+        return { list: TRANSCENDENCE_DEFS, source: 'local', remoteCount: 0 };
+    };
+    if (!force) {
+        const cached = readCatalogCache('transcendencias');
+        if (cached?.fresh) {
+            remoteLoad = Promise.resolve({ ...applyRemote(cached.list), cached: true });
+            return remoteLoad;
+        }
+    }
     remoteLoad = (async () => {
         try {
             const db = await withTimeout(import('./db.js'), 8000);
-            const remote = await withTimeout(db.loadTranscendences(), 8000);
+            const remote = await withTimeout(db.loadTranscendences({ force }), 8000);
             const list = Array.isArray(remote) ? remote : [];
-            if (list.length) {
-                const merged = mergeTranscendenceDefs(list, TRANSCENDENCE_DEFS);
-                TRANSCENDENCE_DEFS.splice(0, TRANSCENDENCE_DEFS.length, ...merged);
-                console.info(`[transcendence] ${list.length} ficha(s) carregada(s) do Firestore`);
-                return { list: TRANSCENDENCE_DEFS, source: 'database', remoteCount: list.length };
-            }
-            return { list: TRANSCENDENCE_DEFS, source: 'local', remoteCount: 0 };
+            return applyRemote(list);
         } catch (err) {
             console.warn('[transcendence] Firestore indisponível; usando fichas locais:', err?.message || err);
             return { list: TRANSCENDENCE_DEFS, source: 'local', remoteCount: 0 };

@@ -4,6 +4,7 @@ import { mergeDominationArtifacts } from './domination-artifacts.js';
 import { mergeModeArtifacts } from './mode-artifacts.js';
 import { applyAuxDesc } from './aux-desc.js';
 import { loadTranscendenceDefsFromDb } from './transcendence-data.js';
+import { readCatalogCache } from './catalog-cache.js';
 
 const withTimeout = (p, ms) => new Promise((resolve, reject) => {
     const id = setTimeout(() => reject(new Error(`timeout de ${ms}ms`)), ms);
@@ -30,13 +31,21 @@ export async function pickSource({ fromDb, fromJson, attempts = 2, timeoutMs = 8
 const COL = { loadCharacters: 'personagens', loadAux: 'auxiliares', loadNpcs: 'npcs', loadChampions: 'campeoes', loadSkins: 'skins', loadChefes: 'chefes' };
 
 async function fetchList(fn, jsonUrl) {
+    const col = COL[fn];
+    const cached = readCatalogCache(col);
+    // Cache local ainda válido: nem carrega o SDK do Firebase (zero leituras).
+    if (cached?.fresh) return { list: cached.list, source: 'cache' };
     try {
         // O import do Firebase vem de CDN: se a rede travar, não pode prender o carregamento
         // da tela inicial para sempre. Mesmo nesse caso, o JSON local assume.
         const db = await withTimeout(import('./db.js'), 8000);
         const list = await db[fn]();
-        return { list, source: db.dataSource[COL[fn]] || 'database' };
+        return { list, source: db.dataSource[col] || 'database' };
     } catch (e) {                                            // nem o db.js carregou (ex.: CDN do Firebase bloqueada)
+        if (cached?.list) {
+            console.warn(`[data] db.js indisponível, usando cache local de ${col}`, e);
+            return { list: cached.list, source: 'cache' };
+        }
         console.warn(`[data] db.js indisponível, usando ${jsonUrl}`, e);
         const r = await withTimeout(fetch(jsonUrl), 8000);
         if (!r.ok) throw new Error(`Falha ao carregar ${jsonUrl} (HTTP ${r.status})`);
