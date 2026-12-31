@@ -6,6 +6,7 @@ import { describeEffect } from '../engine/describe.js';
 import { WILD_MULT } from '../engine/wild.js';
 import { STEAL_DURATION, COPY_COST_MULT, skillCost } from '../engine/steal.js';
 import { WORLDS } from '../data/story-data.js';
+import { ALTERNATE_WORLDS, CREATOR_WORLDS } from '../data/planets.js';
 import { SOURCES, obtencaoDe } from '../core/acquisition.js';
 import { SEASONAL_EVENTS, getSeasonalEvent } from '../data/seasonal-events.js';
 import { uploadToImgbb } from '../data/imgbb.js';
@@ -556,8 +557,10 @@ function fxListCost(i, listPath) {
 $('raridade').innerHTML = Object.entries(RULES).map(([k, r]) => `<option value="${k}">${k} (${r.pts} pts | Max Lv ${r.maxLv})</option>`).join('');
 $('funcao1').innerHTML = $('selectFuncao2').innerHTML = opts(FUNCOES);
 $('selectElemento').innerHTML = opts(ELEMENTOS);
-$('mundo').innerHTML = '<option value="">— Sem mundo —</option>'
-    + WORLDS.map(w => `<option value="${w.id}">${w.icon} ${w.name}</option>`).join('');
+const worldOptions = (list) => list.map(w => `<option value="${w.id}">${w.icon} ${w.name}</option>`).join('');
+$('mundo').innerHTML = '<option value="">- Sem mundo -</option>'
+    + `<optgroup label="Mundos da história">${worldOptions(WORLDS)}</optgroup>`
+    + `<optgroup label="Versões alternativas">${worldOptions(ALTERNATE_WORLDS)}</optgroup>`;
 // Marcas de obtenção: o padrão mantém o comportamento antigo (baú/evento/time inicial).
 const OBT_BOX = (key) => $(`obtencao`).querySelector(`[data-obt="${key}"]`);
 const obtencaoSelecionada = () => $('formOnly').checked ? [] : SOURCES.filter(s => OBT_BOX(s.key)?.checked).map(s => s.key);
@@ -995,7 +998,7 @@ function buildChar() {
 function fichaTexto(c) {
     const dupla = $('tipoEspec').value === 'Dupla';
     const de = { all: 'qualquer lutador', allies: 'seus aliados', foes: 'os inimigos' };
-    const mundo = WORLDS.find(w => w.id === c.world);              // usado no cabeçalho da ficha
+    const mundo = CREATOR_WORLDS.find(w => w.id === c.world);      // usado no cabeçalho da ficha
     const evt = getSeasonalEvent(c.eventId);
     const formOnly = c.formOnly === true;
     const obt = formOnly ? 'Somente forma — sem drop; usada como destino de Transformação total'

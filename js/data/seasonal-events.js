@@ -144,6 +144,7 @@ export function seasonalWorld(ev, editionId = null, planetId = null) {
     if (!planet) return ev.world || edition.world || null;
     return {
         id: planet.id,
+        world: planet.world || null,
         name: planet.name || planet.id,
         icon: planet.icon || ev.icon || '🪐',
         color: planet.color || ev.color,
@@ -592,6 +593,7 @@ export const SEASONAL_EVENTS = [
                 planets: [
                     {
                         id: 'inc1_gelo',
+                        world: 'midgard',
                         name: 'Nívargar Congelado',
                         icon: '❄️',
                         color: '#74b9ff',
@@ -613,6 +615,7 @@ export const SEASONAL_EVENTS = [
                     },
                     {
                         id: 'inc1_forja',
+                        world: 'azaroth',
                         name: 'Forja de Azaroth',
                         icon: '🔥',
                         color: '#e17055',
@@ -634,6 +637,7 @@ export const SEASONAL_EVENTS = [
                     },
                     {
                         id: 'inc1_neon',
+                        world: 'condor',
                         name: 'Neon do Condor',
                         icon: '🌃',
                         color: '#a29bfe',

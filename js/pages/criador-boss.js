@@ -4,6 +4,7 @@
 import { topbar, esc } from '../ui/meta-ui.js';
 import { getBosses, mergeBosses, getCharacters, getNpcs } from '../data/catalog.js';
 import { WORLDS } from '../data/story-data.js';
+import { ALTERNATE_WORLDS, CREATOR_WORLDS } from '../data/planets.js';
 import {
     listStoryBosses, findStoryBossOverride, storyBossDocId, storyKeyOfBoss, isStoryBossOverride
 } from '../data/story-bosses.js';
@@ -79,7 +80,7 @@ function stableStringify(v) {
 const STORY_REF = 'story:';
 const storyRef = (key) => `${STORY_REF}${key}`;
 const isStoryRef = (ref) => String(ref || '').startsWith(STORY_REF);
-const worldNameOf = (id) => WORLDS.find(w => w.id === id)?.name || id || '—';
+const worldNameOf = (id) => CREATOR_WORLDS.find(w => w.id === id)?.name || id || '—';
 function storyEntryByRef(ref) {
     if (!isStoryRef(ref)) return null;
     const key = String(ref).slice(STORY_REF.length);
@@ -657,7 +658,7 @@ function renderPreview() {
     const icon = $('icon').value.trim();
     const src = safePreview(currentPreviewImage());
     const worldId = $('world').value;
-    const worldName = WORLDS.find(w => w.id === worldId)?.name || worldId || '—';
+    const worldName = CREATOR_WORLDS.find(w => w.id === worldId)?.name || worldId || '—';
     const rarity = $('rarity').value;
     const rarityLabel = RARITY_LABELS[rarity] || rarity;
     const roleSelect = $('role');
@@ -851,7 +852,7 @@ function resetChefe({ announce = false } = {}) {
     activeStoryKey = '';
     $('nome').value = '';
     $('id').value = '';
-    $('world').value = WORLDS.some(w => w.id === 'midgard') ? 'midgard' : ($('world').options[0]?.value || '');
+    $('world').value = CREATOR_WORLDS.some(w => w.id === 'midgard') ? 'midgard' : ($('world').options[0]?.value || '');
     $('bg').value = $('world').value ? `world-${$('world').value}` : '';
     $('role').value = 'Heroi';
     $('rarity').value = 'legendary';
@@ -900,7 +901,7 @@ function preencherChefe(b, { scroll = false, announce = true, optionValue = '', 
     idManual = !derivedId;
     $('nome').value = b.name || '';
     $('id').value = displayId;
-    $('world').value = WORLDS.some(w => w.id === b.world) ? b.world : $('world').value;
+    $('world').value = CREATOR_WORLDS.some(w => w.id === b.world) ? b.world : $('world').value;
     $('bg').value = b.bg || `world-${$('world').value}`;
     $('tier').value = b.tier || 'boss';
     $('rarity').value = ['normal', 'rare', 'epic', 'legendary'].includes(b.rarity) ? b.rarity : 'legendary';
@@ -1573,7 +1574,9 @@ function bindEvents() {
 }
 
 // ---------- inicialização ----------
-$('world').innerHTML = WORLDS.map(w => `<option value="${esc(w.id)}">${esc(w.name)} (${esc(w.id)})</option>`).join('');
+const bossWorldOptions = (list) => list.map(w => `<option value="${esc(w.id)}">${esc(w.name)} (${esc(w.id)})</option>`).join('');
+$('world').innerHTML = `<optgroup label="Mundos da história">${bossWorldOptions(WORLDS)}</optgroup>`
+    + `<optgroup label="Versões alternativas">${bossWorldOptions(ALTERNATE_WORLDS)}</optgroup>`;
 $('mechTypeSel').innerHTML = mechanicOptionsHtml();
 bindEvents();
 resetChefe();

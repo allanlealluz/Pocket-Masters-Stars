@@ -2,6 +2,7 @@
 import { normalize } from '../engine/effects.js';
 import { describeEffect } from '../engine/describe.js';
 import { WORLDS } from '../data/story-data.js';
+import { ALTERNATE_WORLDS } from '../data/planets.js';
 import { BOSS_HUNT_ARTIFACTS } from '../data/mode-artifacts.js';
 import { requireAdmin } from '../data/cloud.js';
 import {
@@ -15,7 +16,11 @@ await requireAdmin();   // escrita no catálogo exige login + claim admin
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-$('mundo').innerHTML = '<option value="">— Sem filiação —</option>' + WORLDS.map(w => `<option value="${w.id}">${w.icon} ${w.name}</option>`).join('');
+const auxWorldOptions = (list) => list.map(w => `<option value="${w.id}">${w.icon} ${w.name}</option>`).join('');
+$('mundo').innerHTML = '<option value="">- Sem filiação -</option>'
+    + `<optgroup label="Mundos da história">${auxWorldOptions(WORLDS)}</optgroup>`
+    + `<optgroup label="Versões alternativas">${auxWorldOptions(ALTERNATE_WORLDS)}</optgroup>`;
+// Dominação continua só com os 6 mundos da história.
 $('domMundo').innerHTML = WORLDS.map(w => `<option value="${w.id}">${w.icon} ${w.name}</option>`).join('');
 $('bhBoss').innerHTML = BOSS_HUNT_ARTIFACTS.map(a => `<option value="${esc(a.bossHuntBoss)}">${esc(a.icon)} ${esc(a.name)}</option>`).join('');
 

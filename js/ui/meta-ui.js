@@ -5,6 +5,7 @@ import { imgSrc } from './img.js';
 import { activeSeasonalEvents, getSeasonalEvent } from '../data/seasonal-events.js';
 import { obtencaoDe } from '../core/acquisition.js';
 import { worldOfChar } from '../data/story-data.js';
+import { creatorWorldById } from '../data/planets.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -46,7 +47,7 @@ export function sourceHint(c) {
     const ev = c?.eventId && getSeasonalEvent(c.eventId);
     if (ev) return `${ev.icon || '🎁'} ${ev.name}`;
     const src = obtencaoDe(c);
-    const w = worldOfChar(c);
+    const w = worldOfChar(c) || creatorWorldById(c?.world);
     const labels = [];
     if (src.includes('historia')) labels.push(w ? `${w.icon} ${w.name} · chefe` : '👑 Chefe da História');
     if (src.includes('coliseu')) labels.push('🏆 Campeão do Coliseu');

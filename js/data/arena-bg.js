@@ -101,6 +101,39 @@ export const ARENA_BGS = {
         name: 'Sombra do Condor', img: 'img/fundos/condor-generic.png', pos: 'center 72%',
         sky: '#1a0c10', mid: '#3a1620', floor: '#5a2430', ground: '#140a0d', bottom: '#050203',
         glow: 'rgba(231,76,60,.30)'
+    },
+
+    // ---------- Versões alternativas dos mundos (só criadores/Incursão) ----------
+    // Reaproveitam a imagem genérica do mundo de origem, com paleta própria.
+    'world-azaroth_alt': {
+        name: 'Azaroth Caído', img: 'img/fundos/azaroth-generic.jpg', pos: 'center 72%',
+        sky: '#2a0808', mid: '#541111', floor: '#7a1d1d', ground: '#1a0606', bottom: '#080202',
+        glow: 'rgba(200,50,50,.35)'
+    },
+    'world-silversword_alt': {
+        name: 'Silversword Rebelde', img: 'img/fundos/silversword-generic.jpg', pos: 'center 72%',
+        sky: '#0a2420', mid: '#123f38', floor: '#1f5e52', ground: '#071a16', bottom: '#020b09',
+        glow: 'rgba(0,184,148,.32)'
+    },
+    'world-midgard_alt': {
+        name: 'Midgard Vulcânico', img: 'img/fundos/midgard-generic.png', pos: 'center 72%',
+        sky: '#2e1208', mid: '#5c2510', floor: '#8a3a18', ground: '#1c0c06', bottom: '#0a0402',
+        glow: 'rgba(255,120,50,.38)'
+    },
+    'world-sabath_alt': {
+        name: 'Sabath Sem Redomas', img: 'img/fundos/sabath-generic.png', pos: 'center 72%',
+        sky: '#0e0717', mid: '#1f1033', floor: '#321a52', ground: '#0d0616', bottom: '#030108',
+        glow: 'rgba(95,75,182,.36)'
+    },
+    'world-tellus_alt': {
+        name: 'Tellus Mecânico', img: 'img/fundos/tellus-generic.png', pos: 'center 72%',
+        sky: '#14201c', mid: '#233f36', floor: '#366055', ground: '#0d1714', bottom: '#040806',
+        glow: 'rgba(22,160,133,.32)'
+    },
+    'world-condor_alt': {
+        name: 'Condor Caído', img: 'img/fundos/condor-generic.png', pos: 'center 72%',
+        sky: '#1e0a18', mid: '#3f1430', floor: '#622148', ground: '#160912', bottom: '#070206',
+        glow: 'rgba(214,48,120,.34)'
     }
 };
 
