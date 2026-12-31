@@ -1,0 +1,140 @@
+/* CSS/mundos.css — vitrine dos 12 mundos/planetas possíveis da Incursão. */
+
+.worlds-section { margin-top: 26px; }
+
+.wsec-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 0 0 12px;
+    padding: 9px 13px;
+    border-left: 4px solid var(--cyan);
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .04), transparent), var(--surface);
+    color: var(--text);
+    font-size: clamp(1rem, .92rem + .45vw, 1.2rem);
+}
+.wsec-title small { color: var(--dim); font-size: .76rem; font-weight: 600; }
+
+/* ---------- Card da colisão atual/próxima ---------- */
+.collision-card {
+    position: relative;
+    overflow: hidden;
+    margin: 0 0 8px;
+    padding: clamp(14px, 2.4vw, 20px);
+    border: 1px solid #6c5ce7;
+    border-radius: 16px;
+    background:
+        linear-gradient(180deg, rgba(10, 11, 16, .72), rgba(10, 11, 16, .9)),
+        url('../img/eventos/incursao.jpg') center / cover no-repeat;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, .45), 0 0 30px -12px rgba(108, 92, 231, .55);
+}
+.collision-card.is-active { border-color: #ffb340; box-shadow: 0 14px 36px rgba(0, 0, 0, .45), 0 0 32px -12px rgba(255, 179, 64, .55); }
+.collision-card.no-schedule { border-style: dashed; border-color: var(--border); }
+.col-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.col-kicker { color: #d9d2ff; font-weight: 800; font-size: 1.02rem; letter-spacing: .01em; }
+.col-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 999px;
+    background: #33285e; border: 1px solid #8f7dff; color: #e3dcff;
+    font-size: .72rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em;
+}
+.col-badge.on { background: #3d2a08; border-color: #ffb340; color: #ffd58a; }
+.col-dates { margin: 8px 0 12px; color: #c9ccd8; font-size: .88rem; line-height: 1.45; }
+.col-planets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.col-planet {
+    display: flex; align-items: center; gap: 9px; min-width: 0;
+    padding: 10px 11px; border-radius: 12px; text-decoration: none; color: var(--text);
+    background: linear-gradient(180deg, rgba(255, 255, 255, .06), transparent), rgba(18, 20, 29, .82);
+    border: 1px solid var(--border); border-left: 4px solid var(--pc, var(--cyan));
+    transition: transform .16s, border-color .16s, box-shadow .16s;
+}
+.col-planet:hover { transform: translateY(-2px); border-color: var(--pc, var(--cyan)); box-shadow: 0 8px 20px rgba(0, 0, 0, .45); }
+.cp-icon { flex: none; font-size: 1.55rem; line-height: 1; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .5)); }
+.cp-copy { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cp-copy b { font-size: .82rem; line-height: 1.15; overflow-wrap: anywhere; }
+.cp-copy small { color: var(--dim); font-size: .68rem; overflow-wrap: anywhere; }
+.col-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+.col-actions .ghost { text-decoration: none; display: inline-flex; align-items: center; }
+
+/* ---------- Grade dos 12 mundos ---------- */
+.worlds-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(255px, 100%), 1fr));
+    gap: clamp(12px, 2vw, 18px);
+}
+.world-card {
+    position: relative;
+    overflow: hidden;
+    scroll-margin-top: 78px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .05), transparent 38%), var(--surface);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--wc, var(--cyan));
+    border-radius: 16px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, .38);
+    transition: transform .18s, border-color .18s, box-shadow .18s;
+}
+.world-card:hover { transform: translateY(-3px); border-color: var(--wc, var(--cyan)); box-shadow: 0 18px 38px rgba(0, 0, 0, .5); }
+.world-card.is-alt { background: linear-gradient(180deg, rgba(162, 155, 254, .09), transparent 42%), var(--surface); }
+.world-card.is-colliding {
+    border-color: #ffb340;
+    border-top-color: #ffb340;
+    box-shadow: 0 0 0 1px rgba(255, 179, 64, .35), 0 14px 34px rgba(0, 0, 0, .45), 0 0 30px -8px rgba(255, 179, 64, .35);
+}
+.world-card:target { outline: 3px solid var(--wc, var(--cyan)); outline-offset: 2px; }
+
+.world-art { position: relative; height: 118px; overflow: hidden; background: var(--surface2); }
+.world-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 72%; }
+.world-art::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(10, 11, 16, .08) 0%, rgba(10, 11, 16, .86) 100%);
+}
+.world-emoji {
+    position: absolute; left: 12px; bottom: 8px; z-index: 1;
+    font-size: 2.15rem; line-height: 1; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .65));
+}
+.collapse-ribbon {
+    position: absolute; top: 10px; right: 10px; z-index: 1;
+    padding: 4px 9px; border-radius: 999px;
+    background: #3d2a08; border: 1px solid #ffb340; color: #ffd58a;
+    font-size: .68rem; font-weight: 800; letter-spacing: .03em; text-transform: uppercase;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .45);
+}
+
+.world-body { padding: 12px 14px 15px; }
+.world-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; }
+.wtag {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 999px; font-size: .66rem; font-weight: 800;
+    background: #1c3540; color: #8fe9ec; border: 1px solid rgba(34, 224, 226, .35);
+    text-decoration: none;
+}
+.wtag.alt { background: #2b2350; color: #d7c9ff; border-color: rgba(162, 155, 254, .45); }
+.wtag.base { background: #202433; color: #c9ccd8; border-color: var(--border); }
+.wtag.base:hover { color: #fff; border-color: var(--cyan); }
+.world-card h3 { margin: 0 0 2px; font-size: 1.06rem; line-height: 1.2; color: var(--text); }
+.world-tagline { color: var(--wc, var(--cyan)); font-size: .75rem; font-weight: 700; margin-bottom: 7px; }
+.world-desc { margin: 0; color: #b9bed0; font-size: .82rem; line-height: 1.48; }
+.world-collision {
+    margin: 10px 0 0; padding: 7px 9px; border-radius: 9px;
+    background: rgba(255, 179, 64, .09); border: 1px solid rgba(255, 179, 64, .38);
+    color: #ffd58a; font-size: .75rem; line-height: 1.4;
+}
+.world-collision b { color: #ffe6b3; }
+
+@media (max-width: 540px) {
+    .col-planets { grid-template-columns: 1fr; }
+    .world-art { height: 104px; }
+    .worlds-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 360px) {
+    .col-planet { padding: 8px 9px; }
+    .world-body { padding: 11px 12px 13px; }
+}
+@media (hover: none) and (pointer: coarse) {
+    .world-card:hover, .col-planet:hover { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .world-card, .col-planet { transition: none; }
+}

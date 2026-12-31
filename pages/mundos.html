@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <base href="../">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mundos e Planetas - Pocket Masters</title>
+    <link rel="icon" type="image/png" href="img/logo_pocket_masters_sem_fundo.png">
+    <link rel="stylesheet" href="CSS/meta.css">
+    <link rel="stylesheet" href="CSS/mundos.css">
+</head>
+<body>
+<main>
+    <nav class="topbar" id="top"></nav>
+    <div class="head"><h1>🌌 Mundos e Planetas</h1></div>
+    <p class="sub">Os 12 planetas possíveis da Incursão: os 6 mundos da história e suas 6 versões alternativas. Cada edição puxa 3 deles para a mesma órbita — os que vão se chocar aparecem destacados abaixo.</p>
+
+    <div id="colisao"><p class="msg">Carregando a próxima colisão…</p></div>
+
+    <section class="worlds-section" aria-labelledby="titulo-historia">
+        <h2 class="wsec-title" id="titulo-historia"><span>🏰 Mundos da história</span><small>Os 6 planetas originais</small></h2>
+        <div class="worlds-grid" id="grid-historia"></div>
+    </section>
+
+    <section class="worlds-section" aria-labelledby="titulo-alternativos">
+        <h2 class="wsec-title" id="titulo-alternativos"><span>🌓 Versões alternativas</span><small>Os 6 mundos paralelos</small></h2>
+        <div class="worlds-grid" id="grid-alternativos"></div>
+    </section>
+</main>
+
+<script type="module" src="js/pages/mundos.js"></script>
+<script type="module" src="js/ui/ui-gamepad.js"></script>
+</body>
+</html>

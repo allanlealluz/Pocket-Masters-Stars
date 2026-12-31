@@ -21,6 +21,7 @@ export function topbar(active) {
     return `<span class="tb-nav">
             <button class="tab" onclick="(window.history.length > 1 ? window.history.back() : window.location.href='index.html')" title="Voltar para a página anterior">← Voltar</button>
             <a class="tab on" href="index.html">🏠 Início</a>
+            <a class="tab${active === 'mundos' ? ' on' : ''}" href="pages/mundos.html" title="Mundos e planetas (🪐)" aria-label="Mundos e planetas">🪐</a>
             <a class="tab${active === 'dominacao' ? ' on' : ''}" href="pages/dominacao.html" title="Dominação (🗺️)" aria-label="Dominação">🗺️</a>
             <a class="tab${active === 'eventos' ? ' on' : ''}" href="pages/eventos.html" title="Eventos atuais (${esc(current?.name || ' agenda')})" aria-label="Eventos atuais">${eventIcon}</a>
         </span>
