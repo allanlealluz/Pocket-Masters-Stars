@@ -41,12 +41,12 @@ Para `bases/{uid}`, o que importa:
   gravação); o dono ainda pode apagar o próprio doc;
 - outra conta só pode **acrescentar uma claim**, sem tocar em mais nada;
 - a claim precisa ser do próprio atacante (`attackerUid == request.auth.uid`);
-- `coins` é inteiro, não negativo, limitado a **5000** e ao cofre real (`vault`);
+- `coins` é inteiro, não negativo e limitado ao cofre real (`vault`) — o mesmo saque que o atacante recebe;
 - `auxId` só pode apontar um artefato que esteja em `exposed`;
 - `capture` só é aceito com `kind == 'territory'`;
 - `attempted`/derrota exigem `coins == 0`;
 - `raidId` é opcional (string de até 64) e amarra a tentativa ao resultado do mesmo ataque;
-- `team` tem no máximo 3 membros com campos conhecidos.
+- `team` tem no máximo 3 membros com campos conhecidos (`id`, `name`, `level`, `rarity`, `image`, `role` e, opcionalmente, `spent`/`awake` para a vítima ver a build de quem atacou).
 
 ### Limitação conhecida (modelo “cliente confiável”)
 
@@ -86,7 +86,7 @@ Além da Fortaleza, um rival pode atacar **qualquer território** que apareça m
 
 1. O dono publica em `domination.holds` o id do território, a `regionId` e seus **protetores** (a guarnição). Cada academia (`facility: 'academy'`) é um acampamento que defende a **região inteira**: o nível (`trainingLevel`) dela reforça os NPCs de qualquer território da área. Se o acampamento estiver destruído (`campDestroyed: true`) ou não houver academia ativa, a região fica sem esse reforço. Sem protetores/academia, o atacante enfrenta monstros do próprio mundo.
 2. O atacante clica na vila/castelo no mapa → vê os protetores publicados e inicia o raid. A tentativa e o resultado viram claims com `kind: 'territory'`, `territoryId` e `capture: true`.
-3. Se o atacante **vencer**, o cliente da vítima remove o território do próprio perfil (`profile.domination.territories`) quando abrir a Fortaleza (ou receber o `onSnapshot`). Se o alvo for a academia, o acampamento é marcado como `campDestroyed: true` em vez de apagado: o dono mantém a base, mas a região perde a defesa reforçada. Os protetores voltam a ficar livres. O loot de moedas continua saindo do cofre (`vault`), com o mesmo teto das regras.
+3. Se o atacante **vencer**, o cliente da vítima remove o território do próprio perfil (`profile.domination.territories`) quando abrir a Fortaleza (ou receber o `onSnapshot`). Se o alvo for a academia, o acampamento é marcado como `campDestroyed: true` em vez de apagado: o dono mantém a base, mas a região perde a defesa reforçada. Os protetores voltam a ficar livres. O loot de moedas continua saindo do cofre (`vault`), limitado ao valor disponível nele.
 4. Se o atacante **perder**, fica só o rastro da tentativa (sem perda de território).
 5. A vítima vê tudo em **Invasões** (com o nome da vila/castelo) e no toast.
 

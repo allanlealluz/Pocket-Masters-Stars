@@ -417,15 +417,16 @@ async function attackTarget(t) {
     if (!rr) { $('attack-status').textContent = 'Sem conexão — check a internet/Firebase.'; return; }
     rr.setRaidTarget(t);
     rr.startRaidRun(t);
+    const raidId = rr.getRaidRun()?.raidId || null;
     // Registra a tentativa IMEDIATAMENTE: se a pessoa desistir, travar ou perder, a dona da base
     // vê que você tentou (a claim fica "rebatida"). Se ganhar, a claim de vitória entra logo em seguida
-    // e a vítima colapsa as duas em uma única entrada "venceu".
+    // e a vítima colapsa as duas em uma única entrada "venceu" pelo raidId.
     try {
         const bp = await tryBasePublic();
         if (bp) await bp.claimRaidOnVictim(t, {
             coins: 0, auxId: null, win: false, attempted: true,
             territoryId: t.territoryId || null, kind: t.kind === 'territory' ? 'territory' : 'base', capture: !!t.capture,
-            team: rr.raidAttackerTeam()
+            team: [], raidId
         });
     } catch (e) { console.warn('[fortaleza] não consegui registrar a tentativa na base da vítima', e); }
     window.location.href = 'pages/seletor.html?modo=raid';
@@ -552,10 +553,32 @@ async function doSearch() {
 }
 
 // ---------- invasões (registro) ----------
+// Reconstrói os lutadores do time invasor a partir da claim (catálogo + nível + build salvos).
+// Permite abrir a ficha completa de quem atacou a Fortaleza, com atributos e habilidades.
+function openRaidTeam(r) {
+    const members = (Array.isArray(r?.team) ? r.team : []).filter(Boolean).map(c => {
+        const ficha = charCatalog.find(x => x.id === c.id) || charCatalog.find(x => x.name === c.name);
+        if (!ficha) return null;
+        const level = Math.max(1, Math.floor(Number(c.level || 1) || 1));
+        const fighter = applyProgress(ficha, { lv: level, spent: c.spent || {}, awake: c.awake || {} });
+        fighter.level = level;
+        return fighter;
+    }).filter(Boolean);
+    if (!members.length) {
+        toast('Não consegui abrir os personagens desse ataque (ficha fora do catálogo).');
+        return;
+    }
+    const who = r?.who || 'Invasor';
+    showTeamInfo(members, {
+        label: r?.npc ? 'Invasor NPC' : 'Invasor',
+        banner: `⚔️ Time de <b>${esc(who)}</b> que atacou sua Fortaleza`
+    });
+}
+
 function renderRaidLog() {
     const log = [...(getProfile().base.raidLog || [])].sort((a, b) => (Number(b?.at) || 0) - (Number(a?.at) || 0));
     $('raid-log').innerHTML = log.length
-        ? log.map(r => {
+        ? log.map((r, idx) => {
             const aux = r.auxId ? (auxCache.get(r.auxId)?.name || r.auxId) : '';
             const time = r.at ? new Date(r.at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
             const place = r.territoryName || (r.territoryId ? (getTerritory(getProfile().domination?.worldId || 'azaroth', r.territoryId)?.name || r.territoryId) : null);
@@ -581,15 +604,21 @@ function renderRaidLog() {
             const teamHtml = team.length
                 ? `<div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
                     <span style="color:#9a9ab0;font-size:.75rem">Time:</span>
-                    ${team.map(c => `<span style="display:inline-flex;gap:5px;align-items:center;padding:2px 6px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:.72rem;color:#ddd">
-                        <img src="${esc(imgSrc(c))}" alt="" style="width:18px;height:18px;border-radius:50%;object-fit:cover;background:#333" onerror="this.style.display='none'">
-                        ${esc(c.name || '???')}<span style="color:#8b8b99">Nv ${Math.max(1, Number(c.level || 1))}</span>
-                    </span>`).join('')}
+                    <button type="button" data-team="${idx}" title="Ver os personagens e a build de ${esc(r.who || 'Invasor')}" style="display:inline-flex;gap:8px;flex-wrap:wrap;align-items:center;padding:4px 8px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);cursor:pointer;color:#ddd;font:inherit">
+                        ${team.map(c => `<span style="display:inline-flex;gap:5px;align-items:center;font-size:.72rem;color:#ddd">
+                            <img src="${esc(imgSrc(c))}" alt="" style="width:28px;height:28px;border-radius:50%;object-fit:cover;background:#333" onerror="this.style.display='none'">
+                            ${esc(c.name || '???')} <span style="color:#8b8b99">Nv ${Math.max(1, Number(c.level || 1))}</span>
+                        </span>`).join('')}
+                        <span style="color:#00d2d3;font-size:.72rem;font-weight:700">🔍 ver build</span>
+                    </button>
                    </div>`
                 : '';
             return `<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.06)"><b>${esc(r.who || 'Invasor')}</b> — ${action}${diffTag}${simTag}${r.coins ? ` · <b>${fmt(r.coins)} 🪙</b> saqueado(s)` : ''}${r.claimedCoins > r.coins ? ` · <span style="color:#8b8b99">reivindicado ${fmt(r.claimedCoins)}</span>` : ''}${aux ? ` · 🧰 ${esc(aux)}` : ''}${r.auxKept ? ' · 🛡️ artefato protegido (ficou)' : ''}${r.defenseDamage ? ` · 🏗️ −${fmt(r.defenseDamage)} de durabilidade` : ''}${r.win && r.duplicate ? ' · 🃏 duplicata (virou 400 🪙)' : ''}${time ? ` <small style="color:#7d7d90">(${time})</small>` : ''}${teamHtml}</div>`;
         }).join('')
         : '<div class="empty">Nenhuma invasão registrada ainda. Publique a sua base e espere alguém tentar a sorte.</div>';
+    $('raid-log').querySelectorAll('[data-team]').forEach(btn => {
+        btn.addEventListener('click', () => openRaidTeam(log[Number(btn.dataset.team)]));
+    });
 }
 
 // ---------- invasão NPC ----------

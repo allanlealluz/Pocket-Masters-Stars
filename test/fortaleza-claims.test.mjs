@@ -138,4 +138,23 @@ t('dano em várias defesas soma o total', () => {
     assert.deepEqual(s.broken, ['a']);
 });
 
+t('tentativa sem raidId + vitória com raidId viram duas entradas (fuga + saque)', () => {
+    const attempt = claim({ attempted: true, at: NOW });
+    const win = claim({ raidId: 'r1', win: true, coins: 240000, at: NOW + 60_000 });
+    const groups = groupRaidClaims([attempt, win]);
+    assert.equal(groups.length, 2, 'sem raidId a tentativa não fecha com o resultado');
+    const later = summarizeRaidClaims([attempt, win], { now: NOW + CLAIM_PENDING_MS + 1 });
+    assert.deepEqual(later.settled.map(s => s.outcome).sort(), ['fled', 'win']);
+});
+
+t('tentativa com o mesmo raidId da vitória colapsa em uma única entrada', () => {
+    const { settled } = summarizeRaidClaims([
+        claim({ raidId: 'r1', attempted: true, at: NOW }),
+        claim({ raidId: 'r1', win: true, coins: 240000, at: NOW + 60_000 })
+    ], { now: NOW + CLAIM_PENDING_MS + 1 });
+    assert.equal(settled.length, 1);
+    assert.equal(settled[0].outcome, 'win');
+    assert.equal(settled[0].coins, 240000);
+});
+
 console.log('\nFortaleza: claims e defesas estruturais ok');

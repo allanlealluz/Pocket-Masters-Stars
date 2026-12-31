@@ -106,7 +106,7 @@ async function startRaidAgainst(target, label) {
                 territoryId: target.territoryId || null,
                 kind: target.kind || 'base',
                 capture: !!target.capture,
-                team: raid.raidAttackerTeam(), raidId
+                team: [], raidId
             });
         } catch (e) { console.warn('[dominação] tentativa não registrada', e); }
         location.href = 'pages/seletor.html?modo=raid';

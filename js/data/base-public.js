@@ -144,13 +144,31 @@ export async function listDominationRivals(worldId, n = 20) {
 // A claim pode ser 1) vitória (com loot) ou 2) tentativa/perda (0 moedas, "rebatida").
 // A flag "attempted: true" marca que a claim foi escrita na hora do clique em Atacar
 // (antes do combate) — a vítima colapsa {attempt, win} do mesmo ataque numa única entrada.
+const TEAM_STATS = ['vida', 'atq', 'esq', 'crit'];
+const slimTeamSpent = (sp) => {
+    const out = {};
+    for (const k of TEAM_STATS) {
+        const v = Math.min(9999, Math.max(0, Math.floor(Number(sp?.[k]) || 0)));
+        if (v > 0) out[k] = v;
+    }
+    return out;
+};
+const slimTeamAwake = (aw) => {
+    const out = {};
+    for (const [slot, id] of Object.entries(aw || {})) {
+        if (/^[0-3]$/.test(slot) && typeof id === 'string' && id && id.length <= 64) out[slot] = id;
+    }
+    return out;
+};
 const slimClaimTeam = (team) => (Array.isArray(team) ? team : []).slice(0, 3).map(c => ({
     id: c?.id || null,
     name: c?.name || '???',
     level: Math.max(1, Math.floor(Number(c?.level ?? c?.lv ?? 1) || 1)),
     rarity: c?.rarity || 'normal',
     image: c?.image || '',
-    role: c?.role || ''
+    role: c?.role || '',
+    spent: slimTeamSpent(c?.spent),
+    awake: slimTeamAwake(c?.awake)
 })).filter(c => c.id || c.name !== '???');
 
 export async function claimRaidOnVictim(victim, { coins, auxId, win = true, duplicate = false, attempted = false, territoryId = null, kind = 'base', capture = false, team = [], raidId = null }) {
@@ -162,7 +180,7 @@ export async function claimRaidOnVictim(victim, { coins, auxId, win = true, dupl
     const vault = Math.max(0, Math.floor(Number(victim.vault) || 0));
     const exposed = Array.isArray(victim.exposed) ? victim.exposed : [];
     const safeKind = kind === 'territory' ? 'territory' : 'base';
-    const safeCoins = (!attempted && win) ? Math.min(Math.max(0, Math.floor(Number(coins) || 0)), vault, 5000) : 0;
+    const safeCoins = (!attempted && win) ? Math.min(Math.max(0, Math.floor(Number(coins) || 0)), vault) : 0;
     const safeAux = (win && !attempted && auxId && exposed.includes(auxId)) ? auxId : null;
     const safeTeam = slimClaimTeam(team);
     try {

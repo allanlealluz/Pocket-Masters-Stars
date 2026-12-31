@@ -106,18 +106,41 @@ export function buildRaidEnemy(target, catalog) {
     });
 }
 
+const BUILD_STATS = ['vida', 'atq', 'esq', 'crit'];
+const slimSpent = (sp) => {
+    const out = {};
+    for (const k of BUILD_STATS) {
+        const v = Math.min(9999, Math.max(0, Math.floor(Number(sp?.[k]) || 0)));
+        if (v > 0) out[k] = v;
+    }
+    return out;
+};
+const slimAwake = (aw) => {
+    const out = {};
+    for (const [slot, id] of Object.entries(aw || {})) {
+        if (/^[0-3]$/.test(slot) && typeof id === 'string' && id && id.length <= 64) out[slot] = id;
+    }
+    return out;
+};
+
 function slimTeam(team = null) {
     const src = Array.isArray(team) ? team : (() => {
         try { return JSON.parse(sessionStorage.getItem('myPocketTeam') || '[]'); } catch { return []; }
     })();
-    return src.slice(0, 3).map(c => ({
-        id: c.id || null,
-        name: c.name || '???',
-        level: Math.max(1, Math.floor(Number(c.level ?? c.lv ?? 1) || 1)),
-        rarity: c.rarity || 'normal',
-        image: c.image || '',
-        role: c.role || ''
-    })).filter(c => c.id || c.name !== '???');
+    const profile = getProfile();
+    return src.slice(0, 3).map(c => {
+        const entry = c.id ? profile?.chars?.[c.id] : null;
+        return {
+            id: c.id || null,
+            name: c.name || '???',
+            level: Math.max(1, Math.floor(Number(c.level ?? c.lv ?? entry?.lv ?? 1) || 1)),
+            rarity: c.rarity || 'normal',
+            image: c.image || c.sprite || '',
+            role: c.role || '',
+            spent: slimSpent(entry?.spent || c._progressBase?.spent || c.spent),
+            awake: slimAwake(entry?.awake || c.awake)
+        };
+    }).filter(c => c.id || c.name !== '???');
 }
 
 export function raidAttackerTeam() { return slimTeam(); }
@@ -153,6 +176,10 @@ export async function settleRaid(win) {
 
     const p = getProfile();
     const out = { win, coins: 0, auxId: null, victim: target.username, duplicate: false, raidId: run.raidId || null };
+    // O time que REALMENTE lutou foi escolhido no seletor (myPocketTeam); o time gravado
+    // no início da raid podia ser vazio/antigo, pois o seletor ainda não tinha rodado.
+    const chosenTeam = slimTeam();
+    const claimTeam = chosenTeam.length ? chosenTeam : (run.attackerTeam || []);
 
     // Lê o doc público ATUAL da vítima (quando dá) para o saque ser o mesmo que
     // ela vai perder ao liquidar a claim: mesma conta dos dois lados.
@@ -183,7 +210,7 @@ export async function settleRaid(win) {
             await claimRaidOnVictim({ ...target, vault, exposed }, {
                 coins: loot.vaultCoins, auxId: loot.auxId, win: true, duplicate: loot.duplicate,
                 territoryId: run.territoryId, kind: run.kind, capture: run.capture,
-                team: run.attackerTeam || slimTeam(), raidId: run.raidId
+                team: claimTeam, raidId: run.raidId
             });     // a vítima debita o mesmo cofre/artefato
         } catch (e) { console.warn('[raid] não consegui registrar a fatura na base da vítima', e); }
     } else {
@@ -194,7 +221,7 @@ export async function settleRaid(win) {
             await claimRaidOnVictim(target, {
                 coins: 0, auxId: null, win: false,
                 territoryId: run.territoryId, kind: run.kind, capture: run.capture,
-                team: run.attackerTeam || slimTeam(), raidId: run.raidId
+                team: claimTeam, raidId: run.raidId
             });
         } catch (e) { console.warn('[raid] não consegui registrar a tentativa na base da vítima', e); }
     }
@@ -205,6 +232,7 @@ export async function settleRaid(win) {
     run.coins = out.coins;
     run.auxId = out.auxId;
     run.duplicate = out.duplicate;
+    run.attackerTeam = claimTeam;
     setRaidRun(run);
     return out;
 }
