@@ -586,3 +586,32 @@ export function storyBossCard({ worldId, n, chapter, catalog = [] }) {
         skills: npc.skills?.length ? npc.skills : [skill('Golpe do Arauto', 20, 'dmg', 0.8, 1)]
     };
 }
+
+// Lista todos os chefes do Modo História (Cap. 1 e Cap. 2) como fichas prontas para o
+// Criador de Chefes puxar para edição/importação. `catalog` precisa trazer os NPCs do Cap. 1
+// (e, de preferência, os personagens jogáveis para o pool do mirrorPact).
+export function listStoryBosses(catalog = []) {
+    const out = [];
+    for (const worldId of Object.keys(ARCO_BOSS_FIGHTS)) {
+        const stages = Object.keys(ARCO_BOSS_FIGHTS[worldId]).map(Number).sort((a, b) => a - b);
+        for (const n of stages) {
+            const info = storyBossFightInfo(worldId, n, 1);
+            const card = storyBossCard({ worldId, n, chapter: 1, catalog });
+            if (!info || !card) continue;
+            out.push({
+                key: `cap1_${worldId}_${n}`, worldId, chapter: 1, n,
+                kind: 'herald', herald: info.herald || null, title: info.title, card
+            });
+        }
+    }
+    for (const worldId of Object.keys(TRUE_FORMS)) {
+        const info = storyBossFightInfo(worldId, 20, 2);
+        const card = storyBossCard({ worldId, n: 20, chapter: 2, catalog });
+        if (!info || !card) continue;
+        out.push({
+            key: `cap2_${worldId}_20`, worldId, chapter: 2, n: 20,
+            kind: 'trueForm', herald: null, title: info.title, card
+        });
+    }
+    return out;
+}

@@ -12,6 +12,7 @@ import {
     fxCardsFromRaw, fxCardsToRaw
 } from '../js/pages/boss-mechanics.js';
 import { FX } from '../js/pages/fx-catalog.js';
+import { ARCO_BOSS_FIGHTS, TRUE_FORMS, listStoryBosses } from '../js/data/story-bosses.js';
 
 const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const json = (p) => JSON.parse(read(p));
@@ -126,6 +127,42 @@ t('campos avançados: extras são preservados e JSON inválido bloqueia salvar',
     assert.equal(describeMechanicCard(mcard).error.includes('quebrado'), true);
 });
 
+t('chefes do Modo História podem ser puxados: 29 fichas válidas e importáveis', () => {
+    const catalog = [...json('json/personagens.json'), ...json('json/npcs.json')];
+    const list = listStoryBosses(catalog);
+    const cap1 = Object.values(ARCO_BOSS_FIGHTS).reduce((n, fights) => n + Object.keys(fights).length, 0);
+    assert.equal(list.length, cap1 + Object.keys(TRUE_FORMS).length);
+    assert.equal(list.filter(s => s.chapter === 1).length, cap1);
+    assert.equal(list.filter(s => s.chapter === 2).length, Object.keys(TRUE_FORMS).length);
+    assert.equal(new Set(list.map(s => s.key)).size, list.length, 'chaves únicas');
+    assert.equal(new Set(list.map(s => s.card.id)).size, list.length, 'ids de ficha únicos');
+    let mechCount = 0, skillCount = 0;
+    for (const s of list) {
+        assert.ok(s.title && s.worldId, `${s.key}: metadados`);
+        assert.ok(s.card?.skills?.length, `${s.key}: habilidades`);
+        assert.ok(s.card?.mechanics?.length, `${s.key}: mecânicas`);
+        for (const raw of s.card.mechanics) {
+            mechCount++;
+            const card = mechanicCardFromRaw(raw);
+            assert.ok(card, `${s.key}/${raw.type}: cartão`);
+            assert.equal(describeMechanicCard(card, raw.type).error, undefined,
+                `${s.key}/${raw.type}: ${describeMechanicCard(card, raw.type).error || ''}`);
+            assert.equal(mechanicCardToRaw(card).type, raw.type);
+        }
+        for (const raw of s.card.skills) {
+            skillCount++;
+            const out = skillCardToBoss(skillCardFromBoss(raw));
+            assert.equal(out.name, raw.name, `${s.key}/${raw.name}`);
+        }
+    }
+    assert.ok(mechCount >= 100, `mecânicas do Modo História: ${mechCount}`);
+    assert.ok(skillCount >= 80, `habilidades do Modo História: ${skillCount}`);
+    const asmo = list.find(s => s.card.id === 'true_asmotheus');
+    const pact = asmo?.card.mechanics.find(m => m.type === 'mirrorPact');
+    assert.ok(Array.isArray(pact?.intoPool) && pact.intoPool.length > 0,
+        'mirrorPact da forma verdadeira recebe o pool de personagens jogáveis');
+});
+
 t('página e script do Criador de Chefes estão coerentes', () => {
     const html = read('pages/criador-boss.html');
     const js = read('js/pages/criador-boss.js');
@@ -142,6 +179,10 @@ t('página e script do Criador de Chefes estão coerentes', () => {
     assert.match(js, /carregarLista\(\);\s*$/, 'carrega a lista ao iniciar');
     assert.match(js, /loadChefes\(\)/, 'recarregar lista busca os chefes no banco');
     assert.match(js, /autoBossId/, 'gera id com prefixo');
+    assert.match(js, /listStoryBosses/, 'puxa os chefes do Modo História');
+    assert.match(js, /carregarStoryBoss\(/, 'carrega chefe do Modo História como base');
+    assert.match(js, /storyRef\(/, 'agrupa chefes cadastrados e do Modo História nos seletores');
+    assert.match(html, /Modo História/, 'interface avisa que aceita chefes do Modo História');
     assert.match(css, /\.import-chip\.is-added/);
     assert.match(css, /\.pv-list li\.pv-err/);
     assert.ok(FX && Object.keys(FX).length > 0);

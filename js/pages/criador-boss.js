@@ -2,8 +2,9 @@
 // Cadastra chefes na coleção "chefes" do Firestore. Esses chefes entram no Boss Hunt
 // e nas fases da Incursão via getBosses() (json/bosses.json + banco).
 import { topbar, esc } from '../ui/meta-ui.js';
-import { getBosses, mergeBosses } from '../data/catalog.js';
+import { getBosses, mergeBosses, getCharacters, getNpcs } from '../data/catalog.js';
 import { WORLDS } from '../data/story-data.js';
+import { listStoryBosses } from '../data/story-bosses.js';
 import { requireAdmin } from '../data/cloud.js';
 import { uploadToImgbb, IMGBB_LIMIT } from '../data/imgbb.js';
 import { safeImageUrl } from '../ui/img.js';
@@ -27,6 +28,8 @@ $('top').innerHTML = topbar('criador-boss');
 let skills = [];
 let mechanics = [];
 let bossesList = [];
+let storyBosses = [];
+let storyLoaded = false;
 let editingId = '';
 let idManual = false;
 let imgUrl = '';
@@ -68,6 +71,27 @@ function stableStringify(v) {
     const keys = Object.keys(v).filter(k => v[k] !== undefined).sort();
     return `{${keys.map(k => `${JSON.stringify(k)}:${stableStringify(v[k])}`).join(',')}}`;
 }
+
+// ---------- fontes de chefe: cadastrados (Boss Hunt/Incursão) + Modo História ----------
+const STORY_REF = 'story:';
+const storyRef = (key) => `${STORY_REF}${key}`;
+const isStoryRef = (ref) => String(ref || '').startsWith(STORY_REF);
+const worldNameOf = (id) => WORLDS.find(w => w.id === id)?.name || id || '—';
+function storyEntryByRef(ref) {
+    if (!isStoryRef(ref)) return null;
+    const key = String(ref).slice(STORY_REF.length);
+    return storyBosses.find(s => s.key === key) || null;
+}
+function bossRefMeta(ref) {
+    if (!ref) return null;
+    if (isStoryRef(ref)) {
+        const entry = storyEntryByRef(ref);
+        return entry ? { card: entry.card, label: entry.title, story: entry } : null;
+    }
+    const b = bossesList.find(x => x.id === ref);
+    return b ? { card: b, label: b.name || b.id, story: null } : null;
+}
+const storyOptionLabel = (s) => `${s.title} — ${worldNameOf(s.worldId)} · Cap. ${s.chapter} · fase ${s.n}`;
 
 // ---------- imagem: enviar arquivo para o imgbb ou usar link/caminho ----------
 const pathMode = () => document.querySelector('input[name="imgmode"]:checked')?.value === 'path';
@@ -540,8 +564,16 @@ function cardRawKey(card) {
     try { return stableStringify(mechanicCardToRaw(card, 'Mecânica')); } catch { return ''; }
 }
 
+function rawCardKey(raw) {
+    try {
+        const card = mechanicCardFromRaw(cloneJson(raw));
+        return card ? cardRawKey(card) : '';
+    } catch { return ''; }
+}
+
 function findMechanicIndexByRaw(raw) {
-    const key = stableStringify(raw);
+    const key = rawCardKey(raw);
+    if (!key) return -1;
     return mechanics.findIndex(card => cardRawKey(card) === key);
 }
 
@@ -554,7 +586,9 @@ function renderImportList() {
     const box = $('importList');
     const allBtn = $('btnImportAll');
     if (!box || !allBtn) return;
-    const b = bossesList.find(x => x.id === $('importBoss').value);
+    const ref = $('importBoss').value;
+    const src = bossRefMeta(ref);
+    const b = src?.card;
     if (!b) {
         box.innerHTML = '<p class="hint">Escolha um chefe acima para ver as mecânicas dele.</p>';
         allBtn.disabled = true;
@@ -571,8 +605,8 @@ function renderImportList() {
     const current = new Set(mechanics.map(cardRawKey).filter(Boolean));
     let added = 0;
     const entries = list.map((raw, idx) => {
-        const key = stableStringify(raw);
-        const isAdded = current.has(key);
+        const key = rawCardKey(raw);
+        const isAdded = !!key && current.has(key);
         if (isAdded) added++;
         const meta = mechanicMeta(raw?.type);
         return { raw, idx, isAdded, meta, desc: rawMechanicDesc(raw) };
@@ -587,7 +621,8 @@ function renderImportList() {
         <span class="ic-text"><b>${esc(e.meta.label)}</b><small>${esc(e.desc)}</small></span>
         <span class="ic-add">${e.isAdded ? '✓' : '＋'}</span>
     </button>`).join('');
-    box.innerHTML = `<div class="import-summary">${list.length} mecânica(s) em <b>${esc(b.name || b.id)}</b>${added ? ` · ${added} já no seu chefe` : ''}</div><div class="import-chips">${chips}</div>`;
+    const origem = src.story ? ' · Modo História' : '';
+    box.innerHTML = `<div class="import-summary">${list.length} mecânica(s) em <b>${esc(src.label)}</b>${origem}${added ? ` · ${added} já no seu chefe` : ''}</div><div class="import-chips">${chips}</div>`;
 }
 
 // ---------- preview ao vivo ----------
@@ -667,19 +702,36 @@ function renderPreview() {
 function refreshBossSelectors() {
     const sel = $('existente');
     const keep = sel.value;
-    sel.innerHTML = '<option value="">— novo chefe —</option>'
-        + bossesList.map(b => `<option value="${esc(b.id)}">${esc(b.name || b.id)} (${esc(b.id)})</option>`).join('');
-    if (keep && bossesList.some(b => b.id === keep)) sel.value = keep;
+    const registered = bossesList.length
+        ? `<optgroup label="Chefes cadastrados">${bossesList.map(b => `<option value="${esc(b.id)}">${esc(b.name || b.id)} (${esc(b.id)})</option>`).join('')}</optgroup>`
+        : '';
+    const story = storyBosses.length
+        ? `<optgroup label="Modo História">${storyBosses.map(s => `<option value="${esc(storyRef(s.key))}">${esc(storyOptionLabel(s))}</option>`).join('')}</optgroup>`
+        : '';
+    sel.innerHTML = '<option value="">— novo chefe —</option>' + registered + story;
+    const valid = new Set([
+        ...bossesList.map(b => b.id),
+        ...storyBosses.map(s => storyRef(s.key))
+    ]);
+    if (keep && valid.has(keep)) sel.value = keep;
     else if (editingId && bossesList.some(b => b.id === editingId)) sel.value = editingId;
 
     const imp = $('importBoss');
     const keepImp = imp.value;
-    imp.innerHTML = '<option value="">— escolha um chefe —</option>'
-        + bossesList.map(b => {
+    const impRegistered = bossesList.length
+        ? `<optgroup label="Chefes cadastrados">${bossesList.map(b => {
             const count = Array.isArray(b.mechanics) ? b.mechanics.length : 0;
             return `<option value="${esc(b.id)}">${esc(b.name || b.id)} — ${esc(b.id)} (${count} mec.)</option>`;
-        }).join('');
-    if (keepImp && bossesList.some(b => b.id === keepImp)) imp.value = keepImp;
+        }).join('')}</optgroup>`
+        : '';
+    const impStory = storyBosses.length
+        ? `<optgroup label="Modo História">${storyBosses.map(s => {
+            const count = Array.isArray(s.card.mechanics) ? s.card.mechanics.length : 0;
+            return `<option value="${esc(storyRef(s.key))}">${esc(storyOptionLabel(s))} (${count} mec.)</option>`;
+        }).join('')}</optgroup>`
+        : '';
+    imp.innerHTML = '<option value="">— escolha um chefe —</option>' + impRegistered + impStory;
+    if (keepImp && valid.has(keepImp)) imp.value = keepImp;
 }
 
 function bossThumbHtml(b) {
@@ -715,9 +767,25 @@ function renderBossList() {
     </button>`).join('');
 }
 
+async function carregarChefesHistoria() {
+    if (storyLoaded) return;
+    try {
+        const [chars, npcs] = await Promise.all([
+            getCharacters().catch(() => ({ list: [] })),
+            getNpcs().catch(() => ({ list: [] }))
+        ]);
+        const catalog = [...(chars?.list || []), ...(npcs?.list || [])];
+        storyBosses = listStoryBosses(catalog);
+        storyLoaded = storyBosses.length > 0;
+    } catch (err) {
+        console.warn('[criador-boss] não consegui carregar os chefes do Modo História', err);
+    }
+}
+
 async function carregarLista({ fresh = false, announce = false } = {}) {
     const btn = $('btnReload');
     if (btn) btn.disabled = true;
+    const storyReady = carregarChefesHistoria();
     try {
         let list = null;
         if (fresh) {
@@ -734,6 +802,7 @@ async function carregarLista({ fresh = false, announce = false } = {}) {
             const r = await getBosses();
             list = r.list || [];
         }
+        await storyReady;
         bossesList = Array.isArray(list) ? list : [];
         refreshBossSelectors();
         renderBossList();
@@ -796,11 +865,11 @@ function resetChefe({ announce = false } = {}) {
     setStatus(announce ? 'Novo chefe em branco. Preencha os dados e adicione habilidades.' : '', '');
 }
 
-function preencherChefe(b, { scroll = false, announce = true } = {}) {
+function preencherChefe(b, { scroll = false, announce = true, optionValue = '', derivedId = false, statusText = '' } = {}) {
     if (!b) return;
     clearImageState();
-    editingId = b.id || '';
-    idManual = true;
+    editingId = derivedId ? '' : (b.id || '');
+    idManual = !derivedId;
     $('nome').value = b.name || '';
     $('id').value = b.id || '';
     $('world').value = WORLDS.some(w => w.id === b.world) ? b.world : $('world').value;
@@ -838,10 +907,25 @@ function preencherChefe(b, { scroll = false, announce = true } = {}) {
     renderMechanics();
     renderImportList();
     renderBossList();
-    $('existente').value = editingId;
-    if (announce) setStatus(`Chefe "${b.name || b.id}" carregado para edição.`, '');
+    $('existente').value = optionValue || editingId;
+    if (statusText) setStatus(statusText, '');
+    else if (announce) setStatus(`Chefe "${b.name || b.id}" carregado para edição.`, '');
     tentar();
     if (scroll) $('secDados').scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+}
+
+// Puxa um chefe do Modo História como base editável: mantém a ficha, mas gera um id
+// próprio (a definição original fica intacta em js/data/story-bosses.js).
+function carregarStoryBoss(ref) {
+    const entry = storyEntryByRef(ref);
+    if (!entry) return;
+    const base = entry.card;
+    const name = entry.title || base.name || base.id;
+    const draft = { ...base, name, id: autoBossId(name) || base.id };
+    preencherChefe(draft, {
+        scroll: true, announce: false, optionValue: storyRef(entry.key), derivedId: true,
+        statusText: `Chefe do Modo História carregado como base: ${entry.title} (${worldNameOf(entry.worldId)} · Cap. ${entry.chapter} · fase ${entry.n}). Salve com um id próprio.`
+    });
 }
 
 // ---------- operações de habilidades / mecânicas ----------
@@ -1013,8 +1097,8 @@ function handleMechanicsChange(ev) {
 function handleImportChipClick(ev) {
     const btn = ev.target.closest?.('[data-import-idx]');
     if (!btn) return;
-    const b = bossesList.find(x => x.id === $('importBoss').value);
-    const raw = b?.mechanics?.[Number(btn.dataset.importIdx)];
+    const src = bossRefMeta($('importBoss').value);
+    const raw = src?.card?.mechanics?.[Number(btn.dataset.importIdx)];
     if (!raw) return;
     const existing = findMechanicIndexByRaw(raw);
     if (existing >= 0) {
@@ -1029,18 +1113,19 @@ function handleImportChipClick(ev) {
     renderImportList();
     schedulePreview();
     flashCard($('mechanicsBox'), '.mech-card', mechanics.length - 1, true);
-    setStatus(`✅ ${mechanicMeta(raw.type).label} importada de ${b.name || b.id}.`, 'ok');
+    setStatus(`✅ ${mechanicMeta(raw.type).label} importada de ${src.label}.`, 'ok');
 }
 
 function importarTodasMecanicas() {
-    const b = bossesList.find(x => x.id === $('importBoss').value);
+    const src = bossRefMeta($('importBoss').value);
+    const b = src?.card;
     if (!b) return;
     const list = Array.isArray(b.mechanics) ? b.mechanics : [];
     const current = new Set(mechanics.map(cardRawKey).filter(Boolean));
     const addedIdx = [];
     for (const raw of list) {
-        const key = stableStringify(raw);
-        if (current.has(key)) continue;
+        const key = rawCardKey(raw);
+        if (!key || current.has(key)) continue;
         const card = mechanicCardFromRaw(cloneJson(raw));
         if (!card) continue;
         mechanics.push(card);
@@ -1057,7 +1142,7 @@ function importarTodasMecanicas() {
     for (const idx of addedIdx) flashCard($('mechanicsBox'), '.mech-card', idx, false);
     const first = $('mechanicsBox')?.querySelectorAll('.mech-card')?.[addedIdx[0]];
     first?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
-    setStatus(`✅ ${addedIdx.length} mecânica(s) importada(s) de ${b.name || b.id}.`, 'ok');
+    setStatus(`✅ ${addedIdx.length} mecânica(s) importada(s) de ${src.label}.`, 'ok');
 }
 
 // ---------- efeitos (lógica compartilhada) ----------
@@ -1396,9 +1481,10 @@ function bindEvents() {
     $('imageFile').addEventListener('change', handleImageFile);
 
     $('btnCarregar').addEventListener('click', () => {
-        const id = $('existente').value;
-        if (!id) { setStatus('Escolha um chefe na lista para carregar.', ''); return; }
-        const b = bossesList.find(x => x.id === id);
+        const ref = $('existente').value;
+        if (!ref) { setStatus('Escolha um chefe acima para carregar.', ''); return; }
+        if (isStoryRef(ref)) { carregarStoryBoss(ref); return; }
+        const b = bossesList.find(x => x.id === ref);
         if (!b) { setStatus('Chefe não encontrado na lista. Recarregue a lista.', 'bad'); return; }
         preencherChefe(b);
     });
