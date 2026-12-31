@@ -43,6 +43,20 @@ export const effectiveAvgLevel = (team) => Math.max(1, Math.round(
     (team || []).reduce((a, c) => a + effectiveLevel(c), 0) / Math.max(1, (team || []).length)
 ));
 
+// Inverso de effectiveLevel: dado o nível EFETIVO na escala do comum, devolve o nível real
+// dentro da raridade. Comum (teto 20) é identidade — a rampa da fase continua inteira.
+// Nas outras raridades a mesma fração de progresso volta ao teto da raridade e pode passá-lo
+// quando o efetivo passa de 20 (Capítulo 2): no fim do capítulo um inimigo "nível 40" vira
+// raro 30, épico 19 e lendário ~9 — proporcional, nunca 40 cravado para todo mundo.
+export function levelForEffective(eff, rk) {
+    const commonMax = maxLevel('normal');
+    const max = Math.max(1, maxLevel(rarityKey(rk)));
+    const e = Math.max(1, Number(eff) || 1);
+    if (max >= commonMax) return Math.max(1, Math.round(e));
+    const progress = (e - 1) / (commonMax - 1);
+    return Math.max(1, Math.round(1 + progress * (max - 1)));
+}
+
 // ----- atributos e pontos -----
 export const STATS = ['vida', 'atq', 'esq', 'crit'];
 export const STAT_INFO = {
@@ -148,9 +162,13 @@ export function buildEnemyTeam(catalog, ids, g, boss, extra = {}, bonusPts = 0, 
         const c = catalog.find(x => x.id === id);
         if (!c) throw new Error(`Modo História: o personagem "${id}" não existe no catálogo.`);
         const pts = base + (extra[id] || 0);
+        // Os pontos da fase são um nível EFETIVO na escala do comum (lendário 5 ≡ comum 20).
+        // Antes todo inimigo recebia o número cru: um lendário chegava ao "nível 40", muito
+        // acima do próprio teto. Convertendo de volta, cada raridade fica no nível proporcional.
+        const lv = levelForEffective(pts + 1, rarityKey(c.rarity));
         // Inimigos da História/Dominação seguem o arquétipo de cada personagem
         // (tanque em vida, evasivo em esquiva, crítico em crítico, dano em ataque).
-        const f = applyProgress(c, { lv: pts + 1, spent: maxBuildSpent(c, pts) });
+        const f = applyProgress(c, { lv, spent: maxBuildSpent(c, lv - 1) });
         const isBoss = ((boss || bossFirst) && i === 0) || isBossFighter(c);
         return easeFighter(f, isBoss ? 'boss' : 'npc');
     });

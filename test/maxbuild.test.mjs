@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const { maxBuild, maxBuildSpent, bestAwake } = await import('../js/core/maxbuild.js');
-const { maxLevel, rarityKey, enemySpent, freePoints, buildEnemyTeam, enemyPoints } = await import('../js/core/progression.js');
+const { maxLevel, rarityKey, enemySpent, freePoints, buildEnemyTeam, enemyPoints, levelForEffective } = await import('../js/core/progression.js');
 const { scaleBoss } = await import('../js/modes/boss-hunt.js');
 const { EVA_CAP, CRIT_CAP } = await import('../js/core/balance.js');
 
@@ -163,25 +163,53 @@ const totalSpent = (s) => (s?.vida || 0) + (s?.atq || 0) + (s?.esq || 0) + (s?.c
     console.log(`ok - ${chars.length} fichas do catálogo com montagens válidas e ${signatures.size} distribuições distintas`);
 }
 
-// 8) Inimigos do Modo História e da Dominação usam a mesma distribuição por arquétipo.
-//    buildEnemyTeam alimenta as duas telas (fases/levas da História e defesas/conquistas da Dominação).
+// 8) Inimigos do Modo História e da Dominação: nível PROPORCIONAL à raridade + arquétipo.
+//    buildEnemyTeam alimenta as duas telas (fases/levas da História e defesas/conquistas da
+//    Dominação). Os pontos da fase são um nível efetivo na escala do comum (lendário 5 ≡
+//    comum 20): cada raridade recebe o nível correspondente, não o número cru da fase.
 {
     const chars = JSON.parse(fs.readFileSync(new URL('../json/personagens.json', import.meta.url), 'utf8'));
     const byId = new Map(chars.map(c => [c.id, c]));
     const ids = chars.slice(0, 6).map(c => c.id);
     const g = 40, bonusPts = 5;
-    const pts = enemyPoints(g, false) + bonusPts;
+    const pts = enemyPoints(g, false) + bonusPts;   // nível efetivo da fase = pts + 1
     const team = buildEnemyTeam(chars, ids, g, false, {}, bonusPts);
     assert.equal(team.length, ids.length);
     for (let i = 0; i < team.length; i++) {
         const c = byId.get(ids[i]);
         const f = team[i];
-        assert.deepEqual(f._progressBase.spent, maxBuildSpent(c, pts), `${c.name}: inimigo segue o arquétipo`);
-        assert.equal(totalSpent(f._progressBase.spent), pts, `${c.name}: mesmo total de pontos da fase`);
+        const lv = levelForEffective(pts + 1, rarityKey(c.rarity));
+        assert.equal(f.level, lv, `${c.name}: nível proporcional à raridade`);
+        assert.ok(f.level <= pts + 1, `${c.name}: raridade alta não sobe acima do nível da fase`);
+        assert.deepEqual(f._progressBase.spent, maxBuildSpent(c, lv - 1), `${c.name}: inimigo segue o arquétipo`);
+        assert.equal(totalSpent(f._progressBase.spent), lv - 1, `${c.name}: gasta todos os pontos do nível`);
     }
-    assert.ok(team.some(f => JSON.stringify(f._progressBase.spent) !== JSON.stringify(enemySpent(pts))),
+    assert.ok(team.some(f => JSON.stringify(f._progressBase.spent) !== JSON.stringify(enemySpent(f.level - 1))),
         'inimigos não usam mais o padrão equilibrado único');
-    console.log('ok - inimigos da História/Dominação distribuem pontos por arquétipo');
+
+    // As quatro raridades na MESMA fase: comum mantém a rampa cheia e as outras descem
+    // na proporção dos tetos (20/15/10/5).
+    const fake = (id, rarity) => F(id, rarity, 'Heroi', ['Terra'], 40, 10, 1, 1, []);
+    const rarities = ['comum', 'raro', 'epico', 'lendario'];
+    const catalog4 = rarities.map(r => fake(`x_${r}`, r));
+    const team4 = buildEnemyTeam(catalog4, catalog4.map(c => c.id), g, false, {}, bonusPts);
+    const byRk = Object.fromEntries(team4.map(f => [rarityKey(f.rarity), f.level]));
+    assert.equal(byRk.normal, pts + 1, 'comum: continua no nível cheio da fase');
+    assert.equal(byRk.rare, levelForEffective(pts + 1, 'rare'), 'raro: proporcional');
+    assert.equal(byRk.epic, levelForEffective(pts + 1, 'epic'), 'épico: proporcional');
+    assert.equal(byRk.legendary, levelForEffective(pts + 1, 'legendary'), 'lendário: proporcional');
+    assert.ok(byRk.normal > byRk.rare && byRk.rare > byRk.epic && byRk.epic > byRk.legendary,
+        'nível cai conforme a raridade sobe');
+
+    // Fim do Capítulo 2 (chefe da última fase, g=240): o caso que motivou a correção.
+    // Antes todo mundo era 40; agora lendário ≈ 9, épico ≈ 19, raro ≈ 30 e comum 40.
+    const teamEnd = buildEnemyTeam(catalog4, catalog4.map(c => c.id), 240, true, {}, 0);
+    const endRk = Object.fromEntries(teamEnd.map(f => [rarityKey(f.rarity), f.level]));
+    assert.equal(endRk.normal, 40, 'comum no fim do cap. 2: nível 40');
+    assert.equal(endRk.legendary, 9, 'lendário no fim do cap. 2: ~9, não 40');
+    assert.equal(endRk.epic, 19, 'épico no fim do cap. 2: ~19');
+    assert.equal(endRk.rare, 30, 'raro no fim do cap. 2: ~30');
+    console.log('ok - inimigos da História/Dominação: nível proporcional à raridade + arquétipo');
 }
 
 // 9) Chefes escalados (História/Dominação via bossMatch) também seguem o arquétipo da ficha.
