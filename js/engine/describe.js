@@ -16,7 +16,7 @@ const clamp01 = (v) => Math.max(0, Math.min(1, Number(v) || 0));
 const num = (v) => (Math.round((Number(v) || 0) * 100) / 100).toString().replace('.', ',');
 // Vingança só soma dano em habilidade que causa dano (o despertar é filtrado por isso no Treinador).
 const dealsDamage = (s) => (Number(s?.mult) || 0) > 0 && String(s?.type || '').toLowerCase() !== 'heal';
-const REAP_BUFF_LABEL = { haste: 'Pressa (energia 2x)', focus: 'Foco (acertos garantidos)',
+const REAP_BUFF_LABEL = { haste: 'Pressa (energia +75%)', focus: 'Foco (acertos garantidos)',
     efficiency: 'Eficiência (-25% de custo)', regen: 'Regeneração (3 HP/2s)' };
 
 // Contra quem o lutador é forte/fraco (soma role + elemento, igual ao cálculo do combate).
@@ -76,6 +76,7 @@ export function describeEffect(raw, skill = null) {
         case 'weak':         return `📉 WEAK (Fraqueza)${e.aoe ? ' em TODA a equipe inimiga' : ''}${d || ' por 1s'}: ataques do inimigo causam -${Math.abs(e.value ?? 10)} de dano`;
         case 'frostbite':    return `❄️ GELO${e.aoe ? ' em TODA a equipe inimiga' : ''}: reduz ${Math.abs(e.value ?? 10)} de ESQ por aplicação (acumula, teto 50% da ESQ base) e dura até o fim da batalha`;
         case 'incuravel':    return `🚫 INCURÁVEL${e.aoe ? ' em TODA a equipe inimiga' : ''}${d || ' por 5s'}: impede o alvo de receber cura`;
+        case 'blind':        return `🙈 CEGUEIRA${e.aoe ? ' em TODA a equipe inimiga' : ''}${d || ' por 5s'}: acerto do time inimigo reduzido em 50% (metade dos golpes erra)`;
         case 'stun':         return `⛔ Atordoa ${e.aoe ? 'TODA a equipe inimiga' : 'o inimigo'}${dur(e, 1)}: não usa skill, não esquiva e não recupera energia`;
         case 'limbo': {
             const raw = e.value;
@@ -90,7 +91,7 @@ export function describeEffect(raw, skill = null) {
         case 'noswitch':     return `⛓️ Inimigo não consegue trocar de lutador${d}`;
         case 'controle':    return `😵 CONTROLE MENTAL${dur(e, 10)}: 2s após o lançamento, o alvo vira contra a própria equipe (ofensiva dele cai nela) e passa a usar habilidades sozinho, só as de custo ≤ ao da skill de controle. Você paga: não usa habilidades enquanto o controle durar, sua barra regenera pela metade e controle acaba na hora se você trocar de lutador. Buffs/curas dele funcionam normalmente. Chefes são imunes — e cleanse remove à vontade`;
         case 'repel':        return `💨 EMPURRÃO: o inimigo da frente é obrigado a sair de campo (o próximo vivo dele assume) e fica sem poder trocar por ${e.swapLock || 4}s. Não funciona em chefes nem em times sem ninguém vivo para render`;
-        case 'haste':        return `⚡ Pressa${d || ' por 5s'}: a energia do seu TIME regenera 2x mais rápido (vale mesmo trocando o lutador da frente)`;
+        case 'haste':        return `⚡ Pressa${d || ' por 5s'}: a energia do seu TIME regenera 75% mais rápido (1,75x) — vale mesmo trocando o lutador da frente`;
 case 'focus':        return `🎯 Foco${d || ' por 4s'}: toda a sua equipe acerta com 100% de certeza (ignora esquiva)`;
 case 'efficiency':   return `⚡ Eficiência${d || ' por 6s'}: as habilidades dos aliados custam ${e.value || 25}% a menos de energia`;
         case 'shield':       return `🔰 Escudo${d || ' por 5s'}: bloqueia TODO o dano do próximo golpe`;

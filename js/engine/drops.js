@@ -18,7 +18,7 @@ const GOOD = [
     { type: 'cleanse', target: 'self' },                          // remove debuffs e veneno
     // ofensas e defesas
     { type: 'energy_gain', val: 22, target: 'self' },
-    { type: 'haste', duration: 8, target: 'self' },               // time regenera 2x mais rápido
+    { type: 'haste', duration: 8, target: 'self' },               // time regenera 75% mais rápido (1,75x)
     { type: 'shield', duration: 8, target: 'self' },           // bloqueia o próximo golpe
     { type: 'guard', duration: 6, value: 0.5, target: 'self' },   // metade do dano
     { type: 'counter', duration: 5, value: 10, target: 'self' },  // devolve parte do dano

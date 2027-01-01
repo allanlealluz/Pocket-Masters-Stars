@@ -170,6 +170,7 @@ function statusTags(p, c) {
         [st.weak > 0, '#fab1a0', `📉WEAK${cd('weak')}`, 'Fraqueza: causa menos dano'],
         [st.frostbite > 0, '#74b9ff', `❄️GEL${cd('frostbite')}`, 'Gelo: reduz a ESQ do time'],
         [st.incuravel > 0, '#b2bec3', `🚫INCUR${cd('incuravel')}`, 'Incurável: não pode receber cura'],
+        [st.blind > 0, '#fd79a8', `🙈CEGO${cd('blind')}`, 'Cegueira: o time erra 50% dos golpes'],
         [c.isToxic, '#2ecc71', `🦠TOXIC${c.toxic?.ticks ? ` ${c.toxic.ticks}` : ''}${cd('toxic')}`,
             c.toxic ? `Veneno: ${c.toxic.dmg} de dano por segundo, ${c.toxic.ticks} pulso(s) restante(s)` : 'Envenenado'],
         [st.guard, '#74b9ff', `🛡️GUARD${cd('guard')}`, 'Guarda: dano recebido reduzido'],

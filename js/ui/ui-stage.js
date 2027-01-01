@@ -8,7 +8,7 @@ import { esc, secs } from './ui-util.js';
 import { isBossFighter } from '../core/balance.js';
 
 const mem = {};   // memória por lado: quem estava em campo, HP e energia no frame anterior
-const STATUS_CLS = ['stunned', 'shield', 'haste', 'focus', 'efficiency', 'cursed', 'guard', 'critResist', 'vulnerable', 'counter', 'intangible', 'bulwark', 'protector', 'protectorInverse', 'flames', 'immortal', 'toxic'];
+const STATUS_CLS = ['stunned', 'shield', 'haste', 'focus', 'efficiency', 'cursed', 'guard', 'critResist', 'vulnerable', 'counter', 'intangible', 'bulwark', 'protector', 'protectorInverse', 'flames', 'immortal', 'toxic', 'blind'];
 // selos fixos embaixo do nome: o que está ativo AGORA naquele lado
 // A cor/ícone segue o HUD: 🔁INVERSO roxo, 🔌SHOCK azul, 🦠TOXIC verde e um único 📉WEAK.
 const BADGES = [
@@ -21,6 +21,7 @@ const BADGES = [
     ['focus', '🎯 FOCO', 'good', 'Acertos garantidos'], ['efficiency', '⚡ EFICIÊNCIA', 'good', 'Habilidades custam menos energia'],
     ['stunned', '⛔ ATORDOADO', 'bad', 'Não usa habilidades'], ['cursed', '☠️ MALDIÇÃO', 'bad', 'Recupera energia pela metade'],
     ['vulnerable', '💔 VULNERÁVEL', 'bad', 'Recebe mais dano'], ['weak', '📉 WEAK', 'weak', 'Causa menos dano'], ['frostbite', '❄️ GELO', 'bad', 'Reduz a ESQ do time'], ['incuravel', '🚫 INCURÁVEL', 'bad', 'Não pode receber cura'],
+    ['blind', '🙈 CEGUEIRA', 'bad', 'Acerto do time reduzido em 50%'],
     ['bleed', '🩸 SANGRAMENTO', 'bad', 'Leva dano nos pulsos e pelo dano que causa'],
     ['revive', '🔥 RENASCIMENTO', 'good', 'Volta uma vez ao cair'], ['immortal', '✨ IMORTAL', 'good', 'Não cai abaixo de 1 HP uma vez'],
     ['controle', '😵 CONTROLE MENTAL', 'bad', 'Ataca a própria equipe'],

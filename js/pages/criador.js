@@ -64,7 +64,7 @@ const FX = {
                     p: [S('stat', 'Atributo', [['atk', 'Ataque'], ['crit', 'Crítico'], ['eva', 'Esquiva']], 'atk'), N('value', 'Valor (negativo = nerf)', 3, { req: true, nz: true }), DUR(8), TG] },
     stat_pct:     { g: 'Atributos e buffs', icon: '📈', label: 'Alterar atributo em % (multiplica o base)', target: 'self',
                     p: [S('stat', 'Atributo', [['atk', 'Ataque'], ['crit', 'Crítico'], ['eva', 'Esquiva']], 'atk'), N('value', 'Variação % (negativo = nerf)', 20, { req: true, nz: true }), DUR(8), TG] },
-    haste:        { g: 'Atributos e buffs', icon: '⚡', label: 'Pressa (energia 2x)', target: 'self', p: [DUR(5)] },
+    haste:        { g: 'Atributos e buffs', icon: '⚡', label: 'Pressa (energia +75%)', target: 'self', p: [DUR(5)] },
     focus:        { g: 'Atributos e buffs', icon: '🎯', label: 'Foco (acertos garantidos)', target: 'self', p: [DUR(4)] },
     efficiency:   { g: 'Atributos e buffs', icon: '⚡', label: 'Eficiência (custo reduzido da equipe)', target: 'self', p: [DUR(6), N('value', 'Redução (%)', 25, { req: true })] },
     shield:       { g: 'Atributos e buffs', icon: '🔰', label: 'Escudo (bloqueia 1 golpe)', target: 'self', p: [DUR(5)] },
@@ -101,6 +101,7 @@ const FX = {
     weak:         { g: 'Debuffs e controle', icon: '📉', label: 'Fraqueza (dano dele cai)', target: 'enemy', p: [N('value', 'Dano reduzido', 10, { req: true }), DUR(5)] },
     frostbite:    { g: 'Debuffs e controle', icon: '❄️', label: 'Gelo (−ESQ fixo, permanente)', target: 'enemy', p: [N('value', 'Redução de ESQ por aplicação (acumula, máx. 50% da ESQ base)', 10, { req: true })] },
     incuravel:    { g: 'Debuffs e controle', icon: '🚫', label: 'Incurável (bloqueia cura)', target: 'enemy', p: [DUR(5)] },
+    blind:        { g: 'Debuffs e controle', icon: '🙈', label: 'Cegueira (acerto do inimigo −50%)', target: 'enemy', p: [DUR(5)] },
     nobuffs:      { g: 'Debuffs e controle', icon: '🚫', label: 'Bloquear buffs', target: 'enemy', p: [DUR(5)] },
     noswitch:     { g: 'Debuffs e controle', icon: '⛓️', label: 'Bloquear troca', target: 'enemy', p: [DUR(5)] },
     limbo:        { g: 'Debuffs e controle', icon: '🌑', label: 'Limbo (o alvo sai do jogo por um tempo)', target: 'enemy',
@@ -649,7 +650,7 @@ $('skills').innerHTML = SK_TITLES.map((t, i) => `
                 ${skField(i, 'reaperE', 'Ceifador: +energia', `<input type="number" id="s${i}_reaperE" placeholder="0" min="0" max="100">`, 'Ao derrotar um alvo')}
                 ${skField(i, 'reaperD', 'Ceifador: +segundos de buff', `<input type="number" id="s${i}_reaperD" placeholder="0" min="0" max="10" step="0.5">`, 'Estende todos os seus buffs ativos')}
                 ${skField(i, 'reaperHeal', 'Ceifador: curar por aliado', `<input type="number" id="s${i}_reaperHeal" placeholder="0" min="0" max="100">`, 'Ao derrubar, cura HP em cada aliado vivo')}
-                ${skField(i, 'reaperBuff', 'Ceifador: buff para o time', `<select id="s${i}_reaperBuff"><option value="">Nenhum</option><option value="haste">⚡ Pressa (energia 2x, 4s)</option><option value="focus">🎯 Foco (acertos garantidos, 4s)</option><option value="efficiency">⚡ Eficiência (-25% de custo, 6s)</option><option value="regen">🌿 Regeneração (3 HP/2s, 6s)</option></select>`, 'Ao derrubar, concede o buff a toda a equipe')}
+                ${skField(i, 'reaperBuff', 'Ceifador: buff para o time', `<select id="s${i}_reaperBuff"><option value="">Nenhum</option><option value="haste">⚡ Pressa (energia +75%, 4s)</option><option value="focus">🎯 Foco (acertos garantidos, 4s)</option><option value="efficiency">⚡ Eficiência (-25% de custo, 6s)</option><option value="regen">🌿 Regeneração (3 HP/2s, 6s)</option></select>`, 'Ao derrubar, concede o buff a toda a equipe')}
                 ${skField(i, 'reaperBuffDur', 'Duração do buff do Ceifador (s)', `<input type="number" id="s${i}_reaperBuffDur" placeholder="Padrão" min="1" max="30" step="0.5">`, 'Em branco = duração padrão do efeito escolhido')}
             `)}
         </div>

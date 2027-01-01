@@ -121,8 +121,11 @@ function strike(b, ctx, target, nTargets) {
     const tm = typeMult(atkTypes, typesOf(target));
 
     // 1) esquiva (atordoado não esquiva; acerto garantido ignora). A chance tem teto (EVA_CAP): nunca é 100%.
-    const eva = (skill.unavoidable || A.has('sureHit') || D.has('stunned')) ? 0
+    // Cegueira no atacante reduz o acerto em 50%: metade dos golpes erra (multiplica a chance de acerto por 0,5).
+    const sureHit = skill.unavoidable || A.has('sureHit');
+    const baseEva = (sureHit || D.has('stunned')) ? 0
         : evaChance((target.eva + D.sum('stats', 'eva')) * D.mult('eva'));
+    const eva = (A.has('blind') && !sureHit) ? 1 - (1 - baseEva) * 0.5 : baseEva;
     if (b.rng.chance(eva)) {
         b.emit('dodge', { side: D.side, name: target.name });
         if (!brutoAtk) return null;

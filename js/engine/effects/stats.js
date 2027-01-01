@@ -44,6 +44,11 @@ defineEffect('incuravel', { target: 'enemy', apply({ dst, ef }) {
     eachTarget(dst, ef, () => give(dst, { key: 'incuravel', durationMs: ms(ef, 5), tag: 'debuff', flags: ['noHeal'] }));
 } });
 
+// Cegueira: o time inimigo erra metade dos golpes (acerto reduzido em 50%).
+defineEffect('blind', { target: 'enemy', apply({ dst, ef }) {
+    eachTarget(dst, ef, () => give(dst, { key: 'blind', durationMs: ms(ef, 5), tag: 'debuff', flags: ['blind'] }));
+} });
+
 defineEffect('stun',       { target: 'enemy', apply({ dst, ef }) {
     const bossInTeam = dst.team.some(f => f?.alive && isBossFighter(f));
     if (!bossInTeam) {
@@ -61,8 +66,8 @@ defineEffect('curse',      { target: 'enemy', apply({ dst, ef }) { give(dst, { k
 defineEffect('vulnerable', { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'vulnerable', durationMs: ms(ef, 5), tag: 'debuff', mult: { taken: 1.5 } }); } });
 defineEffect('nobuffs',    { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'nobuffs', durationMs: ms(ef, 5), tag: 'debuff', flags: ['noBuffs'] }); } });
 defineEffect('noswitch',   { target: 'enemy', apply({ dst, ef }) { give(dst, { key: 'noswitch', durationMs: ms(ef, 5), tag: 'debuff', flags: ['noSwitch'] }); } });
-// Pressa: a energia do TIME inteiro regenera 2x mais rápido — vale mesmo quando troca o lutador da frente
-defineEffect('haste',      { target: 'self',  apply({ b, dst, ef }) { grant(b, dst, { key: 'haste', durationMs: ms(ef), tag: 'buff', team: true, mult: { regen: 2 } }); } });
+// Pressa: a energia do TIME inteiro regenera 75% mais rápido (1,75x) — vale mesmo quando troca o lutador da frente
+defineEffect('haste',      { target: 'self',  apply({ b, dst, ef }) { grant(b, dst, { key: 'haste', durationMs: ms(ef), tag: 'buff', team: true, mult: { regen: 1.75 } }); } });
 
 // Foco: por alguns segundos, toda a equipe acerta com 100% de certeza (ignora esquiva).
 defineEffect('focus',      { target: 'self',  apply({ b, dst, ef }) { grant(b, dst, { key: 'focus', durationMs: ms(ef, 4), tag: 'buff', team: true, flags: ['sureHit'] }); } });

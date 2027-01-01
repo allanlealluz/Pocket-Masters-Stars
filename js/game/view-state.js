@@ -8,7 +8,7 @@ const TIMER_ALIAS = {
     stunned: 'stun', cursed: 'curse', critResist: 'crit_resist', protectorInverse: 'protector_inverse',
     buffBlock: 'nobuffs', switchBlock: 'noswitch'
 };
-const TIMER_KEYS = ['stunned', 'cursed', 'vulnerable', 'weak', 'frostbite', 'incuravel', 'shield', 'haste', 'guard', 'critResist',
+const TIMER_KEYS = ['stunned', 'cursed', 'vulnerable', 'weak', 'frostbite', 'incuravel', 'blind', 'shield', 'haste', 'guard', 'critResist',
     'counter', 'focus', 'efficiency', 'intangible', 'bulwark', 'protector', 'protectorInverse',
     'revive', 'immortal', 'controle', 'shock', 'flames', 'buffBlock', 'switchBlock', 'limbo',
     'regen', 'bleed'];
@@ -109,7 +109,7 @@ function side(S, statics) {
         status: {
             // timers: ms restantes de cada status, no mesmo vocabulário de `status` (usado pelos selos do battle)
             timers,
-            stunned: flag('stunned'), cursed: has('curse'), vulnerable: has('vulnerable'), weak: has('weak') ? 1 : 0, frostbite: has('frostbite') ? 1 : 0, incuravel: has('incuravel') ? 1 : 0,
+            stunned: flag('stunned'), cursed: has('curse'), vulnerable: has('vulnerable'), weak: has('weak') ? 1 : 0, frostbite: has('frostbite') ? 1 : 0, incuravel: has('incuravel') ? 1 : 0, blind: has('blind') ? 1 : 0,
             shield: has('shield'), haste: has('haste'), guard: has('guard'), critResist: has('crit_resist'), counter: has('counter'),
             focus: has('focus'), efficiency: has('efficiency'),
             regen: has('regen'), bleed: has('bleed'), toxic: team[S.active]?.toxic || null, intangible: has('intangible'),

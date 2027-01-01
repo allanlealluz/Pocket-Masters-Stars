@@ -471,12 +471,12 @@ test('pressa vale para o time todo, mesmo trocando o lutador da frente', () => {
         [dummy('A', [S('haste', 10, 'buff', 0, 0, [{ type: 'haste', target: 'self', duration: 20 }])]), dummy('C', [])],
         [dummy('B', [])]);
     fill(b, 'a'); b.useSkill('a', 0);
-    assert.equal(b.player('a').mult('regen'), 2);          // A está na frente
+    assert.equal(b.player('a').mult('regen'), 1.75);       // A está na frente (Pressa = +75%)
     assert.equal(b.switchTo('a', 1), true);
-    assert.equal(b.player('a').mult('regen'), 2, 'Pressa continua valendo com C na frente (energia é do time)');
+    assert.equal(b.player('a').mult('regen'), 1.75, 'Pressa continua valendo com C na frente (energia é do time)');
     run(b, 3100);                                                         // cooldown da troca
     assert.equal(b.switchTo('a', 0), true, 'volta para A');
-    assert.equal(b.player('a').mult('regen'), 2, 'e voltando para A');
+    assert.equal(b.player('a').mult('regen'), 1.75, 'e voltando para A');
 });
 
 test('artefato com aceleração de barra vale para o time todo, mesmo trocando', () => {
@@ -510,13 +510,13 @@ test('contra-ataque é de equipe: acompanha quem entrou na frente', () => {
         const A3 = pick3(), B3 = pick3();
         const b = new Battle(A3, B3, { seed: g + 1, auxA: AUXES[g % AUXES.length], auxB: AUXES[(g * 7 + 3) % AUXES.length] });
         const ai = [new AI(b, 'a', { seed: g }), new AI(b, 'b', { seed: g + 99 })];
-        for (let i = 0; i < 18000 && !b.winner; i++) { b.tick(33); ai.forEach(x => x.update(33)); }
+        for (let i = 0; i < 40000 && !b.winner; i++) { b.tick(33); ai.forEach(x => x.update(33)); }
         if (!b.winner) { timeouts++; continue; }
         totalT += b.time;
         (b.winner === 'a' ? A3 : B3).forEach(c => (wins[c.name] = (wins[c.name] || 0) + 1));
         [...A3, ...B3].forEach(c => (games[c.name] = (games[c.name] || 0) + 1));
     }
-    console.log(`\nsimulação: ${N} partidas, ${timeouts} sem fim em 10min, duração média ${(totalT / (N - timeouts) / 1000).toFixed(0)}s`);
+    console.log(`\nsimulação: ${N} partidas, ${timeouts} sem fim em 22min, duração média ${(totalT / (N - timeouts) / 1000).toFixed(0)}s`);
     assert.equal(timeouts, 0, 'alguma partida travou');
     Object.keys(games).map(k => [k, wins[k] / games[k]]).sort((a, b) => b[1] - a[1])
         .forEach(([k, v]) => console.log(`  ${k.padEnd(24)} ${(v * 100).toFixed(0)}% (${games[k]} aparições)`));

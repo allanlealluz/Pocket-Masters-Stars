@@ -16,7 +16,7 @@ import { enterForm, leaveForm } from './form.js';
 // com mensagem clara (o criador.html pode chamar normalize() pra validar antes de salvar).
 const STAT_SHORTCUT = { atk_boost: ['atk', 1, 'self'], eva_boost: ['eva', 1, 'self'], crit_boost: ['crit', 1, 'self'], atk_reduction: ['atk', -1, 'enemy'] };
 const TYPE_ALIAS = { energy_gain: 'energy', stat_mod: 'stat', buff: 'stat', status: 'status_set' };
-const STATUS_ALIAS = { stunned: 'stun', cursed: 'curse', buffBlock: 'nobuffs', switchBlock: 'noswitch' };
+const STATUS_ALIAS = { stunned: 'stun', cursed: 'curse', buffBlock: 'nobuffs', switchBlock: 'noswitch', cegueira: 'blind' };
 const STAT_ALIAS = { atk: 'atk', ataque: 'atk', atq: 'atk', crit: 'crit', critico: 'crit', 'crítico': 'crit', eva: 'eva', esq: 'eva', esquiva: 'eva' };
 const TARGET_ALIAS = { ally: 'self', team: 'self', user: 'self', owner: 'self', caster: 'self', me: 'self',
                        foe: 'enemy', opponent: 'enemy' };
@@ -63,10 +63,10 @@ export function normalize(raw) {
 // Efeitos que a UI anuncia ("POSE DE CONTRA-ATAQUE", "ATORDOADO"...). Buff barrado por noBuffs não é anunciado.
 // skill: a habilidade que invocou estes efeitos (o Controle lê o custo dela para o teto de energia do charme).
 // `limbo` NÃO entra aqui: o evento próprio é emitido antes da troca forçada, com o nome de quem saiu.
-const ANNOUNCE = new Set(['stun', 'curse', 'vulnerable', 'nobuffs', 'noswitch', 'weak', 'haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'energylock', 'flames', 'bleed', 'controle', 'focus', 'efficiency', 'immortal', 'frostbite', 'incuravel']);
+const ANNOUNCE = new Set(['stun', 'curse', 'vulnerable', 'nobuffs', 'noswitch', 'weak', 'haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'energylock', 'flames', 'bleed', 'controle', 'focus', 'efficiency', 'immortal', 'frostbite', 'incuravel', 'blind']);
 const BUFF_TYPES = new Set(['haste', 'shield', 'guard', 'crit_resist', 'counter', 'regen', 'bulwark', 'intangible', 'protector', 'protector_inverse', 'focus', 'efficiency', 'immortal']);
 // Hostile/debuffs: com o src controlado, caem na propria equipe (src).
-const HOSTILE_TYPES = new Set(['stun', 'curse', 'vulnerable', 'weak', 'frostbite', 'incuravel', 'nobuffs', 'noswitch', 'limbo', 'energylock', 'toxic', 'flames', 'bleed', 'shock', 'wound', 'freeze_half', 'freeze_total', 'steal_energy', 'swap_energy', 'dispel', 'invert_buffs', 'controle', 'repel', 'drain', 'damage', 'lifesteal']);
+const HOSTILE_TYPES = new Set(['stun', 'curse', 'vulnerable', 'weak', 'frostbite', 'incuravel', 'blind', 'nobuffs', 'noswitch', 'limbo', 'energylock', 'toxic', 'flames', 'bleed', 'shock', 'wound', 'freeze_half', 'freeze_total', 'steal_energy', 'swap_energy', 'dispel', 'invert_buffs', 'controle', 'repel', 'drain', 'damage', 'lifesteal']);
 // Mecanicas so do proprio lutador (ficam no src mesmo sob controle).
 const SELF_ONLY = new Set(['transform', 'mirrorForm', 'revert', 'summon', 'invoke', 'box']);
 function isControlled(src) {
