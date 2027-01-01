@@ -27,7 +27,7 @@ let changeHook = null;
 // se a aba fechar logo depois do clique, o envio precisa começar na hora.
 export const URGENT_SYNC = { urgent: true };
 export const setChangeHook = (fn) => { changeHook = fn; };
-export const notifyChange = (opts) => { try { changeHook?.(opts); } catch (e) { console.warn('[save] gancho falhou', e); } try { baseSyncHook?.(); } catch (e) { console.warn('[save] gancho da base falhou', e); } };
+export const notifyChange = (opts) => { try { changeHook?.(opts); } catch (e) { console.warn('[save] gancho falhou', e); } try { baseSyncHook?.(opts); } catch (e) { console.warn('[save] gancho da base falhou', e); } };
 
 // gancho separado para a Fortaleza pública (publicado em js/data/base-public.js)
 let baseSyncHook = null;
@@ -840,11 +840,11 @@ export function toggleGuard(id) {
     if (!p.chars[id] || p.training.some(t => t.id === id) || isGarrisoned(id)) return b.guards;
     b.guards = b.guards.includes(id) ? b.guards.filter(x => x !== id)
         : b.guards.length < GUARD_MAX ? [...b.guards, id] : b.guards;
-    save(p); return b.guards;
+    save(p, { urgent: true, baseUrgent: true }); return b.guards;
 }
 
 export function guardClear() {
-    const p = getProfile(); p.base.guards = []; save(p); return p.base.guards;
+    const p = getProfile(); p.base.guards = []; save(p, { urgent: true, baseUrgent: true }); return p.base.guards;
 }
 
 // raidLog: últimos ataques à sua base (máx. 10). Estrutura: { at, who, win, coins, auxId }

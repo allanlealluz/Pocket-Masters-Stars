@@ -86,13 +86,19 @@ export async function syncMyBase() {
 }
 
 let timer = null, pending = false;
-export function scheduleSync() {                  // evita uma escrita por clique a cada render
+const runScheduledSync = () => syncMyBase().catch(e => console.warn('[bases] sincronização automática falhou', e));
+export function scheduleSync(opts) {               // evita uma escrita por clique a cada render
     pending = true;
     clearTimeout(timer);
+    if (opts?.baseUrgent) {
+        pending = false;
+        runScheduledSync();
+        return;
+    }
     timer = setTimeout(() => {
         if (!pending) return;
         pending = false;
-        syncMyBase();
+        runScheduledSync();
     }, 3000);
 }
 setBaseSyncHook(scheduleSync);
