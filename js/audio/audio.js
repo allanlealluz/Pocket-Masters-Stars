@@ -19,7 +19,8 @@ const MIN_GAP = {
     hit: 45, heavy: 70, crit: 90, fire: 180, wind: 150, ice: 150,
     heal: 600, trickle: 1200, buff: 120, shield: 140, summon: 240, corrupt: 220,
     dispel: 160, channel: 120, phase: 220, reaper: 300, down: 200,
-    win: 500, lose: 500, select: 60, roar: 2500
+    win: 500, lose: 500, select: 60, roar: 2500,
+    blind: 400, debuff: 150, pickup: 150
 };
 
 // Cada tema é um compasso de 16 semi-tempos. `tempo` é ms por semi-tempo (quanto menor, mais animado).
@@ -330,6 +331,22 @@ const SFX = {
         tone({ freq: 400, to: 60, dur: 0.8, wave: 'sawtooth', gain: 0.09 });
         hiss({ dur: 0.7, gain: 0.06, type: 'bandpass', freq: 300, Q: 2 });
     },
+    // Debuffs em geral: queda curta e seca (não confundir com o drone longo de `corrupt`).
+    debuff() {
+        tone({ freq: 340, to: 190, dur: 0.18, wave: 'triangle', gain: 0.07 });
+        tone({ freq: 230, to: 120, dur: 0.22, wave: 'square', gain: 0.03, when: 0.03 });
+        hiss({ dur: 0.12, gain: 0.03, type: 'lowpass', freq: 700 });
+    },
+    // Cegueira: tom que "apaga" com abafamento (mais grave e arrastado que o debuff comum).
+    blind() {
+        tone({ freq: 520, to: 160, dur: 0.42, wave: 'sine', gain: 0.09 });
+        tone({ freq: 260, to: 130, dur: 0.36, wave: 'triangle', gain: 0.05, when: 0.05, tremolo: 0.04 });
+        hiss({ dur: 0.32, gain: 0.05, type: 'bandpass', freq: 1100, toFreq: 350, Q: 0.9 });
+    },
+    // Caixa/entrega: arpejo curto de coleta.
+    pickup() {
+        [659.25, 880, 1046.5].forEach((f, i) => tone({ freq: f, dur: 0.12, wave: 'sine', gain: 0.05, when: i * 0.06 }));
+    },
     down() {
         tone({ freq: 180, to: 45, dur: 0.5, wave: 'sawtooth', gain: 0.13 });
         hiss({ dur: 0.3, gain: 0.06, type: 'lowpass', freq: 500 });
@@ -474,6 +491,13 @@ const TRICKLE_SOURCES = new Set(['regeneração', 'dreno', 'roubo de vida', 'san
 // ---------- eventos do host ----------
 
 const BUFF_KINDS = new Set(['shield', 'guard', 'haste', 'counter', 'regen', 'bulwark', 'protector', 'protector_inverse', 'focus', 'efficiency', 'crit_resist']);
+const DEBUFF_KINDS = new Set(['stun', 'curse', 'vulnerable', 'weak', 'frostbite', 'incuravel', 'nobuffs', 'noswitch', 'energylock', 'bleed']);
+const STATUS_SOUND = {
+    flames: 'fire', shock: 'ice', freeze: 'ice',
+    blind: 'blind'
+};
+for (const k of BUFF_KINDS) STATUS_SOUND[k] = 'buff';
+for (const k of DEBUFF_KINDS) STATUS_SOUND[k] = 'debuff';
 const hasFire = (s) => /fogo|flama|chama|fire/i.test(s);
 const hasIce = (s) => /gelo|congel|ice|frost/i.test(s);
 const hasWind = (s) => /vento|ar\b|wind|aéreo/i.test(s);
@@ -489,11 +513,13 @@ export function onBattleEvent(e) {
             break;
         }
         case 'flamesStart': play('fire'); break;
-        case 'status':
-            if (e.kind === 'flames') play('fire');
-            else if (e.kind === 'shock' || e.kind === 'freeze') play('ice');
-            else if (BUFF_KINDS.has(e.kind)) play('buff');
+        case 'bleedStart': play('debuff'); break;
+        case 'shockStart': play('ice'); break;
+        case 'status': {
+            const s = STATUS_SOUND[e.kind];
+            if (s) play(s);
             break;
+        }
         case 'intangible': case 'cleanse': case 'revive': case 'immortal':
         case 'auxOn': case 'auxUse': case 'battery': play('buff'); break;
         case 'freeze': play('ice'); break;
@@ -517,11 +543,21 @@ export function onBattleEvent(e) {
             play('summon');
             if ((e.types || []).length) play('corrupt');
             break;
-        case 'dispel': play('dispel'); break;
+        case 'dispel': case 'buffBlocked': case 'healBlocked': case 'interrupted': play('dispel'); break;
+        case 'steal': case 'energyDrain': play('dispel'); break;
+        case 'skillSteal': case 'skillSwap': play('buff'); break;
         case 'blocked': case 'protector': case 'protectorInverse': play('shield'); break;
         case 'reaper': play('reaper'); break;
         case 'down': play('down'); break;
         case 'controle': case 'toxic': play('corrupt'); break;
+        case 'repel': play('wind'); break;
+        case 'limbo': play('phase'); break;
+        case 'limboEnd': play('buff'); break;
+        case 'wound': play('debuff'); break;
+        case 'drop': case 'giftbag': play('select'); break;
+        case 'boxOpen': play(e.good ? 'pickup' : 'debuff'); break;
+        case 'reviveMark': case 'immortalMark': play('buff'); break;
+        case 'fullCharge': play('phase'); break;
         case 'transform':
             play('phase');
             if (bossVoice) play('roar', [bossVoice, true]);
@@ -569,14 +605,17 @@ export function playCue(c) {
         return;
     }
     if (/CRÍTICO/.test(text)) return;            // sideEffects já toca o crítico com o delta de HP
-    if (/INTANGÍVEL DISSIPADO|SEM CURA|BUFF BLOQUEADO|CONTROLE|MALDIÇÃO|INFECTADO|VENENO|TOXIC|FERIDA|ENDURECIDA/.test(text)) play('corrupt');
+    if (/CEGUEIRA/.test(text)) play('blind');
+    else if (/ATORDOADO|MALDIÇÃO|VULNERÁVEL|WEAK|GELO|INCURÁVEL|SEM BUFFS|SEM TROCA|BARRA TRAVADA|SANGRAMENTO|FERIDA/.test(text)) play('debuff');
+    else if (/INTANGÍVEL DISSIPADO|SEM CURA|BUFF BLOQUEADO|CONTROLE|INFECTADO|VENENO|TOXIC|ENDURECIDA/.test(text)) play('corrupt');
     else if (/CHAMAS|PEGANDO FOGO/.test(text)) play('fire');
     else if (/CONGELADA|CHOQUE|SHOCK/.test(text)) play('ice');
     else if (/ESQUIVOU|EMPURROU|EMPURRADO/.test(text)) play('wind');
     else if (/BLOQUEOU|ESCUDO|GUARDA|MURALHA|PROTETOR|ABSORVEU/.test(text)) play('shield');
     else if (/INVOCADO|☠️/.test(text)) { play('summon'); if (/☠️/.test(text)) play('corrupt'); }
-    else if (/BARRA QUEBRADA|BARRAS DE LUZ/.test(text)) play('phase');
-    else if (/INTANGÍVEL|BUFFS REMOVIDOS|PURIFICADO|IMORTAL|RENASCEU|MARCA DO RENASCIMENTO|CEIFADOR/.test(text)) play('buff');
+    else if (/BARRA QUEBRADA|BARRAS DE LUZ|LUZ ENDURECIDA|LIMBO|CARGA MÁXIMA/.test(text)) play('phase');
+    else if (/ENERGIA -|ENERGIA ROUBADA/.test(text)) play('dispel');
+    else if (/INTANGÍVEL|BUFFS REMOVIDOS|PURIFICADO|IMORTAL|RENASCEU|MARCA DO RENASCIMENTO|CEIFADOR|HABILIDADE COPIADA|HABILIDADE ROUBADA|TROCOU DE HABILIDADES/.test(text)) play('buff');
 }
 
 export function playHit({ crit = false, mag = 0.5 } = {}) { play(crit ? 'crit' : mag > 0.55 ? 'heavy' : 'hit', [mag]); }
@@ -597,6 +636,7 @@ export function unlock() {
     if (!c) return;
     if (c.state === 'suspended') c.resume().catch(() => {});
     unlocked = true;
+    paintControls?.();
     startMusic();
     if (pendingRoar && bossVoice) {
         play('roar', [bossVoice]);
@@ -637,10 +677,11 @@ function initControls() {
     if (!btn || !slider) return;
     controlsInstalled = true;
     const paint = () => {
-        btn.textContent = muted || volume === 0 ? '🔇' : '🔊';
-        btn.title = muted ? 'Ativar áudio' : 'Silenciar áudio';
+        const on = unlocked && !muted && volume > 0;
+        btn.textContent = on ? '🔊' : '🔇';
+        btn.title = on ? 'Silenciar áudio' : 'Ativar áudio';
         btn.setAttribute('aria-label', btn.title);
-        btn.setAttribute('aria-pressed', String(!muted));
+        btn.setAttribute('aria-pressed', String(on));
         slider.value = String(Math.round(volume * 100));
     };
     paintControls = paint;
@@ -648,6 +689,7 @@ function initControls() {
     btn.addEventListener('click', (ev) => {
         ev.preventDefault();
         if (!unlocked) { unlock(); return; }   // 1º clique só libera o áudio (o navegador exige gesto)
+        if (!muted && volume === 0) { setVolume(0.7); return; }   // barra no zero: restaura um volume audível
         toggleMute();
     });
     slider.addEventListener('input', () => { setVolume(Number(slider.value) / 100); unlock(); });

@@ -188,6 +188,33 @@ await ta('cura passiva é discreta e Boss Hunt ronca com a voz do chefe', async 
     }
 });
 
+await ta('Cegueira, debuffs e eventos antes mudos tocam no host e no convidado', async () => {
+    const prevPerf = globalThis.performance;
+    let fakeNow = 200000;
+    globalThis.performance = { now: () => fakeNow };
+    try {
+        attachBattleAudio({ on: () => {} }, { mode: 'ia' });
+        unlock();
+        stopMusic();
+        const shouldPlay = (label, fn) => {
+            fakeNow += 5000;
+            starts.length = 0;
+            fn();
+            assert.ok(starts.length > 0, `${label} deveria tocar`);
+        };
+        shouldPlay('status blind no host', () => onBattleEvent({ type: 'status', kind: 'blind' }));
+        shouldPlay('cue CEGUEIRA no convidado', () => playCue({ kind: 'tag', text: '🙈 CEGUEIRA' }));
+        shouldPlay('debuff genérico no host', () => onBattleEvent({ type: 'status', kind: 'stun' }));
+        shouldPlay('debuff no convidado', () => playCue({ kind: 'tag', text: '⛔ ATORDOADO' }));
+        shouldPlay('caixa no host', () => onBattleEvent({ type: 'boxOpen', good: true }));
+        shouldPlay('choque no host', () => onBattleEvent({ type: 'shockStart' }));
+        shouldPlay('energia roubada no convidado', () => playCue({ kind: 'tag', text: '🌀 ENERGIA ROUBADA -5' }));
+    } finally {
+        stopMusic();
+        globalThis.performance = prevPerf;
+    }
+});
+
 stopMusic();
 if (prevWindow === undefined) delete globalThis.window;
 else globalThis.window = prevWindow;
