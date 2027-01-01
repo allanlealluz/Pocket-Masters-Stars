@@ -504,28 +504,39 @@ export function mergeBase(base, other, graves = {}) {
 }
 
 // Coleção nunca volta: os dois lados podem ter personagens diferentes. A união é por id e,
-// quando o id existe nos dois, escolhe o REGISTRO INTEIRO com mais progresso (nível, despertars,
-// xp, pontos gastos). Não somamos `spent` de lados diferentes: isso estouraria os pontos do nível.
+// quando o id existe nos dois, o nível/Despertar/XP escolhem o registro mais avançado e os
+// PONTOS vêm do lado que mudou por último (`pointsAt`), para um reset não ser desfeito por
+// pontos antigos da nuvem. Sem a marca (perfis antigos), vale o maior total gasto.
+// Não somamos `spent` de lados diferentes: isso estouraria os pontos do nível.
 const counter = (v) => {
     const n = Math.floor(Number(v));
     return Number.isFinite(n) && n > 0 ? n : 0;
 };
-const progressKey = (e) => ({
+const spentTotalOf = (e) => ['vida', 'atq', 'esq', 'crit']
+    .reduce((a, k) => a + counter(e?.spent?.[k]), 0);
+const levelKey = (e) => ({
     lv: counter(e?.lv ?? e?.level),
     awake: Object.values(isPlain(e?.awake) ? e.awake : {}).filter(Boolean).length,
-    xp: counter(e?.xp),
-    spent: ['vida', 'atq', 'esq', 'crit'].reduce((a, k) => a + counter(e?.spent?.[k]), 0)
+    xp: counter(e?.xp)
 });
-const moreProgress = (a, b) => {
-    const ka = progressKey(a), kb = progressKey(b);
-    for (const k of ['lv', 'awake', 'xp', 'spent']) if (ka[k] !== kb[k]) return ka[k] > kb[k];
+const moreLevelProgress = (a, b) => {
+    const ka = levelKey(a), kb = levelKey(b);
+    for (const k of ['lv', 'awake', 'xp']) if (ka[k] !== kb[k]) return ka[k] > kb[k];
     return false;                                   // empate: quem já está na base fica
+};
+// Lado com a alteração de pontos mais recente; empate/legado decide pelo maior total gasto.
+const betterPoints = (base, other) => {
+    const ta = counter(base?.pointsAt), tb = counter(other?.pointsAt);
+    if (ta !== tb) return tb > ta ? other : base;
+    const sa = spentTotalOf(base), sb = spentTotalOf(other);
+    if (sa !== sb) return sb > sa ? other : base;
+    return null;                                    // empate: mantém os pontos da base
 };
 
 // Campos que pertencem ao núcleo de progresso do personagem: quem tem o registro vencedor
 // decide esses valores (inclusive resets). Os demais campos (marcas novas, refugiado, mundo
 // de origem, etc.) são preservados dos dois lados para uma versão antiga não apagá-los.
-const CHAR_CORE = new Set(['r', 'lv', 'xp', 'spent', 'awake', 'awakePrice']);
+const CHAR_CORE = new Set(['r', 'lv', 'xp', 'spent', 'pointsAt', 'awake', 'awakePrice']);
 function keepCharExtras(winner, loser) {
     if (!isPlain(winner) || !isPlain(loser)) return winner;
     let out = winner;
@@ -533,6 +544,23 @@ function keepCharExtras(winner, loser) {
         if (CHAR_CORE.has(k) || out[k] !== undefined) continue;
         if (out === winner) out = { ...winner };
         out[k] = isPlain(v) ? fillMissingKeys({}, v) : (Array.isArray(v) ? [...v] : v);
+    }
+    return out;
+}
+
+function mergeChar(baseEntry, otherEntry) {
+    if (!isPlain(baseEntry) || !isPlain(otherEntry)) {
+        return otherEntry && otherEntry !== baseEntry ? (otherEntry || baseEntry) : baseEntry;
+    }
+    const levelWinner = moreLevelProgress(otherEntry, baseEntry) ? otherEntry : baseEntry;
+    const levelLoser = levelWinner === otherEntry ? baseEntry : otherEntry;
+    let out = keepCharExtras(levelWinner, levelLoser);
+    // O reset/distribuição mais recente manda nos pontos mesmo quando o nível veio do outro lado.
+    const pointsWinner = betterPoints(baseEntry, otherEntry);
+    if (pointsWinner && pointsWinner !== out) {
+        out = { ...out, spent: pointsWinner.spent ?? { vida: 0, atq: 0, esq: 0, crit: 0 } };
+        if (pointsWinner.pointsAt !== undefined) out.pointsAt = pointsWinner.pointsAt;
+        else delete out.pointsAt;
     }
     return out;
 }
@@ -547,11 +575,8 @@ function mergeChars(base, other) {
             changed = true;
         } else if (!isPlain(entry) || !isPlain(chars[id])) {
             if (entry && entry !== chars[id]) { chars[id] = entry; changed = true; }
-        } else if (moreProgress(entry, chars[id])) {
-            const kept = keepCharExtras(entry, chars[id]);
-            if (kept !== chars[id]) { chars[id] = kept; changed = true; }
         } else {
-            const kept = keepCharExtras(chars[id], entry);
+            const kept = mergeChar(chars[id], entry);
             if (kept !== chars[id]) { chars[id] = kept; changed = true; }
         }
     }
@@ -630,7 +655,9 @@ export function mergeProfileCounters(local, remote) {
     changed = changed || dom.changed;
 
     // A nuvem decide os campos comuns, mas não pode apagar personagens que só o cache tinha.
-    const chars = mergeChars(profile.chars, src.chars);
+    // Usa os registros crus (sem o fillMissingKeys acima): misturar `pointsAt` local com `spent`
+    // remoto antes do merge faria os pontos antigos parecerem mais novos.
+    const chars = mergeChars(remote.chars, src.chars);
     if (chars.changed) { profile.chars = chars.chars; changed = true; }
 
     if (src.coliseu || profile.coliseu) {
@@ -710,7 +737,7 @@ export function mergeProfileForPush(local, remote) {
     changed = changed || dom.changed;
 
     // No push o cache manda, mas um personagem que só a nuvem tinha também não pode se perder.
-    const chars = mergeChars(profile.chars, remoteObj.chars);
+    const chars = mergeChars(local.chars, remoteObj.chars);
     if (chars.changed) { profile.chars = chars.chars; changed = true; }
 
     if (profile.coliseu || remoteObj.coliseu) {

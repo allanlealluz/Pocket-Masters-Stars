@@ -8,7 +8,7 @@ globalThis.sessionStorage = { getItem: () => null, setItem: () => {}, removeItem
 const { setChangeHook, setBaseSyncHook, startAwaken, resetAwaken, collectTraining, addXp, getProfile, saveProfile, bury, isBuried,
     vaultDeposit, vaultWithdraw, vaultTick, installFortressDefense, repairFortressDefense, removeFortressDefense,
     damageFortressDefense, toggleGuard, guardClear, addDimensionalCrystals, spendDimensionalCrystals, addStardust, spendStardust,
-    grantSkin, buySkin, activateSkin } = await import('../js/core/save.js');
+    grantSkin, buySkin, activateSkin, spendPoint, resetPoints, isTraining } = await import('../js/core/save.js');
 const { startDomination, abandonDomination, switchDominationWorld }
     = await import('../js/core/domination.js');
 
@@ -31,6 +31,30 @@ seen = [];
 assert.equal(resetAwaken('teste', 0).ok, true);
 assert.equal(seen[0]?.urgent, true, 'reset de despertar também envia na hora');
 console.log('ok - despertar/reset disparam sincronização urgente');
+
+// --- pontos da coleção: distribuir/resetar grava marca de tempo e trava em treino ---
+store.set('pocketProfile', JSON.stringify(profile()));
+const hero = { id: 'teste', name: 'Teste', maxHp: 100, atk: 10, eva: 10, crit: 5 };
+seen = [];
+assert.equal(spendPoint('teste', 'vida', hero), true);
+let pts = getProfile().chars.teste;
+assert.equal(pts.spent.vida, 1);
+assert.ok(pts.pointsAt > 0, 'distribuir ponto grava pointsAt');
+assert.equal(seen[0]?.urgent, true, 'distribuir ponto sincroniza na hora');
+const firstAt = pts.pointsAt;
+seen = [];
+assert.equal(resetPoints('teste'), true);
+pts = getProfile().chars.teste;
+assert.deepEqual(pts.spent, { vida: 0, atq: 0, esq: 0, crit: 0 });
+assert.ok(pts.pointsAt > firstAt, 'reset grava pointsAt mais novo que o gasto anterior');
+assert.equal(seen[0]?.urgent, true, 'resetar pontos sincroniza na hora');
+store.set('pocketProfile', JSON.stringify(profile(15, {}, {}, [
+    { id: 'teste', from: 14, levels: 1, winsLeft: 1, cost: 100 }
+])));
+assert.equal(isTraining('teste'), true);
+assert.equal(spendPoint('teste', 'vida', hero), false, 'personagem em treino não recebe pontos');
+assert.equal(resetPoints('teste'), false, 'personagem em treino não reseta pontos');
+console.log('ok - pontos da coleção gravam marca de tempo e respeitam o treino');
 
 // --- treino: buscar o nível concluído também envia na hora ---
 store.set('pocketProfile', JSON.stringify(profile(14, {}, {}, [

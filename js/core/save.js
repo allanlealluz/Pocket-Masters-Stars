@@ -672,21 +672,46 @@ export function addXp(ids, amount) {
 }
 
 // ----- pontos -----
-// char = ficha do catálogo (precisa dela para saber se esquiva/crítico já chegaram no teto de 75).
-// Devolve false se não há ponto livre, se o atributo é inválido ou se ele já está no máximo.
+// Limpa um `spent` antigo/ausente (números negativos ou lixo não podem virar pontos livres).
+const cleanSpent = (raw) => {
+    const s = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const out = emptySpent();
+    for (const k of STATS) {
+        const n = Math.floor(Number(s[k]) || 0);
+        out[k] = n > 0 ? n : 0;
+    }
+    return out;
+};
+// Marca a última alteração de pontos (distribuir ou resetar). O sync usa essa marca para
+// saber que um reset é mais novo que os pontos antigos da nuvem — sem ela, `spent` maior
+// "venceria" e o reset seria desfeito ao recarregar.
+const stampPoints = (e) => {
+    const prev = Math.max(0, Math.floor(Number(e.pointsAt) || 0));
+    e.pointsAt = Math.max(Date.now(), prev + 1);
+    return e.pointsAt;
+};
+// char = ficha do catálogo (precisa dela para saber se esquiva/crítico já chegaram no teto).
+// Devolve false se não há ponto livre, se o atributo é inválido, se ele já está no máximo
+// ou se o personagem está em treino (o Treinador trava a distribuição/reset).
 export function spendPoint(id, stat, char) {
     if (!STATS.includes(stat)) return false;
+    if (isTraining(id)) return false;
     const p = getProfile(), e = p.chars[id];
-    if (!e || freePoints(e) <= 0) return false;
+    if (!e) return false;
+    e.spent = cleanSpent(e.spent);
+    if (freePoints(e) <= 0) return false;
     if (atCap(char, e, stat)) return false;
-    e.spent[stat] = (e.spent[stat] || 0) + 1;
+    e.spent[stat]++;
+    stampPoints(e);
     save(p, URGENT_SYNC);
     return true;
 }
 export function resetPoints(id) {
+    if (isTraining(id)) return false;
     const p = getProfile(), e = p.chars[id];
     if (!e) return false;
     e.spent = emptySpent();
+    stampPoints(e);
     save(p, URGENT_SYNC);
     return true;
 }

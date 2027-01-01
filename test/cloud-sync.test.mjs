@@ -129,7 +129,40 @@ m = mergeProfileCounters({ chars: { heroi: entry(5, 0, 0, 1) } }, { chars: { her
 assert.equal(Object.keys(m.profile.chars.heroi.awake).length, 1, 'despertar conta como progresso');
 m = mergeProfileCounters({ chars: { heroi: entry(5, 1, 1) } }, { chars: { heroi: entry(5, 1, 1) } });
 assert.equal(m.changed, false, 'empate não gera push desnecessário');
-console.log('ok - pull não apaga personagens e preserva o maior progresso por id');
+
+// --- pontos: resetar/distribuir de novo (pointsAt mais novo) vence pontos antigos da nuvem ---
+const ptsEntry = (lv, spent, pointsAt, xp = 0) => ({
+    r: 'normal', lv, xp, spent, ...(pointsAt ? { pointsAt } : {})
+});
+const zeroSpent = { vida: 0, atq: 0, esq: 0, crit: 0 };
+m = mergeProfileCounters(
+    { chars: { heroi: ptsEntry(5, zeroSpent, 2000) } },
+    { chars: { heroi: ptsEntry(5, { vida: 4, atq: 0, esq: 0, crit: 0 }) } }
+);
+assert.equal(m.profile.chars.heroi.spent.vida, 0, 'reset mais novo não é desfeito pelo spent antigo da nuvem');
+assert.equal(m.profile.chars.heroi.pointsAt, 2000);
+m = mergeProfileForPush(
+    { chars: { heroi: ptsEntry(5, zeroSpent, 2000) } },
+    { chars: { heroi: ptsEntry(5, { vida: 4, atq: 0, esq: 0, crit: 0 }) } }
+);
+assert.equal(m.profile.chars.heroi.spent.vida, 0, 'push também mantém o reset local');
+assert.equal(m.changed, false, 'reset já é o estado local: não precisa reescrever por conflito');
+
+m = mergeProfileCounters(
+    { chars: { heroi: ptsEntry(5, { vida: 1, atq: 0, esq: 0, crit: 0 }, 2000) } },
+    { chars: { heroi: ptsEntry(5, { vida: 0, atq: 1, esq: 0, crit: 0 }, 1000) } }
+);
+assert.equal(m.profile.chars.heroi.spent.vida, 1, 'redistribuir com o mesmo total mantém a alocação mais nova');
+assert.equal(m.profile.chars.heroi.spent.atq, 0);
+
+m = mergeProfileCounters(
+    { chars: { heroi: ptsEntry(5, zeroSpent, 2000) } },
+    { chars: { heroi: ptsEntry(6, { vida: 2, atq: 0, esq: 0, crit: 0 }, 1000) } }
+);
+assert.equal(m.profile.chars.heroi.lv, 6, 'nível maior da nuvem é preservado');
+assert.equal(m.profile.chars.heroi.spent.vida, 0, 'mas os pontos continuam vindo do reset mais novo');
+assert.ok(!m.profile.chars.heroi.pointsAt || m.profile.chars.heroi.pointsAt === 2000);
+console.log('ok - pull não apaga personagens e preserva o maior progresso por id (incluindo resets de pontos)');
 
 // --- push: o cache local é a base, a nuvem só recupera contadores ---
 m = mergeProfileForPush({ coins: 999, bossHunt: hunt(40, 40, 65000) }, { coins: 1, bossHunt: hunt(65) });

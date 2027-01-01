@@ -55,7 +55,7 @@
 <main>
     <nav class="topbar" id="top"></nav>
     <h1>🧑‍🤝‍🧑 Coleção</h1>
-    <p class="sub">Toque em um personagem para distribuir pontos, ou em ℹ️ para ver o que ele faz. Cada nível dá 1 ponto. Você pode resetar e redistribuir quando quiser. Esquiva e Crítico têm limite máximo de 75.</p>
+    <p class="sub">Toque em um personagem para distribuir pontos, ou em ℹ️ para ver o que ele faz. Cada nível dá 1 ponto. Você pode resetar e redistribuir quando quiser. Esquiva e Crítico têm limite máximo de <span id="cap-max"></span>.</p>
     <div class="count" id="count"></div>
     <div id="view"><p class="msg">Carregando…</p></div>
 
@@ -100,6 +100,7 @@
     if (!getProfile().baseDone) location.replace('pages/historia.html');
     await preloadSkins();   // catálogo de skins: o seu personagem sai com a skin ativa (nome e imagem)
     $('top').innerHTML = topbar('colecao');
+    $('cap-max').textContent = STAT_CAP.esq;
 
     let catalog = [], openId = null, infoList = [];
     const KEYMAP = { vida: 'maxHp', atq: 'atk', esq: 'eva', crit: 'crit' };
