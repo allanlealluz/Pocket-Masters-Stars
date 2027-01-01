@@ -45,25 +45,29 @@
 
     // Converte um chefe do catálogo para o formato da ficha de personagem usada by
     // showCharInfo (mesmo design de info dos personagens da coleção).
-    const bossToChar = (b) => ({
-        id: b.id,
-        name: b.name,
-        rarity: b.rarity || 'legendary',
-        role: b.role,
-        types: b.types || [],
-        level: 1,
-        image: b.image,
-        desc: b.desc || '',
-        maxHp: b.hp ?? b.maxHp ?? 1,
-        hp: b.hp ?? b.maxHp ?? 1,
-        atk: b.atk ?? 1,
-        crit: b.crit ?? 0,
-        eva: b.eva ?? 0,
-        skills: b.skills || [],
-        mechanics: b.mechanics || [],
-        world: b.world,
-        icon: b.icon
-    });
+    // HP/ATK já refletem a ascensão atual do chefe (mesmo cálculo do cartão do hub).
+    const bossToChar = (b, ascensionWins = 0) => {
+        const disp = ascensionDisplay(b, ascensionWins);
+        return {
+            id: b.id,
+            name: b.name,
+            rarity: b.rarity || 'legendary',
+            role: b.role,
+            types: b.types || [],
+            level: 1,
+            image: b.image,
+            desc: b.desc || '',
+            maxHp: disp.hp,
+            hp: disp.hp,
+            atk: disp.atk,
+            crit: b.crit ?? 0,
+            eva: b.eva ?? 0,
+            skills: b.skills || [],
+            mechanics: b.mechanics || [],
+            world: b.world,
+            icon: b.icon
+        };
+    };
 
     function phaseBar(phases = []) {
         // barra de vida dividida nas fases: cheio -> fase 1 -> fase 2 -> fase 3
@@ -138,7 +142,7 @@
         $('view').querySelectorAll('[data-info]').forEach(btn => {
             btn.onclick = () => {
                 const b = bosses.find(x => x.id === btn.dataset.info);
-                if (b) showCharInfo([bossToChar(b)], 0);
+                if (b) showCharInfo([bossToChar(b, hunt.seen[b.id] || 0)], 0);
             };
         });
         $('back').onclick = () => { location.href = 'index.html'; };

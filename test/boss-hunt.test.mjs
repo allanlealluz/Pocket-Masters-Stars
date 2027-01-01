@@ -1048,7 +1048,9 @@ test('página Boss Hunt usa o design de info de personagem', () => {
     assert.ok(html.includes('import { showCharInfo } from \'./js/ui/ui-info.js\';'), 'usa showCharInfo');
     assert.ok(html.includes('class="info-btn" data-info="${esc(b.id)}"'), 'botão info-btn 🔍');
     assert.ok(html.includes('>🔍</button>'), 'ícone 🔍');
-    assert.ok(html.includes('const bossToChar = (b) => ({'), 'converte chefe para ficha de personagem');
+    assert.ok(html.includes('const bossToChar = (b, ascensionWins = 0) => {'), 'converte chefe para ficha de personagem');
+    assert.ok(html.includes('ascensionDisplay(b, ascensionWins)'), 'stats da ficha usam ascensão atual');
+    assert.ok(html.includes('showCharInfo([bossToChar(b, hunt.seen[b.id] || 0)], 0)'), 'abre ficha com ascensão do chefe');
     assert.ok(!html.includes('id="info-modal"'), 'sem modal custom do chefe');
 });
 
