@@ -1052,4 +1052,11 @@ test('página Boss Hunt usa o design de info de personagem', () => {
     assert.ok(!html.includes('id="info-modal"'), 'sem modal custom do chefe');
 });
 
+test('loadBosses filtra apenas chefes canônicos do json/bosses.json (sem vazamento do banco)', () => {
+    const src = fs.readFileSync(new URL('../js/modes/boss-hunt-run.js', import.meta.url), 'utf8');
+    assert.ok(src.includes("fetch('json/bosses.json')"), 'lê ids canônicos do json');
+    assert.ok(src.includes('jsonIds.has(b.id)'), 'filtra por id canônico');
+    assert.ok(src.includes('!jsonIds || jsonIds.has(b.id)'), 'fallback seguro se json não carregar');
+});
+
 console.log(`\n${n} testes ok`);

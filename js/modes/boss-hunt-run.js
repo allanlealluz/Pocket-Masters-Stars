@@ -24,12 +24,28 @@ function writeHunt(h) {
 }
 
 // ----- catálogo (json/bosses.json + coleção `chefes` do Criador de Chefes) -----
+// Só exibe os chefes canônicos do Boss Hunt (ids do json/bosses.json). O banco
+// pode sobrescrever esses mesmos ids (edições do Criador), mas chefes extras do
+// banco (ex.: da Incursão / criados avulsos) não devem vazar para o Boss Hunt.
 let cache = null;
 const byOrder = (a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || String(a.id).localeCompare(b.id);
+const fetchBossJsonIds = async () => {
+    try {
+        const r = await fetch('json/bosses.json');
+        if (!r.ok) return null;
+        const list = await r.json();
+        return new Set((Array.isArray(list) ? list : []).map(b => b && b.id).filter(Boolean));
+    } catch {
+        return null;
+    }
+};
 export async function loadBosses() {
     if (cache) return cache;
-    const r = await getBosses();
-    const list = (r?.list || []).filter(b => !isStoryBossOverride(b)).filter(isValidBoss);
+    const [r, jsonIds] = await Promise.all([getBosses(), fetchBossJsonIds()]);
+    const list = (r?.list || [])
+        .filter(b => !isStoryBossOverride(b))
+        .filter(isValidBoss)
+        .filter(b => !jsonIds || jsonIds.has(b.id));
     if (!list.length) throw new Error('Nenhum chefe válido disponível (json/bosses.json e coleção chefes).');
     return (cache = list.sort(byOrder));
 }
