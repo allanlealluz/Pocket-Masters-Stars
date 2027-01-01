@@ -33,10 +33,10 @@ testes, CI e deploy.
 
 | | |
 |---|---|
-| **131** módulos JavaScript | ~24 mil linhas de código de jogo |
-| **74** arquivos de teste | ~10 mil linhas de testes automatizados |
+| **155** arquivos JavaScript | ~37 mil linhas de código de jogo |
+| **98** arquivos de teste | ~17 mil linhas de testes automatizados |
 | **22** personagens jogáveis | **149** NPCs distintos |
-| **6** chefes + 5 formas verdadeiras | **22** telas |
+| **6** chefes + 5 formas verdadeiras | **26** telas |
 | **7** modos de jogo | 0 dependências em runtime |
 
 ## Modos de jogo
