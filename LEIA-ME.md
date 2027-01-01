@@ -35,7 +35,8 @@ Para o teste mais rápido, use "Batalha → Contra a IA"; depois teste a sala on
     js/data/                catálogo e infraestrutura (catalog, db, firebase, cloud, npcs, story-data, arena-bg)
     js/modes/               modos de jogo com persistência (story, events, seasonal, coliseu*, boss-hunt*)
     js/ui/                  desenho da tela (ui, stage, hud, skills, info, topbar...)
-    js/audio/               áudio sintetizado (Web Audio: efeitos, música, volume/mute)
+    js/audio/               efeitos Web Audio + seleção das trilhas (volume/mute)
+    audio/music/            trilhas MP3 das batalhas, chefes, menus e vitória
     CSS/  img/  json/       estilos, imagens e dados
                             img/bosses/ tem 11 PNGs 256x256 RGBA (6 chefes + 5 formas verdadeiras)
     test/                   testes sem navegador (node test/<nome>.test.mjs)
@@ -498,14 +499,24 @@ carregado em todas as páginas.
   `node test/gamepad.test.mjs` cobre mapeamento, armazenamento, leitura por borda, D-pad/analógico,
   a porta da batalha e a presença do módulo nas páginas.
 
-### Áudio da batalha
+### Áudio da batalha e trilhas
 
-`js/audio/audio.js` gera **tudo** com a Web Audio API — não há `.mp3`/`.ogg` no projeto.
-Impactos, críticos, fogo, vento, gelo, cura, buffs, invocação/corrupção, Dispel, troca de
-fase e vitória/derrota saem dos eventos do `Battle` no host; no PvP online o convidado
-reconstrói os mesmos sons a partir dos `cues` e dos deltas de HP do snapshot (sem duplicar).
-A música é um loop procedural com um tema por mundo (azaroth, silversword, midgard, sabath,
-condor, tellus), Boss Hunt, Coliseu e PvP.
+`js/audio/audio.js` gera os **efeitos** com a Web Audio API. Impactos, críticos, fogo, vento,
+gelo, cura, buffs, invocação/corrupção, Dispel, troca de fase e vitória/derrota saem dos eventos
+do `Battle` no host; no PvP online o convidado reconstrói os mesmos sons a partir dos `cues` e
+dos deltas de HP do snapshot (sem duplicar).
+
+As **músicas** são arquivos MP3 em `audio/music/` (Pixabay Content License — uso comercial, sem
+atribuição), reproduzidos em loop e integrados ao volume/mute globais:
+- **Boss Hunt**: `boss-multi.mp3`, `boss-dark-fight.mp3` e `boss-to-the-death.mp3` (um por chefe).
+- **Batalha (História, IA, Coliseu e PvP)**: `battle-heroic-orchestra.mp3`, `battle-apalon.mp3`,
+  `battle-epic.mp3` e `battle-heroic.mp3`, escolhidos pelo tema do mundo/modo.
+- **Tela inicial** (`index.html`): `menu-pixel-art.mp3`.
+- **Coleção, Treinador e menus**: `menu-8bit-warriors.mp3`.
+- **Vitória em batalha**: `victory-pixel.mp3`.
+
+Os temas procedurais de `THEMES` continuam no módulo como fallback (quando não há
+`HTMLAudioElement` ou o arquivo falha), e os testes em Node seguem sem tocar arquivos.
 
 Os golpes passam por um compressor no barramento de efeitos e usam transiente curto com saturação
 (WaveShaper) para soar como pancada. Regeneração, dreno, roubo de vida e fontes parecidas tocam um
@@ -513,9 +524,10 @@ fio discreto e espaçado, não o acorde cheio a cada tick. Na Boss Hunt cada che
 sintetizada própria: o rugido toca ao entrar na luta (ou no primeiro gesto, se o navegador ainda
 estava travado) e um grunido curto marca banners de fase/transformação.
 
-O navegador só permite áudio depois de um gesto: o `AudioContext` é criado/despertado no
-primeiro clique ou tecla. Na arena, os controles `🔊/🔇` e a barra de volume ficam ao lado
-de `✨` (efeitos visuais) e `⌨️` (teclas); volume e mute são salvos no `localStorage`.
+O navegador só permite áudio depois de um gesto: o `AudioContext` e as trilhas em MP3 são
+iniciados no primeiro clique ou tecla. Na arena, os controles `🔊/🔇` e a barra de volume ficam
+ao lado de `✨` (efeitos visuais) e `⌨️` (teclas); nas páginas de menu eles são injetados
+automaticamente no canto inferior direito. Volume e mute são salvos no `localStorage`.
 Sem `window`/`AudioContext` (Node), o módulo é no-op e os testes continuam passando.
 
 ### Sync seguro entre versões (schema + lápides)

@@ -1,10 +1,11 @@
-// node test/audio.test.mjs — módulo de áudio: seguro em Node, temas e mapeamento de eventos.
+// node test/audio.test.mjs — módulo de áudio: seguro em Node, temas, trilhas e mapeamento de eventos.
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { Battle } from '../js/engine/battle.js';
 import audio, {
     initAudio, unlock, attachBattleAudio, onBattleEvent, onBattleEnd, playCue,
     playHit, playHeal, playFaint, setTheme, getTheme, setVolume, getVolume,
-    toggleMute, isMuted, stopMusic
+    toggleMute, isMuted, stopMusic, TRACKS, trackFor, setTrack, getTrack
 } from '../js/audio/audio.js';
 
 const sk = (name, cost = 20) => ({ name, cost, type: 'dmg', mult: 0.2, hits: 1, critBonus: 0, critMult: 1, effects: [] });
@@ -99,6 +100,58 @@ t('tema é escolhido pelo fundo ou pelo modo', () => {
         attachBattleAudio(b, opts);
         assert.equal(getTheme(), expected, JSON.stringify(opts));
     }
+});
+
+t('trilhas em arquivo existem e são mapeadas por modo, chefe e tema', () => {
+    const files = new Set();
+    for (const [id, rel] of Object.entries(TRACKS)) {
+        const p = new URL('../' + rel, import.meta.url);
+        assert.ok(fs.existsSync(p), `${id} sem arquivo: ${rel}`);
+        const buf = fs.readFileSync(p);
+        assert.ok(buf.length > 100000, `${id} pequeno demais`);
+        const h = buf.subarray(0, 3).toString('hex');
+        assert.ok(h === '494433' || buf[0] === 0xff, `${id} não parece MP3`);
+        files.add(rel);
+    }
+    assert.equal(files.size, Object.keys(TRACKS).length);
+
+    const bossTracks = ['boss_cthulhu', 'boss_ganesha', 'boss_mefyst', 'boss_rei_demonio', 'boss_mandragora', 'boss_aleph']
+        .map(id => trackFor({ mode: 'bosshunt', boss: id }));
+    assert.deepEqual(new Set(bossTracks), new Set(['boss-multi', 'boss-dark-fight', 'boss-to-the-death']));
+    assert.equal(trackFor({ mode: 'bosshunt', boss: { id: 'boss_rei_demonio' } }), 'boss-to-the-death');
+    // chefe da História/Abismo/Dominação (mesmo sem modo bosshunt) também usa as trilhas de chefe
+    assert.equal(trackFor({ mode: 'ia', bg: 'world-sabath', boss: { id: 'boss_cthulhu' } }), 'boss-dark-fight');
+
+    const battleTracks = [
+        trackFor({ mode: 'ia', bg: 'world-azaroth' }),
+        trackFor({ mode: 'ia', bg: 'area-silversword-castelo' }),
+        trackFor({ mode: 'ia', bg: 'world-midgard' }),
+        trackFor({ mode: 'ia', bg: 'world-sabath' })
+    ];
+    assert.deepEqual(new Set(battleTracks), new Set(['battle-heroic-orchestra', 'battle-apalon', 'battle-epic', 'battle-heroic']));
+    assert.equal(trackFor({ mode: 'coliseu' }), 'battle-apalon');
+    assert.equal(trackFor({ mode: 'pvp' }), 'battle-heroic');
+    assert.equal(trackFor({ mode: 'ia', bg: 'world-tellus' }), 'battle-epic');
+    assert.equal(trackFor({ track: 'menu-pixel-art' }), 'menu-pixel-art');
+    assert.equal(trackFor({ track: 'menu-8bit-warriors' }), 'menu-8bit-warriors');
+    assert.equal(TRACKS['victory-pixel'], 'audio/music/victory-pixel.mp3');
+});
+
+t('batalha, menus e vitória atualizam a trilha escolhida', () => {
+    attachBattleAudio({ on: () => {} }, { mode: 'bosshunt', boss: 'boss_cthulhu' });
+    assert.equal(getTrack(), 'boss-dark-fight');
+    attachBattleAudio({ on: () => {} }, { mode: 'coliseu' });
+    assert.equal(getTrack(), 'battle-apalon');
+    setTrack('menu-8bit-warriors');
+    assert.equal(getTrack(), 'menu-8bit-warriors');
+    stopMusic();
+    setTrack('menu-pixel-art');
+    assert.equal(getTrack(), 'menu-pixel-art');
+    attachBattleAudio({ on: () => {} }, { mode: 'ia', bg: 'world-midgard' });
+    assert.equal(getTrack(), 'battle-epic');
+    onBattleEnd('a');
+    assert.equal(getTrack(), 'victory-pixel');
+    stopMusic();
 });
 
 const ta = async (name, fn) => { await fn(); n++; console.log('ok -', name); };
@@ -212,6 +265,66 @@ await ta('Cegueira, debuffs e eventos antes mudos tocam no host e no convidado',
     } finally {
         stopMusic();
         globalThis.performance = prevPerf;
+    }
+});
+
+await ta('com HTMLAudioElement a trilha toca e respeita volume/mute', async () => {
+    const instances = [];
+    class FakeAudio {
+        constructor() {
+            this.dataset = {};
+            this.src = '';
+            this.paused = true;
+            this.volume = 1;
+            this.muted = false;
+            this.loop = false;
+            this.preload = '';
+            this.currentTime = 0;
+            this.readyState = 4;
+            this._listeners = {};
+            this.plays = 0;
+            this.loads = 0;
+            instances.push(this);
+        }
+        addEventListener(type, fn) { (this._listeners[type] ||= []).push(fn); }
+        emit(type) { for (const fn of this._listeners[type] || []) fn(); }
+        play() { this.plays++; this.paused = false; this.emit('playing'); return Promise.resolve(); }
+        pause() { this.paused = true; }
+        load() { this.loads++; }
+    }
+    const prevAudio = globalThis.Audio;
+    globalThis.Audio = FakeAudio;
+    try {
+        setVolume(0.8);
+        setTrack('menu-pixel-art');
+        unlock();
+        const el = instances[0];
+        assert.ok(el, 'deveria criar um elemento de áudio');
+        assert.match(el.src, /audio\/music\/menu-pixel-art\.mp3$/);
+        assert.equal(el.loop, true);
+        assert.equal(el.plays, 1);
+        assert.ok(Math.abs(el.volume - 0.8 * 0.55) < 1e-9);
+        assert.equal(el.muted, false);
+
+        attachBattleAudio({ on: () => {} }, { mode: 'bosshunt', boss: 'boss_cthulhu' });
+        assert.match(el.src, /audio\/music\/boss-dark-fight\.mp3$/);
+        assert.ok(el.plays >= 2);
+
+        toggleMute();
+        assert.equal(el.muted, true);
+        toggleMute();
+        assert.equal(el.muted, false);
+
+        onBattleEnd('a');
+        assert.match(el.src, /audio\/music\/victory-pixel\.mp3$/);
+        assert.equal(getTrack(), 'victory-pixel');
+        stopMusic();
+        assert.equal(el.paused, true);
+    } finally {
+        stopMusic();
+        if (prevAudio === undefined) delete globalThis.Audio;
+        else globalThis.Audio = prevAudio;
+        setVolume(0.7);
     }
 });
 

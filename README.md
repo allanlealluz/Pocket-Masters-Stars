@@ -83,7 +83,7 @@ de criação exigem login **e** claim de administrador.
 |---|---|
 | Linguagem | JavaScript (ES Modules), sem transpilação |
 | Interface | HTML + CSS escritos à mão |
-| Áudio | Web Audio API, sons sintetizados em runtime |
+| Áudio | Web Audio API para SFX + trilhas MP3 em `audio/music/` |
 | Dados | JSON local + Firestore (catálogo e progresso) |
 | Testes | Node.js puro, arquivos `.mjs` sem framework |
 | CI | GitHub Actions |
@@ -100,7 +100,8 @@ js/data/          catálogo, Firestore, nuvem e dados de história
 js/modes/         modos de jogo e hooks de resultado
 js/pages/         controladores de página
 js/ui/            componentes de interface (HUD, palco, skills, topbar)
-js/audio/         áudio sintetizado
+js/audio/         efeitos sintetizados + seleção de trilhas
+audio/music/      trilhas MP3 (Pixabay Content License)
 CSS/  img/  json/ estilos, artes e catálogo local
 test/             testes do motor e de segurança
 tools/            manutenção, auditoria e leitura do banco

@@ -1,4 +1,6 @@
-// js/audio/audio.js — áudio 100% sintetizado (Web Audio API), sem arquivos.
+// js/audio/audio.js — efeitos sintetizados (Web Audio API) + trilhas reais em MP3.
+// As músicas de batalha/chefe/menu/vitória vêm de audio/music/ (Pixabay Content License);
+// os temas de THEMES continuam como fallback quando não há HTMLAudioElement ou o arquivo falha.
 // O host toca os eventos estruturados do Battle; o convidado toca os mesmos fatos
 // reconstruídos dos `cues`/deltas de HP (o snapshot não carrega os eventos brutos).
 // Nada aqui mexe em regra, RNG da partida, progressão ou recompensas.
@@ -13,7 +15,46 @@ let volume = 0.7, muted = false;
 let gestureInstalled = false, controlsInstalled = false, paintControls = null;
 let unlocked = false, musicWanted = false, musicTimer = null, step = 0, nextNoteTime = 0, endPlayed = false;
 let battleOff = null, bossVoice = null, pendingRoar = false;
+let trackId = null, trackEl = null, trackFailed = false, trackWatchdog = null, trackSeq = 0;
 const lastAt = {};
+
+// Trilhas em arquivo (Pixabay Content License — uso comercial, sem atribuição).
+// Os temas sintetizados de THEMES abaixo continuam existindo como fallback.
+export const TRACKS = Object.freeze({
+    'boss-multi': 'audio/music/boss-multi.mp3',
+    'boss-dark-fight': 'audio/music/boss-dark-fight.mp3',
+    'boss-to-the-death': 'audio/music/boss-to-the-death.mp3',
+    'battle-heroic-orchestra': 'audio/music/battle-heroic-orchestra.mp3',
+    'battle-epic': 'audio/music/battle-epic.mp3',
+    'battle-heroic': 'audio/music/battle-heroic.mp3',
+    'battle-apalon': 'audio/music/battle-apalon.mp3',
+    'menu-pixel-art': 'audio/music/menu-pixel-art.mp3',
+    'victory-pixel': 'audio/music/victory-pixel.mp3',
+    'menu-8bit-warriors': 'audio/music/menu-8bit-warriors.mp3'
+});
+const BATTLE_TRACKS = ['battle-heroic-orchestra', 'battle-apalon', 'battle-epic', 'battle-heroic'];
+const BOSS_TRACKS = ['boss-multi', 'boss-dark-fight', 'boss-to-the-death'];
+const THEME_TRACKS = {
+    azaroth: 'battle-heroic-orchestra',
+    silversword: 'battle-apalon',
+    midgard: 'battle-epic',
+    sabath: 'battle-heroic',
+    condor: 'battle-heroic-orchestra',
+    tellus: 'battle-epic',
+    arena: 'battle-apalon',
+    pvp: 'battle-heroic',
+    battle: 'battle-heroic-orchestra'
+};
+const BOSS_TRACK_BY_ID = {
+    boss_cthulhu: 'boss-dark-fight',
+    boss_ganesha: 'boss-multi',
+    boss_mefyst: 'boss-dark-fight',
+    boss_rei_demonio: 'boss-to-the-death',
+    boss_mandragora: 'boss-multi',
+    boss_aleph: 'boss-to-the-death'
+};
+const VICTORY_TRACK = 'victory-pixel';
+const TRACK_LEVEL = 0.55;                        // volume relativo da música em relação aos SFX
 
 const MIN_GAP = {
     hit: 45, heavy: 70, crit: 90, fire: 180, wind: 150, ice: 150,
@@ -122,8 +163,17 @@ function savePrefs() {
 }
 
 function applyGain() {
+    applyTrackPrefs();
     if (!ctx || !master) return;
     master.gain.setTargetAtTime(muted ? 0 : volume, ctx.currentTime, 0.02);
+}
+
+function applyTrackPrefs() {
+    if (!trackEl) return;
+    try {
+        trackEl.muted = !!muted;
+        trackEl.volume = clamp01(volume * TRACK_LEVEL);
+    } catch {}
 }
 
 // ---------- núcleo Web Audio ----------
@@ -421,7 +471,129 @@ function scheduleAhead() {
     }
 }
 
-function startMusic() {
+// ---------- reprodução das trilhas em arquivo ----------
+
+const trackSupported = () => typeof Audio === 'function';
+const hashStr = (s) => { let h = 0; for (const ch of String(s || '')) h = (h * 31 + ch.codePointAt(0)) >>> 0; return h; };
+
+function trackUrl(id) {
+    const rel = TRACKS[id];
+    if (!rel) return '';
+    try { return new URL('../../' + rel, import.meta.url).href; } catch { return rel; }
+}
+
+function bossTrackFor(opts = {}) {
+    const raw = opts.boss;
+    const id = String(raw?.id || raw?.name || (typeof raw === 'string' ? raw : '')).toLowerCase();
+    if (BOSS_TRACK_BY_ID[id]) return BOSS_TRACK_BY_ID[id];
+    const norm = id.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const found = Object.keys(BOSS_TRACK_BY_ID).find(k => {
+        const part = k.slice(5).replace(/_/g, ' ');
+        return norm === part || norm.includes(part);
+    });
+    if (found) return BOSS_TRACK_BY_ID[found];
+    return BOSS_TRACKS[hashStr(norm || 'boss') % BOSS_TRACKS.length];
+}
+
+// Trilha de arquivo associada ao contexto da batalha (modo/fundo/chefe).
+// Não altera o tema sintetizado: serve só para escolher o MP3 quando houver áudio em arquivo.
+export function trackFor(opts = {}) {
+    if (opts.track && TRACKS[opts.track]) return opts.track;
+    const mode = opts.mode || (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('pocketMode') : '') || '';
+    const boss = opts.boss;
+    const hasBoss = typeof boss === 'string' ? boss.length > 0 : !!(boss && (boss.id || boss.name));
+    if (String(mode).toLowerCase() === 'bosshunt' || hasBoss) return bossTrackFor(opts);
+    const name = themeFrom(opts);
+    if (name === 'boss') return bossTrackFor(opts);
+    return THEME_TRACKS[name] || BATTLE_TRACKS[0];
+}
+
+function stopSynth() {
+    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+}
+
+function clearTrackWatch() {
+    if (trackWatchdog) { clearTimeout(trackWatchdog); trackWatchdog = null; }
+}
+
+function stopTrack(reset = false) {
+    clearTrackWatch();
+    if (!trackEl) return;
+    try {
+        trackEl.pause();
+        if (reset) trackEl.currentTime = 0;
+    } catch {}
+}
+
+function resetTrack(id) {
+    clearTrackWatch();
+    trackSeq++;
+    if (trackEl) {
+        try { trackEl.pause(); trackEl.currentTime = 0; } catch {}
+    }
+    trackId = id && TRACKS[id] ? id : null;
+    trackFailed = false;
+}
+
+function ensureTrackEl(id) {
+    if (!trackSupported() || !TRACKS[id]) return null;
+    if (!trackEl) {
+        trackEl = new Audio();
+        trackEl.loop = true;
+        trackEl.preload = 'auto';
+        if ('playsInline' in trackEl) trackEl.playsInline = true;
+        trackEl.addEventListener('playing', () => {
+            clearTrackWatch();
+            stopSynth();
+        });
+        trackEl.addEventListener('error', () => {
+            if (!trackId || trackId !== trackEl.dataset.track || trackEl.src !== trackUrl(trackId)) return;
+            trackFailed = true;
+            clearTrackWatch();
+            if (musicWanted && unlocked && !endPlayed) startSynthMusic();
+        });
+    }
+    const url = trackUrl(id);
+    if (trackEl.src !== url) {
+        trackEl.dataset.track = id;
+        trackEl.src = url;
+        try { trackEl.load(); } catch {}
+    } else if (trackEl.dataset.track !== id) {
+        trackEl.dataset.track = id;
+    }
+    return trackEl;
+}
+
+function playTrack() {
+    if (!trackId || trackFailed || !trackSupported() || !musicWanted || !unlocked) return false;
+    const el = ensureTrackEl(trackId);
+    if (!el) return false;
+    applyTrackPrefs();
+    clearTrackWatch();
+    const seq = trackSeq;
+    let p = null;
+    try { p = el.play(); } catch { p = null; }
+    if (p && typeof p.then === 'function') {
+        p.catch(() => {
+            if (seq !== trackSeq || !trackId || trackFailed) return;
+            trackFailed = true;
+            stopTrack(false);
+            if (musicWanted && unlocked && !endPlayed) startSynthMusic();
+        });
+    }
+    trackWatchdog = setTimeout(() => {
+        trackWatchdog = null;
+        if (seq !== trackSeq || !trackId || trackFailed) return;
+        if (trackEl && (trackEl.paused || (trackEl.readyState ?? 4) < 2)) {
+            trackFailed = true;
+            stopTrack(false);
+            if (musicWanted && unlocked && !endPlayed) startSynthMusic();
+        }
+    }, 5000);
+    return true;
+}
+
+function startSynthMusic() {
     if (!musicWanted || endPlayed || !unlocked || musicTimer) return;
     const c = ensure();
     if (!c) return;
@@ -432,10 +604,36 @@ function startMusic() {
     scheduleAhead();                             // começa no compasso 1, sem esperar o 1º intervalo
 }
 
+function startMusic() {
+    if (!musicWanted || !unlocked) return;
+    if (trackId && !trackFailed && trackSupported()) {
+        if (trackEl && !trackEl.paused && trackEl.dataset?.track === trackId) return;
+        stopSynth();
+        playTrack();
+        return;
+    }
+    startSynthMusic();
+}
+
 export function stopMusic() {
     musicWanted = false;
-    if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+    stopSynth();
+    stopTrack(true);
 }
+
+// Define a trilha em arquivo desejada (ex.: tela inicial, menus). Com o áudio já destravado,
+// troca na hora; antes do 1º gesto fica agendada para o unlock().
+export function setTrack(id) {
+    const next = id && TRACKS[id] ? id : null;
+    const playing = !!musicTimer || !!(trackEl && !trackEl.paused);
+    resetTrack(next);
+    endPlayed = false;
+    musicWanted = !!next;
+    if (!next) { stopSynth(); stopTrack(true); return; }
+    if (playing && unlocked) { stopSynth(); startMusic(); }
+}
+
+export function getTrack() { return trackId; }
 
 function themeFrom(opts = {}) {
     const mode = opts.mode || (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem('pocketMode') : '') || '';
@@ -454,10 +652,12 @@ function themeFrom(opts = {}) {
 }
 
 export function setTheme(name) {
-    const playing = !!musicTimer;
-    themeName = THEMES[name] ? name : 'battle';
+    const playing = !!musicTimer || !!(trackEl && !trackEl.paused);
+    const next = THEMES[name] ? name : 'battle';
+    themeName = next;
     theme = THEMES[themeName];
-    if (playing) { clearInterval(musicTimer); musicTimer = null; startMusic(); }
+    resetTrack(themeName === 'boss' ? null : (THEME_TRACKS[themeName] || null));
+    if (playing && unlocked) { stopSynth(); startMusic(); }
 }
 
 export function getTheme() { return themeName; }
@@ -579,12 +779,16 @@ export function onBattleEvent(e) {
 export function attachBattleAudio(battle, opts = {}) {
     if (!battle || typeof battle.on !== 'function') return;
     if (battleOff) { try { battleOff(); } catch {} }
-    setTheme(themeFrom(opts));
+    const name = themeFrom(opts);
+    themeName = THEMES[name] ? name : 'battle';
+    theme = THEMES[themeName];
+    resetTrack(trackFor(opts));
     endPlayed = false;
     musicWanted = true;
     bossVoice = opts.mode === 'bosshunt' ? voiceFor(opts) : null;
     pendingRoar = !!bossVoice;                   // toca no 1º gesto se a música ainda não destravou
     battleOff = battle.on(onBattleEvent);
+    stopSynth();
     startMusic();                                // se já houve gesto, começa agora
     if (bossVoice && unlocked) { play('roar', [bossVoice]); pendingRoar = false; }
 }
@@ -626,15 +830,22 @@ export function onBattleEnd(side) {
     if (endPlayed) return;
     endPlayed = true;
     play(side === 'a' ? 'win' : 'lose');
-    stopMusic();
+    stopSynth();
+    if (side === 'a') {
+        // vitória: trilha própria em loop no lugar do tema de batalha
+        resetTrack(VICTORY_TRACK);
+        musicWanted = true;
+        if (unlocked && trackSupported()) playTrack();
+    } else {
+        stopMusic();
+    }
 }
 
 // ---------- gesto do usuário e controles ----------
 
 export function unlock() {
     const c = ensure();
-    if (!c) return;
-    if (c.state === 'suspended') c.resume().catch(() => {});
+    if (c && c.state === 'suspended') c.resume().catch(() => {});
     unlocked = true;
     paintControls?.();
     startMusic();
@@ -647,7 +858,13 @@ export function unlock() {
 function installGesture() {
     if (gestureInstalled || typeof document === 'undefined') return;
     gestureInstalled = true;
-    const go = () => unlock();
+    const go = (ev) => {
+        // O clique no próprio controle de áudio é tratado pelo botão (1º clique só destrava,
+        // sem alternar o mute); a barra de volume destrava no evento `input`.
+        const t = ev?.target;
+        if (t && typeof t.closest === 'function' && t.closest('#audio-controls')) return;
+        unlock();
+    };
     document.addEventListener('pointerdown', go, { passive: true });
     document.addEventListener('keydown', go, { passive: true });
 }
@@ -670,10 +887,38 @@ export function toggleMute() {
 export function isMuted() { return muted; }
 export function getVolume() { return volume; }
 
-function initControls() {
+function injectAudioControls() {
+    if (typeof document === 'undefined' || !document.head || !document.body) return;
+    const cssHref = (() => { try { return new URL('../../CSS/audio.css', import.meta.url).href; } catch { return ''; } })();
+    const hasCss = [...document.querySelectorAll('link[rel="stylesheet"]')].some(l => {
+        const href = l.getAttribute('href') || '';
+        return /audio\.css(\?|$)/.test(href) || (cssHref && l.href === cssHref);
+    });
+    if (!hasCss && cssHref) {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = cssHref;
+        document.head.appendChild(link);
+    }
+    const wrap = document.createElement('div');
+    wrap.id = 'audio-controls';
+    wrap.className = 'audio-dock';
+    wrap.setAttribute('role', 'group');
+    wrap.setAttribute('aria-label', 'Controles de áudio');
+    wrap.innerHTML = `<button id="audio-toggle" type="button" title="Ativar áudio" aria-label="Ativar áudio" aria-pressed="false">🔇</button>
+        <input id="audio-volume" type="range" min="0" max="100" value="70" aria-label="Volume da música">`;
+    document.body.appendChild(wrap);
+}
+
+function initControls(opts = {}) {
     if (controlsInstalled || typeof document === 'undefined') return;
-    const btn = document.getElementById('audio-toggle');
-    const slider = document.getElementById('audio-volume');
+    let btn = document.getElementById('audio-toggle');
+    let slider = document.getElementById('audio-volume');
+    if ((!btn || !slider) && opts.controls !== false) {
+        injectAudioControls();
+        btn = document.getElementById('audio-toggle');
+        slider = document.getElementById('audio-volume');
+    }
     if (!btn || !slider) return;
     controlsInstalled = true;
     const paint = () => {
@@ -695,16 +940,18 @@ function initControls() {
     slider.addEventListener('input', () => { setVolume(Number(slider.value) / 100); unlock(); });
 }
 
-export function initAudio() {
+export function initAudio(opts = {}) {
+    if (opts.track) setTrack(opts.track);
     installGesture();
-    initControls();
+    initControls(opts);
     return audio;
 }
 
 export const audio = {
     init: initAudio, unlock, setTheme, getTheme, setVolume, toggleMute,
     isMuted, getVolume, attachBattleAudio, onBattleEvent, onBattleEnd,
-    playCue, playHit, playHeal, playFaint, stopMusic
+    playCue, playHit, playHeal, playFaint, stopMusic,
+    setTrack, getTrack, trackFor
 };
 
 export default audio;
