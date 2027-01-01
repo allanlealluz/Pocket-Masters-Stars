@@ -5,9 +5,9 @@ const store = new Map();
 globalThis.localStorage = { getItem: (k) => store.has(k) ? store.get(k) : null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k), clear: () => store.clear() };
 globalThis.sessionStorage = { getItem: () => null, setItem: () => {}, removeItem: () => {}, clear: () => {} };
 
-const { setChangeHook, startAwaken, resetAwaken, collectTraining, addXp, getProfile, saveProfile, bury, isBuried,
+const { setChangeHook, setBaseSyncHook, startAwaken, resetAwaken, collectTraining, addXp, getProfile, saveProfile, bury, isBuried,
     vaultDeposit, vaultWithdraw, vaultTick, installFortressDefense, repairFortressDefense, removeFortressDefense,
-    damageFortressDefense, addDimensionalCrystals, spendDimensionalCrystals, addStardust, spendStardust,
+    damageFortressDefense, toggleGuard, guardClear, addDimensionalCrystals, spendDimensionalCrystals, addStardust, spendStardust,
     grantSkin, buySkin, activateSkin } = await import('../js/core/save.js');
 const { startDomination, abandonDomination, switchDominationWorld }
     = await import('../js/core/domination.js');
@@ -53,6 +53,21 @@ saveProfile(getProfile());
 assert.equal(seen.length, 1);
 assert.equal(seen[0], undefined, 'gravação comum não é urgente');
 console.log('ok - gravações comuns continuam agrupadas');
+
+// --- guardiões: perfil e documento público precisam sincronizar sem esperar o debounce ---
+store.set('pocketProfile', JSON.stringify(profile()));
+seen = [];
+const baseChanges = [];
+setBaseSyncHook((opts) => baseChanges.push(opts));
+toggleGuard('teste');
+assert.deepEqual(getProfile().base.guards, ['teste']);
+assert.equal(seen[0]?.urgent, true, 'alterar guardião envia o perfil privado na hora');
+assert.equal(baseChanges[0]?.baseUrgent, true, 'alterar guardião envia a base pública na hora');
+guardClear();
+assert.deepEqual(getProfile().base.guards, []);
+assert.equal(baseChanges[1]?.baseUrgent, true, 'limpar guardiões também envia a base pública na hora');
+setBaseSyncHook(null);
+console.log('ok - alterações de guardiões sincronizam a base pública imediatamente');
 
 // --- dominação: abandonar/trocar grava túmulo para o sync não reviver a run antiga ---
 store.set('pocketStory', JSON.stringify({ azaroth: 20, midgard: 20 }));
